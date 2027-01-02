@@ -6,13 +6,14 @@ import { cn } from "next-vibe/unified-ui/_shared/cn";
 import type { JSX } from "react";
 import { lazy, Suspense } from "react";
 
-import type { AppKey } from "../app-facts";
+import type { AppKey, Screen } from "../app-facts";
 import type { Field } from "../fields";
 import type { SampleJob } from "./jobs";
 
 export { resetSampleCompany } from "./open-companies";
 
-export type SampleStart = { job: SampleJob } | { app: AppKey };
+/** A job, or an app to use freely: its first screen, unless another is named. */
+export type SampleStart = { job: SampleJob } | { app: AppKey; screen?: Screen };
 
 export interface SampleStageProps {
   locale: CountryLanguage;

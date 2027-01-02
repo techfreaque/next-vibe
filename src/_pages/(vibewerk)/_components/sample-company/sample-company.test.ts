@@ -28,8 +28,21 @@ import trail from "@/sales/trail/definition";
 import { PurchaseOrderStatus } from "@/purchasing/enum";
 import purchaseOrder from "@/purchasing/order/[poId]/get/definition";
 
+import contract from "@/contracts/[contractId]/definition";
+import partner from "@/contacts/partner/[partnerId]/get/definition";
+import request from "@/crm/opportunity/[opportunityId]/get/definition";
+import expense from "@/expenses/report/[reportId]/get/definition";
+import payroll from "@/finance/payroll-import/[batchId]/definition";
+import employee from "@/hr/employee/[employeeId]/get/definition";
+import bill from "@/payment/bill/[billId]/get/definition";
+import product from "@/products/catalog/[productId]/get/definition";
+import project from "@/projects/project/[projectId]/get/definition";
+import task from "@/projects/task/[taskId]/get/definition";
+
 import { GOODS } from "../samples/app-samples";
+import { SCREENS } from "../app-facts";
 import { createSampleCompany, type SampleCompany } from "./company";
+import { SCREEN_ENDPOINTS } from "./screens";
 
 const logger = createEndpointLogger(false, "de-DE");
 const originalFetch = globalThis.fetch;
@@ -213,4 +226,69 @@ test("a delivered order becomes an invoice with its lines, and goes out", async 
     "LS-218",
     "RE-1049",
   ]);
+});
+
+/** The record behind each row, as the lists of the apps open it. */
+const RECORDS = [
+  [bill.GET, "billId", ({ bills }) => bills.bills],
+  [partner.GET, "partnerId", ({ contacts }) => contacts.partners],
+  [request.GET, "opportunityId", ({ crm }) => crm.opportunities],
+  [task.GET, "taskId", ({ projects }) => projects.tasks],
+  [
+    project.GET,
+    "projectId",
+    ({ projects }) => projects.tasks.map(({ projectId: id }) => ({ id })),
+  ],
+  [employee.GET, "employeeId", ({ employees }) => employees.employees],
+  [expense.GET, "reportId", ({ expenses }) => expenses.reports],
+  [payroll.GET, "batchId", ({ payroll: { batches } }) => batches],
+  [product.GET, "productId", ({ products }) => products.products],
+  [contract.GET, "contractId", ({ contracts }) => contracts.contracts],
+  [purchaseOrder.GET, "poId", ({ purchasing }) => purchasing.result],
+  [invoice.GET, "invoiceId", ({ invoices }) => invoices.invoices],
+  [quote.GET, "estimateId", ({ quotes }) => quotes?.estimates ?? []],
+  [salesOrder.GET, "orderId", ({ salesOrders: { orders } }) => orders],
+] satisfies [
+  CreateApiEndpointAny,
+  string,
+  (records: SampleCompany["records"]) => { id: string }[],
+][];
+
+test.each(["de-DE", "de-AT", "en-GLOBAL"] as const)(
+  "every app has its list, a search and its records in %s",
+  async (locale) => {
+    const company = createSampleCompany("trade", locale);
+    const { companyId } = company;
+    for (const screen of Object.keys(SCREENS) as (keyof typeof SCREENS)[]) {
+      const endpoint = SCREEN_ENDPOINTS[screen]?.GET;
+      if (endpoint) {
+        await ask(company, endpoint, { companyId });
+        await ask(company, endpoint, { companyId, search: "nobody has this" });
+      }
+    }
+    for (const [endpoint, param, rows] of RECORDS) {
+      const found = rows(company.records);
+      expect(found.length).toBeGreaterThan(0);
+      for (const { id } of found) {
+        await ask(company, endpoint, undefined, { [param]: id });
+      }
+    }
+  },
+);
+
+test("a bill is the sum of its lines, and the bank paid what it says", async () => {
+  const company = createSampleCompany("trade", "de-DE");
+  const { bills, bank: account } = company.records;
+  for (const row of bills.bills) {
+    const record = await ask(company, bill.GET, undefined, { billId: row.id });
+    expect(record.total).toBe(
+      Number(((record.subtotal ?? 0) + (record.taxAmount ?? 0)).toFixed(2)),
+    );
+    if (record.amountPaid > 0) {
+      expect(
+        account.lines.find(({ description }) => description === row.billNumber)
+          ?.amount,
+      ).toBe((-record.amountPaid).toFixed(2));
+    }
+  }
 });

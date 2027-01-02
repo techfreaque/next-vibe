@@ -4,6 +4,9 @@ import type { translations as attention } from "@/companies/attention/i18n/en";
 import type { translations as contact } from "@/contact/i18n/en";
 import type { translations as tickets } from "@/contact/tickets/i18n/en";
 import type { translations as contacts } from "@/contacts/i18n/en";
+import type { translations as contracts } from "@/contracts/i18n/en";
+import type { translations as crm } from "@/crm/i18n/en";
+import type { translations as documents } from "@/documents/i18n/en";
 import type { translations as env } from "@/env/i18n/en";
 import type { translations as expenses } from "@/expenses/i18n/en";
 import type { translations as bank } from "@/finance/bank/i18n/en";
@@ -19,6 +22,7 @@ import type { translations as invoiceRecord } from "@/payment/invoice/[invoiceId
 import type { translations as invoicePage } from "@/payment/invoice/[invoiceId]/public-view/i18n/en";
 import type { translations as invoiceMail } from "@/payment/invoice/[invoiceId]/send/i18n/en";
 import type { translations as invoiceReminder } from "@/payment/invoice/reminders/i18n/en";
+import type { translations as projects } from "@/projects/i18n/en";
 import type { translations as purchasing } from "@/purchasing/i18n/en";
 import type { translations as sales } from "@/sales/i18n/en";
 import type { translations as vatReturn } from "@/tax/vat-return/i18n/en";
@@ -43,6 +47,9 @@ export interface SharedScopes {
   contact: typeof contact;
   "contact/tickets": typeof tickets;
   contacts: typeof contacts;
+  contracts: typeof contracts;
+  crm: typeof crm;
+  documents: typeof documents;
   expenses: typeof expenses;
   "finance/bank": typeof bank;
   "finance/payroll-import": typeof payroll;
@@ -57,6 +64,7 @@ export interface SharedScopes {
   "payment/invoice/[invoiceId]/public-view": typeof invoicePage;
   "payment/invoice/[invoiceId]/send": typeof invoiceMail;
   "payment/invoice/reminders": typeof invoiceReminder;
+  projects: typeof projects;
   purchasing: typeof purchasing;
   sales: typeof sales;
   "tax/vat-return": typeof vatReturn;

@@ -523,7 +523,7 @@ export function ContractDetailWidget(): JSX.Element {
   }
   return (
     <WidgetShell layout="page" className="mx-auto w-full max-w-5xl gap-3">
-      {interactive && canGoBack ? (
+      {isInteractive && canGoBack ? (
         <Button
           type="button"
           variant="ghost"

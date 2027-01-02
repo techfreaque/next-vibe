@@ -5,18 +5,36 @@ import type { GetBrowserRoute } from "next-vibe/unified-ui/hooks/browser-routes"
 import type { SampleCompany } from "../company";
 import type { RecordParams } from "./answer";
 import { bankAnswers } from "./bank";
+import { billAnswers } from "./bills";
+import { contactAnswers } from "./contacts";
+import { contractAnswers } from "./contracts";
 import { documentAnswers } from "./documents";
+import { goodsAnswers } from "./goods";
 import { invoiceAnswers } from "./invoices";
+import { messageAnswers } from "./messages";
+import { peopleAnswers } from "./people";
+import { projectAnswers } from "./projects";
 import { purchasingAnswers } from "./purchasing";
+import { reportAnswers } from "./reports";
+import { requestAnswers } from "./requests";
 import { salesAnswers } from "./sales";
 import { timeOffAnswers } from "./time-off";
 
 const answers = new Map(
   [
     ...bankAnswers,
+    ...billAnswers,
+    ...contactAnswers,
+    ...contractAnswers,
     ...documentAnswers,
+    ...goodsAnswers,
     ...invoiceAnswers,
+    ...messageAnswers,
+    ...peopleAnswers,
+    ...projectAnswers,
     ...purchasingAnswers,
+    ...reportAnswers,
+    ...requestAnswers,
     ...salesAnswers,
     ...timeOffAnswers,
   ].map((answer) => [endpointToToolName(answer.endpoint), answer]),

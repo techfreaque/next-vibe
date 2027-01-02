@@ -550,8 +550,70 @@ export const translations = {
       description:
         "Alle Kunden und Lieferanten Ihres Unternehmens in einem Adressbuch. Die Suche findet Name, Nummer, E-Mail und EU-Umsatzsteuernummer.",
     },
+    widget: {
+      payable: "Sie schulden",
+      unpaidInvoices: "Schuldet Ihnen",
+      openBalance: "Was der Kunde Ihnen noch zahlen muss",
+      toBill: "Wofür Sie noch eine Rechnung schreiben müssen",
+      supplierRelationship:
+        "Die Eingangsrechnungen dieses Lieferanten finden Sie unter Belege.",
+      mainAddressHint:
+        "Diese Adresse steht auf Ihren Kundenrechnungen, wenn Sie keine eigene Rechnungsadresse hinterlegen.",
+    },
+  },
+  contracts: {
+    figures: {
+      monthlyScope:
+        "Die Beträge gelten für Ihr ganzes Unternehmen. Suche und Filter ändern sie nicht.",
+    },
+    enums: {
+      kind: {
+        customer: "Sie bekommen Geld",
+        vendor: "Sie zahlen Geld, z. B. Miete",
+      },
+    },
+    detail: {
+      endWarning: "Entscheiden Sie vor Vertragsende, ob Sie verlängern.",
+      noMilestonesHint:
+        "Erfassen Sie Leistungen oder Zahlungsschritte, um sie im Blick zu behalten.",
+      noDocumentsHint:
+        "Verknüpfen Sie Ausgangs- und Eingangsrechnungen mit dem Vertrag, um den Gewinn zu sehen.",
+    },
+    milestone: {
+      actionHint:
+        "Bekommen Sie Geld, können Sie aus einem Schritt mit Betrag eine Rechnung erstellen. Zahlen Sie Geld, verknüpfen Sie die Eingangsrechnung des Lieferanten.",
+    },
+    documents: {
+      description:
+        "Verknüpfte Rechnungen zählen zu Ihren Einnahmen und Ausgaben für diesen Vertrag. Die Beträge werden mit den vereinbarten Preisen verglichen.",
+    },
+    profitability: {
+      revenue: "Was Sie in Rechnung gestellt haben",
+      billCost: "Rechnungen, die Sie erhalten haben",
+    },
+  },
+  crm: {
+    opportunityList: {
+      description: "Ihre Anfragen, mögliche Einnahmen und der nächste Schritt.",
+    },
+    activityList: {
+      description: "Anrufe, E-Mails, Termine und Aufgaben zu Ihren Anfragen.",
+    },
+  },
+  documents: {
+    list: {
+      description:
+        "Legen Sie Ihre Dateien ab und finden Sie sie über ihren Namen oder Ordner.",
+    },
   },
   expenses: {
+    enums: { reportScope: { toApprove: "Wartet auf Sie" } },
+    widget: {
+      nothingToApprove: "Keine Abrechnung wartet auf Ihre Genehmigung.",
+      nothingToPost: "Sie haben keine genehmigten Auslagen für die Bücher.",
+      approvalQueue:
+        "Hier sehen Sie die Auslagen, die Sie genehmigen können. Ihre eigenen finden Sie unter „{{mine}}“.",
+    },
     list: {
       description:
         "Belege einreichen, Auslagen freigeben und sehen, wem die Firma noch Geld schuldet.",
@@ -580,7 +642,15 @@ export const translations = {
   "tax/vat-return": {
     description:
       "Hier sehen Sie, was Sie voraussichtlich zahlen, und stellen die Zahlen für Ihre Steuerberatung zusammen.",
-    workflow: { draft: "Entwurf · bitte vor der Zahlung prüfen" },
+    workflow: {
+      draft: "Entwurf · bitte vor der Zahlung prüfen",
+      adviser: "Für Ihre Steuerberatung",
+      file: "Tabelle für Ihre Steuerberatung laden",
+      scope:
+        "Hier sehen Sie die erfassten Belege für diesen Zeitraum. Bei manchen Einkäufen wird die Steuer gesondert berechnet. Ausgelassene Beträge sind gekennzeichnet.",
+      excludedNotice:
+        "Im Entwurf fehlen {{amount}} Steuer. Sehen Sie sich die markierten Belege an.",
+    },
     enums: {
       vatXmlValidation: {
         portalUpload:
@@ -711,6 +781,33 @@ export const translations = {
           "Die Ware ist beim Kunden. Dafür können Sie jetzt eine Rechnung schreiben.",
         nextPayment: "Der Kunde schuldet Ihnen noch {{amount}}.",
       },
+    },
+  },
+  projects: {
+    fields: {
+      scope: {
+        description: "Einträge aller Mitarbeiter oder nur Ihre eigenen.",
+      },
+    },
+    projectList: {
+      description:
+        "Für jedes Projekt: wer es leitet, wie viele Stunden geplant und erfasst sind und welcher Betrag noch auf eine Rechnung gehört.",
+    },
+    projectGet: {
+      description:
+        "Offene Aufgaben, geplante und erfasste Stunden sowie Beträge, die noch auf eine Rechnung gehören. Mit den passenden Rechten sehen Sie auch die Einnahmen abzüglich der Kosten.",
+    },
+    taskList: {
+      description:
+        "Aufgaben nach Phase in der Aufgabenübersicht, nach Fälligkeit im Kalender oder nur Ihre eigenen.",
+    },
+    timesheetList: {
+      description:
+        "Erfasste Stunden nach Projekt und Mitarbeiter: diese Woche, Ihre eigenen oder was noch abzurechnen ist.",
+    },
+    widget: {
+      commentPlaceholder:
+        "Schreiben Sie einen Kommentar. Mit Strg und Eingabe senden Sie ihn.",
     },
   },
   purchasing: {

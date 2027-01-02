@@ -571,7 +571,7 @@ export function ExpenseReportGetWidget({
 
   return (
     <WidgetShell layout="page" className="mx-auto w-full max-w-5xl gap-3">
-      {interactive && navigation.canGoBack && (
+      {isInteractive && navigation.canGoBack && (
         <Button
           type="button"
           variant="ghost"

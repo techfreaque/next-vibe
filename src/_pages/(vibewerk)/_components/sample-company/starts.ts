@@ -1,4 +1,3 @@
-import type { CreateApiEndpointAny } from "next-vibe/core/definition/endpoint-base";
 import type { UseNavigationStackReturn } from "next-vibe/unified-ui/hooks/use-navigation-stack";
 
 import candidates from "@/finance/bank/candidates/definition";
@@ -15,10 +14,11 @@ import salesOrders from "@/sales/order/list/definition";
 import { GOODS } from "../samples/app-samples";
 import type { SampleCompany } from "./company";
 import type { SampleJob } from "./jobs";
+import type { ScreenEndpoint } from "./screens";
 
 /** A list of an app, and the record in it that waits for the visitor. */
 interface SampleStartScreen {
-  list: { GET: CreateApiEndpointAny };
+  list: ScreenEndpoint;
   open?: (company: SampleCompany, navigation: UseNavigationStackReturn) => void;
 }
 

@@ -847,7 +847,7 @@ function ReconcileLine({
                 {data.canMatch && (
                   <Button
                     type="button"
-                    variant={advance ? "outline" : "default"}
+                    variant="outline"
                     disabled={busy}
                     onClick={() => setReleasing(true)}
                   >

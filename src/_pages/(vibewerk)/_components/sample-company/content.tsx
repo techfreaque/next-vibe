@@ -1,24 +1,35 @@
 "use client";
 
+import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import { Platform } from "next-vibe/platforms/platforms";
-import { Div } from "next-vibe/ui/components/div";
 import { useLogger } from "next-vibe/ui/hooks/use-logger";
 import { toast } from "next-vibe/ui/hooks/use-toast";
+import { AdminRecordContext } from "next-vibe/unified-ui/_shared/admin-record-context";
 import { useWidgetNavigation } from "next-vibe/unified-ui/_shared/use-widget-context";
 import { buildKey } from "next-vibe/unified-ui/hooks/query-key-builder";
 import { queryClient } from "next-vibe/unified-ui/hooks/store";
-import type { UseNavigationStackReturn } from "next-vibe/unified-ui/hooks/use-navigation-stack";
+import {
+  NavigationStackProvider,
+  useNavigationStack,
+  type UseNavigationStackReturn,
+} from "next-vibe/unified-ui/hooks/use-navigation-stack";
 import { EndpointsPage } from "next-vibe/unified-ui/renderers/web/EndpointsPage";
+import {
+  type ToolTrail,
+  ToolTrailContext,
+} from "next-vibe/unified-ui/templates/control-panel/context";
 import type { JSX } from "react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import { ToolCompanyContext } from "@/companies/_shared/workspace-company-context";
 
+import { APP_FACTS } from "../app-facts";
 import { ReminderSample } from "../sample-chat";
 import { scopedTranslation as samplesTranslation } from "../samples/i18n";
 import { createSampleCompany, type SampleCompany } from "./company";
 import { openCompany } from "./open-companies";
 import { answeredEndpoints, isAnswered, isToLookAt } from "./routes";
+import { SCREEN_ENDPOINTS, type ScreenEndpoint } from "./screens";
 import type { SampleStageProps } from "./stage";
 import { JOB_STARTS } from "./starts";
 
@@ -45,6 +56,13 @@ function Opener({
     }
   }, [navigation, open, isPushPending, onOpened]);
   return null;
+}
+
+/** What is on the stage first. The chat has no screen of its own here. */
+function listOf(start: SampleStageProps["start"]): ScreenEndpoint | undefined {
+  return "job" in start
+    ? JOB_STARTS[start.job]?.list
+    : SCREEN_ENDPOINTS[start.screen ?? APP_FACTS[start.app].screens[0]];
 }
 
 /** What the stage shows. Loaded with the first stage a visitor opens. */
@@ -88,60 +106,118 @@ export default function SampleStageContent({
     };
   }, [company, onDone]);
 
-  const navigationOverride = useMemo(
-    (): Partial<UseNavigationStackReturn> => ({
-      push: (endpoint, options, nativePush) => {
+  // What turns on the full lists of the program, with search and filters.
+  const frame = useMemo(() => {
+    const { t } = samplesTranslation.scopedT(locale);
+    return {
+      browse: (): void => undefined,
+      browseLabel: t("frame.back"),
+      retryLabel: t("frame.retry"),
+      accessDeniedLabel: t("onlyInProgram"),
+      recordBack: (): undefined => undefined,
+      selectLabel: t("frame.choose"),
+      openLabel: t("frame.open"),
+      loadingLabel: t("frame.loading"),
+    };
+  }, [locale]);
+
+  return (
+    <ToolCompanyContext.Provider value={company.companyId}>
+      <AdminRecordContext.Provider value={frame}>
+        <NavigationStackProvider key={JSON.stringify(start)}>
+          <StartScreen company={company} start={start} />
+        </NavigationStackProvider>
+      </AdminRecordContext.Provider>
+    </ToolCompanyContext.Provider>
+  );
+}
+
+/** The program goes where the sample has an answer, and says so where not. */
+function useSampleNavigation(company: SampleCompany): UseNavigationStackReturn {
+  const navigation = useNavigationStack();
+  return useMemo(
+    () => ({
+      ...navigation,
+      push: (endpoint, options) => {
         if (isAnswered(endpoint)) {
           // A record the sample cannot change is there to look at.
-          nativePush?.(endpoint, {
+          navigation.push(endpoint, {
             ...options,
             responseOnly: isToLookAt(endpoint, company, options?.urlPathParams),
           });
           return;
         }
-        toast({
-          title: samplesTranslation.scopedT(locale).t("onlyInProgram"),
-        });
+        toast({ title: company.t("onlyInProgram") });
       },
     }),
-    [company, locale],
+    [company, navigation],
   );
+}
 
-  return (
-    <ToolCompanyContext.Provider value={company.companyId}>
-      <Div>
-        <StartScreen
-          key={JSON.stringify(start)}
-          company={company}
-          start={start}
-          navigationOverride={navigationOverride}
-        />
-      </Div>
-    </ToolCompanyContext.Provider>
+/** The page before this one, which the program shows beside its title. */
+function useTrail(
+  { stack, pop }: UseNavigationStackReturn,
+  list: ScreenEndpoint | undefined,
+  locale: CountryLanguage,
+): ToolTrail {
+  const [titles, setTitles] = useState<Record<string, string>>({});
+  const pages = useMemo(
+    () => [
+      { id: "list", endpoint: list?.GET },
+      ...stack
+        .filter(({ renderInModal }) => !renderInModal)
+        .map(({ endpoint, params }, index) => ({
+          id: `${String(index)}${JSON.stringify(params.urlPathParams ?? {})}`,
+          endpoint,
+        })),
+    ],
+    [list, stack],
   );
+  return useMemo(() => {
+    const before = pages.at(-2);
+    const current = pages.at(-1)?.id ?? "";
+    return {
+      onPageTitle: (title) =>
+        setTitles((known) =>
+          known[current] === title ? known : { ...known, [current]: title },
+        ),
+      items: before?.endpoint
+        ? [
+            {
+              id: before.id,
+              label:
+                titles[before.id] ??
+                before.endpoint.scopedTranslation
+                  .scopedT(locale)
+                  .t(before.endpoint.titleShort ?? before.endpoint.title),
+              onClick: () => pop(),
+            },
+          ]
+        : [],
+    };
+  }, [locale, pages, pop, titles]);
 }
 
 function StartScreen({
   company,
   start,
-  navigationOverride,
 }: {
   company: SampleCompany;
   start: SampleStageProps["start"];
-  navigationOverride: Partial<UseNavigationStackReturn>;
 }): JSX.Element {
   const logger = useLogger();
   const { companyId, locale, user } = company;
-  const screen = "job" in start ? JOB_STARTS[start.job] : undefined;
-  const openRecord = screen?.open;
+  const list = listOf(start);
+  const navigation = useSampleNavigation(company);
+  const trail = useTrail(navigation, list, locale);
+  const openRecord = "job" in start ? JOB_STARTS[start.job]?.open : undefined;
   const open = useCallback(
-    (navigation: UseNavigationStackReturn): void =>
-      openRecord?.(company, navigation),
+    (stack: UseNavigationStackReturn): void => openRecord?.(company, stack),
     [company, openRecord],
   );
   const [opened, setOpened] = useState(!openRecord);
   const onOpened = useCallback((): void => setOpened(true), []);
-  if ("job" in start && start.job === "reminder") {
+  if (!list) {
     return (
       <ReminderSample
         locale={locale}
@@ -151,21 +227,18 @@ function StartScreen({
     );
   }
   return (
-    <>
-      {screen && (
-        <EndpointsPage
-          locale={locale}
-          user={user}
-          logger={logger}
-          platform={Platform.NEXT_PAGE}
-          navigationOverride={navigationOverride}
-          endpoint={screen.list}
-          endpointOptions={{ read: { initialState: { companyId } } }}
-          widget={
-            opened ? undefined : <Opener open={open} onOpened={onOpened} />
-          }
-        />
-      )}
-    </>
+    <ToolTrailContext.Provider value={trail}>
+      <EndpointsPage
+        locale={locale}
+        user={user}
+        logger={logger}
+        platform={Platform.NEXT_PAGE}
+        navigationOverride={navigation}
+        endpoint={list}
+        responseOnly={isToLookAt(list.GET, company)}
+        endpointOptions={{ read: { initialState: { companyId } } }}
+        widget={opened ? undefined : <Opener open={open} onOpened={onOpened} />}
+      />
+    </ToolTrailContext.Provider>
   );
 }

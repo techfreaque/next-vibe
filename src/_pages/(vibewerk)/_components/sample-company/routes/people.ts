@@ -1,0 +1,260 @@
+import { ExpensePaidBy, ExpenseReportStatus } from "@/expenses/enum";
+import report from "@/expenses/report/[reportId]/get/definition";
+import reports from "@/expenses/report/list/definition";
+import batch from "@/finance/payroll-import/[batchId]/definition";
+import batches from "@/finance/payroll-import/list/definition";
+import employee from "@/hr/employee/[employeeId]/get/definition";
+import employees, {
+  type EmployeeListResponseOutput,
+} from "@/hr/employee/list/definition";
+import { EmploymentType, HrStatusFilter } from "@/hr/enum";
+
+import { noon, PEOPLE, vatRate } from "../../samples/app-samples";
+import { sampleCalendar } from "../../samples/calendar";
+import { samplePlace } from "../../samples/place";
+import { found, sampleAnswer, toLookAt } from "./answer";
+import { cents } from "./pricing";
+
+type Employee = EmployeeListResponseOutput["employees"][number];
+
+const FULL_WEEK = 40;
+const HALF_WEEK = 24;
+
+/** What goes on top of a wage and what comes off it, as a share of the gross. */
+const SHARES = { employer: 0.209, employee: 0.2 } as const;
+
+function weeklyHours({ employmentType }: Employee): number {
+  return employmentType === EmploymentType.PART_TIME ? HALF_WEEK : FULL_WEEK;
+}
+
+/** Splits an amount by hours, to the cent. */
+function split(amount: number, weights: readonly number[]): number[] {
+  const all = weights.reduce((sum, weight) => sum + weight, 0);
+  let given = 0;
+  return weights.map((weight, index) => {
+    const part =
+      index === weights.length - 1
+        ? amount - given
+        : Math.round((amount * weight) / all);
+    given += part;
+    return part;
+  });
+}
+
+export const peopleAnswers = [
+  sampleAnswer(employees.GET, ({ records }, { data }) => {
+    const rows = records.employees.employees.filter(
+      (row) =>
+        found(data.search, row.name, row.jobTitle, row.employeeNumber) &&
+        (!data.departmentId || row.departmentId === data.departmentId) &&
+        (!data.employmentType || row.employmentType === data.employmentType) &&
+        data.status !== HrStatusFilter.ARCHIVED,
+    );
+    return { ...records.employees, total: rows.length, employees: rows };
+  }),
+
+  toLookAt(
+    sampleAnswer(employee.GET, (company, { urlPathParams }) => {
+      const all = company.records.employees.employees;
+      const person = all.find(({ id }) => id === urlPathParams.employeeId);
+      if (!person) {
+        return undefined;
+      }
+      return {
+        id: person.id,
+        companyId: company.companyId,
+        name: person.name,
+        employeeNumber: person.employeeNumber,
+        jobTitle: person.jobTitle,
+        workEmail: person.workEmail,
+        workPhone: person.workPhone,
+        departmentId: person.departmentId,
+        departmentName: person.departmentName,
+        managerId: person.managerId,
+        managerName: person.managerName,
+        employmentType: person.employmentType,
+        weeklyHours: weeklyHours(person),
+        startDate: person.startDate,
+        endDate: null,
+        country: samplePlace(company.locale).country,
+        workplace: {
+          country: samplePlace(company.locale).country,
+          region: null,
+        },
+        workWeek: null,
+        extraWorkDays: [],
+        daysOff: [],
+        loginEmail: null,
+        isActive: true,
+        canWrite: false,
+        canRequestTimeOff: false,
+        canSeePrivate: false,
+        iban: null,
+        hourlyCost: null,
+        notes: null,
+        directReports: all
+          .filter(({ managerId }) => managerId === person.id)
+          .map(({ id, name, jobTitle }) => ({ id, name, jobTitle })),
+        year: new Date().getUTCFullYear(),
+        daysTakenThisYear: null,
+        balances: [],
+      };
+    }),
+  ),
+
+  sampleAnswer(reports.GET, ({ records: { expenses } }, { data }) => {
+    const rows = expenses.reports.filter(
+      (row) =>
+        found(data.search, row.title, row.employeeName, row.reportNumber) &&
+        (!data.status || row.status === data.status) &&
+        (!data.employeeId || row.employeeId === data.employeeId),
+    );
+    return { ...expenses, total: rows.length, reports: rows };
+  }),
+
+  toLookAt(
+    sampleAnswer(report.GET, (company, { urlPathParams }) => {
+      const row = company.records.expenses.reports.find(
+        ({ id }) => id === urlPathParams.reportId,
+      );
+      if (!row) {
+        return undefined;
+      }
+      const rate = vatRate(samplePlace(company.locale));
+      const netAmount = cents(row.total / (1 + rate));
+      const taxAmount = cents(row.total - netAmount);
+      const spent = row.firstExpenseDate ?? sampleCalendar().day(-1);
+      const paid = row.status === ExpenseReportStatus.PAID;
+      return {
+        id: row.id,
+        companyId: company.companyId,
+        reportNumber: row.reportNumber,
+        title: row.title,
+        status: row.status,
+        employeeId: row.employeeId,
+        employeeName: row.employeeName,
+        currency: row.currency,
+        total: row.total,
+        taxAmount,
+        netAmount,
+        reimbursableTotal: row.reimbursableTotal,
+        companyPaidTotal: 0,
+        submittedAt: noon(spent),
+        approvedAt: paid ? noon(spent) : null,
+        refusedReason: null,
+        journalEntryId: null,
+        journalEntryNumber: null,
+        postedAt: null,
+        paymentJournalEntryId: null,
+        paymentJournalEntryNumber: null,
+        paidAt: null,
+        createdAt: noon(spent),
+        receiptCount: 1,
+        receiptsRequired: true,
+        canEdit: false,
+        canSubmit: false,
+        canDecide: false,
+        canPost: false,
+        canReimburse: false,
+        canCancel: false,
+        trip: null,
+        lines: [
+          {
+            id: `${row.id.slice(0, -5)}6${row.id.slice(-4)}`,
+            expenseDate: spent,
+            description: row.title,
+            merchant: null,
+            accountId: null,
+            accountName: null,
+            amount: row.total,
+            taxRate: cents(rate * 100),
+            taxAmount,
+            netAmount,
+            paidBy: ExpensePaidBy.EMPLOYEE,
+            dimensionId: null,
+            dimensionName: null,
+            projectId: null,
+            allowance: null,
+          },
+        ],
+      };
+    }),
+  ),
+
+  sampleAnswer(batches.GET, ({ records: { payroll } }, { data }) => {
+    const rows = payroll.batches.filter(
+      ({ status }) => !data.status || status === data.status,
+    );
+    return { ...payroll, totalCount: rows.length, batches: rows };
+  }),
+
+  toLookAt(
+    sampleAnswer(batch.GET, (company, { urlPathParams }) => {
+      const { payroll, employees: staff } = company.records;
+      const row = payroll.batches.find(
+        ({ id }) => id === urlPathParams.batchId,
+      );
+      if (!row) {
+        return undefined;
+      }
+      const gross = Math.round(Number(row.totalGross) * 100);
+      const net = Math.round(Number(row.totalNetPayable) * 100);
+      const open = Math.round(Number(row.totalOpen) * 100);
+      const [employerSocial = 0, employerHealth = 0] = split(
+        Math.round(gross * SHARES.employer),
+        [1, 1],
+      );
+      const [employeeSocial = 0, employeeHealth = 0] = split(
+        Math.round(gross * SHARES.employee),
+        [1, 1],
+      );
+      // The owner has no wage.
+      const paid = staff.employees.filter(({ id }) => id !== PEOPLE.weidner);
+      const weights = paid.map(weeklyHours);
+      const costs = split(gross + employerSocial + employerHealth, weights);
+      const wages = split(net, weights);
+      const record: typeof batch.GET.types.ResponseOutput = {
+        canManage: false,
+        mappingConfigured: true,
+        id: row.id,
+        companyId: company.companyId,
+        companyName: company.records.settings.name,
+        batchNumber: row.batchNumber,
+        payrollPeriod: row.payrollPeriod,
+        payDate: row.payDate,
+        sourceFormat: "CSV_STANDARD",
+        sourceFileName: null,
+        sourceSha256: null,
+        currency: samplePlace(company.locale).currency,
+        employeeCount: row.employeeCount,
+        totalGrossCents: gross,
+        totalEmployerSocialCents: employerSocial,
+        totalEmployerHealthCents: employerHealth,
+        totalEmployeeSocialCents: employeeSocial,
+        totalEmployeeHealthCents: employeeHealth,
+        totalIncomeTaxCents: gross - net - employeeSocial - employeeHealth,
+        totalOtherDeductionsCents: 0,
+        totalNetPayableCents: net,
+        isBalanced: true,
+        discrepancyCents: 0,
+        status: row.status,
+        journalEntryId: null,
+        reversalJournalEntryId: null,
+        notes: null,
+        createdAt: noon(`${row.payrollPeriod}-25`),
+        postedAt: open ? null : noon(row.payDate),
+        reversedAt: null,
+        paidCents: net - open,
+        payments: [],
+        people: paid.map(({ name }, index) => ({
+          employeeRef: name,
+          employerCostCents: costs[index] ?? 0,
+          netPayableCents: wages[index] ?? 0,
+        })),
+        discrepantLines: [],
+        glPreview: [],
+      };
+      return record;
+    }),
+  ),
+];

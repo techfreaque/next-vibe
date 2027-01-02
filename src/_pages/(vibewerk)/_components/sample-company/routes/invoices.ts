@@ -2,6 +2,7 @@ import { InvoiceStatus } from "@/payment/enum";
 import deliver from "@/payment/invoice/[invoiceId]/deliver/definition";
 import get from "@/payment/invoice/[invoiceId]/get/definition";
 import send from "@/payment/invoice/[invoiceId]/send/definition";
+import removeLine from "@/payment/invoice/line/[lineId]/remove/definition";
 import list, {
   type InvoiceListResponseOutput,
 } from "@/payment/invoice/list/definition";
@@ -76,6 +77,46 @@ function daysFrom(date: Date, days: number): Date {
   return new Date(date.getTime() + days * 24 * 60 * 60 * 1000);
 }
 
+function lineId(invoiceId: string, index: number): string {
+  return `${invoiceId.slice(0, -5)}8${invoiceId.slice(-3)}${String(index)}`;
+}
+
+/** Takes a line off a draft of the visitor. */
+function withoutLine(
+  company: SampleCompany,
+  line: string,
+): Invoice | undefined {
+  const { invoices } = company.records;
+  const draft = invoices.invoices.find(
+    ({ id, status }) =>
+      status === InvoiceStatus.DRAFT &&
+      [...(own.get(company)?.get(id) ?? []).keys()].some(
+        (index) => lineId(id, index) === line,
+      ),
+  );
+  if (!draft) {
+    return undefined;
+  }
+  const left = [...(own.get(company)?.get(draft.id) ?? []).entries()]
+    .filter(([index]) => lineId(draft.id, index) !== line)
+    .map(([, entry]) => entry);
+  own.get(company)?.set(draft.id, left);
+  const { total } = priced(company, left);
+  const next = {
+    ...draft,
+    amount: total.toFixed(2),
+    amountDue: total,
+    lineCount: left.length,
+  };
+  company.change({
+    invoices: {
+      ...invoices,
+      invoices: invoices.invoices.map((row) => (row === draft ? next : row)),
+    },
+  });
+  return next;
+}
+
 function linesOf(
   company: SampleCompany,
   { id, amount, invoiceSequenceNumber, createdAt }: Invoice,
@@ -85,7 +126,7 @@ function linesOf(
     invoiced(company, invoiceSequenceNumber ?? 0, Number(amount));
   return priced(company, positions).lines.map(({ net, ...line }, index) => ({
     ...line,
-    id: `${id.slice(0, -2)}8${String(index)}`,
+    id: lineId(id, index),
     lineTotal: net,
     createdAt,
     updatedAt: createdAt,
@@ -230,6 +271,11 @@ export const invoiceAnswers = [
       records.invoices.invoices.find(({ id }) => id === invoiceId)?.status !==
       InvoiceStatus.DRAFT,
   ),
+
+  sampleAnswer(removeLine.POST, (company, { urlPathParams }) => {
+    const invoice = withoutLine(company, urlPathParams.lineId);
+    return invoice && { success: true, message: null, invoiceId: invoice.id };
+  }),
 
   sampleAnswer(deliver.GET, (company, { urlPathParams }) => {
     const invoice = company.records.invoices.invoices.find(

@@ -39,7 +39,7 @@ const paging = { currentPage: 1, pageSizeApplied: 20, pageCount: 1 };
 /** The article number of the cable the stories are about. */
 const CABLE = "NYM-J 3x1,5";
 
-const PEOPLE = {
+export const PEOPLE = {
   lang: id(81),
   weber: id(82),
   aydin: id(83),
@@ -55,7 +55,7 @@ const PEOPLE = {
 } as const;
 
 /** Customers and suppliers, by the key of their name. */
-const PARTNERS = {
+export const PARTNERS = {
   lindner: id(1110),
   sommer: id(1111),
   kabel: id(1112),
@@ -65,7 +65,22 @@ const PARTNERS = {
   vogel: id(1116),
   maier: id(1117),
   kraemer: id(1118),
+  leasing: id(1119),
+  netz: id(1120),
 } as const;
+
+/** One project for each customer with open work. */
+const PROJECTS = {
+  wallbox: id(7100),
+  hall: id(7101),
+  cabinet: id(7102),
+  view: id(7103),
+  check: id(7104),
+  lights: id(7105),
+  intercom: id(7106),
+} as const;
+
+export const LAMP_BILL_NUMBER = "LL-0318";
 
 /** What is bought and sold: its article number, its cost and its price without VAT. */
 export const GOODS = {
@@ -97,6 +112,18 @@ export const PURCHASES: Record<number, readonly Amount[]> = {
     ["cable", 1000],
     ["socket", 100],
   ],
+};
+
+/** What a supplier sent a bill for, by the number of the bill. */
+export const BILL_LINES: Record<string, readonly Amount[]> = {
+  "KN-5521": PURCHASES[61] ?? [],
+  [LAMP_BILL_NUMBER]: [["lamp", 20]],
+  "WK-2290": PURCHASES[62] ?? [],
+  "KN-5480": [
+    ["cable", 1000],
+    ["socket", 50],
+  ],
+  "LL-0297": [["lamp", 10]],
 };
 
 /** What customers ordered at a fixed price, by the number of the order. */
@@ -252,15 +279,13 @@ function bills(
   count?: number,
 ): AppSamples["bills"] {
   const { APPROVED, PAID } = BillStatus;
-  const cableTotal = amountTotal(place, PURCHASES[61], "cost");
-  const toolTotal = amountTotal(place, PURCHASES[62], "cost");
   const rows = (
     [
-      ["KN-5521", t("names.kabel"), cableTotal, cableTotal, APPROVED, -4, 10],
-      [LAMP_BILL_NUMBER, t("names.licht"), 742, 742, APPROVED, -6, 14],
-      ["WK-2290", t("names.kraemer"), toolTotal, toolTotal, APPROVED, -7, 21],
-      ["KN-5480", t("names.kabel"), 960, 0, PAID, -26, 14],
-      ["LL-0297", t("names.licht"), 388, 0, PAID, -33, 14],
+      ["KN-5521", "kabel", APPROVED, -4, 10],
+      [LAMP_BILL_NUMBER, "licht", APPROVED, -6, 14],
+      ["WK-2290", "kraemer", APPROVED, -7, 21],
+      ["KN-5480", "kabel", PAID, -26, 14],
+      ["LL-0297", "licht", PAID, -33, 14],
     ] as const
   ).slice(0, count);
   return {
@@ -268,46 +293,44 @@ function bills(
     ...selected,
     hasFilters: false,
     totalCount: rows.length,
-    bills: rows.map(
-      (
-        [billNumber, supplierName, total, open, status, offset, term],
-        index,
-      ) => {
-        const from = calendar.day(offset);
-        return {
-          ...company,
-          id: id(2100 + index),
-          supplierName,
-          billNumber,
-          billDate: noon(from),
-          dueDate: noon(daysAfter(from, term)),
-          currency,
-          billTotal: total,
-          openAmount: open,
-          status,
-          isOverdue: false,
-          createdAt: noon(from),
-        };
-      },
-    ),
+    bills: rows.map(([billNumber, supplier, status, offset, term], index) => {
+      const total = amountTotal(place, BILL_LINES[billNumber], "cost");
+      const from = calendar.day(offset);
+      return {
+        ...company,
+        id: id(2100 + index),
+        supplierName: t(`names.${supplier}`),
+        billNumber,
+        billDate: noon(from),
+        dueDate: noon(daysAfter(from, term)),
+        currency,
+        billTotal: total,
+        openAmount: status === PAID ? 0 : total,
+        status,
+        isOverdue: false,
+        createdAt: noon(from),
+      };
+    }),
   };
 }
 
 function bank(
-  { t, calendar: { day }, company, selected, currency }: Business,
+  { t, calendar: { day }, company, place, selected, currency }: Business,
   count?: number,
 ): AppSamples["bank"] {
   const accountName = t("account");
   const accountId = id(31);
+  const billed = (number: string): number =>
+    -amountTotal(place, BILL_LINES[number], "cost");
   const rows = (
     [
       [-1, 1380, t("names.huber"), "RE-1047", false],
       [-3, -96.4, t("fuel"), t("fuelNote"), true],
       [-5, 1000, t("names.huber"), "RE-1047", true],
-      [-12, -960, t("names.kabel"), "KN-5480", true],
+      [-12, billed("KN-5480"), t("names.kabel"), "KN-5480", true],
       [-13, 1290, t("names.sommer"), "RE-1045", true],
       [-15, 1740, t("names.berger"), "RE-1044", true],
-      [-19, -388, t("names.licht"), "LL-0297", true],
+      [-19, billed("LL-0297"), t("names.licht"), "LL-0297", true],
       [-24, 380, t("names.lindner"), "RE-1043", true],
     ] as const
   ).slice(0, count);
@@ -451,21 +474,24 @@ function crm({
     isFolded: false,
   }));
   const rows = [
-    ["first", t("names.maier"), 0, 3200, 32, 2],
-    ["third", t("names.sommer"), 1, 5200, 25, 1],
-    ["second", t("names.vogel"), 2, 7400, 18, 3],
-    ["fourth", t("names.huber"), 2, 4100, 15, 4],
+    ["first", "maier", 0, 3200, 32, 2, null],
+    ["third", "sommer", 1, 5200, 25, 1, null],
+    ["second", "vogel", 2, 7400, 18, 3, 331],
+    ["fourth", "huber", 2, 4100, 15, 4, 330],
   ] as const;
   const opportunities = rows.flatMap(
-    ([key, customer, stageIndex, expectedRevenue, close, next], index) => {
+    (
+      [key, customer, stageIndex, expectedRevenue, close, next, quoted],
+      index,
+    ) => {
       const stage = stages[stageIndex];
       return stage
         ? [
             {
               id: id(5200 + index),
               title: t(`requests.${key}`),
-              customer,
-              partnerId: null,
+              customer: t(`names.${customer}`),
+              partnerId: PARTNERS[customer],
               stageId: stage.id,
               stageName: stage.name,
               status: OpportunityStatus.OPEN,
@@ -478,7 +504,7 @@ function crm({
               ownerName: t("names.lang"),
               nextActivityDate: day(next),
               nextActivityOverdue: false,
-              estimateId: null,
+              estimateId: quoted ? id(2000 + quoted) : null,
             },
           ]
         : [];
@@ -547,7 +573,7 @@ function projects(
       ) => ({
         id: id(7200 + index),
         title: t(`tasks.${key}`),
-        projectId: id(7100 + index),
+        projectId: PROJECTS[key],
         projectName,
         parentId: null,
         tags: [],
@@ -770,6 +796,8 @@ function contacts(
       ["vogel", "K-1006", true],
       ["maier", "K-1016", true],
       ["kraemer", "L-2002", false],
+      ["leasing", "L-2005", false],
+      ["netz", "L-2006", false],
     ] as const
   ).slice(0, count);
   return {
@@ -855,7 +883,6 @@ function purchasing(
   };
 }
 
-export const LAMP_BILL_NUMBER = "LL-0318";
 export const CARE_CONTRACT_ID = id(1010);
 export const CHECK_CONTRACT_ID = id(1011);
 export const VAN_CONTRACT_ID = id(1012);
@@ -878,26 +905,18 @@ function contracts(
   const { CUSTOMER, VENDOR } = ContractKind;
   const rows = (
     [
-      [CARE_CONTRACT_ID, "care", CUSTOMER, t("names.lindner"), 240, 11, 8],
+      [CARE_CONTRACT_ID, "care", CUSTOMER, "lindner", 240, 11, 8],
       [
         CHECK_CONTRACT_ID,
         "check",
         CUSTOMER,
-        t("names.sommer"),
+        "sommer",
         85,
         CHECK_ENDS_IN_MONTHS,
         2,
       ],
-      [VAN_CONTRACT_ID, "van", VENDOR, t("leasing"), 389, 7, NOTICE_IN_MONTHS],
-      [
-        PHONE_CONTRACT_ID,
-        "phone",
-        VENDOR,
-        t("names.netz"),
-        64,
-        4,
-        NOTICE_IN_MONTHS,
-      ],
+      [VAN_CONTRACT_ID, "van", VENDOR, "leasing", 389, 7, NOTICE_IN_MONTHS],
+      [PHONE_CONTRACT_ID, "phone", VENDOR, "netz", 64, 4, NOTICE_IN_MONTHS],
     ] as const
   ).slice(0, count);
   return {
@@ -910,14 +929,14 @@ function contracts(
       vendor: rows.filter(([, , kind]) => kind === VENDOR).length,
     },
     contracts: rows.map(
-      ([contractId, key, kind, partnerName, monthly, end, notice], index) => ({
+      ([contractId, key, kind, partner, monthly, end, notice], index) => ({
         id: contractId,
         contractNumber: `V-${String(31 - index)}`,
         title: t(`contracts.${key}`),
         kind,
         status: ContractStatus.ACTIVE,
-        partnerId: id(1020 + index),
-        partnerName,
+        partnerId: PARTNERS[partner],
+        partnerName: t(`names.${partner}`),
         projectId: null,
         projectName: null,
         startDate: yearsAgo(1, "01-01"),
@@ -942,7 +961,7 @@ function expenseReports(
   const { SUBMITTED, PAID } = ExpenseReportStatus;
   const rows = (
     [
-      ["diesel", "weber", 96.4, SUBMITTED, -3],
+      ["diesel", "weber", 58.2, SUBMITTED, -3],
       ["drill", "aydin", 148.9, SUBMITTED, -5],
       ["course", "vogt", 212, PAID, -33],
       ["parking", "hofer", 14.5, PAID, -39],
@@ -1222,7 +1241,7 @@ function timesheets(
         entryDate: day(date),
         employeeId: PEOPLE[person],
         employeeName: t(`names.${person}`),
-        projectId: id(7100 + index),
+        projectId: PROJECTS[task],
         projectName,
         taskId: null,
         taskTitle: null,

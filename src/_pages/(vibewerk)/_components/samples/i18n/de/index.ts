@@ -3,6 +3,13 @@ import type { translations as enTranslations } from "../en";
 /** What stands in the sample records of the invented company. */
 export const translations: typeof enTranslations = {
   onlyInProgram: "Das gibt es nur im echten Programm.",
+  frame: {
+    back: "Zurück",
+    retry: "Noch einmal versuchen",
+    choose: "Was möchten Sie öffnen?",
+    open: "Öffnen",
+    loading: "Lädt",
+  },
   names: {
     company: "Elektro Weidner",
     huber: "Pension Huber",
@@ -15,6 +22,7 @@ export const translations: typeof enTranslations = {
     licht: "Licht & Leitung",
     kraemer: "Werkzeug Krämer",
     netz: "Netz Süd",
+    leasing: "Autoleasing Nord",
     lang: "Petra Lang",
     weber: "Jonas Weber",
     aydin: "Mehmet Aydin",
@@ -47,6 +55,8 @@ export const translations: typeof enTranslations = {
     licht: "service@lichtleitung.example",
     maier: "laden@maier.example",
     kraemer: "verkauf@kraemer.example",
+    leasing: "vertrag@leasing.example",
+    netz: "kunden@netzsued.example",
   },
   cities: {
     huber: "Moosburg",
@@ -58,11 +68,12 @@ export const translations: typeof enTranslations = {
     vogel: "Landshut",
     maier: "Velden",
     kraemer: "München",
+    leasing: "Bremen",
+    netz: "Augsburg",
   },
   account: "Geschäftskonto",
   fuel: "Tankstelle Süd",
   fuelNote: "Diesel",
-  leasing: "Autoleasing Nord",
   revenue: {
     jobs: "Aufträge und Montage",
     service: "Wartung",
@@ -74,6 +85,7 @@ export const translations: typeof enTranslations = {
     vans: "Fahrzeuge",
     office: "Bürobedarf",
   },
+  call: "Anrufen und Termin machen",
   stages: {
     new: "Anfrage",
     visit: "Besichtigung",
@@ -131,7 +143,7 @@ export const translations: typeof enTranslations = {
     drill: "Bohrersatz, 7 Teile",
     charger: "Ladesäule 22 kW",
   },
-  units: { piece: "Stück", metre: "Meter", hour: "Stunde" },
+  units: { piece: "Stück", metre: "Meter", hour: "Stunde", month: "Monat" },
   places: { store: "Lager", van: "Transporter 1" },
   documents: {
     signed: "Vom Kunden unterschrieben",

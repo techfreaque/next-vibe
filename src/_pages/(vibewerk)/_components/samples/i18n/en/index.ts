@@ -1,6 +1,13 @@
 /** What stands in the sample records of the invented company. */
 export const translations = {
   onlyInProgram: "Only the real program does this.",
+  frame: {
+    back: "Back",
+    retry: "Try again",
+    choose: "What would you like to open?",
+    open: "Open",
+    loading: "Loading",
+  },
   names: {
     company: "Whitfield Electric",
     huber: "Harbour Guest House",
@@ -13,6 +20,7 @@ export const translations = {
     licht: "Light & Line",
     kraemer: "Cramer Tools",
     netz: "Southern Telecom",
+    leasing: "North Leasing",
     lang: "Paula Lane",
     weber: "James Webb",
     aydin: "Mehmet Aydin",
@@ -45,6 +53,8 @@ export const translations = {
     licht: "service@lightline.example",
     maier: "shop@hollowfarm.example",
     kraemer: "sales@cramer.example",
+    leasing: "contracts@leasing.example",
+    netz: "customers@southerntelecom.example",
   },
   cities: {
     huber: "Seaford",
@@ -56,11 +66,12 @@ export const translations = {
     vogel: "Ashford",
     maier: "Seaford",
     kraemer: "Newport",
+    leasing: "Reading",
+    netz: "Brighton",
   },
   account: "Business account",
   fuel: "South Station",
   fuelNote: "Diesel",
-  leasing: "North Leasing",
   revenue: {
     jobs: "Jobs and fitting",
     service: "Maintenance",
@@ -72,6 +83,7 @@ export const translations = {
     vans: "Vans",
     office: "Office supplies",
   },
+  call: "Call and arrange a visit",
   stages: { new: "Enquiry", visit: "Site visit", quote: "Quote sent" },
   requests: {
     first: "Connect the cold room",
@@ -125,7 +137,7 @@ export const translations = {
     drill: "Drill bits, set of 7",
     charger: "Charging station 22 kW",
   },
-  units: { piece: "piece", metre: "metre", hour: "hour" },
+  units: { piece: "piece", metre: "metre", hour: "hour", month: "month" },
   places: { store: "Store", van: "Van 1" },
   documents: {
     signed: "Signed by the customer",
