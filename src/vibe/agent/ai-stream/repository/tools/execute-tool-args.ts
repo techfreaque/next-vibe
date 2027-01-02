@@ -2174,10 +2174,11 @@ const REDUNDANT_FIELDS: readonly {
   tools: readonly string[];
   fields: readonly string[];
 }[] = [
-  // One address gives one page (glm-5.3, prod 2026-12-29 kJ-zMM7d, LMnxsNR_).
+  // One address gives one page (glm-5.3, prod 2026-12-29 kJ-zMM7d, LMnxsNR_),
+  // and the answer is structured already (deepseek-1214, prod LMnxsNR_ "json").
   {
     tools: [FETCH_URL_ALIAS, FETCH_URL_SHORT_ALIAS],
-    fields: ["maxResults", "limit"],
+    fields: ["maxResults", "limit", "json"],
   },
   // The caller's own tickets, whatever chat or number asks (prod Rgfeami0).
   { tools: [SUPPORT_TICKETS_ALIAS], fields: ["threadId", "number"] },

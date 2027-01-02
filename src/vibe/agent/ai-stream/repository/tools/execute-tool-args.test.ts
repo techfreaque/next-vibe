@@ -1024,6 +1024,7 @@ describe("normalizeExecuteToolArgs", () => {
         },
         { url: "https://a.test/f.pdf", saveTo: "/documents/b.pdf" },
       ],
+      ["fetch-url", { url: "https://a.test/", json: true }, { url: "https://a.test/" }],
       ["cortex-revision", { path: "/documents/a.md", revisionId: "r1" }, { revisionId: "r1" }],
       ["cortex-search", { query: "tax", maxLines: 1 }, { query: "tax" }],
       ["cortex-list", { path: "/documents", prefix: "a", maxResults: 5 }, { path: "/documents" }],
