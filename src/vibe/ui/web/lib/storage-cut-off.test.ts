@@ -270,6 +270,18 @@ describe("a value the browser's database does not take", () => {
     expect(database.stored.get(DRAFT)).toBe("[photo]");
   });
 
+  it("survives a reload when the disk refuses it twice (prod W_sCFhExu-dHD6Pz)", async () => {
+    const key = "incognito_messages:thread";
+    database.stored.set(key, "[old]");
+    database.endings.push("blob-failure", "blob-failure");
+    await newPage().setItem(key, "[new]", logger);
+    await Bun.sleep(1);
+    expect(reports).toHaveLength(1);
+    expect(await newPage().getItem(key, logger)).toBe("[new]");
+    expect(database.stored.get(key)).toBe("[new]");
+    expect(local.has(key)).toBe(false);
+  });
+
   it("is told apart from an empty one when its file cannot be read (prod LXnCraGxt3TYmBf8)", async () => {
     const storage = newPage();
     await storage.setItem(THREADS, "{}", logger);

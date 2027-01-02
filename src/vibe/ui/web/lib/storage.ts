@@ -1659,6 +1659,21 @@ async function reportIdb(
 }
 
 /**
+ * The localStorage copy that keeps a refused value across a reload, marked as
+ * the newer one. Attachment bytes never go there.
+ */
+function keepLocalCopy(
+  key: string,
+  value: string,
+  logger: EndpointLogger,
+): void {
+  if (!PAGE_OR_INDEXED_DB_ONLY_KEY.test(key)) {
+    markDeferredToLocal(key, logger);
+    setLocalItem(key, value, logger);
+  }
+}
+
+/**
  * Build a `Storage` that keeps values in `backend` and transparently migrates
  * values an older build left in localStorage. Exported for tests.
  */
@@ -1785,6 +1800,7 @@ export function createLargeStorage(
             (quotaOverflow.get(key) === pending.value &&
               isIndexedDbUnavailable(retried))
           ) {
+            keepLocalCopy(key, pending.value, pending.logger);
             await reportIdb(
               backend,
               "set",
@@ -1810,6 +1826,7 @@ export function createLargeStorage(
           } else {
             pendingHiddenWrites.delete(key);
             retainedValues.set(key, pending.value);
+            keepLocalCopy(key, pending.value, pending.logger);
             await reportIdb(
               backend,
               "set",
@@ -1848,6 +1865,7 @@ export function createLargeStorage(
       if (!pending.lostTransaction || !backend) {
         continue;
       }
+      keepLocalCopy(key, pending.value, pending.logger);
       void reportIdb(
         backend,
         "set",
@@ -1924,8 +1942,7 @@ export function createLargeStorage(
       keepForPageOnly(key, value, logger, "indexed-db-refused");
     } else {
       retainedValues.delete(key);
-      markDeferredToLocal(key, logger);
-      setLocalItem(key, value, logger);
+      keepLocalCopy(key, value, logger);
     }
     if (
       (isPageOnly || quotaOverflow.get(key) === value) &&
@@ -2248,6 +2265,7 @@ export function createLargeStorage(
         } else {
           retainedValues.set(key, value);
         }
+        keepLocalCopy(key, value, logger);
         await reportIdb(
           backend,
           "set",
