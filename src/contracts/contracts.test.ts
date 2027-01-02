@@ -767,4 +767,28 @@ describe("contracts on the database", () => {
     );
     expect(rows[0]?.status).toBe(ContractStatus.EXPIRED);
   });
+
+  test("a terminated contract ends on the day somebody chose", async () => {
+    const { ContractStatusRepository } =
+      await import("./[contractId]/status/repository");
+    await pg.query(`update contracts set status = $1 where id = $2`, [
+      ContractStatus.ACTIVE,
+      customerContract,
+    ]);
+    const ended = await ContractStatusRepository.change(
+      customerContract,
+      {
+        action: ContractAction.TERMINATE,
+        effectiveDate: "2026-11-30",
+        note: "Moved out",
+      },
+      owner,
+      logger,
+      locale,
+    );
+    expect(ended).toMatchObject({
+      success: true,
+      data: { status: ContractStatus.TERMINATED, endDate: "2026-11-30" },
+    });
+  });
 });

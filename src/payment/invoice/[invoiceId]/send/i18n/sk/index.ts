@@ -106,6 +106,8 @@ export const translations: typeof enTranslations = {
     sentTo: "Odoslané na {{email}}.",
     emailTo: "Poslať na",
     explain: "Zákazník dostane faktúru v PDF. Potom sa už nedá zmeniť.",
+    explainEInvoice:
+      "Zákazník dostane e-faktúru (ZUGFeRD): PDF, ktoré prečíta aj jeho program. Potom sa už nedá zmeniť.",
     issueOnly: "Vystaviť bez odoslania",
     issueAndSend: "Vystaviť a poslať",
     back: "Späť",

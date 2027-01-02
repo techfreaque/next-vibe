@@ -150,7 +150,7 @@ export const translations: typeof enTranslations = {
     newEndDateHint:
       "Lascia vuoto per aggiungere il periodo di rinnovo alla scadenza attuale.",
     effectiveDate: "Termina il",
-    effectiveDateHint: "Lascia vuoto per chiudere il contratto oggi.",
+    effectiveDateHint: "Senza data il contratto termina oggi.",
     note: "Nota",
     noteHint: "Indica il motivo se vuoi disdire il contratto.",
     taxRate: "Aliquota IVA (%)",
@@ -226,6 +226,10 @@ export const translations: typeof enTranslations = {
     result: "Risultato",
   },
   status: {
+    monthly: "{{amount}} al mese",
+    cancelUntil:
+      "Disdetta possibile fino al {{deadline}}, termina il {{date}}.",
+    endsOn: "Termina il {{date}}.",
     title: "Firma, rinnova o disdici",
     terminated: "«{{title}}» è disdetto e termina il {{date}}.",
     renewed: "«{{title}}» ora vale fino al {{date}}.",

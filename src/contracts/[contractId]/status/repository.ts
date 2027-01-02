@@ -194,7 +194,11 @@ export class ContractStatusRepository {
         contractNumber: updated.row.contractNumber,
         title: updated.row.title,
         status: updated.row.status,
-        endDate: updated.row.endDate,
+        // A terminated contract ends on the day it was terminated to.
+        endDate:
+          data.action === ContractAction.TERMINATE && updated.row.terminatedAt
+            ? updated.row.terminatedAt.toISOString().slice(0, 10)
+            : updated.row.endDate,
         version: updated.row.version,
       });
     } catch (error) {

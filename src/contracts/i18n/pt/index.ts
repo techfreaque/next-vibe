@@ -148,7 +148,7 @@ export const translations: typeof enTranslations = {
     newEndDate: "Novo término",
     newEndDateHint: "Em branco = término atual mais o período de renovação.",
     effectiveDate: "Termina em",
-    effectiveDateHint: "Em branco = hoje.",
+    effectiveDateHint: "Sem data, o contrato termina hoje.",
     note: "Observação",
     noteHint: "O motivo. Obrigatório na rescisão.",
     taxRate: "Alíquota de imposto (%)",
@@ -224,6 +224,9 @@ export const translations: typeof enTranslations = {
     result: "Resultado",
   },
   status: {
+    monthly: "{{amount}} por mês",
+    cancelUntil: "Pode ser cancelado até {{deadline}} e termina em {{date}}.",
+    endsOn: "Termina em {{date}}.",
     title: "Assinar, renovar ou rescindir",
     terminated: "“{{title}}” foi rescindido e termina em {{date}}.",
     renewed: "“{{title}}” agora vale até {{date}}.",

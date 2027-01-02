@@ -144,7 +144,7 @@ export const translations = {
     newEndDate: "New end date",
     newEndDateHint: "Empty = current end date plus the renewal term.",
     effectiveDate: "Ends on",
-    effectiveDateHint: "Empty = today.",
+    effectiveDateHint: "Without a date the contract ends today.",
     note: "Note",
     noteHint: "Why. Required when terminating.",
     taxRate: "VAT rate (%)",
@@ -217,6 +217,9 @@ export const translations = {
     result: "Result",
   },
   status: {
+    monthly: "{{amount}} a month",
+    cancelUntil: "You can cancel until {{deadline}}. It ends on {{date}}.",
+    endsOn: "It ends on {{date}}.",
     title: "Sign, renew or terminate",
     terminated: "“{{title}}” is terminated and ends on {{date}}.",
     renewed: "“{{title}}” now runs until {{date}}.",

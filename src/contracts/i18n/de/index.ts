@@ -153,7 +153,7 @@ export const translations: typeof enTranslations = {
     newEndDateHint:
       "Leer = bisheriges Vertragsende plus Verlängerungszeitraum.",
     effectiveDate: "Endet am",
-    effectiveDateHint: "Leer = heute.",
+    effectiveDateHint: "Ohne Datum endet der Vertrag heute.",
     note: "Notiz",
     noteHint: "Begründung. Bei einer Kündigung Pflicht.",
     taxRate: "Umsatzsteuer (%)",
@@ -229,6 +229,9 @@ export const translations: typeof enTranslations = {
     result: "Ergebnis",
   },
   status: {
+    monthly: "{{amount}} im Monat",
+    cancelUntil: "Kündbar bis {{deadline}}, endet am {{date}}.",
+    endsOn: "Endet am {{date}}.",
     title: "Unterschreiben, verlängern oder kündigen",
     terminated: "„{{title}}“ ist gekündigt und endet am {{date}}.",
     renewed: "„{{title}}“ läuft jetzt bis {{date}}.",

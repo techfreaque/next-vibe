@@ -224,7 +224,9 @@ export function InvoiceDeliverEmailWidget({
       description={t(
         creditNote
           ? "deliver.sendCreditDescription"
-          : "deliver.sendDescription",
+          : customer?.eInvoice
+            ? "deliver.sendEInvoice"
+            : "deliver.sendDescription",
       )}
       backButton={backButton}
       primaryAction={

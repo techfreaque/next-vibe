@@ -151,7 +151,7 @@ export const translations: typeof enTranslations = {
     newEndDateHint:
       "Si lo dejas en blanco, la prórroga se añade a la fecha de fin actual.",
     effectiveDate: "Finaliza el",
-    effectiveDateHint: "Si lo dejas en blanco, el contrato termina hoy.",
+    effectiveDateHint: "Sin fecha, el contrato termina hoy.",
     note: "Nota",
     noteHint: "Indica el motivo si vas a rescindir el contrato.",
     taxRate: "Tipo de IVA (%)",
@@ -227,6 +227,10 @@ export const translations: typeof enTranslations = {
     result: "Resultado",
   },
   status: {
+    monthly: "{{amount}} al mes",
+    cancelUntil:
+      "Se puede cancelar hasta el {{deadline}} y termina el {{date}}.",
+    endsOn: "Termina el {{date}}.",
     title: "Firmar, renovar o rescindir",
     terminated: "«{{title}}» queda rescindido y termina el {{date}}.",
     renewed: "«{{title}}» sigue vigente hasta el {{date}}.",

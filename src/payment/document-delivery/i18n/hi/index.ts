@@ -37,6 +37,8 @@ export const translations: typeof enTranslations = {
     sendCreditDescription: "ग्राहक को ईमेल के साथ क्रेडिट नोट की PDF मिलेगी।",
     sendCreditSuccess: "क्रेडिट नोट भेज दिया गया",
     sendDescription: "ग्राहक को बिल PDF अटैचमेंट के रूप में मिलेगा।",
+    sendEInvoice:
+      "ग्राहक को ई-इनवॉइस (ZUGFeRD) मिलेगा: ऐसा PDF जिसे उसका सॉफ़्टवेयर भी पढ़ सकता है।",
     sendSuccess: "PDF अटैचमेंट के साथ ईमेल भेजा गया",
     recipientEmail: "प्राप्तकर्ता का ईमेल",
     recipientName: "प्राप्तकर्ता का नाम",
@@ -75,6 +77,7 @@ export const translations: typeof enTranslations = {
     pdfBase64: "PDF डेटा",
     contentType: "कंटेंट टाइप",
     hasZugferd: "ZUGFeRD एम्बेडेड",
+    eInvoice: "ई-इनवॉइस के रूप में भेजा जाता है",
     qrKind: "QR फ़ॉर्मेट",
     qrSvg: "QR प्रिव्यू",
     deliveries: "डिलीवरी",

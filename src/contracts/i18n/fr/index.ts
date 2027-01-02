@@ -150,7 +150,7 @@ export const translations: typeof enTranslations = {
     newEndDateHint:
       "Vide = date de fin actuelle plus la durée de reconduction.",
     effectiveDate: "Prend fin le",
-    effectiveDateHint: "Vide = aujourd'hui.",
+    effectiveDateHint: "Sans date, le contrat prend fin aujourd'hui.",
     note: "Note",
     noteHint: "Motif. Obligatoire en cas de résiliation.",
     taxRate: "Taux de TVA (%)",
@@ -226,6 +226,9 @@ export const translations: typeof enTranslations = {
     result: "Résultat",
   },
   status: {
+    monthly: "{{amount}} par mois",
+    cancelUntil: "Résiliable jusqu'au {{deadline}}, prend fin le {{date}}.",
+    endsOn: "Prend fin le {{date}}.",
     title: "Signer, renouveler ou résilier",
     terminated: "« {{title}} » est résilié et prend fin le {{date}}.",
     renewed: "« {{title}} » court désormais jusqu’au {{date}}.",

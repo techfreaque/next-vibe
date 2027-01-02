@@ -86,7 +86,7 @@ export const contractAnswers = [
       contractNumber: contract.contractNumber,
       title: contract.title,
       status: ContractStatus.TERMINATED,
-      endDate: contract.endDate,
+      endDate: until,
       version: contract.version,
     };
   }),

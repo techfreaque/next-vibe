@@ -39,6 +39,8 @@ export const translations: typeof enTranslations = {
       "Pelanggan menerima nota kredit sebagai lampiran PDF.",
     sendCreditSuccess: "Nota kredit terkirim",
     sendDescription: "Pelanggan menerima faktur sebagai lampiran PDF.",
+    sendEInvoice:
+      "Pelanggan menerima faktur elektronik (ZUGFeRD): PDF yang juga bisa dibaca programnya.",
     sendSuccess: "Email terkirim dengan lampiran PDF",
     recipientEmail: "Email penerima",
     recipientName: "Nama penerima",
@@ -78,6 +80,7 @@ export const translations: typeof enTranslations = {
     pdfBase64: "Data PDF",
     contentType: "Tipe konten",
     hasZugferd: "ZUGFeRD tertanam",
+    eInvoice: "Dikirim sebagai faktur elektronik",
     qrKind: "Format QR",
     qrSvg: "Pratinjau QR",
     deliveries: "Pengiriman",

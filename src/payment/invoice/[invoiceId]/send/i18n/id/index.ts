@@ -108,6 +108,8 @@ export const translations: typeof enTranslations = {
     emailTo: "Kirim ke",
     explain:
       "Pelanggan menerima faktur dalam bentuk PDF. Setelah itu faktur tidak bisa diubah.",
+    explainEInvoice:
+      "Pelanggan menerima faktur elektronik (ZUGFeRD): PDF yang juga bisa dibaca programnya. Setelah itu faktur tidak bisa diubah.",
     issueOnly: "Terbitkan tanpa mengirim",
     issueAndSend: "Terbitkan dan kirim",
     back: "Kembali",

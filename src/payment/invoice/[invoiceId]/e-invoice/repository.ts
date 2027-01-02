@@ -194,7 +194,7 @@ export class InvoiceEInvoiceRepository {
       return success({
         suggested: suggestDelivery(
           seller.country,
-          country,
+          buyer?.country ?? null,
           input.buyerReference,
         ),
         jurisdiction,

@@ -37,6 +37,8 @@ export const translations = {
       "The customer gets the credit note as a PDF attachment.",
     sendCreditSuccess: "Credit note sent",
     sendDescription: "The customer gets the invoice as a PDF attachment.",
+    sendEInvoice:
+      "The customer gets an e-invoice (ZUGFeRD): a PDF that their software can read too.",
     sendSuccess: "Email sent with PDF attachment",
     recipientEmail: "Recipient email",
     recipientName: "Recipient name",
@@ -76,6 +78,7 @@ export const translations = {
     pdfBase64: "PDF data",
     contentType: "Content type",
     hasZugferd: "ZUGFeRD embedded",
+    eInvoice: "Sent as an e-invoice",
     qrKind: "QR format",
     qrSvg: "QR preview",
     deliveries: "Deliveries",

@@ -147,7 +147,7 @@ export const translations: typeof enTranslations = {
     newEndDate: "Nowa data zakończenia",
     newEndDateHint: "Puste = obecna data zakończenia plus okres przedłużenia.",
     effectiveDate: "Kończy się",
-    effectiveDateHint: "Puste = dzisiaj.",
+    effectiveDateHint: "Bez daty umowa kończy się dzisiaj.",
     note: "Notatka",
     noteHint: "Powód. Wymagany przy wypowiedzeniu.",
     taxRate: "Stawka VAT (%)",
@@ -223,6 +223,9 @@ export const translations: typeof enTranslations = {
     result: "Wynik",
   },
   status: {
+    monthly: "{{amount}} miesięcznie",
+    cancelUntil: "Można wypowiedzieć do {{deadline}}, kończy się {{date}}.",
+    endsOn: "Kończy się {{date}}.",
     title: "Podpisz, przedłuż lub wypowiedz",
     terminated: "Umowa „{{title}}” jest wypowiedziana i kończy się {{date}}.",
     renewed: "Umowa „{{title}}” obowiązuje teraz do {{date}}.",

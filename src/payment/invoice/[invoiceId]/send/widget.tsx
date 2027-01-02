@@ -170,7 +170,13 @@ export function InvoiceSendWidget({
       ) : (
         <Div className="flex flex-col gap-4">
           <EmailFieldWidget fieldName="emailTo" field={children.emailTo} />
-          <P className="text-sm text-muted-foreground">{t("widget.explain")}</P>
+          <P className="text-sm text-muted-foreground">
+            {t(
+              delivery.data?.eInvoice
+                ? "widget.explainEInvoice"
+                : "widget.explain",
+            )}
+          </P>
         </Div>
       )}
     </AdminForm>

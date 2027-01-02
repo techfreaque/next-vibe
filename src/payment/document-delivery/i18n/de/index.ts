@@ -39,6 +39,8 @@ export const translations: typeof enTranslations = {
       "Dein Kunde bekommt die Gutschrift als PDF im Anhang.",
     sendCreditSuccess: "Gutschrift gesendet",
     sendDescription: "Der Kunde bekommt die Rechnung als PDF im Anhang.",
+    sendEInvoice:
+      "Der Kunde bekommt eine E-Rechnung (ZUGFeRD): ein PDF, das auch sein Programm lesen kann.",
     sendSuccess: "E-Mail mit PDF-Anhang gesendet",
     recipientEmail: "Empfänger-E-Mail",
     recipientName: "Empfängername",
@@ -79,6 +81,7 @@ export const translations: typeof enTranslations = {
     pdfBase64: "PDF-Daten",
     contentType: "Inhaltstyp",
     hasZugferd: "ZUGFeRD eingebettet",
+    eInvoice: "Geht als E-Rechnung raus",
     qrKind: "QR-Format",
     qrSvg: "QR-Vorschau",
     deliveries: "Sendungen",

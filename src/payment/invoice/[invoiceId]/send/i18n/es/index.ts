@@ -109,6 +109,8 @@ export const translations: typeof enTranslations = {
     emailTo: "Enviar a",
     explain:
       "El cliente recibe la factura en PDF. Después ya no se puede modificar.",
+    explainEInvoice:
+      "El cliente recibe una factura electrónica (ZUGFeRD): un PDF que su programa también puede leer. Después ya no se puede modificar.",
     issueOnly: "Emitir sin enviar",
     issueAndSend: "Emitir y enviar",
     back: "Atrás",

@@ -420,6 +420,9 @@ export const invoiceAnswers = [
         documentNumber: invoice.invoiceNumber ?? "",
         defaultRecipientEmail: addressOf(company, invoice.customerName),
         defaultRecipientName: invoice.customerName,
+        eInvoice: samplePlace(
+          company.locale,
+        ).profile.eInvoicing.formats.includes("xrechnung"),
         deliveries: [],
       }
     );

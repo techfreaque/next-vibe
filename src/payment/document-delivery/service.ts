@@ -68,6 +68,7 @@ import { InvoiceStatus } from "@/payment/enum";
 import { buildInvoiceViewUrl } from "@/payment/invoice/shared/view-token";
 import { invoiceTermsText } from "@/payment/payment-terms/shared";
 import { readLegalSnapshot } from "@/tax/compliance/legal-snapshot";
+import { getCountryProfile } from "@/tax/compliance/profiles";
 
 import { scopedTranslation } from "./i18n";
 import {
@@ -167,6 +168,8 @@ export interface GeneratedDocumentPdf {
   pdfBytes: Uint8Array;
   pdfBase64: string;
   hasZugferd: boolean;
+  /** Issued, it carries the data German business customers need from 2027 on. */
+  eInvoice: boolean;
   qrKind: PaymentQrKind | null;
   qrSvg: string | null;
   paymentUrl: string | null;
@@ -502,6 +505,9 @@ export class DocumentDeliveryService {
         pdfBytes,
         pdfBase64: Buffer.from(pdfBytes).toString("base64"),
         hasZugferd: Boolean(zugferdXml),
+        eInvoice: getCountryProfile(seller.country).eInvoicing.formats.includes(
+          "xrechnung",
+        ),
         qrKind: paymentQr?.kind ?? null,
         qrSvg: paymentQr?.svg ?? null,
         paymentUrl,
@@ -620,6 +626,7 @@ export class DocumentDeliveryService {
         pdfBytes,
         pdfBase64: Buffer.from(pdfBytes).toString("base64"),
         hasZugferd: false,
+        eInvoice: false,
         qrKind: null,
         qrSvg: null,
         paymentUrl: null,
@@ -1035,6 +1042,7 @@ export class DocumentDeliveryService {
       documentNumber: string;
       defaultRecipientEmail: string | null;
       defaultRecipientName: string | null;
+      eInvoice: boolean;
       deliveries: DeliveryRecordItem[];
     }>
   > {
@@ -1074,6 +1082,7 @@ export class DocumentDeliveryService {
         documentNumber: pdfMeta.data.documentNumber,
         defaultRecipientEmail: pdfMeta.data.defaultRecipientEmail,
         defaultRecipientName: pdfMeta.data.defaultRecipientName,
+        eInvoice: pdfMeta.data.eInvoice,
         deliveries: rows.map((row) => ({
           id: row.id,
           documentType: row.documentType,

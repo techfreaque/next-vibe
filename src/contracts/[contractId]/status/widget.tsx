@@ -1,15 +1,23 @@
 "use client";
 
 import { Button } from "next-vibe/ui/components/button";
+import { Div } from "next-vibe/ui/components/div";
 import { ResultBanner } from "next-vibe/ui/components/result-banner";
-import { formatDocDate } from "next-vibe/unified-ui/_shared/format-money";
+import { P } from "next-vibe/ui/components/typography";
+import {
+  formatDocDate,
+  formatMoney,
+} from "next-vibe/unified-ui/_shared/format-money";
 import {
   useWidgetForm,
   useWidgetLocale,
+  useWidgetLogger,
   useWidgetNavigation,
   useWidgetTranslation,
+  useWidgetUser,
   useWidgetValue,
 } from "next-vibe/unified-ui/_shared/use-widget-context";
+import { useApiQuery } from "next-vibe/unified-ui/hooks/use-api-query";
 import { useChosenByOpener } from "next-vibe/unified-ui/hooks/use-chosen-by-opener";
 import {
   AdminForm,
@@ -19,9 +27,13 @@ import { SelectFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/sele
 import { TextFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/text-field/widget";
 import { TextareaFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/textarea-field/widget";
 import { SubmitButtonWidget } from "next-vibe/unified-ui/widgets/interactive/submit-button/widget";
-import type { JSX } from "react";
+import { type JSX, useEffect, useRef } from "react";
 
-import { ContractAction } from "../../enum";
+import { ContractAction, ExpiryState } from "../../enum";
+import { contractDateSchema } from "../../shared/endpoint-basics";
+import type { ContractHeader } from "../../shared/fields";
+import { isoToday } from "../../shared/logic";
+import contractDefinition from "../definition";
 import type definition from "./definition";
 
 export function ContractStatusWidget({
@@ -46,6 +58,28 @@ export function ContractStatusWidget({
       push(contract.GET, { urlPathParams: { contractId } }),
     );
   };
+  const terminating = action === ContractAction.TERMINATE && !data;
+  const { data: found } = useApiQuery({
+    endpoint: contractDefinition.GET,
+    urlPathParams: { contractId: contractId ?? "" },
+    options: { enabled: terminating && Boolean(contractId) },
+    logger: useWidgetLogger(),
+    user: useWidgetUser(),
+  });
+  const contract = terminating ? found?.contract : undefined;
+  // In time the contract runs to its end. Too late, only a person knows when.
+  const inTime = contract && contract.expiry !== ExpiryState.NOTICE_PASSED;
+  const regularEnd = inTime ? contract.endDate : null;
+  const filled = useRef(false);
+  useEffect(() => {
+    if (regularEnd && !filled.current && !form.getValues("effectiveDate")) {
+      filled.current = true;
+      form.setValue("effectiveDate", regularEnd);
+    }
+  }, [form, regularEnd]);
+  const ends = contractDateSchema.safeParse(
+    form.watch("effectiveDate") || isoToday(),
+  ).data;
   const doneTitle = ({
     title,
     status,
@@ -90,6 +124,7 @@ export function ContractStatusWidget({
         ) : undefined
       }
     >
+      {contract ? <TerminationFacts contract={contract} ends={ends} /> : null}
       <AdminFormSection
         title={action && !chosen ? t(action) : t("status.titleShort")}
       >
@@ -105,5 +140,50 @@ export function ContractStatusWidget({
         <TextareaFieldWidget fieldName="note" field={c.note} />
       </AdminFormSection>
     </AdminForm>
+  );
+}
+
+/** What somebody has to know before they give notice. */
+function TerminationFacts({
+  contract,
+  ends,
+}: {
+  contract: ContractHeader;
+  /** The day in the form. None while somebody types it. */
+  ends: string | undefined;
+}): JSX.Element {
+  const t = useWidgetTranslation<typeof definition.POST>();
+  const locale = useWidgetLocale();
+  const { title, partnerName, monthlyAmount, currency, noticeDeadline } =
+    contract;
+  const date = ends ? formatDocDate(ends, locale) : null;
+  const passed = contract.expiry === ExpiryState.NOTICE_PASSED;
+  return (
+    <Div className="flex flex-col gap-1">
+      <P className="font-medium wrap-anywhere">
+        {[
+          title,
+          partnerName,
+          monthlyAmount === null
+            ? null
+            : t("status.monthly", {
+                amount: formatMoney(monthlyAmount, currency, locale),
+              }),
+        ]
+          .filter(Boolean)
+          .join(", ")}
+      </P>
+      {passed ? <P className="text-destructive">{t(contract.expiry)}</P> : null}
+      {date ? (
+        <P>
+          {noticeDeadline && !passed
+            ? t("status.cancelUntil", {
+                deadline: formatDocDate(noticeDeadline, locale),
+                date,
+              })
+            : t("status.endsOn", { date })}
+        </P>
+      ) : null}
+    </Div>
   );
 }

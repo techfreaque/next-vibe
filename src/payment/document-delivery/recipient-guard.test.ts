@@ -61,6 +61,7 @@ beforeAll(async () => {
       pdfBytes: new Uint8Array([37, 80, 68, 70]),
       pdfBase64: "JVBERg==",
       hasZugferd: false,
+      eInvoice: false,
       qrKind: null,
       qrSvg: null,
       paymentUrl: null,

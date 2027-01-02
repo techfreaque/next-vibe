@@ -105,6 +105,8 @@ export const translations = {
     emailTo: "Send to",
     explain:
       "The customer gets the invoice as a PDF. After that it can no longer be changed.",
+    explainEInvoice:
+      "The customer gets an e-invoice (ZUGFeRD): a PDF that their software can read too. After that it can no longer be changed.",
     issueOnly: "Issue without sending",
     issueAndSend: "Issue and send",
     back: "Back",

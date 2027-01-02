@@ -149,7 +149,7 @@ export const translations: typeof enTranslations = {
     newEndDateHint:
       "Prázdne = súčasný koniec platnosti plus obdobie predĺženia.",
     effectiveDate: "Končí dňa",
-    effectiveDateHint: "Prázdne = dnes.",
+    effectiveDateHint: "Bez dátumu sa zmluva končí dnes.",
     note: "Poznámka",
     noteHint: "Dôvod. Pri výpovedi povinný.",
     taxRate: "Sadzba DPH (%)",
@@ -224,6 +224,9 @@ export const translations: typeof enTranslations = {
     result: "Výsledok",
   },
   status: {
+    monthly: "{{amount}} mesačne",
+    cancelUntil: "Dá sa vypovedať do {{deadline}}, končí {{date}}.",
+    endsOn: "Končí {{date}}.",
     title: "Podpísať, predĺžiť alebo vypovedať",
     terminated: "Zmluva „{{title}}“ je vypovedaná a končí {{date}}.",
     renewed: "Zmluva „{{title}}“ platí teraz do {{date}}.",

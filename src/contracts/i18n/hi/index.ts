@@ -144,7 +144,7 @@ export const translations: typeof enTranslations = {
     newEndDate: "खत्म होने की नई तारीख",
     newEndDateHint: "खाली = मौजूदा अंतिम तारीख में रिन्यूअल अवधि जोड़कर।",
     effectiveDate: "खत्म होगा",
-    effectiveDateHint: "खाली = आज।",
+    effectiveDateHint: "तारीख न देने पर कॉन्ट्रैक्ट आज ही खत्म होगा।",
     note: "नोट",
     noteHint: "वजह लिखें। कॉन्ट्रैक्ट खत्म करते समय ज़रूरी।",
     taxRate: "टैक्स रेट (%)",
@@ -216,6 +216,9 @@ export const translations: typeof enTranslations = {
     result: "नतीजा",
   },
   status: {
+    monthly: "हर महीने {{amount}}",
+    cancelUntil: "{{deadline}} तक रद्द किया जा सकता है, {{date}} को खत्म होगा।",
+    endsOn: "{{date}} को खत्म होगा।",
     title: "साइन, रिन्यू या खत्म करें",
     terminated: "“{{title}}” खत्म किया गया, आखिरी दिन {{date}}।",
     renewed: "“{{title}}” अब {{date}} तक चलेगा।",

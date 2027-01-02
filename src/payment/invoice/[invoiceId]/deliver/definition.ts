@@ -130,6 +130,11 @@ const { GET } = createEndpoint({
         label: "deliver.recipientName" as const,
         schema: z.string().nullable(),
       }),
+      eInvoice: responseField(scopedTranslation, {
+        type: WidgetType.TEXT,
+        label: "fields.eInvoice" as const,
+        schema: z.boolean(),
+      }),
       deliveries: responseField(scopedTranslation, {
         type: WidgetType.TEXT,
         label: "fields.deliveries" as const,
@@ -147,6 +152,7 @@ const { GET } = createEndpoint({
         documentNumber: "INV-2026-0001",
         defaultRecipientEmail: "buyer@example.com",
         defaultRecipientName: "ACME GmbH",
+        eInvoice: true,
         deliveries: [],
       },
     },

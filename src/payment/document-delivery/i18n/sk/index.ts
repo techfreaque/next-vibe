@@ -38,6 +38,8 @@ export const translations: typeof enTranslations = {
     sendCreditDescription: "Zákazník dostane dobropis ako prílohu PDF.",
     sendCreditSuccess: "Dobropis bol odoslaný",
     sendDescription: "Zákazník dostane faktúru ako PDF v prílohe.",
+    sendEInvoice:
+      "Zákazník dostane e-faktúru (ZUGFeRD): PDF, ktoré prečíta aj jeho program.",
     sendSuccess: "E-mail s PDF prílohou bol odoslaný",
     recipientEmail: "E-mail príjemcu",
     recipientName: "Meno príjemcu",
@@ -77,6 +79,7 @@ export const translations: typeof enTranslations = {
     pdfBase64: "Údaje PDF",
     contentType: "Typ obsahu",
     hasZugferd: "Vložený ZUGFeRD",
+    eInvoice: "Posiela sa ako e-faktúra",
     qrKind: "Formát QR",
     qrSvg: "Náhľad QR",
     deliveries: "Doručenia",

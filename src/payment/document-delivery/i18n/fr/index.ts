@@ -38,6 +38,8 @@ export const translations: typeof enTranslations = {
     sendCreditDescription: "Le client reçoit l’avoir en PDF en pièce jointe.",
     sendCreditSuccess: "Avoir envoyé",
     sendDescription: "Le client reçoit la facture en PDF, en pièce jointe.",
+    sendEInvoice:
+      "Le client reçoit une facture électronique (ZUGFeRD) : un PDF que son logiciel sait lire aussi.",
     sendSuccess: "E-mail envoyé avec pièce jointe PDF",
     recipientEmail: "E-mail du destinataire",
     recipientName: "Nom du destinataire",
@@ -78,6 +80,7 @@ export const translations: typeof enTranslations = {
     pdfBase64: "Données PDF",
     contentType: "Type de contenu",
     hasZugferd: "ZUGFeRD intégré",
+    eInvoice: "Envoyée comme facture électronique",
     qrKind: "Format QR",
     qrSvg: "Aperçu QR",
     deliveries: "Envois",

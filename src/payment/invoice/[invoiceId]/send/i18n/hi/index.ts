@@ -102,6 +102,8 @@ export const translations: typeof enTranslations = {
     sentTo: "{{email}} को भेज दिया गया।",
     emailTo: "किसे भेजें",
     explain: "ग्राहक को बिल PDF में मिलेगा। इसके बाद इसे बदला नहीं जा सकता।",
+    explainEInvoice:
+      "ग्राहक को ई-इनवॉइस (ZUGFeRD) मिलेगा: ऐसा PDF जिसे उसका सॉफ़्टवेयर भी पढ़ सकता है। इसके बाद इसे बदला नहीं जा सकता।",
     issueOnly: "बिना भेजे जारी करें",
     issueAndSend: "जारी करें और भेजें",
     back: "वापस",

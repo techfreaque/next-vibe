@@ -151,7 +151,7 @@ export const translations: typeof enTranslations = {
     newEndDateHint:
       "Kosong = tanggal berakhir saat ini ditambah periode perpanjangan.",
     effectiveDate: "Berakhir pada",
-    effectiveDateHint: "Kosong = hari ini.",
+    effectiveDateHint: "Tanpa tanggal, kontrak berakhir hari ini.",
     note: "Catatan",
     noteHint: "Alasannya. Wajib saat memutus kontrak.",
     taxRate: "Tarif PPN (%)",
@@ -228,6 +228,9 @@ export const translations: typeof enTranslations = {
     result: "Hasil",
   },
   status: {
+    monthly: "{{amount}} per bulan",
+    cancelUntil: "Bisa diakhiri sampai {{deadline}}, berakhir pada {{date}}.",
+    endsOn: "Berakhir pada {{date}}.",
     title: "Tanda tangani, perpanjang, atau putus",
     terminated: "“{{title}}” diputus dan berakhir pada {{date}}.",
     renewed: "“{{title}}” kini berlaku sampai {{date}}.",
