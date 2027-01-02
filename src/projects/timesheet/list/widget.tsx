@@ -90,16 +90,26 @@ export function TimesheetCollectionControls({
           : undefined
       }
       header={
-        interactive && ready && from && to && period !== TimesheetPeriod.ALL ? (
-          <Div className="flex flex-wrap items-center justify-between gap-2">
-            <Span className="text-sm text-muted-foreground">
-              {formatBillingPeriod(from, to, locale)}
-            </Span>
-            <Button type="button" onClick={openDraft}>
-              {t("widget.preparePeriodDraft")}
-            </Button>
-          </Div>
-        ) : undefined
+        <>
+          <WorkingTimeNotes
+            title={t("response.workingTimeNotes")}
+            notes={data?.workingTimeNotes}
+          />
+          {interactive &&
+          ready &&
+          from &&
+          to &&
+          period !== TimesheetPeriod.ALL ? (
+            <Div className="flex flex-wrap items-center justify-between gap-2">
+              <Span className="text-sm text-muted-foreground">
+                {formatBillingPeriod(from, to, locale)}
+              </Span>
+              <Button type="button" onClick={openDraft}>
+                {t("widget.preparePeriodDraft")}
+              </Button>
+            </Div>
+          ) : null}
+        </>
       }
       buttons={
         interactive && data?.canWrite ? (

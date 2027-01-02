@@ -4,23 +4,12 @@
 
 "use client";
 
-import { Badge } from "next-vibe/ui/components/badge";
 import { Div } from "next-vibe/ui/components/div";
-import {
-  FormControl,
-  FormField,
-  FormItem,
-  FormLabel,
-  FormMessage,
-} from "next-vibe/ui/components/form/form";
-import { AlertCircle } from "next-vibe/ui/components/icons/AlertCircle";
-import { Info } from "next-vibe/ui/components/icons/Info";
+import { FormField } from "next-vibe/ui/components/form/form";
 import { Input } from "next-vibe/ui/components/input";
-import { Span } from "next-vibe/ui/components/span";
 import type { JSX } from "react";
 
 import type { CreateApiEndpointAny } from "../../../../core/definition/endpoint-base";
-import { cn } from "../../../_shared/cn";
 import type { ReactFormFieldProps } from "../../../_shared/react-types";
 import type { StringWidgetSchema } from "../../../_shared/schema-constraints";
 import type { FieldUsageConfig } from "../../../_shared/types";
@@ -32,7 +21,7 @@ import {
 } from "../../../_shared/use-widget-context";
 import { scopedTranslation as unifiedInterfaceScopedTranslation } from "../../../hooks/i18n";
 import { getTheme } from "../_shared/constants";
-import { FieldInfoTooltip } from "../_shared/field-info-tooltip";
+import { FieldFrame } from "../_shared/field-frame";
 import { renderPrefillDisplay } from "../_shared/prefill";
 import { getFieldStyleClassName } from "../_shared/styling";
 import { getFieldValidationState } from "../_shared/validation";
@@ -65,7 +54,6 @@ export function TimeFieldWidget<
     return <Div>{widgetT("widgets.formField.requiresContext")}</Div>;
   }
   const theme = getTheme(field.theme);
-  const descriptionStyle = theme.descriptionStyle;
   const isRequired = !field.schema.isOptional();
 
   return (
@@ -78,53 +66,22 @@ export function TimeFieldWidget<
           fieldState.error,
           isRequired,
         );
-        const styleClassName = getFieldStyleClassName(validationState, theme);
-        const { style } = theme;
+        const styles = getFieldStyleClassName(validationState, theme);
 
         return (
-          <FormItem
-            className={cn(styleClassName.containerClassName, field.className)}
+          <FieldFrame
+            label={field.label ? tField(field.label) : undefined}
+            description={
+              field.description ? tField(field.description) : undefined
+            }
+            required={isRequired}
+            theme={theme}
+            styles={styles}
+            className={field.className}
+            t={tField}
           >
-            <Div className="flex flex-col gap-1">
-              <Div className="flex flex-row items-center gap-1.5">
-                <FormLabel
-                  className={cn(
-                    styleClassName.labelClassName,
-                    "flex items-center gap-1.5",
-                  )}
-                >
-                  <Span>{field.label && tField(field.label)}</Span>
-                  {field.label && style === "asterisk" && isRequired && (
-                    <Span className="text-info font-bold">*</Span>
-                  )}
-                  {field.description && descriptionStyle === "tooltip" && (
-                    <FieldInfoTooltip
-                      text={tField(field.description)}
-                      label={field.label ? tField(field.label) : undefined}
-                    />
-                  )}
-                </FormLabel>
-                {style === "badge" && isRequired && (
-                  <Badge
-                    variant="secondary"
-                    className="text-xs px-2 py-0.5 bg-info/10 text-info border-info/20"
-                  >
-                    {widgetT("widgets.formFields.common.required")}
-                  </Badge>
-                )}
-              </Div>
-              {field.description && descriptionStyle === "inline" && (
-                <Div className={styleClassName.inlineDescriptionClassName}>
-                  <Info className="h-3.5 w-3.5 flex-shrink-0 mt-0.5" />
-                  <Span>{tField(field.description)}</Span>
-                </Div>
-              )}
-            </Div>
-
-            <FormControl>
-              {field.prefillDisplay &&
-              formField.value &&
-              !fieldState.isDirty ? (
+            {(accessibility) =>
+              field.prefillDisplay && formField.value && !fieldState.isDirty ? (
                 renderPrefillDisplay(
                   formField.value,
                   field.label,
@@ -133,6 +90,7 @@ export function TimeFieldWidget<
                 )
               ) : (
                 <Input
+                  {...accessibility}
                   type="time"
                   value={String(formField.value ?? "")}
                   onChange={(e) => formField.onChange(e.target.value)}
@@ -141,19 +99,12 @@ export function TimeFieldWidget<
                   max={field.maxTime}
                   step={field.step}
                   disabled={isDisabled || field.disabled || field.readonly}
-                  className={styleClassName.inputClassName}
+                  className={styles.inputClassName}
                   name={formField.name}
                 />
-              )}
-            </FormControl>
-
-            {fieldState.error && (
-              <Div className={styleClassName.errorClassName}>
-                <AlertCircle className="h-4 w-4" />
-                <FormMessage t={tField} />
-              </Div>
-            )}
-          </FormItem>
+              )
+            }
+          </FieldFrame>
         );
       }}
     />
