@@ -5,17 +5,23 @@
  */
 
 import { describe, expect, it } from "bun:test";
+import {
+  ErrorResponseTypes,
+  failInline,
+} from "next-vibe/core/route/response.schema";
 
 import {
   NATIVE_CLIS,
   nativeToolName,
   parseNativeToolName,
 } from "../ai-stream/providers/native-agent/tool-name";
+import type { ToolCall } from "./db";
 import { ChatMessageRole } from "./enum";
 import {
   chatMessageTolerantSchema,
   messageHistoryTolerantSchema,
   messageMetadataSchema,
+  readStoredToolCall,
 } from "./message-schema";
 
 const validMessage = {
@@ -265,5 +271,34 @@ describe("messageHistoryTolerantSchema", () => {
   it("returns [] for null/undefined input", () => {
     expect(messageHistoryTolerantSchema.parse(null)).toEqual([]);
     expect(messageHistoryTolerantSchema.parse(undefined)).toEqual([]);
+  });
+});
+
+describe("readStoredToolCall", () => {
+  const stored = { toolCallId: "c1", toolName: "generate_image", args: {} };
+  const read = (error: string): ToolCall =>
+    readStoredToolCall(JSON.parse(JSON.stringify(stored).replace("{}", `{},"error":${error}`)));
+
+  it.each([
+    [`"Failed."`, "Failed."],
+    [`{"message":"Failed.","messageParams":{}}`, "Failed."],
+    [`{}`, ""],
+  ])("gives the old error %s an errorType", (error, message) => {
+    expect(read(error).error).toMatchObject({
+      success: false,
+      message,
+      errorType: ErrorResponseTypes.UNKNOWN_ERROR,
+    });
+  });
+
+  it("leaves a whole error and its row untouched", () => {
+    const call: ToolCall = {
+      ...stored,
+      error: failInline({
+        message: "No.",
+        errorType: ErrorResponseTypes.FORBIDDEN,
+      }),
+    };
+    expect(readStoredToolCall(call)).toBe(call);
   });
 });

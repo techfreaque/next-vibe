@@ -23,6 +23,7 @@ import {
   ThreadStatus,
   ThreadStreamingState,
 } from "../enum";
+import { readStoredToolCall } from "../message-schema";
 import {
   MAX_CHAT_PASSES,
   MAX_CHATS_PER_REQUEST,
@@ -1558,6 +1559,9 @@ function parseMessage(message: ChatMessage): ChatMessage {
       isPartial: false,
       status: "failed",
     };
+  }
+  if (metadata?.toolCall) {
+    metadata.toolCall = readStoredToolCall(metadata.toolCall);
   }
   if (metadata?.generatedMedia?.status === "pending") {
     metadata.generatedMedia = { ...metadata.generatedMedia, status: "failed" };

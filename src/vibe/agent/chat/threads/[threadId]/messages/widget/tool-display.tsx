@@ -9,6 +9,9 @@ import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import type { EndpointLogger } from "next-vibe/logger/types";
 import type { Platform } from "next-vibe/platforms/platforms";
 import { Div } from "next-vibe/ui/components/div";
+import { ErrorBoundary } from "next-vibe/ui/components/error-boundary";
+import { Span } from "next-vibe/ui/components/span";
+import { scopedTranslation as hooksTranslation } from "next-vibe/unified-ui/hooks/i18n";
 import type { JSX } from "react";
 import { memo } from "react";
 
@@ -103,28 +106,40 @@ export const ToolDisplay = memo(function ToolDisplay({
     return null;
   }
 
+  const brokenRow = (
+    <Div className="rounded-lg border border-border px-3 py-2 text-xs text-muted-foreground">
+      <Span className="font-medium">{toolCall.toolName}</Span>{" "}
+      <Span className="text-destructive">
+        {hooksTranslation.scopedT(locale).t("widgets.toolCall.status.error")}
+      </Span>
+    </Div>
+  );
+
   // defaultExpanded is declared in each endpoint's definition - no hardcoded list here.
   const defaultOpen = defaultOpenProp ?? part === "result";
 
   return (
     <Div className="flex flex-col gap-3 mb-3">
-      <ToolCallRenderer
-        toolCall={toolCall}
-        locale={locale}
-        defaultOpen={defaultOpen}
-        threadId={threadId}
-        messageId={messageId}
-        toolIndex={part === "result" ? 1 : 0}
-        part={part}
-        definitions={definitions}
-        collapseState={collapseState}
-        user={user}
-        platformOverride={platformOverride}
-        onConfirm={onConfirm}
-        onCancel={onCancel}
-        decision={decision}
-        logger={logger}
-      />
+      {/* One row that cannot be drawn must not take its whole chat box down. */}
+      <ErrorBoundary locale={locale} fallback={brokenRow}>
+        <ToolCallRenderer
+          toolCall={toolCall}
+          locale={locale}
+          defaultOpen={defaultOpen}
+          threadId={threadId}
+          messageId={messageId}
+          toolIndex={part === "result" ? 1 : 0}
+          part={part}
+          definitions={definitions}
+          collapseState={collapseState}
+          user={user}
+          platformOverride={platformOverride}
+          onConfirm={onConfirm}
+          onCancel={onCancel}
+          decision={decision}
+          logger={logger}
+        />
+      </ErrorBoundary>
     </Div>
   );
 });

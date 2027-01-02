@@ -48,6 +48,7 @@ import {
   chatThreads,
 } from "../../../../db";
 import { ThreadStreamingState } from "../../../../enum";
+import { readStoredToolCall } from "../../../../message-schema";
 import {
   getPublicMessageModerationRole,
   isOtherAccountsPrivateThread,
@@ -344,7 +345,7 @@ export async function listMessages(
           : message.skill;
       const storedToolCall = metadata?.toolCall;
       const toolCall = storedToolCall
-        ? normalizeWaitingExecuteToolCall(storedToolCall)
+        ? normalizeWaitingExecuteToolCall(readStoredToolCall(storedToolCall))
         : undefined;
       const stored = readsAsText
         ? withAttachmentRemovalText(message.content, metadata, locale)

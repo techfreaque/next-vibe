@@ -15,6 +15,8 @@ import type { DefaultFolderId } from "next-vibe/core/execution-context";
 import {
   allowanceRefusalSchema,
   type ErrorResponseType,
+  ErrorResponseTypes,
+  failInline,
 } from "next-vibe/core/route/response.schema";
 import { WidgetDataSchema } from "next-vibe/core/utils/json";
 import { CallbackModeDB } from "next-vibe/execute-tool/constants";
@@ -64,6 +66,35 @@ const modalitySchema: z.ZodType<Modality> = z.enum([
 
 const bridgeTypeSchema = z.enum(["stt", "vision", "translation", "tts"]);
 
+/**
+ * A stored tool error in the shape everything that shows it relies on. Old rows
+ * hold a bare string, or an object without `errorType`.
+ */
+const toolErrorSchema: z.ZodType<ErrorResponseType> = z.union([
+  // Framework-produced structured error; branded translation keys make a
+  // structural Zod schema impossible — guard the shape only.
+  z.custom<ErrorResponseType>(
+    (v) =>
+      typeof v === "object" &&
+      v !== null &&
+      "errorType" in v &&
+      typeof v.errorType === "object" &&
+      v.errorType !== null &&
+      "errorKey" in v.errorType,
+  ),
+  z
+    .union([
+      z.string().transform((message) => ({ message })),
+      z.object({ message: z.string().optional() }),
+    ])
+    .transform(({ message }) =>
+      failInline({
+        message: message ?? "",
+        errorType: ErrorResponseTypes.UNKNOWN_ERROR,
+      }),
+    ),
+]);
+
 export const toolCallSchema: z.ZodType<ToolCall> = z.object({
   toolCallId: z.string(),
   toolName: z.string(),
@@ -74,11 +105,7 @@ export const toolCallSchema: z.ZodType<ToolCall> = z.object({
   rawArgs: tolerant(WidgetDataSchema),
   thoughtSignature: tolerant(z.string().min(1)),
   result: WidgetDataSchema.optional(),
-  // Framework-produced structured error; branded translation keys make a
-  // structural Zod schema impossible — guard the shape only.
-  error: z
-    .custom<ErrorResponseType>((v) => typeof v === "object" && v !== null)
-    .optional(),
+  error: tolerant(toolErrorSchema),
   executionTime: z.number().optional(),
   creditsUsed: z.number().optional(),
   requiresConfirmation: z.boolean().optional(),
@@ -99,6 +126,15 @@ export const toolCallSchema: z.ZodType<ToolCall> = z.object({
   pendingCallInline: z.boolean().optional(),
   pendingCallDeadlineAt: tolerant(z.number().int().positive()),
 });
+
+/** For reads that hand out a stored row without parsing all of it. */
+export function readStoredToolCall(toolCall: ToolCall): ToolCall {
+  if (toolCall.error === undefined) {
+    return toolCall;
+  }
+  const error = toolErrorSchema.safeParse(toolCall.error).data;
+  return error === toolCall.error ? toolCall : { ...toolCall, error };
+}
 
 const attachmentSchema = z.object({
   id: z.string(),
