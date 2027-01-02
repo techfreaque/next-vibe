@@ -9,41 +9,42 @@ import { buildKey } from "next-vibe/unified-ui/hooks/query-key-builder";
 import { queryClient } from "next-vibe/unified-ui/hooks/store";
 import type { UseNavigationStackReturn } from "next-vibe/unified-ui/hooks/use-navigation-stack";
 import { EndpointsPage } from "next-vibe/unified-ui/renderers/web/EndpointsPage";
-import type { JSX, ReactNode } from "react";
-import { useEffect, useMemo, useState } from "react";
+import type { JSX } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import { ToolCompanyContext } from "@/companies/_shared/workspace-company-context";
-import candidates from "@/finance/bank/candidates/definition";
-import bank from "@/finance/bank/list/definition";
-import { BankListWidget } from "@/finance/bank/list/widget";
 
+import { ReminderSample } from "../sample-chat";
 import { scopedTranslation as samplesTranslation } from "../samples/i18n";
 import { createSampleCompany, type SampleCompany } from "./company";
 import { openCompany } from "./open-companies";
-import { answeredEndpoints, isAnswered } from "./routes";
+import { answeredEndpoints, isAnswered, isToLookAt } from "./routes";
 import type { SampleStageProps } from "./stage";
+import { JOB_STARTS } from "./starts";
 
 /** How long a finished screen is seen before the page hears of it. */
 const SEEN_MS = 300;
 
-/** Opens a record over the list it is in, so that the way back leads there. */
-function Opened({
+/** Opens the record that waits. The list comes after it, for the way back. */
+function Opener({
   open,
-  children,
+  onOpened,
 }: {
   open: (navigation: UseNavigationStackReturn) => void;
-  children: ReactNode;
-}): JSX.Element {
+  onOpened: () => void;
+}): null {
   const navigation = useWidgetNavigation();
-  const [opened, setOpened] = useState(false);
+  const asked = useRef(false);
+  const { isPushPending } = navigation;
   useEffect(() => {
-    if (!opened) {
+    if (!asked.current) {
+      asked.current = true;
       open(navigation);
-      // oxlint-disable-next-line react/set-state-in-effect -- the list shows only after the record was put over it
-      setOpened(true);
+    } else if (!isPushPending) {
+      onOpened();
     }
-  }, [navigation, open, opened]);
-  return <>{opened && !navigation.isPushPending && children}</>;
+  }, [navigation, open, isPushPending, onOpened]);
+  return null;
 }
 
 /** What the stage shows. Loaded with the first stage a visitor opens. */
@@ -91,7 +92,11 @@ export default function SampleStageContent({
     (): Partial<UseNavigationStackReturn> => ({
       push: (endpoint, options, nativePush) => {
         if (isAnswered(endpoint)) {
-          nativePush?.(endpoint, options);
+          // A record the sample cannot change is there to look at.
+          nativePush?.(endpoint, {
+            ...options,
+            responseOnly: isToLookAt(endpoint),
+          });
           return;
         }
         toast({
@@ -127,37 +132,40 @@ function StartScreen({
 }): JSX.Element {
   const logger = useLogger();
   const { companyId, locale, user } = company;
-  const shared = {
-    locale,
-    user,
-    logger,
-    platform: Platform.NEXT_PAGE,
-    navigationOverride,
-  } as const;
-  const openPayment = useMemo(
-    () =>
-      ({ push }: UseNavigationStackReturn): void => {
-        const line = company.records.bank.lines.find(
-          ({ description }) => description === "RE-1047",
-        );
-        if (line) {
-          push(candidates.GET, { data: { companyId, lineId: line.id } });
-        }
-      },
-    [company, companyId],
+  const screen = "job" in start ? JOB_STARTS[start.job] : undefined;
+  const openRecord = screen?.open;
+  const open = useCallback(
+    (navigation: UseNavigationStackReturn): void =>
+      openRecord?.(company, navigation),
+    [company, openRecord],
   );
+  const [opened, setOpened] = useState(!openRecord);
+  const onOpened = useCallback((): void => setOpened(true), []);
+  if ("job" in start && start.job === "reminder") {
+    return (
+      <ReminderSample
+        locale={locale}
+        sent={company.isDone("reminder")}
+        onSent={() => company.finish("reminder")}
+      />
+    );
+  }
   return (
-    <EndpointsPage
-      {...shared}
-      endpoint={bank}
-      endpointOptions={{ read: { initialState: { companyId } } }}
-      widget={
-        "job" in start ? (
-          <Opened open={openPayment}>
-            <BankListWidget />
-          </Opened>
-        ) : undefined
-      }
-    />
+    <>
+      {screen && (
+        <EndpointsPage
+          locale={locale}
+          user={user}
+          logger={logger}
+          platform={Platform.NEXT_PAGE}
+          navigationOverride={navigationOverride}
+          endpoint={screen.list}
+          endpointOptions={{ read: { initialState: { companyId } } }}
+          widget={
+            opened ? undefined : <Opener open={open} onOpened={onOpened} />
+          }
+        />
+      )}
+    </>
   );
 }

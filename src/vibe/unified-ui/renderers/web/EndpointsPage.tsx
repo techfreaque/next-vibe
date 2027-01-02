@@ -1817,6 +1817,7 @@ function StackEntryLayer({
                 initialState: entry.params.data,
               },
             }}
+            responseOnly={entry.responseOnly}
             submitButton={submitButton}
             debug={debug}
             user={user}

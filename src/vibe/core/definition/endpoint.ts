@@ -415,6 +415,8 @@ export interface NavigationStackEntry<
   prefillFromGet?: boolean;
   renderInModal?: boolean;
   popNavigationOnSuccess?: number;
+  /** Opens the record to look at, without its buttons. */
+  responseOnly?: boolean;
   /** Called after popNavigationOnSuccess completes (e.g. to trigger parent refetch) */
   onSuccessCallback?: () => void;
   /**

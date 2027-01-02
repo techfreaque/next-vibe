@@ -640,6 +640,12 @@ export const translations = {
     deliver: { bodyIntro: "Im Anhang finden Sie {{document}} als PDF." },
   },
   hr: {
+    requestRefuse: {
+      widget: {
+        consequence:
+          "Die Person sieht Ihre Nachricht und kann die Tage erneut beantragen.",
+      },
+    },
     requestList: {
       description: "Wer frei hat, und welche Anträge auf Ihr Ja warten.",
     },
@@ -658,6 +664,24 @@ export const translations = {
             "Buchen Sie den Wareneingang, dann steht hier Ihr Bestand.",
         },
       },
+    },
+  },
+  "inventory/replenishment": {
+    order: {
+      description: "Sie bekommen einen Bestellentwurf je Lieferant und Lager.",
+      consequence:
+        "Es wird noch nichts verschickt. Prüfen und versenden Sie den Entwurf im Einkauf.",
+      success: { description: "Prüfen und versenden Sie sie im Einkauf." },
+    },
+  },
+  purchasing: {
+    deliveryProgress: {
+      draftSaved:
+        "Ihr Entwurf ist gespeichert. Geben Sie die Bestellung an den Lieferanten weiter und vermerken Sie dann den Versand.",
+      supplierAccepted:
+        "Die Zusage des Lieferanten ist gespeichert. Tragen Sie die Lieferung ein, sobald die Ware da ist.",
+      sentRecorded:
+        "Sie haben die Bestellung als verschickt erfasst. Tragen Sie die Lieferung ein, sobald die Ware da ist.",
     },
   },
   "vibe/agent/chat/threads/[threadId]/messages": {

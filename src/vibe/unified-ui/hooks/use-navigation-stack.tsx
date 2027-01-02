@@ -35,6 +35,8 @@ interface NavigationOptionsBase<TEndpoint extends CreateApiEndpointAny> {
   prefillFromGet?: boolean;
   renderInModal?: boolean;
   popNavigationOnSuccess?: number;
+  /** Opens the record to look at, without its buttons. */
+  responseOnly?: boolean;
   onSuccessCallback?: () => void;
   /**
    * Picker callback — when set, the pushed widget is in "picker mode".
@@ -215,6 +217,7 @@ function createNavigationStackStore(
         pickerLabelField,
         replaceOnSuccess,
         modalPosition,
+        responseOnly,
       } = options;
 
       const entry: NavigationStackEntry<TEndpoint> = {
@@ -230,6 +233,7 @@ function createNavigationStackStore(
         pickerLabelField,
         replaceOnSuccess,
         modalPosition,
+        responseOnly,
       };
 
       if (syncRef.current?.openPage(entry as NavigationStackEntry)) {
@@ -259,6 +263,7 @@ function createNavigationStackStore(
         pickerLabelField,
         replaceOnSuccess,
         modalPosition,
+        responseOnly,
       } = options;
 
       const entry: NavigationStackEntry<TEndpoint> = {
@@ -274,6 +279,7 @@ function createNavigationStackStore(
         pickerLabelField,
         replaceOnSuccess,
         modalPosition,
+        responseOnly,
       };
 
       void open(

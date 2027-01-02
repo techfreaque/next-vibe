@@ -16,7 +16,7 @@ type Allocation = NonNullable<
 >[number];
 
 /** What was on the account before the first line. */
-const OPENING_BALANCE = 18_240;
+const OPENING_BALANCE = 48_240;
 
 /** What the visitor linked a line to, by line. */
 const links = new WeakMap<SampleCompany, Map<string, Allocation[]>>();

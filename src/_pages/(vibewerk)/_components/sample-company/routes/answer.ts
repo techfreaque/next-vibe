@@ -14,6 +14,8 @@ import type { SampleCompany } from "../company";
 export interface SampleAnswer {
   endpoint: CreateApiEndpointAny;
   routeFor: (company: SampleCompany) => BrowserRoute;
+  /** A record whose buttons the sample does not answer. */
+  toLookAt?: boolean;
 }
 
 interface Call<T extends CreateApiEndpointAny> {
@@ -54,6 +56,11 @@ export function sampleAnswer<T extends CreateApiEndpointAny>(
       },
     }),
   };
+}
+
+/** A record somebody can open and read, but not change. */
+export function toLookAt(answer: SampleAnswer): SampleAnswer {
+  return { ...answer, toLookAt: true };
 }
 
 /** Whether one of these texts contains what somebody searches for. */

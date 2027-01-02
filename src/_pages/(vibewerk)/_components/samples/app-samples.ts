@@ -45,7 +45,60 @@ const PEOPLE = {
   aydin: id(83),
   vogt: id(84),
   hofer: id(85),
+  weidner: id(86),
+  brandt: id(87),
+  moser: id(88),
+  kern: id(89),
+  novak: id(70),
+  richter: id(71),
+  yilmaz: id(72),
 } as const;
+
+/** Customers and suppliers, by the key of their name. */
+const PARTNERS = {
+  lindner: id(1110),
+  sommer: id(1111),
+  kabel: id(1112),
+  licht: id(1113),
+  berger: id(1114),
+  huber: id(1115),
+  vogel: id(1116),
+  maier: id(1117),
+  kraemer: id(1118),
+} as const;
+
+/** What is bought and sold: its article number, and what it costs the company. */
+export const GOODS = {
+  wallbox: { id: id(1410), sku: "WB-11", cost: 610 },
+  cable: { id: id(1411), sku: CABLE, cost: 0.64 },
+  socket: { id: id(1412), sku: "SD-W1", cost: 3.1 },
+  lamp: { id: id(1413), sku: "LED-120", cost: 31 },
+  drill: { id: id(1416), sku: "SDS-7", cost: 92 },
+} as const;
+type Good = keyof typeof GOODS;
+
+/** Where the goods lie. */
+export const WAREHOUSES = { store: id(151), van: id(152) } as const;
+
+/** What was ordered from a supplier, by the number of the order. */
+export const PURCHASES: Record<
+  number,
+  readonly (readonly [good: Good, quantity: number])[]
+> = {
+  64: [
+    ["cable", 500],
+    ["socket", 40],
+  ],
+  63: [["lamp", 40]],
+  62: [["drill", 2]],
+  61: [
+    ["cable", 1000],
+    ["socket", 100],
+  ],
+};
+
+/** The price for connecting a wall charger, without VAT: what is in the catalogue. */
+const WALLBOX_JOB = 890 + 6 * 68 + 25 * 1.2 + 35;
 
 /**
  * One invented electrician's business, the same on every screen of the site:
@@ -92,6 +145,29 @@ export function noon(date: string): Date {
 
 function sum(amounts: readonly number[]): string {
   return amounts.reduce((total, amount) => total + amount, 0).toFixed(2);
+}
+
+function cents(value: number): number {
+  return Math.round(value * 100) / 100;
+}
+
+/** The VAT of most things in the country of the company. */
+export function vatRate({ profile }: SamplePlace): number {
+  return profile.vatRates.find(({ isDefault }) => isDefault)?.rate ?? 0;
+}
+
+function withVat(place: SamplePlace, net: number): number {
+  return cents(net * (1 + vatRate(place)));
+}
+
+function purchaseTotal(place: SamplePlace, order: number): number {
+  return withVat(
+    place,
+    (PURCHASES[order] ?? []).reduce(
+      (total, [good, quantity]) => total + GOODS[good].cost * quantity,
+      0,
+    ),
+  );
 }
 
 function countBy(values: readonly string[]): Record<string, number> {
@@ -154,15 +230,17 @@ function invoices(
 }
 
 function bills(
-  { t, calendar, company, selected, currency }: Business,
+  { t, calendar, company, place, selected, currency }: Business,
   count?: number,
 ): AppSamples["bills"] {
   const { APPROVED, PAID } = BillStatus;
+  const cableTotal = purchaseTotal(place, 61);
+  const toolTotal = purchaseTotal(place, 62);
   const rows = (
     [
-      ["KN-5521", t("names.kabel"), 1184, 1184, APPROVED, -4, 10],
+      ["KN-5521", t("names.kabel"), cableTotal, cableTotal, APPROVED, -4, 10],
       [LAMP_BILL_NUMBER, t("names.licht"), 742, 742, APPROVED, -6, 14],
-      ["WK-2290", t("names.kraemer"), 219, 219, APPROVED, -7, 21],
+      ["WK-2290", t("names.kraemer"), toolTotal, toolTotal, APPROVED, -7, 21],
       ["KN-5480", t("names.kabel"), 960, 0, PAID, -26, 14],
       ["LL-0297", t("names.licht"), 388, 0, PAID, -33, 14],
     ] as const
@@ -251,9 +329,10 @@ function bank(
   };
 }
 
-const REVENUE = [18_400, 6250, 1980] as const;
+/** A month of twelve people. */
+const REVENUE = [64_200, 14_800, 6300] as const;
 /** Material first: it alone comes off the gross profit. */
-const COSTS = [7120, 9300, 640, 410] as const;
+const COSTS = [24_600, 41_900, 3900, 1450] as const;
 
 /** The month before this one, as a span of days. */
 function lastMonth({ monthEnd }: SampleCalendar): { from: string; to: string } {
@@ -354,8 +433,8 @@ function crm({
   }));
   const rows = [
     ["first", t("names.maier"), 0, 3200, 32, 2],
-    ["second", t("names.vogel"), 1, 7400, 25, 1],
-    ["third", t("names.lindner"), 2, 12_600, 18, 3],
+    ["third", t("names.sommer"), 1, 5200, 25, 1],
+    ["second", t("names.vogel"), 2, 7400, 18, 3],
     ["fourth", t("names.huber"), 2, 4100, 15, 4],
   ] as const;
   const opportunities = rows.flatMap(
@@ -429,11 +508,11 @@ function projects(
   const rows = (
     [
       ["wallbox", t("names.berger"), "weber", 2, 2, 6, IN_PROGRESS, HIGH],
-      ["hall", t("names.lindner"), "aydin", 4, 14, 32, IN_PROGRESS, HIGH],
-      ["cabinet", t("names.huber"), "vogt", 4, 0, 8, TODO, NORMAL],
+      ["hall", t("names.lindner"), "aydin", 4, 15, 32, IN_PROGRESS, HIGH],
+      ["cabinet", t("names.sommer"), "vogt", 4, 0, 8, TODO, NORMAL],
       ["order", t("names.lindner"), "lang", 5, 0, 1, TODO, NORMAL],
-      ["check", t("names.sommer"), "weber", 8, 0, 4, TODO, NORMAL],
-      ["lights", t("names.vogel"), "vogt", 11, 0, 12, TODO, NORMAL],
+      ["check", t("names.sommer"), "moser", 8, 0, 4, TODO, NORMAL],
+      ["lights", t("names.huber"), "novak", 11, 0, 12, TODO, NORMAL],
     ] as const
   ).slice(0, count);
   return {
@@ -470,6 +549,20 @@ function projects(
   };
 }
 
+/** The fitters answer to the foreman, the others to the owner. */
+function leadOf(
+  t: SamplesT,
+  person: keyof typeof PEOPLE,
+  department: "office" | "site",
+): { managerId: string | null; managerName: string | null } {
+  if (person === "weidner") {
+    return { managerId: null, managerName: null };
+  }
+  const lead =
+    department === "site" && person !== "aydin" ? "aydin" : "weidner";
+  return { managerId: PEOPLE[lead], managerName: t(`names.${lead}`) };
+}
+
 function employees(
   { t, calendar: { yearsAgo }, company }: Business,
   count?: number,
@@ -483,6 +576,13 @@ function employees(
       ["hofer", "apprentice", "site", FULL_TIME, 2, "09-01"],
       ["weber", "electrician", "site", FULL_TIME, 11, "09-01"],
       ["aydin", "foreman", "site", FULL_TIME, 15, "03-01"],
+      ["weidner", "owner", "office", FULL_TIME, 21, "04-01"],
+      ["brandt", "books", "office", PART_TIME, 5, "10-01"],
+      ["moser", "electrician", "site", FULL_TIME, 13, "02-01"],
+      ["kern", "electrician", "site", FULL_TIME, 4, "05-02"],
+      ["novak", "electrician", "site", FULL_TIME, 7, "06-01"],
+      ["richter", "electrician", "site", FULL_TIME, 9, "01-02"],
+      ["yilmaz", "apprentice", "site", FULL_TIME, 1, "09-01"],
     ] as const
   ).slice(0, count);
   return {
@@ -495,10 +595,7 @@ function employees(
       ([person, job, department, employmentType, years, since], index) => ({
         id: PEOPLE[person],
         name: t(`names.${person}`),
-        managerId:
-          department === "site" && person !== "aydin" ? PEOPLE.aydin : null,
-        managerName:
-          department === "site" && person !== "aydin" ? t("names.aydin") : null,
+        ...leadOf(t, person, department),
         workPhone: null,
         isActive: true,
         employeeNumber: `M-${String(index + 1).padStart(3, "0")}`,
@@ -520,9 +617,9 @@ function payroll(
 ): AppSamples["payroll"] {
   const rows = (
     [
-      [-1, 15_820, 10_940, true],
-      [-2, 15_820, 10_940, false],
-      [-3, 15_460, 10_710, false],
+      [-1, 34_650, 23_900, true],
+      [-2, 34_650, 23_900, false],
+      [-3, 34_120, 23_560, false],
     ] as const
   ).slice(0, count);
   return {
@@ -546,7 +643,8 @@ function payroll(
         payDate: isOpen ? day(3) : lastDay,
         sourceFileName: null,
         currency,
-        employeeCount: 5,
+        // The owner has no wage.
+        employeeCount: 11,
         totalGross: gross.toFixed(2),
         totalNetPayable: net.toFixed(2),
         totalOpen: (isOpen ? net : 0).toFixed(2),
@@ -559,7 +657,7 @@ function payroll(
 
 /** What customers have on the table, and what they already said yes to. */
 function quotes(
-  { t, calendar: { day }, company, selected, currency }: Business,
+  { t, calendar: { day }, company, place, selected, currency }: Business,
   count?: number,
 ): AppSamples["quotes"] {
   const { SENT, ACCEPTED } = EstimateStatus;
@@ -568,7 +666,15 @@ function quotes(
       [331, t("names.vogel"), 7400, SENT, -4, 10, 6],
       [330, t("names.huber"), 4100, SENT, -9, 5, 4],
       [329, t("names.lindner"), 12_600, ACCEPTED, -12, 18, 9],
-      [328, t("names.berger"), 1890, ACCEPTED, -15, 15, 3],
+      [
+        328,
+        t("names.berger"),
+        withVat(place, WALLBOX_JOB),
+        ACCEPTED,
+        -15,
+        15,
+        4,
+      ],
     ] as const
   ).slice(0, count);
   return {
@@ -596,18 +702,26 @@ function quotes(
 }
 
 function salesOrders(
-  { t, calendar: { day }, company, currency }: Business,
+  { t, calendar: { day }, company, place, currency }: Business,
   count?: number,
 ): AppSamples["salesOrders"] {
   const { CONFIRMED, DELIVERED } = SalesOrderStatus;
   const { TO_INVOICE, INVOICED } = SalesInvoiceStatus;
   const rows = (
     [
-      [218, t("names.lindner"), 12_600, CONFIRMED, TO_INVOICE, -3, 18],
-      [217, t("names.berger"), 1890, CONFIRMED, TO_INVOICE, -6, 2],
-      [216, t("names.lindner"), 4860, DELIVERED, INVOICED, -28, -3],
-      [215, t("names.huber"), 2380, DELIVERED, INVOICED, -32, -7],
-      [214, t("names.sommer"), 1290, DELIVERED, INVOICED, -40, -28],
+      [218, "lindner", 12_600, CONFIRMED, TO_INVOICE, -3, 18],
+      [
+        217,
+        "berger",
+        withVat(place, WALLBOX_JOB),
+        CONFIRMED,
+        TO_INVOICE,
+        -6,
+        2,
+      ],
+      [216, "lindner", 4860, DELIVERED, INVOICED, -28, -3],
+      [215, "huber", 2380, DELIVERED, INVOICED, -32, -7],
+      [214, "sommer", 1290, DELIVERED, INVOICED, -40, -28],
     ] as const
   ).slice(0, count);
   return {
@@ -617,11 +731,11 @@ function salesOrders(
     currentPage: 1,
     pageSizeApplied: 50,
     orders: rows.map(
-      ([number, partnerName, total, status, invoiceStatus, from, until]) => ({
+      ([number, partner, total, status, invoiceStatus, from, until]) => ({
         id: id(number),
         orderNumber: `AB-${number}`,
-        partnerId: id(1100 + number),
-        partnerName,
+        partnerId: PARTNERS[partner],
+        partnerName: t(`names.${partner}`),
         customerReference: null,
         orderDate: noon(day(from)),
         commitmentDate: noon(day(until)),
@@ -640,30 +754,15 @@ function contacts(
 ): AppSamples["contacts"] {
   const rows = (
     [
-      [
-        t("names.lindner"),
-        "K-1012",
-        t("mails.lindner"),
-        t("cities.lindner"),
-        true,
-      ],
-      [
-        t("names.sommer"),
-        "K-1009",
-        t("mails.sommer"),
-        t("cities.sommer"),
-        true,
-      ],
-      [t("names.kabel"), "L-2001", t("mails.kabel"), t("cities.kabel"), false],
-      [t("names.licht"), "L-2004", t("mails.licht"), t("cities.licht"), false],
-      [
-        t("names.berger"),
-        "K-1015",
-        t("mails.berger"),
-        t("cities.berger"),
-        true,
-      ],
-      [t("names.huber"), "K-1003", t("mails.huber"), t("cities.huber"), true],
+      ["lindner", "K-1012", true],
+      ["sommer", "K-1009", true],
+      ["kabel", "L-2001", false],
+      ["licht", "L-2004", false],
+      ["berger", "K-1015", true],
+      ["huber", "K-1003", true],
+      ["vogel", "K-1006", true],
+      ["maier", "K-1016", true],
+      ["kraemer", "L-2002", false],
     ] as const
   ).slice(0, count);
   return {
@@ -671,35 +770,34 @@ function contacts(
     pageSizeApplied: 50,
     total: rows.length,
     roleCounts: {
-      customer: rows.filter((row) => row[4]).length,
+      customer: rows.filter((row) => row[2]).length,
       user: 0,
-      vendor: rows.filter((row) => !row[4]).length,
+      vendor: rows.filter((row) => !row[2]).length,
       all: rows.length,
     },
     selectedCompanyId: company.companyId,
     canCreate: false,
     customFields: [],
-    partners: rows.map(([name, code, email, city, isCustomer], index) => ({
+    partners: rows.map(([partner, code, isCustomer]) => ({
       companyId: company.companyId,
       userId: null,
       subscription: null,
       parentId: null,
       parentName: null,
-      kind:
-        name === t("names.berger") ? PartnerKind.PERSON : PartnerKind.COMPANY,
+      kind: partner === "berger" ? PartnerKind.PERSON : PartnerKind.COMPANY,
       addressType: PartnerAddressType.CONTACT,
       phone: null,
       vatNumber: null,
       isActive: true,
       tags: [],
       custom: {},
-      id: id(1110 + index),
-      partnerId: id(1110 + index),
-      name,
+      id: PARTNERS[partner],
+      partnerId: PARTNERS[partner],
+      name: t(`names.${partner}`),
       role: isCustomer ? PartnerRoleFilter.CUSTOMER : PartnerRoleFilter.VENDOR,
       code,
-      email,
-      city,
+      email: t(`mails.${partner}`),
+      city: t(`cities.${partner}`),
       country: place.country,
       isCustomer,
       isVendor: !isCustomer,
@@ -710,27 +808,32 @@ function contacts(
 }
 
 function purchasing(
-  { t, calendar: { day }, company, currency }: Business,
+  { t, calendar: { day }, company, place, currency }: Business,
   count?: number,
 ): AppSamples["purchasing"] {
   const { SENT, BILLED } = PurchaseOrderStatus;
   const rows = (
     [
-      [64, t("names.kabel"), 1420, SENT, -1, 3],
-      [63, t("names.licht"), 2860, SENT, -4, 7],
-      [62, t("names.kraemer"), 219, BILLED, -10, -7],
-      [61, t("names.kabel"), 1184, BILLED, -14, -4],
+      [64, "kabel", SENT, -1, 3],
+      [63, "licht", SENT, -4, 7],
+      [62, "kraemer", BILLED, -10, -7],
+      [61, "kabel", BILLED, -14, -4],
     ] as const
-  ).slice(0, count);
+  )
+    .slice(0, count)
+    .map(
+      ([number, vendor, ...rest]) =>
+        [number, vendor, purchaseTotal(place, number), ...rest] as const,
+    );
   return {
     selectedCompanyId: company.companyId,
     totals: [{ currency, amount: sum(rows.map((row) => row[2])) }],
     statusCounts: countBy(rows.map((row) => row[3])),
-    result: rows.map(([number, vendorName, total, status, from, expected]) => ({
+    result: rows.map(([number, vendor, total, status, from, expected]) => ({
       id: id(1200 + number),
       poNumber: `B-${String(number).padStart(4, "0")}`,
-      vendorId: id(113),
-      vendorName,
+      vendorId: PARTNERS[vendor],
+      vendorName: t(`names.${vendor}`),
       status,
       currency,
       total,
@@ -887,6 +990,7 @@ function products(
       ["lamp", PHYSICAL, "LED-120", 54, "piece"],
       ["hour", SERVICE, "STD-M", 68, "hour"],
       ["visit", SERVICE, "ANF-20", 35, "piece"],
+      ["drill", PHYSICAL, GOODS.drill.sku, 128, "piece"],
     ] as const
   ).slice(0, count);
   return {
@@ -923,40 +1027,39 @@ function inventory(
   count?: number,
 ): AppSamples["inventory"] {
   const rows = [
-    ["cable", CABLE, "store", 140, 120, 500, 200, 0.64],
-    ["socket", "SD-W1", "store", 86, 24, 0, 40, 3.1],
-    ["cable", CABLE, "van", 60, 12, 0, 50, 0.64],
-    ["lamp", "LED-120", "store", 12, 8, 40, 3, 31],
-    ["wallbox", "WB-11", "store", 2, 1, 0, 2, 610],
+    ["cable", "store", 140, 120, 500, 200],
+    ["socket", "store", 86, 24, 40, 40],
+    ["cable", "van", 60, 12, 0, 50],
+    ["lamp", "store", 12, 8, 40, 3],
+    ["wallbox", "store", 2, 1, 0, 2],
   ] as const;
   const stockLevels = rows
     .slice(0, count)
-    .map(
-      ([key, sku, place, onHand, reserved, ordered, reorder, cost], index) => {
-        const quantityAvailable = onHand - reserved;
-        const isLowStock = quantityAvailable < reorder;
-        return {
-          warehouseId: id(place === "store" ? 151 : 152),
-          warehouseName: t(`places.${place}`),
-          companyId: company.companyId,
-          currency,
-          updatedAt: noon(day(-1)),
-          id: id(1520 + index),
-          productId: id(1410 + index),
-          productName: stockName(t, key),
-          sku,
-          quantityOnHand: onHand,
-          quantityReserved: reserved,
-          quantityOnOrder: ordered,
-          quantityAvailable,
-          reorderPoint: reorder,
-          unitCost: cost,
-          stockValue: onHand * cost,
-          isLowStock,
-          stockStatus: isLowStock ? StockStatus.LOW : StockStatus.IN_STOCK,
-        };
-      },
-    );
+    .map(([key, place, onHand, reserved, ordered, reorder], index) => {
+      const { id: productId, sku, cost } = GOODS[key];
+      const quantityAvailable = onHand - reserved;
+      const isLowStock = quantityAvailable < reorder;
+      return {
+        warehouseId: WAREHOUSES[place],
+        warehouseName: t(`places.${place}`),
+        companyId: company.companyId,
+        currency,
+        updatedAt: noon(day(-1)),
+        id: id(1520 + index),
+        productId,
+        productName: stockName(t, key),
+        sku,
+        quantityOnHand: onHand,
+        quantityReserved: reserved,
+        quantityOnOrder: ordered,
+        quantityAvailable,
+        reorderPoint: reorder,
+        unitCost: cost,
+        stockValue: onHand * cost,
+        isLowStock,
+        stockStatus: isLowStock ? StockStatus.LOW : StockStatus.IN_STOCK,
+      };
+    });
   return {
     selectedCompanyId: company.companyId,
     valueTotals: [
@@ -1087,7 +1190,7 @@ function timesheets(
       ["hall", t("names.lindner"), "aydin", 7.5, -1, TO_INVOICE],
       ["hall", t("names.lindner"), "hofer", 7.5, -1, TO_INVOICE],
       ["wallbox", t("names.berger"), "weber", 2, -1, TO_INVOICE],
-      ["lights", t("names.vogel"), "vogt", 5, -24, INVOICED],
+      ["intercom", t("names.vogel"), "vogt", 5, -24, INVOICED],
     ] as const
   ).slice(0, count);
   return {
@@ -1176,23 +1279,20 @@ function replenishment({
   currency,
 }: Business): AppSamples["replenishment"] {
   const rows = [
-    ["wallbox", "WB-11", 2, 1, 2, 5, t("names.licht"), 610, 5],
-    ["cable", CABLE, 60, 12, 50, 100, t("names.kabel"), 0.64, 2],
+    ["wallbox", 2, 1, 2, 5, "licht", 5],
+    ["cable", 60, 12, 50, 100, "kabel", 2],
   ] as const;
   return {
     selectedCompanyId: company.companyId,
     canWrite: false,
     rows: rows.map(
-      (
-        [key, sku, onHand, reserved, point, order, vendorName, price, days],
-        index,
-      ) => ({
+      ([key, onHand, reserved, point, order, vendor, days], index) => ({
         id: id(1950 + index),
-        warehouseId: id(key === "cable" ? 152 : 151),
+        warehouseId: WAREHOUSES[key === "cable" ? "van" : "store"],
         warehouseName: t(key === "cable" ? "places.van" : "places.store"),
-        productId: id(1410 + index),
+        productId: GOODS[key].id,
         productName: stockName(t, key),
-        sku,
+        sku: GOODS[key].sku,
         onHand,
         reserved,
         onOrder: 0,
@@ -1200,10 +1300,10 @@ function replenishment({
         reorderPoint: point,
         reorderQuantity: order,
         suggestedQuantity: order,
-        vendorId: id(113),
-        vendorName,
+        vendorId: PARTNERS[vendor],
+        vendorName: t(`names.${vendor}`),
         vendorPriceId: id(1960 + index),
-        unitPrice: price,
+        unitPrice: GOODS[key].cost,
         currency,
         leadTimeDays: days,
         expectedDate: calendar.day(days),

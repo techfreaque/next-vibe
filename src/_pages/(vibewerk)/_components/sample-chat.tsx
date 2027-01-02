@@ -208,6 +208,8 @@ function LetterSample({
   letter,
   sent,
   confirmed,
+  wasSent = false,
+  onSent,
 }: {
   locale: CountryLanguage;
   id: string;
@@ -216,9 +218,15 @@ function LetterSample({
   /** The tool call that mailed it. */
   sent?: ChatMessage;
   confirmed: string;
+  /** It went out before this was opened. */
+  wasSent?: boolean;
+  /** Without it the letter can be looked at and sent again and again. */
+  onSent?: () => void;
 }): JSX.Element {
   const { t } = scopedTranslation.scopedT(locale);
-  const [approved, setApproved] = useState<boolean>();
+  const [approved, setApproved] = useState<boolean | undefined>(
+    wasSent || undefined,
+  );
   return (
     <Div aria-live="polite" className="pb-4">
       <SampleChat
@@ -237,7 +245,10 @@ function LetterSample({
             {t("day.decline")}
           </Button>
           <Button
-            onClick={() => setApproved(true)}
+            onClick={() => {
+              setApproved(true);
+              onSent?.();
+            }}
             className="h-12 px-6 text-base font-semibold"
           >
             {t("day.approve")}
@@ -252,13 +263,15 @@ function LetterSample({
             tool={approved ? sent : undefined}
             answer={approved ? confirmed : t("talk.denied")}
           />
-          <Button
-            variant="outline"
-            onClick={() => setApproved(undefined)}
-            className="mx-4 min-h-11 bg-card"
-          >
-            {t("talk.again")}
-          </Button>
+          {!(approved && onSent) && (
+            <Button
+              variant="outline"
+              onClick={() => setApproved(undefined)}
+              className="mx-4 min-h-11 bg-card"
+            >
+              {t("talk.again")}
+            </Button>
+          )}
         </>
       )}
     </Div>
@@ -268,8 +281,12 @@ function LetterSample({
 /** The AI reminds a customer of a late invoice. */
 export function ReminderSample({
   locale,
+  sent: wasSent,
+  onSent,
 }: {
   locale: CountryLanguage;
+  sent?: boolean;
+  onSent?: () => void;
 }): JSX.Element {
   const { t } = scopedTranslation.scopedT(locale);
   const { customer, letter, sent } = useReminder(locale);
@@ -281,6 +298,8 @@ export function ReminderSample({
       letter={letter}
       sent={sent}
       confirmed={t("talk.confirmed", { customer })}
+      wasSent={wasSent}
+      onSent={onSent}
     />
   );
 }

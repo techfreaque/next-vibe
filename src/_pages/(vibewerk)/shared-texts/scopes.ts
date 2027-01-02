@@ -10,6 +10,7 @@ import type { translations as bank } from "@/finance/bank/i18n/en";
 import type { translations as payroll } from "@/finance/payroll-import/i18n/en";
 import type { translations as hr } from "@/hr/i18n/en";
 import type { translations as inventory } from "@/inventory/i18n/en";
+import type { translations as replenishment } from "@/inventory/replenishment/i18n/en";
 import type { translations as greeting } from "@/messenger/greeting/i18n/en";
 import type { translations as mailFrame } from "@/messenger/providers/email/smtp-client/i18n/en";
 import type { translations as notifications } from "@/notifications/i18n/en";
@@ -17,6 +18,7 @@ import type { translations as documentMail } from "@/payment/document-delivery/i
 import type { translations as invoicePage } from "@/payment/invoice/[invoiceId]/public-view/i18n/en";
 import type { translations as invoiceMail } from "@/payment/invoice/[invoiceId]/send/i18n/en";
 import type { translations as invoiceReminder } from "@/payment/invoice/reminders/i18n/en";
+import type { translations as purchasing } from "@/purchasing/i18n/en";
 import type { translations as vatReturn } from "@/tax/vat-return/i18n/en";
 import type { translations as password } from "@/user/private/me/password/i18n/en";
 import type { translations as login } from "@/user/public/login/i18n/en";
@@ -44,6 +46,7 @@ export interface SharedScopes {
   "finance/payroll-import": typeof payroll;
   hr: typeof hr;
   inventory: typeof inventory;
+  "inventory/replenishment": typeof replenishment;
   "messenger/greeting": typeof greeting;
   "messenger/providers/email/smtp-client": typeof mailFrame;
   notifications: typeof notifications;
@@ -51,6 +54,7 @@ export interface SharedScopes {
   "payment/invoice/[invoiceId]/public-view": typeof invoicePage;
   "payment/invoice/[invoiceId]/send": typeof invoiceMail;
   "payment/invoice/reminders": typeof invoiceReminder;
+  purchasing: typeof purchasing;
   "tax/vat-return": typeof vatReturn;
   "user/private/me/password": typeof password;
   "user/public/login": typeof login;

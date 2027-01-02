@@ -5,15 +5,29 @@ import list, {
 } from "@/payment/invoice/list/definition";
 import { OVERDUE_INVOICE_FILTER } from "@/payment/invoice/list/filters";
 
+import { vatRate } from "../../samples/app-samples";
 import { samplePlace } from "../../samples/place";
 import type { SampleCompany } from "../company";
-import { found, sampleAnswer } from "./answer";
+import { found, sampleAnswer, toLookAt } from "./answer";
 
 type Invoice = InvoiceListResponseOutput["invoices"][number];
 type InvoiceDetail = typeof get.GET.types.ResponseOutput;
 
 /** What getting there costs, on every invoice. */
 const VISIT = 35;
+
+/** What was done, by the number of the invoice. */
+const WORK: Record<
+  number,
+  "lifts" | "rooms" | "intercom" | "oven" | "garden" | "gate"
+> = {
+  1048: "lifts",
+  1047: "rooms",
+  1046: "intercom",
+  1045: "oven",
+  1044: "garden",
+  1043: "gate",
+};
 
 function cents(value: number): number {
   return Math.round(value * 100) / 100;
@@ -22,29 +36,16 @@ function cents(value: number): number {
 /** What was done for the customer of an invoice, and the way there. */
 function linesOf(
   { t, locale }: SampleCompany,
-  { id, amount, customerName, createdAt }: Invoice,
+  { id, amount, invoiceSequenceNumber, createdAt }: Invoice,
 ): InvoiceDetail["lines"] {
-  const work =
-    customerName === t("names.huber")
-      ? t("tasks.cabinet")
-      : customerName === t("names.vogel")
-        ? t("tasks.lights")
-        : customerName === t("names.sommer")
-          ? t("tasks.check")
-          : customerName === t("names.berger")
-            ? t("tasks.wallbox")
-            : Number(amount) < 1000
-              ? t("contracts.care")
-              : t("tasks.hall");
-  const rate =
-    samplePlace(locale).profile.vatRates.find(({ isDefault }) => isDefault)
-      ?.rate ?? 0;
+  const work = WORK[invoiceSequenceNumber ?? 0] ?? "check";
+  const rate = vatRate(samplePlace(locale));
   const net = cents(Number(amount) / (1 + rate));
   const tax = cents(Number(amount) - net);
   const visitTax = cents(VISIT * rate);
   return [
     {
-      description: work,
+      description: t(`tasks.${work}`),
       lineTotal: cents(net - VISIT),
       taxAmount: cents(tax - visitTax),
     },
@@ -148,41 +149,43 @@ export const invoiceAnswers = [
     return { ...records.invoices, total: invoices.length, invoices };
   }),
 
-  sampleAnswer(get.GET, (company, { urlPathParams }) => {
-    const invoice = company.records.invoices.invoices.find(
-      ({ id }) => id === urlPathParams.invoiceId,
-    );
-    if (!invoice) {
-      return undefined;
-    }
-    const received = receiptsOf(company, invoice);
-    return {
-      id: invoice.id,
-      companyId: invoice.companyId,
-      companyName: invoice.companyName,
-      canManage: false,
-      canCreateCreditNote: false,
-      invoiceNumber: invoice.invoiceNumber ?? null,
-      invoiceSequenceNumber: invoice.invoiceSequenceNumber,
-      customerId: null,
-      customerName: invoice.customerName,
-      currency: invoice.currency,
-      status: invoice.status,
-      amount: invoice.amount,
-      amountPaid: invoice.amountPaid,
-      amountDue: invoice.amountDue,
-      invoiceDate: invoice.invoiceDate,
-      dueDate: invoice.dueDate,
-      paidAt:
-        invoice.status === InvoiceStatus.PAID
-          ? (received[0]?.date ?? invoice.updatedAt)
-          : null,
-      notes: null,
-      journalEntryId: null,
-      createdAt: invoice.createdAt,
-      updatedAt: invoice.updatedAt,
-      receipts: received,
-      lines: linesOf(company, invoice),
-    };
-  }),
+  toLookAt(
+    sampleAnswer(get.GET, (company, { urlPathParams }) => {
+      const invoice = company.records.invoices.invoices.find(
+        ({ id }) => id === urlPathParams.invoiceId,
+      );
+      if (!invoice) {
+        return undefined;
+      }
+      const received = receiptsOf(company, invoice);
+      return {
+        id: invoice.id,
+        companyId: invoice.companyId,
+        companyName: invoice.companyName,
+        canManage: false,
+        canCreateCreditNote: false,
+        invoiceNumber: invoice.invoiceNumber ?? null,
+        invoiceSequenceNumber: invoice.invoiceSequenceNumber,
+        customerId: null,
+        customerName: invoice.customerName,
+        currency: invoice.currency,
+        status: invoice.status,
+        amount: invoice.amount,
+        amountPaid: invoice.amountPaid,
+        amountDue: invoice.amountDue,
+        invoiceDate: invoice.invoiceDate,
+        dueDate: invoice.dueDate,
+        paidAt:
+          invoice.status === InvoiceStatus.PAID
+            ? (received[0]?.date ?? invoice.updatedAt)
+            : null,
+        notes: null,
+        journalEntryId: null,
+        createdAt: invoice.createdAt,
+        updatedAt: invoice.updatedAt,
+        receipts: received,
+        lines: linesOf(company, invoice),
+      };
+    }),
+  ),
 ];
