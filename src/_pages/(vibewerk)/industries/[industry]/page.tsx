@@ -17,7 +17,7 @@ import { type Field, FIELD_FACTS, fieldOfSlug } from "../../_components/fields";
 import { SiteFrame, YOURS_ID } from "../../_components/frame";
 import { OwnSection } from "../../_components/own-section";
 import { PageHead } from "../../_components/page-head";
-import { Band, Headline } from "../../_components/section";
+import { Band, Headline, Lead } from "../../_components/section";
 import { pickApps, type SiteApp } from "../../_components/site-app";
 import { readSiteApps } from "../../_components/site-apps.server";
 import { StageTabs } from "../../_components/stage-tabs";
@@ -78,6 +78,18 @@ export function TanstackPage({
   const { t: industriesT } = industriesTranslation.scopedT(locale);
   const name = industriesT(`items.${field}.name`);
   const facts = FIELD_FACTS[field];
+  const steps = objectEntries(facts.screens).map(([thing, screen]) => ({
+    title: industriesT(`items.${field}.things.${thing}.title`),
+    text: industriesT(`items.${field}.things.${thing}.text`),
+    screen,
+  }));
+  // The town hall follows one decision from the vote to the bill.
+  const path = field === "townHall";
+  const order: (typeof steps)[number] = {
+    title: industriesT("own.townHall.order.title"),
+    text: industriesT("own.townHall.order.text"),
+    screen: "purchasing",
+  };
   return (
     <SiteFrame
       locale={locale}
@@ -98,18 +110,30 @@ export function TanstackPage({
         </PageHead>
 
         <Band className="md:pt-10 xl:pt-10 2xl:pt-16">
+          {path && (
+            <Div className="mb-7 flex flex-col items-center text-center xl:mb-14">
+              <Headline size="page" className="max-sm:text-4xl">
+                {industriesT("own.townHall.title")}
+              </Headline>
+              <Lead className="mt-4 max-w-[46rem] xl:mt-6 xl:text-2xl xl:leading-normal">
+                {industriesT("own.townHall.text")}
+              </Lead>
+            </Div>
+          )}
           <StageTabs
             locale={locale}
             apps={apps}
             label={name}
             field={field}
             tryLabel={industriesT("open")}
-            steps={objectEntries(facts.screens).map(([thing, screen]) => ({
-              title: industriesT(`items.${field}.things.${thing}.title`),
-              text: industriesT(`items.${field}.things.${thing}.text`),
-              screen,
-            }))}
+            path={path}
+            steps={path ? steps.toSpliced(1, 0, order) : steps}
           />
+          {path && (
+            <Lead className="mx-auto mt-8 text-center font-semibold xl:mt-14 xl:text-2xl">
+              {industriesT("own.townHall.after")}
+            </Lead>
+          )}
         </Band>
 
         {field !== "townHall" && (

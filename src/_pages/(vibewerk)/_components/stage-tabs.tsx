@@ -1,7 +1,6 @@
 "use client";
 
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
-import { AppTile } from "next-vibe/help-tool/apps/tile";
 import { Div } from "next-vibe/ui/components/div";
 import { Span } from "next-vibe/ui/components/span";
 import {
@@ -19,6 +18,7 @@ import { type AppKey, type Screen, SCREENS } from "./app-facts";
 import { AppScreen } from "./app-screen";
 import type { Field } from "./fields";
 import type { SiteApp } from "./site-app";
+import { SiteTile } from "./site-tile";
 import { TryButton } from "./try-button";
 
 /** Enough to see how a list works, and the one it is about among others. */
@@ -49,6 +49,7 @@ export function StageTabs({
   story,
   tryLabel,
   sale,
+  path,
   open,
   onOpen,
   children,
@@ -65,6 +66,8 @@ export function StageTabs({
   tryLabel?: string;
   /** All steps show one sale, each at its own screen. */
   sale?: boolean;
+  /** One step leads to the next: they stand below each other, beside the screen. */
+  path?: boolean;
   /** The step that shows, where the page decides it. */
   open?: number;
   onOpen?: (step: number) => void;
@@ -78,6 +81,10 @@ export function StageTabs({
   return (
     <Tabs
       value={shown?.title}
+      className={cn(
+        path &&
+          "lg:grid lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] lg:items-start lg:gap-x-14",
+      )}
       onValueChange={(next) => {
         const step = steps.findIndex(({ title }) => title === next);
         setChosen(step);
@@ -89,7 +96,9 @@ export function StageTabs({
         className={cn(
           "grid h-auto w-full overflow-visible rounded-none border-0 bg-transparent p-0",
           told
-            ? "gap-1 md:grid-cols-3 md:items-stretch md:gap-4"
+            ? path
+              ? "gap-1"
+              : "gap-1 md:grid-cols-3 md:items-stretch md:gap-4"
             : // On a phone a column is as wide as its word.
               "mx-auto max-w-[64rem] grid-cols-[repeat(4,auto)] gap-1 sm:grid-cols-4 sm:gap-4",
         )}
@@ -102,7 +111,8 @@ export function StageTabs({
               value={title}
               className={cn(
                 TRIGGER,
-                "flex-col items-start justify-start px-4 py-3 text-left md:p-6",
+                "flex-col items-start justify-start px-4 py-3 text-left",
+                !path && "md:p-6",
               )}
             >
               <Span
@@ -110,7 +120,12 @@ export function StageTabs({
               >
                 {index + 1}. {title}
               </Span>
-              <Span className="mt-2 hidden text-base leading-relaxed font-normal text-pretty group-data-[state=active]:block md:block xl:text-lg">
+              <Span
+                className={cn(
+                  "mt-2 hidden text-base leading-relaxed font-normal text-pretty group-data-[state=active]:block xl:text-lg",
+                  !path && "md:block",
+                )}
+              >
                 {text}
               </Span>
             </TabsTrigger>
@@ -123,7 +138,7 @@ export function StageTabs({
                 "flex-col items-center gap-2 px-1 py-3 sm:flex-row sm:justify-center sm:gap-4 sm:py-4",
               )}
             >
-              {app && <AppTile app={app} />}
+              {app && <SiteTile app={app} />}
               <Span
                 className={cn(
                   NAME,
@@ -144,10 +159,13 @@ export function StageTabs({
           <TabsContent
             key={title}
             value={title}
-            className={children ? "mt-3 xl:mt-5" : "mt-4 xl:mt-8"}
+            className={cn(
+              children ? "mt-3 xl:mt-5" : "mt-4 xl:mt-8",
+              path && "lg:mt-0 xl:mt-0",
+            )}
           >
             {/* Beside the large type of the page a table needs larger letters. */}
-            <Div className="xl:[zoom:1.1] 2xl:[zoom:1.25]">
+            <Div className={cn(!path && "xl:[zoom:1.1] 2xl:[zoom:1.25]")}>
               <AppScreen
                 locale={locale}
                 screen={screen}
