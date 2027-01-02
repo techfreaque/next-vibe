@@ -342,7 +342,8 @@ export const translations: typeof enTranslations = {
     },
     rootFolderId: {
       label: "Koreňový priečinok",
-      description: "Kontext koreňového priečinka pre správu",
+      description:
+        "Koreňový priečinok chatu. incognito nenecháva na serveri žiadnu kópiu: odpoveď príde iba cez živý kanál a neskôr sa už nedá prečítať. Vyberte private, ak ju chcete čítať cez thread-messages.",
     },
     subFolderId: {
       label: "Podpriečinok",

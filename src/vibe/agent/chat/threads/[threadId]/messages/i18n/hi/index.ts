@@ -147,7 +147,8 @@ export const translations: typeof enTranslations = {
     },
     rootFolderId: {
       label: "रूट फ़ोल्डर",
-      description: "थ्रेड का रूट फ़ोल्डर (क्लाइंट राउटिंग के लिए)",
+      description:
+        "थ्रेड का रूट फ़ोल्डर। Incognito चैट सर्वर पर कभी स्टोर नहीं होतीं, इसलिए उनके मैसेज की सूची नहीं मिलती।",
     },
     leafMessageId: {
       label: "लीफ़ मैसेज ID",

@@ -151,7 +151,7 @@ export const translations: typeof enTranslations = {
     rootFolderId: {
       label: "Folder główny",
       description:
-        "Folder główny wątku (używany do routingu po stronie klienta)",
+        "Folder główny wątku. Czaty incognito nigdy nie trafiają na serwer, więc ich wiadomości nie da się wyświetlić.",
     },
     leafMessageId: {
       label: "ID wiadomości liścia",

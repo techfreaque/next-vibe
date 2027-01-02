@@ -338,7 +338,8 @@ export const translations = {
     },
     rootFolderId: {
       label: "Root Folder",
-      description: "Root folder context for the message",
+      description:
+        "Root folder of the chat. incognito keeps no copy on the server: the answer arrives only on the live channel and cannot be read back later. Choose private to read it with thread-messages.",
     },
     subFolderId: {
       label: "Subfolder",

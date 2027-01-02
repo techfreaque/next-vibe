@@ -335,7 +335,8 @@ export const translations: typeof enTranslations = {
     },
     rootFolderId: {
       label: "रूट फ़ोल्डर",
-      description: "मैसेज का रूट फ़ोल्डर संदर्भ",
+      description:
+        "चैट का रूट फ़ोल्डर। incognito सर्वर पर कोई कॉपी नहीं रखता: जवाब सिर्फ़ लाइव चैनल पर आता है और बाद में दोबारा नहीं पढ़ा जा सकता। thread-messages से पढ़ने के लिए private चुनें।",
     },
     subFolderId: {
       label: "सब-फ़ोल्डर",

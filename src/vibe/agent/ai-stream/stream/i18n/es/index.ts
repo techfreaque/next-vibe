@@ -343,7 +343,8 @@ export const translations: typeof enTranslations = {
     },
     rootFolderId: {
       label: "Root Folder",
-      description: "contexto de carpeta raíz para el mensaje",
+      description:
+        "Carpeta raíz del chat. incognito no deja copia en el servidor: la respuesta llega solo por el canal en directo y después no se puede recuperar. Elige private para leerla con thread-messages.",
     },
     subFolderId: {
       label: "Subcarpeta",

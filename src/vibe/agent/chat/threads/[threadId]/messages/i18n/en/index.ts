@@ -146,7 +146,8 @@ export const translations = {
     },
     rootFolderId: {
       label: "Root Folder",
-      description: "Root folder of the thread (used for client routing)",
+      description:
+        "Root folder of the thread. Incognito chats are never stored on the server, so their messages cannot be listed.",
     },
     leafMessageId: {
       label: "Leaf Message ID",

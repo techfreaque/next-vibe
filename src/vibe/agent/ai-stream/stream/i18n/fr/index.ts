@@ -344,7 +344,8 @@ export const translations: typeof enTranslations = {
     },
     rootFolderId: {
       label: "Dossier racine",
-      description: "Dossier racine du message",
+      description:
+        "Dossier racine du chat. incognito ne garde aucune copie sur le serveur : la réponse arrive seulement par le canal en direct et ne peut pas être relue ensuite. Choisis private pour la lire avec thread-messages.",
     },
     subFolderId: {
       label: "Sous-dossier",

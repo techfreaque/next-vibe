@@ -150,7 +150,7 @@ export const translations: typeof enTranslations = {
     rootFolderId: {
       label: "Carpeta raíz",
       description:
-        "Carpeta de raíz del hilo (utilizada para la routa del cliente)",
+        "Carpeta raíz del hilo. Los chats de incógnito nunca se guardan en el servidor, así que sus mensajes no se pueden listar.",
     },
     leafMessageId: {
       label: "Mensaje de la hoja ID",

@@ -151,7 +151,8 @@ export const translations: typeof enTranslations = {
     },
     rootFolderId: {
       label: "Dossier racine",
-      description: "Dossier racine du fil (utilisé pour le routage client)",
+      description:
+        "Dossier racine du fil. Les chats incognito ne sont jamais stockés sur le serveur : leurs messages ne peuvent pas être listés.",
     },
     leafMessageId: {
       label: "ID du message feuille",

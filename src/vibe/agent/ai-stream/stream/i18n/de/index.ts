@@ -299,7 +299,8 @@ export const translations: typeof enTranslations = {
     },
     rootFolderId: {
       label: "Hauptordner",
-      description: "Hauptordner-Kontext für die Nachricht",
+      description:
+        "Stammordner des Chats. incognito speichert nichts auf dem Server: Die Antwort kommt nur über den Live-Kanal und lässt sich später nicht abrufen. Wähle private, um sie mit thread-messages zu lesen.",
     },
     subFolderId: {
       label: "Unterordner",

@@ -150,7 +150,8 @@ export const translations: typeof enTranslations = {
     },
     rootFolderId: {
       label: "Koreňový priečinok",
-      description: "Koreňový priečinok konverzácie na smerovanie v aplikácii",
+      description:
+        "Koreňový priečinok konverzácie. Inkognito chaty sa na server nikdy neukladajú, preto sa ich správy nedajú vypísať.",
     },
     leafMessageId: {
       label: "ID koncovej správy",

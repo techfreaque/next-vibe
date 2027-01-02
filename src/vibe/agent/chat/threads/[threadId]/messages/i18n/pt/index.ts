@@ -149,7 +149,8 @@ export const translations: typeof enTranslations = {
     },
     rootFolderId: {
       label: "Pasta raiz",
-      description: "Pasta raiz da conversa (usada no roteamento do cliente)",
+      description:
+        "Pasta raiz da conversa. Chats em incognito nunca são guardados no servidor, por isso as mensagens não podem ser listadas.",
     },
     leafMessageId: {
       label: "ID da mensagem final",

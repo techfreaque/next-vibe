@@ -344,7 +344,8 @@ export const translations: typeof enTranslations = {
     },
     rootFolderId: {
       label: "Pasta raiz",
-      description: "Pasta raiz da mensagem",
+      description:
+        "Pasta raiz do chat. incognito não deixa cópia no servidor: a resposta chega só pelo canal ao vivo e não dá para reler depois. Escolha private para ler com thread-messages.",
     },
     subFolderId: {
       label: "Subpasta",

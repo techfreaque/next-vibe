@@ -149,7 +149,8 @@ export const translations: typeof enTranslations = {
     },
     rootFolderId: {
       label: "Folder utama",
-      description: "Folder utama utas (dipakai untuk perutean klien)",
+      description:
+        "Folder utama utas. Obrolan incognito tidak pernah disimpan di server, jadi pesannya tidak bisa ditampilkan.",
     },
     leafMessageId: {
       label: "ID pesan terakhir",

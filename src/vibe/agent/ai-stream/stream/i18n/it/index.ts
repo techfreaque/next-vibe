@@ -344,7 +344,8 @@ export const translations: typeof enTranslations = {
     },
     rootFolderId: {
       label: "Cartella di radice",
-      description: "Contesto della cartella radice per il messaggio",
+      description:
+        "Cartella radice della chat. incognito non lascia copie sul server: la risposta arriva solo sul canale in diretta e non si può rileggere dopo. Scegli private per leggerla con thread-messages.",
     },
     subFolderId: {
       label: "Sottocartella",

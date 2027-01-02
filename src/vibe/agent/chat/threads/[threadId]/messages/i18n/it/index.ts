@@ -150,7 +150,7 @@ export const translations: typeof enTranslations = {
     rootFolderId: {
       label: "Cartella di radice",
       description:
-        "cartella radice del thread (utilizzato per il routing client)",
+        "Cartella radice del thread. Le chat in incognito non vengono mai salvate sul server, quindi i loro messaggi non si possono elencare.",
     },
     leafMessageId: {
       label: "Messaggio di foglie ID",

@@ -343,7 +343,8 @@ export const translations: typeof enTranslations = {
     },
     rootFolderId: {
       label: "Folder utama",
-      description: "Konteks folder utama untuk pesan ini",
+      description:
+        "Folder utama obrolan. incognito tidak menyimpan salinan di server: jawaban hanya dikirim lewat kanal langsung dan tidak bisa dibaca ulang nanti. Pilih private untuk membacanya dengan thread-messages.",
     },
     subFolderId: {
       label: "Subfolder",

@@ -294,7 +294,8 @@ export const translations: typeof enTranslations = {
     },
     rootFolderId: {
       label: "Folder główny",
-      description: "Kontekst folderu głównego dla wiadomości",
+      description:
+        "Folder główny czatu. incognito nie zostawia kopii na serwerze: odpowiedź przychodzi tylko kanałem na żywo i nie da się jej później odczytać. Wybierz private, żeby przeczytać ją przez thread-messages.",
     },
     subFolderId: {
       label: "Podfolder",

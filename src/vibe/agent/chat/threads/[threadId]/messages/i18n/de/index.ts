@@ -150,7 +150,8 @@ export const translations: typeof enTranslations = {
     },
     rootFolderId: {
       label: "Stammordner",
-      description: "Stammordner des Threads (für Client-Routing verwendet)",
+      description:
+        "Stammordner des Threads. Inkognito-Chats liegen nie auf dem Server, ihre Nachrichten lassen sich deshalb nicht auflisten.",
     },
     leafMessageId: {
       label: "Blatt-Nachrichten-ID",
