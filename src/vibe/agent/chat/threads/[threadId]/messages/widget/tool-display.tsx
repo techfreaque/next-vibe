@@ -17,7 +17,7 @@ import { memo } from "react";
 
 import type { ToolCall } from "../../../../db";
 import { ToolCallRenderer, type ToolCardPart } from "./tool-call-renderer";
-import type { ToolDefinitions } from "./tool-definitions";
+import type { ToolDefinitions } from "./tool-call-view";
 
 /**
  * Tool Display Props

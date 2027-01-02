@@ -37,6 +37,8 @@ import { readImageToolRefusal } from "./image-tool-refusal";
 import {
   isStillBeingMade,
   isToolDeclined,
+  isToolFailed,
+  isToolRunning,
   isToolStopped,
 } from "./tool-call-result";
 import {
@@ -577,39 +579,6 @@ export interface StepsSummary {
   failedToolCount: number;
   declinedToolCount: number;
   stoppedToolCount: number;
-}
-
-/** A tool call that ended in an error (structured error, failed status or error result). */
-export function isToolFailed(toolCall: ToolCall): boolean {
-  if (isToolDeclined(toolCall) || isToolStopped(toolCall)) {
-    return false;
-  }
-  if (toolCall.error || toolCall.status === "failed") {
-    return true;
-  }
-  const result = toolCall.result;
-  return Boolean(
-    result &&
-    typeof result === "object" &&
-    !Array.isArray(result) &&
-    !(result instanceof Date) &&
-    result.success === false,
-  );
-}
-
-/** True while the tool still runs (no result, no error, not settled). */
-export function isToolRunning(toolCall: ToolCall): boolean {
-  if (toolCall.isPartial || toolCall.isInputStreaming) {
-    return true;
-  }
-  return (
-    toolCall.result === undefined &&
-    !toolCall.error &&
-    !toolCall.waitingForConfirmation &&
-    !isToolStopped(toolCall) &&
-    toolCall.status !== "completed" &&
-    toolCall.status !== "failed"
-  );
 }
 
 export function summarizeSteps<M extends StepMessage>(

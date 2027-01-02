@@ -5,11 +5,11 @@
 import type { ChatMessage } from "../../../../../db";
 import { ChatMessageRole } from "../../../../../enum";
 import { buildMessagePath } from "../../thread-builder";
-import { isToolRunning } from "../details-display";
 import {
   groupMessagesBySequence,
   type MessageGroup,
 } from "../message-grouping";
+import { isToolRunning } from "../tool-call-result";
 import { CODE_COLUMNS, NUMBERED_COLUMNS } from "./layout";
 
 type FileAttachment = NonNullable<

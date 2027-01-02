@@ -40,6 +40,12 @@ import { useSignedChatFileUrl } from "./use-signed-file-url";
 
 export type MediaResultType = "image" | "audio" | "video";
 
+/** Only the ratio counts: the file is as wide as its place. */
+export interface MediaShape {
+  width: number;
+  height: number;
+}
+
 /**
  * Copy/Download action buttons for generated media (image or audio).
  */
@@ -154,10 +160,12 @@ function GeneratedImageWithPrompt({
   prompt,
   locale,
   model,
+  shape = { width: 1024, height: 1024 },
   onError,
 }: {
   url: string;
   prompt: string;
+  shape?: MediaShape;
   locale: CountryLanguage;
   model?: string | null;
   onError: () => void;
@@ -183,8 +191,8 @@ function GeneratedImageWithPrompt({
           src={url}
           alt={prompt || "Generated image"}
           unoptimized
-          width={1024}
-          height={1024}
+          width={shape.width}
+          height={shape.height}
           onLoad={retry.onLoad}
           onError={retry.onError}
           className="rounded-lg w-full h-auto"
@@ -216,11 +224,14 @@ export function MediaResult({
   url,
   prompt,
   model,
+  shape,
   locale,
 }: {
   type: MediaResultType;
   url: string;
   prompt?: string | null;
+  /** Left out where nobody knows it: the place then follows the file. */
+  shape?: MediaShape;
   /** Left out where the model already stands above the file. */
   model?: string | null;
   locale: CountryLanguage;
@@ -238,6 +249,7 @@ export function MediaResult({
         url={url}
         prompt={prompt ?? ""}
         model={model}
+        shape={shape}
         locale={locale}
         onError={onError}
       />
@@ -255,6 +267,8 @@ export function MediaResult({
       ) : (
         <Video
           src={playbackUrl ?? undefined}
+          width={shape?.width}
+          height={shape?.height}
           controls
           onError={onError}
           className="rounded-lg w-full h-auto"

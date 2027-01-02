@@ -32,25 +32,21 @@ import type { CollapseStateStore } from "../hooks/use-collapse-state";
 import { scopedTranslation } from "../i18n";
 import {
   getLiveStep,
-  isToolFailed,
-  isToolRunning,
   splitDuration,
   summarizeSteps,
   type TurnSegment,
   type TurnStep,
 } from "./details-display";
 import {
-  hasToolAnswer,
   isStillBeingMade,
   isToolDeclined,
+  isToolFailed,
+  isToolRunning,
   isToolStopped,
   mediaStopNote,
 } from "./tool-call-result";
-import {
-  getEffectiveToolName,
-  readOwnCall,
-  useToolDefinitions,
-} from "./tool-definitions";
+import { getEffectiveToolName, getResultSummary } from "./tool-call-view";
+import { useToolDefinitions } from "./tool-definitions";
 import { ToolDisplay } from "./tool-display";
 import { useElapsed } from "./use-elapsed";
 
@@ -110,8 +106,8 @@ function useToolTitle(
 
 /**
  * What the finished calls of a run did, added up from what each tool's own
- * definition counts. Empty until the definitions are there, and for tools that
- * count nothing: the row then says how many tools ran.
+ * definition counts. Empty while nobody knows it, and for tools that count
+ * nothing: the row then says how many tools ran.
  */
 function useResultSummary(
   steps: readonly TurnStep<ChatMessage>[],
@@ -142,13 +138,7 @@ function useResultSummary(
   const { t } = scopedTranslation.scopedT(locale);
   const plural = new Intl.PluralRules(getLanguageFromLocale(locale));
   return mergeResultSummaries(
-    calls.filter(hasToolAnswer).map((toolCall) => {
-      const definition = definitions.get(getEffectiveToolName(toolCall));
-      const { request, response } = readOwnCall(toolCall, definition);
-      return response
-        ? definition?.resultSummary?.({ request, response })
-        : undefined;
-    }),
+    calls.map((toolCall) => getResultSummary(toolCall, definitions)),
   )
     .map(({ kind, count }) =>
       t(`widget.steps.results.${kind}.${pluralForm(plural.select(count))}`, {

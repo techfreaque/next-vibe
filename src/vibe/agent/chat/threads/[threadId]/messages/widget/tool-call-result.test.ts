@@ -13,6 +13,7 @@ import executeToolDefinition from "next-vibe/execute-tool/definition";
 
 import {
   argumentsForDisplay,
+  hasDetails,
   hasToolAnswer,
   isToolCallDone,
   unwrapDirectToolResult,
@@ -258,5 +259,32 @@ describe("argumentsForDisplay", () => {
   it("keeps an argument the tool takes and also returns", () => {
     const args = { path: "/documents/a.md", content: "text" };
     expect(argumentsForDisplay(args, cortexWriteDefinition.POST)).toEqual(args);
+  });
+});
+
+describe("hasDetails", () => {
+  const closed = { toolCallId: "call", toolName: "cortex-read", args: {} };
+
+  it("has nothing to open for a finished call a reader knows by name only", () => {
+    expect(hasDetails({ ...closed, status: "completed" })).toBe(false);
+    expect(
+      hasDetails({
+        ...closed,
+        toolName: "execute-tool",
+        args: { toolName: "cortex-read" },
+        status: "completed",
+      }),
+    ).toBe(false);
+  });
+
+  it("opens whatever was asked, answered or still runs", () => {
+    expect(hasDetails(closed)).toBe(true);
+    for (const part of [
+      { args: { path: "/memories" } },
+      { result: { nodes: [] } },
+      { waitingForConfirmation: true },
+    ]) {
+      expect(hasDetails({ ...closed, status: "completed", ...part })).toBe(true);
+    }
   });
 });

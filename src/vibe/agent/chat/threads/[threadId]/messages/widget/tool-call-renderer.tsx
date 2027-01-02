@@ -67,7 +67,10 @@ import { Pre } from "next-vibe/ui/components/pre";
 import { Span } from "next-vibe/ui/components/span";
 import { copyToClipboard } from "next-vibe/ui/lib/clipboard";
 import { cn } from "next-vibe/unified-ui/_shared/cn";
-import { RootWidgetSuspenseContext } from "next-vibe/unified-ui/_shared/widget-suspense";
+import {
+  DetailSuspense,
+  RootWidgetSuspenseContext,
+} from "next-vibe/unified-ui/_shared/widget-suspense";
 import { scopedTranslation as reactScopedTranslation } from "next-vibe/unified-ui/hooks/i18n";
 import { useApiMutation } from "next-vibe/unified-ui/hooks/use-api-mutation";
 import { NavigationStackProvider } from "next-vibe/unified-ui/hooks/use-navigation-stack";
@@ -77,7 +80,7 @@ import { readResourceRecord } from "next-vibe/unified-ui/templates/collection/pr
 import { Icon } from "next-vibe/unified-ui/widgets/form-fields/icon-field/icon-component";
 import { type IconKey } from "next-vibe/unified-ui/widgets/form-fields/icon-field/icons";
 import type { JSX } from "react";
-import { Suspense, useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useContext, useEffect, useRef, useState } from "react";
 import type { UseFormProps, UseFormReturn } from "react-hook-form";
 import { useForm, useWatch } from "react-hook-form";
 import { z } from "zod";
@@ -99,6 +102,7 @@ import { readImageToolRefusal } from "./image-tool-refusal";
 import { ToolCallErrorKeyContext } from "./tool-call-outcome-context";
 import {
   argumentsForDisplay,
+  hasDetails,
   hasToolAnswer,
   isParkedInBackground,
   isStillBeingMade,
@@ -109,8 +113,8 @@ import {
   resolveInnerCall,
   unwrapDirectToolResult,
 } from "./tool-call-result";
+import { getCallDefinitions, type ToolDefinitions } from "./tool-call-view";
 import { toolNeedsUncensoredConsent } from "./tool-consent";
-import { getCallDefinitions, type ToolDefinitions } from "./tool-definitions";
 import { getDefinitionOpenState } from "./tool-open-state";
 
 const NATIVE_CLI_LABELS: Record<NativeCli, string> = {
@@ -207,6 +211,7 @@ export function ToolCallRenderer({
 }: ToolCallRendererProps): JSX.Element {
   const { t } = reactScopedTranslation.scopedT(locale);
   const loadPlatform = platformOverride ?? Platform.NEXT_PAGE;
+  const boundaryAround = useContext(RootWidgetSuspenseContext);
   const nativeTool = toolCall.native ?? parseNativeToolName(toolCall.toolName);
   const isNativeTool =
     Boolean(nativeTool) || isNativeToolName(toolCall.toolName);
@@ -231,7 +236,9 @@ export function ToolCallRenderer({
     }
     return defaultOpen;
   };
-  const [isOpen, setIsOpen] = useState(getIsOpen);
+  const canOpen = hasDetails(toolCall);
+  const [wantsOpen, setIsOpen] = useState(getIsOpen);
+  const isOpen = canOpen && wantsOpen;
 
   const [known] = useState(() =>
     definitions ? getCallDefinitions(toolCall, definitions) : null,
@@ -1028,6 +1035,351 @@ export function ToolCallRenderer({
     return <DeletedMediaPlaceholder locale={locale} />;
   }
 
+  const header = (
+    <Div
+      className={cn(
+        "flex items-center justify-between gap-x-2 gap-y-1 p-3",
+        part !== "result" && "flex-wrap",
+        canOpen && "cursor-pointer hover:bg-accent transition-colors",
+      )}
+    >
+      <Div
+        className={cn(
+          "flex min-w-0 items-center gap-2",
+          part !== "result" && "flex-wrap",
+        )}
+      >
+        {/* Expand/Collapse Icon */}
+        {!canOpen ? (
+          <Div className="h-4 w-4 shrink-0" />
+        ) : isOpen ? (
+          <ChevronDown className="h-4 w-4 shrink-0 text-muted-foreground" />
+        ) : (
+          <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground" />
+        )}
+
+        <Div className="flex min-w-0 items-center gap-2">
+          {icon && (
+            <Icon
+              icon={icon}
+              className="h-4 w-4 shrink-0 text-muted-foreground"
+            />
+          )}
+          {displayName && (
+            <Span
+              className={cn(
+                "font-medium text-sm",
+                part === "result" ? "truncate" : "break-all",
+              )}
+            >
+              {displayName}
+            </Span>
+          )}
+        </Div>
+
+        {mediaModelName && (
+          <Span
+            className={cn(
+              "text-xs font-medium text-muted-foreground",
+              part === "result" ? "shrink-0" : "break-words",
+            )}
+          >
+            {mediaModelName}
+          </Span>
+        )}
+
+        {/* Loading Indicator */}
+        {isLoading && (
+          <Loader2 className="h-3 w-3 animate-spin text-muted-foreground" />
+        )}
+
+        {/* Credits */}
+        {creditsDisplay && part !== "result" && (
+          <Span className="text-xs text-muted-foreground">
+            {creditsDisplay}
+          </Span>
+        )}
+      </Div>
+
+      {/* Status Badge: wraps below the title at narrow widths */}
+      <Div className="flex min-w-0 max-w-full flex-wrap items-center gap-2">
+        {/* Copy JSON button - when expanded and any data is available */}
+        {isOpen &&
+          part !== "result" &&
+          (hasResult || hasError || toolCall.args) && (
+            <Div
+              className="flex items-center gap-1 px-1.5 py-0.5 rounded text-xs text-muted-foreground hover:text-foreground hover:bg-accent transition-colors cursor-pointer"
+              onClick={handleCopyJson}
+            >
+              {copied ? (
+                <Check className="h-3 w-3" />
+              ) : (
+                <Copy className="h-3 w-3" />
+              )}
+            </Div>
+          )}
+        {wasStopped && (
+          <Span className="text-xs px-2 py-0.5 rounded-full bg-muted text-muted-foreground">
+            {t("widgets.toolCall.status.stopped")}
+          </Span>
+        )}
+        {hasError && !isDeniedByUser && !wasStopped && (
+          <Span className="text-xs px-2 py-0.5 rounded-full bg-destructive/10 text-destructive">
+            {t("widgets.toolCall.status.error")}
+          </Span>
+        )}
+        {isDeniedByUser && (
+          <Span className="text-xs px-2 py-0.5 rounded-full bg-destructive/10 text-destructive">
+            {t(
+              isWakeUpBackground
+                ? "widgets.toolCall.status.deniedWakeUp"
+                : "widgets.toolCall.status.denied",
+            )}
+          </Span>
+        )}
+        {isWaitingForConfirmation && decision?.type === "confirmed" && (
+          <Span className="text-xs px-2 py-0.5 rounded-full bg-success/10 text-success dark:text-success">
+            {t("widgets.toolCall.status.pendingConfirmation")}
+          </Span>
+        )}
+        {isWaitingForConfirmation && decision?.type === "declined" && (
+          <Span className="text-xs px-2 py-0.5 rounded-full bg-destructive/10 text-destructive dark:text-destructive">
+            {t("widgets.toolCall.status.pendingCancellation")}
+          </Span>
+        )}
+        {isWaitingForConfirmation &&
+          (!decision || decision.type === "pending") && (
+            <Span className="text-xs px-2 py-0.5 rounded-full bg-warning/10 text-warning">
+              {t(
+                isWakeUpBackground
+                  ? "widgets.toolCall.status.waitingForConfirmationWakeUp"
+                  : "widgets.toolCall.status.waitingForConfirmation",
+              )}
+            </Span>
+          )}
+        {isLoading &&
+          ((): JSX.Element => {
+            if (isPreparing) {
+              return (
+                <Span
+                  aria-live="polite"
+                  className="text-xs text-muted-foreground"
+                >
+                  {t("widgets.toolCall.status.preparing")}
+                </Span>
+              );
+            }
+            if (stillBeingMade) {
+              return (
+                <Span className="text-xs px-2 py-0.5 rounded-full bg-blue-500/10 text-primary">
+                  {t("widgets.toolCall.status.stillBeingMade")}
+                </Span>
+              );
+            }
+            const loadingBadge = definition?.statusBadge?.loading;
+            if (loadingBadge) {
+              const scopedT = definition.scopedTranslation.scopedT(locale);
+              return (
+                <Span
+                  className={`text-xs px-2 py-0.5 rounded-full ${loadingBadge.color}`}
+                >
+                  {scopedT.t(loadingBadge.label)}
+                </Span>
+              );
+            }
+            return (
+              <Span className="text-xs px-2 py-0.5 rounded-full bg-blue-500/10 text-primary">
+                {t("widgets.toolCall.status.executing")}
+              </Span>
+            );
+          })()}
+        {/* Live in-flight controls: cancel / detach / resume-when-done.
+                  Shown while a call is actively running so the user can steer it
+                  (mirrors the AI-callable call-control tools). */}
+        {isLoading && !isPreparing && !stillBeingMade && controlCallId && (
+          <>
+            {!isIncognito && (
+              <>
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="ghost"
+                  className="h-5 px-1.5 text-xs text-muted-foreground hover:text-foreground"
+                  disabled={isDetaching}
+                  onClick={handleDetach}
+                >
+                  {isDetaching ? (
+                    <Loader2 className="h-3 w-3 animate-spin" />
+                  ) : (
+                    t("widgets.toolCall.actions.runInBackground")
+                  )}
+                </Button>
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="ghost"
+                  className="h-5 px-1.5 text-xs text-muted-foreground hover:text-foreground"
+                  disabled={isResuming}
+                  onClick={handleResumeWhenDone}
+                >
+                  {isResuming ? (
+                    <Loader2 className="h-3 w-3 animate-spin" />
+                  ) : (
+                    t("widgets.toolCall.actions.resumeWhenDone")
+                  )}
+                </Button>
+              </>
+            )}
+            <Button
+              type="button"
+              size="sm"
+              variant="ghost"
+              className="h-5 px-1.5 text-xs text-muted-foreground hover:text-destructive"
+              disabled={isCancellingCall}
+              onClick={handleCancelCall}
+            >
+              {isCancellingCall ? (
+                <Loader2 className="h-3 w-3 animate-spin" />
+              ) : (
+                <X className="h-3 w-3" />
+              )}
+            </Button>
+          </>
+        )}
+        {isSentToBackground && (
+          <Span className="text-xs px-2 py-0.5 rounded-full bg-amber-500/10 text-warning">
+            {t("widgets.toolCall.status.sentToBackground")}
+          </Span>
+        )}
+        {isWakeUpBackground && !isDeniedByUser && !isWaitingForConfirmation && (
+          <>
+            <Span className="text-xs px-2 py-0.5 rounded-full bg-violet-500/10 text-violet-600 dark:text-violet-400">
+              {t(
+                isConfirmedByUser
+                  ? "widgets.toolCall.status.confirmedWakeUp"
+                  : "widgets.toolCall.status.wakeUpBackground",
+              )}
+            </Span>
+            {toolCall.remoteTaskId && (
+              <Button
+                type="button"
+                size="sm"
+                variant="ghost"
+                className="h-5 px-1.5 text-xs text-muted-foreground hover:text-destructive"
+                disabled={isCancelling}
+                onClick={handleCancelTask}
+              >
+                {isCancelling ? (
+                  <Loader2 className="h-3 w-3 animate-spin" />
+                ) : (
+                  <X className="h-3 w-3" />
+                )}
+              </Button>
+            )}
+          </>
+        )}
+        {isWaitingForRemote && (
+          <>
+            <Span className="text-xs px-2 py-0.5 rounded-full bg-indigo-500/10 text-indigo-500">
+              {t("widgets.toolCall.status.waitingForRemote")}
+            </Span>
+            {controlCallId && (
+              <>
+                {!isIncognito && (
+                  <>
+                    {/* detach — run in background, discard result, unblock now */}
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="ghost"
+                      className="h-5 px-1.5 text-xs text-muted-foreground hover:text-foreground"
+                      disabled={isDetaching}
+                      onClick={handleDetach}
+                    >
+                      {isDetaching ? (
+                        <Loader2 className="h-3 w-3 animate-spin" />
+                      ) : (
+                        t("widgets.toolCall.actions.runInBackground")
+                      )}
+                    </Button>
+                    {/* resume-when-done — keep waiting in background, revive with result */}
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="ghost"
+                      className="h-5 px-1.5 text-xs text-muted-foreground hover:text-foreground"
+                      disabled={isResuming}
+                      onClick={handleResumeWhenDone}
+                    >
+                      {isResuming ? (
+                        <Loader2 className="h-3 w-3 animate-spin" />
+                      ) : (
+                        t("widgets.toolCall.actions.resumeWhenDone")
+                      )}
+                    </Button>
+                  </>
+                )}
+                {/* cancel — interrupt, return an error result */}
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="ghost"
+                  className="h-5 px-1.5 text-xs text-muted-foreground hover:text-destructive"
+                  disabled={isCancellingCall}
+                  onClick={handleCancelCall}
+                >
+                  {isCancellingCall ? (
+                    <Loader2 className="h-3 w-3 animate-spin" />
+                  ) : (
+                    <X className="h-3 w-3" />
+                  )}
+                </Button>
+              </>
+            )}
+          </>
+        )}
+        {isConfirmedByUser && !isWakeUpBackground && !isDeniedByUser && (
+          <Span className="text-xs px-2 py-0.5 rounded-full bg-success/10 text-success">
+            {t("widgets.toolCall.status.confirmed")}
+          </Span>
+        )}
+        {isDeferred && (
+          <Span className="text-xs px-2 py-0.5 rounded-full bg-purple-500/10 text-purple-500">
+            {t("widgets.toolCall.status.deferred")}
+          </Span>
+        )}
+        {(hasResult || isTerminalStatus) &&
+          part !== "result" &&
+          !hasError &&
+          !isPartial &&
+          !isWaitingForConfirmation &&
+          !isSentToBackground &&
+          !isWakeUpBackground &&
+          !isWaitingForRemote &&
+          !isDeferred &&
+          !isConfirmedByUser &&
+          ((): JSX.Element => {
+            const doneBadge = definition?.statusBadge?.done;
+            if (doneBadge) {
+              const scopedT = definition.scopedTranslation.scopedT(locale);
+              return (
+                <Span
+                  className={`text-xs px-2 py-0.5 rounded-full ${doneBadge.color}`}
+                >
+                  {scopedT.t(doneBadge.label)}
+                </Span>
+              );
+            }
+            return (
+              <Span className="text-xs px-2 py-0.5 rounded-full bg-success/10 text-success">
+                {t("widgets.toolCall.status.complete")}
+              </Span>
+            );
+          })()}
+      </Div>
+    </Div>
+  );
+
   return (
     <Div
       id={
@@ -1042,356 +1394,11 @@ export function ToolCallRenderer({
       )}
     >
       <Collapsible open={isOpen} onOpenChange={handleToggle}>
-        {/* Header */}
-        <CollapsibleTrigger asChild>
-          <Div
-            className={cn(
-              "flex items-center justify-between gap-x-2 gap-y-1 p-3 cursor-pointer",
-              part !== "result" && "flex-wrap",
-              "hover:bg-accent transition-colors",
-            )}
-          >
-            <Div
-              className={cn(
-                "flex min-w-0 items-center gap-2",
-                part !== "result" && "flex-wrap",
-              )}
-            >
-              {/* Expand/Collapse Icon */}
-              {isOpen ? (
-                <ChevronDown className="h-4 w-4 shrink-0 text-muted-foreground" />
-              ) : (
-                <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground" />
-              )}
-
-              <Div className="flex min-w-0 items-center gap-2">
-                {icon && (
-                  <Icon
-                    icon={icon}
-                    className="h-4 w-4 shrink-0 text-muted-foreground"
-                  />
-                )}
-                {displayName && (
-                  <Span
-                    className={cn(
-                      "font-medium text-sm",
-                      part === "result" ? "truncate" : "break-all",
-                    )}
-                  >
-                    {displayName}
-                  </Span>
-                )}
-              </Div>
-
-              {mediaModelName && (
-                <Span
-                  className={cn(
-                    "text-xs font-medium text-muted-foreground",
-                    part === "result" ? "shrink-0" : "break-words",
-                  )}
-                >
-                  {mediaModelName}
-                </Span>
-              )}
-
-              {/* Loading Indicator */}
-              {isLoading && (
-                <Loader2 className="h-3 w-3 animate-spin text-muted-foreground" />
-              )}
-
-              {/* Credits */}
-              {creditsDisplay && part !== "result" && (
-                <Span className="text-xs text-muted-foreground">
-                  {creditsDisplay}
-                </Span>
-              )}
-            </Div>
-
-            {/* Status Badge: wraps below the title at narrow widths */}
-            <Div className="flex min-w-0 max-w-full flex-wrap items-center gap-2">
-              {/* Copy JSON button - when expanded and any data is available */}
-              {isOpen &&
-                part !== "result" &&
-                (hasResult || hasError || toolCall.args) && (
-                  <Div
-                    className="flex items-center gap-1 px-1.5 py-0.5 rounded text-xs text-muted-foreground hover:text-foreground hover:bg-accent transition-colors cursor-pointer"
-                    onClick={handleCopyJson}
-                  >
-                    {copied ? (
-                      <Check className="h-3 w-3" />
-                    ) : (
-                      <Copy className="h-3 w-3" />
-                    )}
-                  </Div>
-                )}
-              {wasStopped && (
-                <Span className="text-xs px-2 py-0.5 rounded-full bg-muted text-muted-foreground">
-                  {t("widgets.toolCall.status.stopped")}
-                </Span>
-              )}
-              {hasError && !isDeniedByUser && !wasStopped && (
-                <Span className="text-xs px-2 py-0.5 rounded-full bg-destructive/10 text-destructive">
-                  {t("widgets.toolCall.status.error")}
-                </Span>
-              )}
-              {isDeniedByUser && (
-                <Span className="text-xs px-2 py-0.5 rounded-full bg-destructive/10 text-destructive">
-                  {t(
-                    isWakeUpBackground
-                      ? "widgets.toolCall.status.deniedWakeUp"
-                      : "widgets.toolCall.status.denied",
-                  )}
-                </Span>
-              )}
-              {isWaitingForConfirmation && decision?.type === "confirmed" && (
-                <Span className="text-xs px-2 py-0.5 rounded-full bg-success/10 text-success dark:text-success">
-                  {t("widgets.toolCall.status.pendingConfirmation")}
-                </Span>
-              )}
-              {isWaitingForConfirmation && decision?.type === "declined" && (
-                <Span className="text-xs px-2 py-0.5 rounded-full bg-destructive/10 text-destructive dark:text-destructive">
-                  {t("widgets.toolCall.status.pendingCancellation")}
-                </Span>
-              )}
-              {isWaitingForConfirmation &&
-                (!decision || decision.type === "pending") && (
-                  <Span className="text-xs px-2 py-0.5 rounded-full bg-warning/10 text-warning">
-                    {t(
-                      isWakeUpBackground
-                        ? "widgets.toolCall.status.waitingForConfirmationWakeUp"
-                        : "widgets.toolCall.status.waitingForConfirmation",
-                    )}
-                  </Span>
-                )}
-              {isLoading &&
-                (() => {
-                  if (isPreparing) {
-                    return (
-                      <Span
-                        aria-live="polite"
-                        className="text-xs text-muted-foreground"
-                      >
-                        {t("widgets.toolCall.status.preparing")}
-                      </Span>
-                    );
-                  }
-                  if (stillBeingMade) {
-                    return (
-                      <Span className="text-xs px-2 py-0.5 rounded-full bg-blue-500/10 text-primary">
-                        {t("widgets.toolCall.status.stillBeingMade")}
-                      </Span>
-                    );
-                  }
-                  const loadingBadge = definition?.statusBadge?.loading;
-                  if (loadingBadge) {
-                    const scopedT =
-                      definition.scopedTranslation.scopedT(locale);
-                    return (
-                      <Span
-                        className={`text-xs px-2 py-0.5 rounded-full ${loadingBadge.color}`}
-                      >
-                        {scopedT.t(loadingBadge.label)}
-                      </Span>
-                    );
-                  }
-                  return (
-                    <Span className="text-xs px-2 py-0.5 rounded-full bg-blue-500/10 text-primary">
-                      {t("widgets.toolCall.status.executing")}
-                    </Span>
-                  );
-                })()}
-              {/* Live in-flight controls: cancel / detach / resume-when-done.
-                  Shown while a call is actively running so the user can steer it
-                  (mirrors the AI-callable call-control tools). */}
-              {isLoading &&
-                !isPreparing &&
-                !stillBeingMade &&
-                controlCallId && (
-                  <>
-                    {!isIncognito && (
-                      <>
-                        <Button
-                          type="button"
-                          size="sm"
-                          variant="ghost"
-                          className="h-5 px-1.5 text-xs text-muted-foreground hover:text-foreground"
-                          disabled={isDetaching}
-                          onClick={handleDetach}
-                        >
-                          {isDetaching ? (
-                            <Loader2 className="h-3 w-3 animate-spin" />
-                          ) : (
-                            t("widgets.toolCall.actions.runInBackground")
-                          )}
-                        </Button>
-                        <Button
-                          type="button"
-                          size="sm"
-                          variant="ghost"
-                          className="h-5 px-1.5 text-xs text-muted-foreground hover:text-foreground"
-                          disabled={isResuming}
-                          onClick={handleResumeWhenDone}
-                        >
-                          {isResuming ? (
-                            <Loader2 className="h-3 w-3 animate-spin" />
-                          ) : (
-                            t("widgets.toolCall.actions.resumeWhenDone")
-                          )}
-                        </Button>
-                      </>
-                    )}
-                    <Button
-                      type="button"
-                      size="sm"
-                      variant="ghost"
-                      className="h-5 px-1.5 text-xs text-muted-foreground hover:text-destructive"
-                      disabled={isCancellingCall}
-                      onClick={handleCancelCall}
-                    >
-                      {isCancellingCall ? (
-                        <Loader2 className="h-3 w-3 animate-spin" />
-                      ) : (
-                        <X className="h-3 w-3" />
-                      )}
-                    </Button>
-                  </>
-                )}
-              {isSentToBackground && (
-                <Span className="text-xs px-2 py-0.5 rounded-full bg-amber-500/10 text-warning">
-                  {t("widgets.toolCall.status.sentToBackground")}
-                </Span>
-              )}
-              {isWakeUpBackground &&
-                !isDeniedByUser &&
-                !isWaitingForConfirmation && (
-                  <>
-                    <Span className="text-xs px-2 py-0.5 rounded-full bg-violet-500/10 text-violet-600 dark:text-violet-400">
-                      {t(
-                        isConfirmedByUser
-                          ? "widgets.toolCall.status.confirmedWakeUp"
-                          : "widgets.toolCall.status.wakeUpBackground",
-                      )}
-                    </Span>
-                    {toolCall.remoteTaskId && (
-                      <Button
-                        type="button"
-                        size="sm"
-                        variant="ghost"
-                        className="h-5 px-1.5 text-xs text-muted-foreground hover:text-destructive"
-                        disabled={isCancelling}
-                        onClick={handleCancelTask}
-                      >
-                        {isCancelling ? (
-                          <Loader2 className="h-3 w-3 animate-spin" />
-                        ) : (
-                          <X className="h-3 w-3" />
-                        )}
-                      </Button>
-                    )}
-                  </>
-                )}
-              {isWaitingForRemote && (
-                <>
-                  <Span className="text-xs px-2 py-0.5 rounded-full bg-indigo-500/10 text-indigo-500">
-                    {t("widgets.toolCall.status.waitingForRemote")}
-                  </Span>
-                  {controlCallId && (
-                    <>
-                      {!isIncognito && (
-                        <>
-                          {/* detach — run in background, discard result, unblock now */}
-                          <Button
-                            type="button"
-                            size="sm"
-                            variant="ghost"
-                            className="h-5 px-1.5 text-xs text-muted-foreground hover:text-foreground"
-                            disabled={isDetaching}
-                            onClick={handleDetach}
-                          >
-                            {isDetaching ? (
-                              <Loader2 className="h-3 w-3 animate-spin" />
-                            ) : (
-                              t("widgets.toolCall.actions.runInBackground")
-                            )}
-                          </Button>
-                          {/* resume-when-done — keep waiting in background, revive with result */}
-                          <Button
-                            type="button"
-                            size="sm"
-                            variant="ghost"
-                            className="h-5 px-1.5 text-xs text-muted-foreground hover:text-foreground"
-                            disabled={isResuming}
-                            onClick={handleResumeWhenDone}
-                          >
-                            {isResuming ? (
-                              <Loader2 className="h-3 w-3 animate-spin" />
-                            ) : (
-                              t("widgets.toolCall.actions.resumeWhenDone")
-                            )}
-                          </Button>
-                        </>
-                      )}
-                      {/* cancel — interrupt, return an error result */}
-                      <Button
-                        type="button"
-                        size="sm"
-                        variant="ghost"
-                        className="h-5 px-1.5 text-xs text-muted-foreground hover:text-destructive"
-                        disabled={isCancellingCall}
-                        onClick={handleCancelCall}
-                      >
-                        {isCancellingCall ? (
-                          <Loader2 className="h-3 w-3 animate-spin" />
-                        ) : (
-                          <X className="h-3 w-3" />
-                        )}
-                      </Button>
-                    </>
-                  )}
-                </>
-              )}
-              {isConfirmedByUser && !isWakeUpBackground && !isDeniedByUser && (
-                <Span className="text-xs px-2 py-0.5 rounded-full bg-success/10 text-success">
-                  {t("widgets.toolCall.status.confirmed")}
-                </Span>
-              )}
-              {isDeferred && (
-                <Span className="text-xs px-2 py-0.5 rounded-full bg-purple-500/10 text-purple-500">
-                  {t("widgets.toolCall.status.deferred")}
-                </Span>
-              )}
-              {(hasResult || isTerminalStatus) &&
-                part !== "result" &&
-                !hasError &&
-                !isPartial &&
-                !isWaitingForConfirmation &&
-                !isSentToBackground &&
-                !isWakeUpBackground &&
-                !isWaitingForRemote &&
-                !isDeferred &&
-                !isConfirmedByUser &&
-                (() => {
-                  const doneBadge = definition?.statusBadge?.done;
-                  if (doneBadge) {
-                    const scopedT =
-                      definition.scopedTranslation.scopedT(locale);
-                    return (
-                      <Span
-                        className={`text-xs px-2 py-0.5 rounded-full ${doneBadge.color}`}
-                      >
-                        {scopedT.t(doneBadge.label)}
-                      </Span>
-                    );
-                  }
-                  return (
-                    <Span className="text-xs px-2 py-0.5 rounded-full bg-success/10 text-success">
-                      {t("widgets.toolCall.status.complete")}
-                    </Span>
-                  );
-                })()}
-            </Div>
-          </Div>
-        </CollapsibleTrigger>
+        {canOpen ? (
+          <CollapsibleTrigger asChild>{header}</CollapsibleTrigger>
+        ) : (
+          header
+        )}
 
         {stopNote && (
           <Div className="px-3 pb-3 text-xs text-muted-foreground">
@@ -1534,7 +1541,7 @@ export function ToolCallRenderer({
                     !Array.isArray(toolCall.args)
                   : // Normal states - waiting or completed
                     !hasError) &&
-                (() => {
+                ((): JSX.Element => {
                   const argsObj = argumentsForDisplay(
                     toolArgs ?? {},
                     definition,
@@ -1707,9 +1714,11 @@ export function ToolCallRenderer({
                       (!wrappedToolName || !innerToolDefinition) ? (
                         approvalBanner(false)
                       ) : (
-                        <Suspense fallback={approvalBanner(false) || null}>
+                        <DetailSuspense
+                          fallback={approvalBanner(false) || null}
+                        >
                           <RootWidgetSuspenseContext.Provider
-                            value={needsConfirmation && "all"}
+                            value={needsConfirmation ? "all" : boundaryAround}
                           >
                             <ApprovalTargetProvider
                               value={{
@@ -1835,7 +1844,7 @@ export function ToolCallRenderer({
                               )}
                             </ApprovalTargetProvider>
                           </RootWidgetSuspenseContext.Provider>
-                        </Suspense>
+                        </DetailSuspense>
                       )}
                     </Div>
                   );

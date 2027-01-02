@@ -3,6 +3,7 @@
 import {
   MediaResult,
   type MediaResultType,
+  type MediaShape,
 } from "next-vibe/agent/chat/storage/media-result";
 import { resolveMediaSrc } from "next-vibe/agent/chat/storage/media-src";
 import type { CreateApiEndpointAny } from "next-vibe/core/definition/endpoint-base";
@@ -20,8 +21,27 @@ const resultSchema = z.object({
   imageUrl: z.string().optional(),
   audioUrl: z.string().optional(),
   videoUrl: z.string().optional(),
+  width: z.number().positive().optional(),
+  height: z.number().positive().optional(),
 });
-const requestSchema = z.object({ prompt: z.string() });
+const requestSchema = z.object({
+  prompt: z.string().optional().catch(undefined),
+  aspectRatio: z.string().optional().catch(undefined),
+});
+
+/** The shape of the file, so that its place is there before it has loaded. */
+function readShape(
+  { width, height }: z.infer<typeof resultSchema>,
+  aspectRatio: string | undefined,
+): MediaShape | undefined {
+  if (width && height) {
+    return { width, height };
+  }
+  const ratio = /^([1-9]\d*):([1-9]\d*)$/.exec(aspectRatio ?? "");
+  return ratio
+    ? { width: Number(ratio[1]), height: Number(ratio[2]) }
+    : undefined;
+}
 
 /**
  * A media tool's view: its form and result, and where only the result is asked
@@ -38,7 +58,7 @@ export function withMediaResult<TField>(
     const result =
       resultSchema.safeParse(useWidgetValue<CreateApiEndpointAny>());
     const url = result.success ? result.data[`${type}Url`] : undefined;
-    if (!resultOnly || !url) {
+    if (!resultOnly || !result.success || !url) {
       return <View {...props} />;
     }
     const request = requestSchema.safeParse(form?.getValues());
@@ -47,7 +67,8 @@ export function withMediaResult<TField>(
         <MediaResult
           type={type}
           url={resolveMediaSrc(url)}
-          prompt={request.success ? request.data.prompt : undefined}
+          prompt={request.data?.prompt}
+          shape={readShape(result.data, request.data?.aspectRatio)}
           locale={locale}
         />
       </Div>

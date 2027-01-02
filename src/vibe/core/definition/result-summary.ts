@@ -32,6 +32,9 @@ export type ResultSummary = Partial<
   Record<ResultSummaryKind, number | readonly (string | undefined)[]>
 >;
 
+/** A summary on its way to a page. */
+export type ResultCounts = { [K in ResultSummaryKind]?: number | string[] };
+
 /** A file a tool call left behind. */
 export interface ResultFile {
   path: string;

@@ -53,9 +53,11 @@ import { ErrorMessageBubble } from "./error-message-bubble";
 import { FileAttachments } from "./file-attachments";
 import { MessageAuthorInfo } from "./message-author";
 import { type MessageGroup, sumGroupCreditCost } from "./message-grouping";
+import { ResultBox } from "./result-box";
 import { StepsGroup } from "./steps-group";
 import { getTurnIndicator } from "./stream-progress";
-import { getCompactDisplay, useToolDefinitions } from "./tool-definitions";
+import { getCompactDisplay } from "./tool-call-view";
+import { useToolDefinitions } from "./tool-definitions";
 import { ToolDisplay } from "./tool-display";
 import {
   type ConfirmationSender,
@@ -487,16 +489,13 @@ const MessagesList = memo(function MessagesList({
 
         if (segment.kind === "steps") {
           const results = segment.open.map((step) => (
-            <ToolDisplay
+            <ResultBox
               key={step.key}
-              toolCall={step.toolCall}
+              step={step}
               locale={locale}
               user={user}
-              platformOverride={platformOverride ?? undefined}
-              threadId={step.message.threadId}
-              messageId={step.message.id}
-              collapseState={collapseState ?? undefined}
-              part="result"
+              platformOverride={platformOverride}
+              collapseState={collapseState}
               definitions={definitions}
               logger={logger}
             />

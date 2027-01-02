@@ -5,6 +5,7 @@ import { platform } from "next-vibe/core/env-client";
 import { DefaultFolderId } from "next-vibe/core/execution-context";
 import { success } from "next-vibe/core/route/response.schema";
 import { parseError } from "next-vibe/core/utils/parse-error";
+import { Platform } from "next-vibe/platforms/platforms";
 import { Button } from "next-vibe/ui/components/button";
 import type { DivRefObject } from "next-vibe/ui/components/div";
 import { Div } from "next-vibe/ui/components/div";
@@ -109,6 +110,7 @@ import { SharePicture } from "./share-picture/action";
 import { findOpenApprovalId, getStreamProgressTarget } from "./stream-progress";
 import { buildThreadSegments } from "./threaded-view/thread-tree";
 import { ThreadedSegment } from "./threaded-view/view";
+import { prepareTools } from "./tool-definitions";
 import type { ConfirmationSender } from "./use-tool-confirmations";
 interface ChatMessagesProps {
   /** Whether to show the branding logo (sticky inside scroll container) */
@@ -561,6 +563,16 @@ export function ChatMessages({ showBranding }: ChatMessagesProps): JSX.Element {
           });
 
           if (controller.signal.aborted || !response.success) {
+            return;
+          }
+
+          await prepareTools(response.data.messages, {
+            locale,
+            user,
+            logger,
+            platform: Platform.NEXT_PAGE,
+          });
+          if (controller.signal.aborted) {
             return;
           }
 

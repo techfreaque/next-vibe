@@ -1,10 +1,7 @@
 import type { ChatMessage } from "../../../../db";
 import { ChatMessageRole, ThreadStreamingState } from "../../../../enum";
-import {
-  isToolRunning,
-  type StepMessage,
-  type TurnSegment,
-} from "./details-display";
+import type { StepMessage, TurnSegment } from "./details-display";
+import { isToolRunning } from "./tool-call-result";
 
 type ProgressMessage = Pick<
   ChatMessage,

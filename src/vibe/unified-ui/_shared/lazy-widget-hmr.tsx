@@ -11,17 +11,11 @@
  * both sides render the same output and hydration succeeds.
  */
 
-import React, {
-  use,
-  useContext,
-  useEffect,
-  useRef,
-  useState,
-  useSyncExternalStore,
-} from "react";
+import React, { use, useContext, useEffect, useRef, useState } from "react";
 
 import type { UpdateCallback } from "./lazy-widget";
 import { ensureGlobals } from "./lazy-widget";
+import { useHydrating } from "./use-hydrating";
 import { RootWidgetSuspenseContext } from "./widget-suspense";
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any -- dispatch-boundary
@@ -42,8 +36,6 @@ interface HmrWrapperProps {
   getModulePromise: () => Promise<AnyComponent>;
 }
 
-const noopUnsubscribe = (): void => undefined;
-const subscribeNever = (): (() => void) => noopUnsubscribe;
 /** Already fulfilled for React's use(): it returns without suspending. */
 const NOTHING_PENDING: Promise<null> = Object.assign(Promise.resolve(null), {
   status: "fulfilled" as const,
@@ -178,11 +170,7 @@ export function HydrationHold({
   /** Returns the same promise on every call; null once the module is in. */
   load: (() => Promise<AnyComponent>) | null;
 }): null {
-  const hydrating = useSyncExternalStore(
-    subscribeNever,
-    () => false,
-    () => true,
-  );
+  const hydrating = useHydrating();
   // The server keeps suspending inside the widget's own boundary (streamed).
   const hold = hydrating && load !== null && typeof window !== "undefined";
   // use() runs on every render: React requires the same hook calls each time.

@@ -116,84 +116,88 @@ export function SidebarWrapper({
   const { t } = scopedTranslation.scopedT(locale);
   const isMobile = useIsChatSidebarMobile();
 
-  // Mobile: use overlay (NO RESIZE - fixed width)
-  if (isMobile) {
-    return (
-      <Div className="flex flex-row flex-1 min-h-0 w-full">
-        <AnimatePresence initial={false}>
-          {!collapsed && (
-            <MotionDiv
-              key="mobile-sidebar"
-              initial={{ x: -MOBILE_SIDEBAR_SLIDE_PX }}
-              animate={{ x: 0 }}
-              exit={{ x: -MOBILE_SIDEBAR_SLIDE_PX }}
-              transition={{ duration: 0.3, ease: "easeInOut" }}
-              className="fixed inset-y-0 left-0 z-[210] w-[min(calc(100vw-2.5rem),360px)] border-r border-border bg-background"
-            >
-              <Div className="h-full w-full bg-background">
+  // One tree for both widths: the width is known only after hydration, and a
+  // second tree would mount the whole chat again on every phone.
+  return (
+    <Div className="flex flex-row flex-1 min-h-0 w-full">
+      {isMobile ? (
+        // Overlay with a fixed width
+        <>
+          <AnimatePresence initial={false}>
+            {!collapsed && (
+              <MotionDiv
+                key="mobile-sidebar"
+                initial={{ x: -MOBILE_SIDEBAR_SLIDE_PX }}
+                animate={{ x: 0 }}
+                exit={{ x: -MOBILE_SIDEBAR_SLIDE_PX }}
+                transition={{ duration: 0.3, ease: "easeInOut" }}
+                className="fixed inset-y-0 left-0 z-[210] w-[min(calc(100vw-2.5rem),360px)] border-r border-border bg-background"
+              >
+                <Div className="h-full w-full bg-background">
+                  <WidgetSidebar
+                    locale={locale}
+                    user={user}
+                    logger={logger}
+                    platform={platform}
+                  />
+                </Div>
+              </MotionDiv>
+            )}
+          </AnimatePresence>
+
+          <AnimatePresence initial={false}>
+            {!collapsed && (
+              <MotionDiv
+                key="mobile-backdrop"
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                exit={{ opacity: 0 }}
+                transition={{ duration: 0.3, ease: "easeInOut" }}
+                className="fixed inset-0 bg-black/50 z-[200]"
+                onClick={() => setSidebarCollapsed(!collapsed)}
+                aria-label={t("common.close")}
+              />
+            )}
+          </AnimatePresence>
+        </>
+      ) : (
+        // Hidden below the mobile breakpoint until the width is known
+        <ResizableContainer
+          defaultWidth={344}
+          minWidth={SIDEBAR_MIN_WIDTH_PX}
+          maxWidth={`${SIDEBAR_MAX_WIDTH_VW}vw`}
+          storageId="chat-spaces-v4-D"
+          className="bg-background z-10 max-[930px]:hidden"
+          collapsed={collapsed}
+        >
+          <AnimatePresence initial={false} mode="sync">
+            {!collapsed && (
+              <MotionDiv
+                key="sidebar"
+                animate={{ width: "auto", opacity: 1 }}
+                exit={{ width: 0, opacity: 0 }}
+                transition={{ duration: 0.4, ease: "easeInOut" }}
+                className="h-full"
+              >
                 <WidgetSidebar
                   locale={locale}
                   user={user}
                   logger={logger}
                   platform={platform}
                 />
-              </Div>
-            </MotionDiv>
-          )}
-        </AnimatePresence>
+              </MotionDiv>
+            )}
+          </AnimatePresence>
+        </ResizableContainer>
+      )}
 
-        <AnimatePresence initial={false}>
-          {!collapsed && (
-            <MotionDiv
-              key="mobile-backdrop"
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
-              transition={{ duration: 0.3, ease: "easeInOut" }}
-              className="fixed inset-0 bg-black/50 z-[200]"
-              onClick={() => setSidebarCollapsed(!collapsed)}
-              aria-label={t("common.close")}
-            />
-          )}
-        </AnimatePresence>
-
-        <Div className="flex flex-col flex-1 min-h-0 w-full">{children}</Div>
-      </Div>
-    );
-  }
-
-  // Hide the desktop sidebar below the mobile breakpoint during hydration.
-  return (
-    <Div className="flex flex-row flex-1 min-h-0 w-full">
-      <ResizableContainer
-        defaultWidth={344}
-        minWidth={SIDEBAR_MIN_WIDTH_PX}
-        maxWidth={`${SIDEBAR_MAX_WIDTH_VW}vw`}
-        storageId="chat-spaces-v4-D"
-        className="bg-background z-10 max-[930px]:hidden"
-        collapsed={collapsed}
+      <Div
+        className={
+          isMobile
+            ? "flex flex-col flex-1 min-h-0 w-full"
+            : "flex flex-col flex-1 min-h-0 min-w-0 relative z-9"
+        }
       >
-        <AnimatePresence initial={false} mode="sync">
-          {!collapsed && (
-            <MotionDiv
-              key="sidebar"
-              animate={{ width: "auto", opacity: 1 }}
-              exit={{ width: 0, opacity: 0 }}
-              transition={{ duration: 0.4, ease: "easeInOut" }}
-              className="h-full"
-            >
-              <WidgetSidebar
-                locale={locale}
-                user={user}
-                logger={logger}
-                platform={platform}
-              />
-            </MotionDiv>
-          )}
-        </AnimatePresence>
-      </ResizableContainer>
-
-      <Div className="flex flex-col flex-1 min-h-0 min-w-0 relative z-9">
         {children}
       </Div>
     </Div>

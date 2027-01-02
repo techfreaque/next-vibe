@@ -244,3 +244,57 @@ export function hasToolAnswer(call: ToolCall): boolean {
     !isParkedInBackground(call)
   );
 }
+
+/** A tool call that ended in an error (structured error, failed status or error result). */
+export function isToolFailed(toolCall: ToolCall): boolean {
+  if (isToolDeclined(toolCall) || isToolStopped(toolCall)) {
+    return false;
+  }
+  if (toolCall.error || toolCall.status === "failed") {
+    return true;
+  }
+  const result = toolCall.result;
+  return Boolean(
+    result &&
+    typeof result === "object" &&
+    !Array.isArray(result) &&
+    !(result instanceof Date) &&
+    result.success === false,
+  );
+}
+
+/** True while the tool still runs (no result, no error, not settled). */
+export function isToolRunning(toolCall: ToolCall): boolean {
+  if (toolCall.isPartial || toolCall.isInputStreaming) {
+    return true;
+  }
+  return (
+    toolCall.result === undefined &&
+    !toolCall.error &&
+    !toolCall.waitingForConfirmation &&
+    !isToolStopped(toolCall) &&
+    toolCall.status !== "completed" &&
+    toolCall.status !== "failed"
+  );
+}
+
+/**
+ * Whether an opened row has something to show. Readers of a public chat get a
+ * closed tool by name only: finished, without result, arguments or error.
+ */
+export function hasDetails(toolCall: ToolCall): boolean {
+  if (
+    toolCall.status !== "completed" ||
+    toolCall.waitingForConfirmation ||
+    toolCall.error
+  ) {
+    return true;
+  }
+  const args = readResourceRecord(toolCall.args);
+  return (
+    (toolCall.result !== undefined && toolCall.result !== null) ||
+    (args
+      ? Object.keys(args).some((name) => name !== "toolName")
+      : Boolean(toolCall.args))
+  );
+}

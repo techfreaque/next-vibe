@@ -57,6 +57,7 @@ import { requirePublicFolderConsent } from "../../../../permissions/public-acces
 import { scopedTranslation as threadTranslation } from "../../i18n";
 import { canReadThread } from "../../read-access";
 import { withAttachmentRemovalText } from "../attachment-moderation";
+import { withCompactVerdicts } from "../compact-verdicts";
 import type { MessageListResponseOutput } from "../definition";
 import type { MessagesT } from "../i18n";
 import { messagePageBoundary } from "../page-cursor";
@@ -337,7 +338,7 @@ export async function listMessages(
     const readsAsText =
       caller &&
       (isAgentPlatform(caller.platform) || isCliPlatform(caller.platform));
-    const messages = rawMessages.map((rawMessage) => {
+    const readable = rawMessages.map((rawMessage) => {
       const message = redactMessageForViewer(
         rawMessage,
         thread,
@@ -377,6 +378,10 @@ export async function listMessages(
           toolCall !== storedToolCall ? { ...metadata, toolCall } : metadata,
       };
     });
+
+    const messages = readsAsText
+      ? readable
+      : await withCompactVerdicts(readable, { locale, user, logger });
 
     // Get pending/running background tasks for this thread.
     // Revival context lives in the parked resume-stream task's taskInput (not typed columns).

@@ -72,6 +72,8 @@ const vector1024 = customType<{
   },
 });
 import { createInsertSchema, createSelectSchema } from "drizzle-zod";
+import type { CompactDisplay } from "next-vibe/core/definition/compact-display";
+import type { ResultCounts } from "next-vibe/core/definition/result-summary";
 import type { DefaultFolderId } from "next-vibe/core/execution-context";
 import type {
   AllowanceRefusal,
@@ -175,6 +177,11 @@ export type ToolCall = {
   isPartial?: boolean;
   /** True while the AI model is still streaming tool call arguments */
   isInputStreaming?: boolean;
+  /**
+   * How a folded chat shows this call, for a page that has its definition not
+   * loaded yet. Written into each answer of the message list, never stored.
+   */
+  compact?: { display: CompactDisplay; results?: ResultCounts };
   /** Raw accumulated argument text during streaming (before JSON parsing completes) */
   argsText?: string;
   /**

@@ -12,9 +12,10 @@
 import { Span } from "next-vibe/ui/components/span";
 import { useLogger } from "next-vibe/ui/hooks/use-logger";
 import type { JSX } from "react";
-import React, { useEffect, useState, useSyncExternalStore } from "react";
+import React, { useEffect, useState } from "react";
 
 import { cn } from "../../../_shared/cn";
+import { useHydrating } from "../../../_shared/use-hydrating";
 import { startLazyIconLoad } from "./icon-load-retry";
 import type { IconComponent, IconKey } from "./icons";
 import { ICON_REGISTRY, loadIcon } from "./icons";
@@ -53,22 +54,6 @@ const ErrorIconFallback: IconComponent = ({
  */
 const loadedIconCache = new Map<string, IconComponent>();
 
-const noopUnsubscribe = (): void => undefined;
-const subscribeNever = (): (() => void) => noopUnsubscribe;
-
-/**
- * True during SSR and while hydrating any Suspense boundary (including deferred
- * streaming chunks whose icons were already cached by an earlier boundary).
- * False after hydration commits and on every subsequent client-only mount.
- */
-function useIsHydrating(): boolean {
-  return useSyncExternalStore(
-    subscribeNever,
-    () => false,
-    () => true,
-  );
-}
-
 /**
  * THE Icon component - use this everywhere
  * Handles lazy loading automatically
@@ -96,7 +81,7 @@ const LazyIcon: React.FC<{
   // Loaded component tagged with the registry name it was loaded for, so a
   // stale result is never shown after the icon prop changes.
   const registryValue = ICON_REGISTRY[icon];
-  const isHydrating = useIsHydrating();
+  const isHydrating = useHydrating();
   // Remounts start from the cache instead of the empty loading placeholder
   const [loaded, setLoaded] = useState<{
     name: string;
