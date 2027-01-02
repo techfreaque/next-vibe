@@ -365,7 +365,7 @@ export const translations = {
       other:
         "{{country}}: your tax rules aren't built in yet. What you see here applies to {{shown}}.",
       open: "Pick your country at the top to see what works there.",
-      list: "Countries with their own tax rules so far: {{countries}}.",
+      list: "Built in so far: {{countries}}.",
     },
     items: {
       eInvoice: {
@@ -635,11 +635,11 @@ export const translations = {
     about: {
       desk: {
         title: "What's still on your desk?",
-        text: "One sentence will do. We'll e-mail you back with questions, or straight away with a quote.",
+        text: "One sentence will do. We'll reply by e-mail, with questions or a quote.",
       },
       prices: {
         title: "What do you need?",
-        text: "One sentence will do. We'll e-mail you back with questions, or straight away with a quote.",
+        text: "One sentence will do. We'll reply by e-mail, with questions or a quote.",
       },
       technology: {
         title: "Anything left to ask?",

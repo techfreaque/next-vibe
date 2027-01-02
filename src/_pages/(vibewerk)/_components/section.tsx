@@ -88,7 +88,7 @@ export function Band({
 }): JSX.Element {
   return (
     <Section id={id} className={cn(LANDING, GROUNDS[ground])}>
-      <Div className={cn(CONTAINER, "py-8 md:py-20 xl:py-28", className)}>
+      <Div className={cn(CONTAINER, "py-7 md:py-20 xl:py-28", className)}>
         {children}
       </Div>
     </Section>

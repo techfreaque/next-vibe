@@ -89,7 +89,7 @@ export function TanstackPage({ locale, apps }: StartPageData): JSX.Element {
             {t("jobs.all", { count: apps.length })}
           </Link>
         </Band>
-        <Band id={YOURS_ID} ground="yours">
+        <Band id={YOURS_ID} ground="yours" className="xl:py-20">
           <YourNote locale={locale} />
         </Band>
         <Band>

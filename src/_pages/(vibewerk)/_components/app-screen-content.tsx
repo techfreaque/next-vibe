@@ -21,51 +21,79 @@ import { useSampleRecords } from "./sample-company/open-companies";
 import { companySamples, shortened } from "./samples/app-samples";
 import { companyTexts } from "./samples/company-texts";
 
-/** The record the page talks about: each by what it is, a contract by place. */
+/** What the page talks about, in each list that is longer than its place. */
 const SUBJECTS: Record<
   Field,
-  { task: "wallbox" | "hall" | "cabinet"; bill?: string; contract: number }
+  {
+    task: "wallbox" | "hall" | "cabinet";
+    bill?: string;
+    contract: "care" | "phone";
+  }
 > = {
-  trade: { task: "wallbox", bill: "KN-5521", contract: 0 },
-  townHall: { task: "cabinet", bill: "LL-0318", contract: 0 },
-  office: { task: "wallbox", contract: 2 },
-  security: { task: "hall", contract: 0 },
+  trade: { task: "wallbox", bill: "KN-5521", contract: "care" },
+  townHall: { task: "cabinet", bill: "LL-0318", contract: "care" },
+  office: { task: "wallbox", contract: "phone" },
+  security: { task: "hall", contract: "care" },
 };
 
-/** Lists with this one record, for a screen that has room for no more. */
-function subjects(
+/** The first rows. The last one gives way to the subject if it comes later. */
+function withSubject<T>(
+  list: readonly T[],
+  rows: number,
+  isSubject: (row: T) => boolean,
+): T[] {
+  const at = list.findIndex(isSubject);
+  return at < rows
+    ? list.slice(0, rows)
+    : [...list.slice(0, rows - 1), ...list.slice(at, at + 1)];
+}
+
+/** Short lists that still show what the page talks about. */
+function shortLists(
+  all: AppSamples,
+  rows: number,
   field: Field,
   locale: CountryLanguage,
-  { quotes, projects, bills, contracts }: AppSamples,
-): Partial<AppSamples> {
+): AppSamples {
+  const { quotes, projects, bills, contracts } = all;
   const { task, bill, contract } = SUBJECTS[field];
-  const taskTitle = companyTexts(field, locale)(`tasks.${task}`);
-  // The quote that becomes the order is the first one the customer took.
-  const accepted = quotes?.estimates.filter(
-    ({ status }) => status === EstimateStatus.ACCEPTED,
-  );
+  const t = companyTexts(field, locale);
+  const taskTitle = t(`tasks.${task}`);
+  const contractTitle = t(`contracts.${contract}`);
   return {
+    ...shortened(all, rows),
     quotes: quotes && {
       ...quotes,
-      total: 1,
-      estimates: accepted?.slice(0, 1) ?? [],
+      // The quote that becomes the order is the first one the customer took.
+      estimates: withSubject(
+        quotes.estimates,
+        rows,
+        ({ status }) => status === EstimateStatus.ACCEPTED,
+      ),
     },
-    projects: projects && {
+    projects: {
       ...projects,
-      total: 1,
-      tasks: projects.tasks.filter(({ title }) => title === taskTitle),
+      tasks: withSubject(
+        projects.tasks,
+        rows,
+        ({ title }) => title === taskTitle,
+      ),
     },
-    bills: bills && {
+    bills: {
       ...bills,
-      totalCount: 1,
-      bills: bills.bills
-        .filter(({ billNumber }) => bill === undefined || billNumber === bill)
-        .slice(0, 1),
+      bills: withSubject(
+        bills.bills,
+        rows,
+        ({ billNumber }) => billNumber === bill,
+      ),
     },
-    contracts: contracts && {
+    contracts: {
       ...contracts,
-      active: 1,
-      contracts: contracts.contracts.slice(contract, contract + 1),
+      contracts: withSubject(
+        contracts.contracts,
+        rows,
+        ({ title }) => title === contractTitle,
+      ),
     },
   };
 }
@@ -87,10 +115,7 @@ export default function AppScreenContent({
   const live = useSampleRecords(company, locale);
   const samples = useMemo((): AppSamples => {
     const all = live ?? companySamples(company, locale);
-    return {
-      ...(rows === undefined ? all : shortened(all, rows)),
-      ...(rows === 1 && subjects(company, locale, all)),
-    };
+    return rows === undefined ? all : shortLists(all, rows, company, locale);
   }, [live, locale, company, rows]);
   switch (screen) {
     case "chat":

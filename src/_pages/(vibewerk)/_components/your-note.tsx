@@ -93,7 +93,7 @@ export function YourNote({
         )}
       </Div>
 
-      <Div className="mt-7 grid items-center gap-x-16 gap-y-6 sm:mt-9 sm:gap-y-8 xl:mt-10 xl:grid-cols-2">
+      <Div className="mt-6 grid items-center gap-x-16 gap-y-5 sm:mt-9 sm:gap-y-8 xl:mt-10 xl:grid-cols-2">
         <Div>
           <P
             aria-live="polite"
@@ -104,7 +104,7 @@ export function YourNote({
               built={shown}
             />
           </P>
-          <Div className="mt-7 rounded-2xl bg-[var(--site-paper)] p-5 text-[#191b1c] sm:p-6 xl:mt-8">
+          <Div className="mt-5 rounded-2xl bg-[var(--site-paper)] p-5 text-[#191b1c] sm:p-6 xl:mt-8">
             <P className="text-base">{t("wish.asks")}</P>
             <P className="mt-1 text-xl leading-snug font-semibold sm:text-2xl">
               {t(`wish.examples.${example}.question`)}
@@ -150,7 +150,7 @@ export function YourNote({
         </Window>
       </Div>
 
-      <Div className="mt-9 flex flex-col items-center gap-5 text-center xl:mt-12">
+      <Div className="mt-7 flex flex-col items-center gap-5 text-center xl:mt-12">
         <Button
           asChild
           className={cn(
@@ -162,7 +162,7 @@ export function YourNote({
             {t("wish.own")}
           </Link>
         </Button>
-        <P className="max-w-[54rem] text-lg leading-relaxed text-pretty max-sm:hidden">
+        <P className="max-w-[46rem] text-lg leading-relaxed text-balance max-sm:hidden">
           {t("wish.how", {
             hours: prices.setupHours,
             price: formatPrice(locale, prices.hour),

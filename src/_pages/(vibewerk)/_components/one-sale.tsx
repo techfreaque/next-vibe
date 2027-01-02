@@ -99,7 +99,7 @@ export function SaleLine({
   return (
     <Div
       aria-live="polite"
-      className="flex min-h-14 flex-wrap items-center justify-center gap-x-5 text-lg sm:text-xl"
+      className="flex min-h-12 flex-wrap items-center justify-center gap-x-5 text-base sm:min-h-14 sm:text-xl"
     >
       <Span className="font-semibold">
         {sale?.customer}, {sale?.total}

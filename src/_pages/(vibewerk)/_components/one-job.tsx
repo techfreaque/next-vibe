@@ -31,7 +31,7 @@ const STEPS = [
 ] as const satisfies readonly (readonly [SaleStep, Screen])[];
 
 /** They take their place before they are loaded. */
-const LINE_PLACE = "min-h-14 rounded-none border-0 bg-transparent";
+const LINE_PLACE = "min-h-12 sm:min-h-14 rounded-none border-0 bg-transparent";
 const ACTION_PLACE =
   "mt-7 min-h-14 rounded-none border-0 bg-transparent xl:mt-10";
 
@@ -47,7 +47,7 @@ export function OneJob({
   const [step, setStep] = useState<SaleStep>("quote");
   return (
     <>
-      <Div className="mb-8 flex flex-col items-center text-center xl:mb-14">
+      <Div className="mb-6 flex flex-col items-center text-center xl:mb-14">
         <Headline size="page" className="max-sm:text-4xl">
           {t("job.title")}
         </Headline>

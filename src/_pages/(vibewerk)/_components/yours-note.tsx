@@ -58,7 +58,11 @@ export function YoursNote({
         <Button
           asChild
           variant="ghost"
-          className="mt-2 h-11 w-full justify-between px-0 text-base font-semibold text-[#191b1c] hover:bg-transparent hover:text-[#191b1c] hover:underline hover:underline-offset-4"
+          className={cn(
+            "mt-2 h-11 w-full justify-between px-0 text-base font-semibold text-[#191b1c] hover:bg-transparent hover:text-[#191b1c] hover:underline hover:underline-offset-4",
+            // The page has enough ways to the form on a phone. This one is for the own words.
+            !own && "max-sm:hidden",
+          )}
         >
           <Link href={`#${CONTACT_ID}`} onNavigate={openEnquiry}>
             {t(own ? "desk.send" : "nav.contact")}

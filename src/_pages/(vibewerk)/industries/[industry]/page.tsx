@@ -111,7 +111,7 @@ export function TanstackPage({
           />
         </Band>
 
-        <Band id={YOURS_ID} ground="yours">
+        <Band id={YOURS_ID} ground="yours" className="xl:py-20">
           <YourNote locale={locale} only={facts.example} />
         </Band>
 
