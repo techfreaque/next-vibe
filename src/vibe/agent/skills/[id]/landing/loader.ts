@@ -20,6 +20,7 @@ import { getEnvAvailability } from "next-vibe/agent/availability/env-availabilit
 import {
   formatSkillId,
   isSkillVariantId,
+  linkedSkillId,
   parseSkillId,
 } from "next-vibe/agent/chat/slugify";
 import { ownerSubscriptionName } from "next-vibe/agent/models/models";
@@ -260,8 +261,10 @@ const resolveLandingSkill = cache(async function resolveLandingSkill(
   skillId: string,
   locale: CountryLanguage,
 ): Promise<LandingSkill> {
-  const { skillId: baseSkillId, variantId } = parseSkillId(skillId);
-  if (!baseSkillId || (variantId === null && isSkillVariantId(skillId))) {
+  // The canonical redirect below sends the visitor to this id.
+  const linkedId = linkedSkillId(skillId);
+  const { skillId: baseSkillId, variantId } = parseSkillId(linkedId);
+  if (!baseSkillId || (variantId === null && isSkillVariantId(linkedId))) {
     notFound();
   }
   const logger = createEndpointLogger(false, locale);

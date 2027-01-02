@@ -1328,6 +1328,7 @@ export class SkillsRepository {
                       leadingSkillId: buildDefaultSkillFacts(leadingId, locale)
                         ? leadingId
                         : null,
+                      extension: /\.[a-z0-9]{1,5}$/.exec(skillId)?.[0] ?? null,
                     },
                   }
                 : {}),

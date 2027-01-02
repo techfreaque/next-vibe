@@ -156,6 +156,15 @@ export function parseSkillId(raw: string): {
 }
 
 /**
+ * The skill id a link meant. AI agents add ".md" to a linked page to ask for
+ * its Markdown, and running text leaves punctuation on an address. No id holds
+ * either.
+ */
+export function linkedSkillId(raw: string): string {
+  return raw.replace(/(?:\.md|[.,:;!)\]]+)$/, "") || raw;
+}
+
+/**
  * Compose a merged skill ID from skill and variant parts.
  * Returns just skillId if no variantId.
  *
