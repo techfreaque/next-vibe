@@ -2,6 +2,8 @@
 
 import { createContext, useContext } from "react";
 
+import type { ChatMessage } from "../../../../db";
+
 /**
  * Retry hook-up for error bubbles. Error bubbles render deep inside three
  * view modes (linear, threaded, grouped); the messages widget provides its
@@ -9,6 +11,10 @@ import { createContext, useContext } from "react";
  *
  * `retryMessage` takes the user message to retry. An answer that never started
  * can use the saved message directly. Read-only renders hide the retry actions.
+ *
+ * `threadMessages` are the rows the page renders from. A bubble must not look
+ * them up in the module's query cache: a server render never fills it, so the
+ * page would start without the buttons the browser adds (React #418).
  */
 export type ErrorRetryFn = (
   userMessageId: string,
@@ -31,6 +37,7 @@ export type ErrorContinueFn = (
 export interface ErrorActions {
   retryMessage: ErrorRetryFn;
   continueAfterError: ErrorContinueFn;
+  threadMessages: readonly ChatMessage[];
 }
 
 export const ErrorRetryContext = createContext<ErrorActions | null>(null);
@@ -41,4 +48,10 @@ export function useErrorRetry(): ErrorRetryFn | null {
 
 export function useErrorContinue(): ErrorContinueFn | null {
   return useContext(ErrorRetryContext)?.continueAfterError ?? null;
+}
+
+const NO_MESSAGES: readonly ChatMessage[] = [];
+
+export function useErrorThreadMessages(): readonly ChatMessage[] {
+  return useContext(ErrorRetryContext)?.threadMessages ?? NO_MESSAGES;
 }

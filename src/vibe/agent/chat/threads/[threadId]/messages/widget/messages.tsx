@@ -331,8 +331,12 @@ export function ChatMessages({ showBranding }: ChatMessagesProps): JSX.Element {
     [sendMessage, locale],
   );
   const errorActions = useMemo(
-    () => ({ retryMessage, continueAfterError }),
-    [retryMessage, continueAfterError],
+    () => ({
+      retryMessage,
+      continueAfterError,
+      threadMessages: activeThreadMessages,
+    }),
+    [retryMessage, continueAfterError, activeThreadMessages],
   );
 
   /** Cancel a queued message: delete it and restore its content to the input field */

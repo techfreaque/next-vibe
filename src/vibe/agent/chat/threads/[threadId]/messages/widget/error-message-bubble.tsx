@@ -60,7 +60,7 @@ import type { ChatMessage } from "../../../../db";
 import { useModelSelectorState } from "../../../../hooks/model-selector-state";
 import { useChatSettings } from "../../../../settings/hooks";
 import { canSeeCreditRefusal, isCreditRefusalMessage } from "../credit-refusal";
-import { getCachedMessages, removeMessage } from "../hooks/update-messages";
+import { removeMessage } from "../hooks/update-messages";
 import { scopedTranslation } from "../i18n";
 import { budgetCutOf } from "./balance-cut";
 import { CopyButton } from "./copy-button";
@@ -72,7 +72,11 @@ import {
   hasSavedOutputBeforeError,
   resolveErrorBubblePresentation,
 } from "./error-bubble-log-policy";
-import { useErrorContinue, useErrorRetry } from "./error-retry-context";
+import {
+  useErrorContinue,
+  useErrorRetry,
+  useErrorThreadMessages,
+} from "./error-retry-context";
 import { MessageActionButton } from "./message-action-button";
 import { useCanDeleteMessage } from "./message-delete-permission";
 import { TurnPauseNotice } from "./turn-pause-notice";
@@ -240,9 +244,9 @@ function VisibleErrorMessageBubble({
     (state) => state.setModelSelectorOpen,
   );
   // Grouped views pass just the assistant group. Its first reply points
-  // outside that group to the user turn, which is still in the thread cache.
-  const readThread = (): ChatMessage[] =>
-    getCachedMessages(message.threadId, rootFolderId, logger);
+  // outside that group to the user turn, which only the whole thread holds.
+  const threadMessages = useErrorThreadMessages();
+  const readThread = (): readonly ChatMessage[] => threadMessages;
   const failedUserMessageId = findFailedTurnUserMessage(
     message,
     messages,
