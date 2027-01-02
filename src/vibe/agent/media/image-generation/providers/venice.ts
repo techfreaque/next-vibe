@@ -62,7 +62,8 @@ const VENICE_IMAGE_EDIT_URL = "https://api.venice.ai/api/v1/image/edit";
 const VENICE_QWEN_EDIT_PROMPT_LIMIT = 1500;
 const VENICE_EDIT_REFERENCE_HEADER_CHARS = 128 * 1024;
 const VENICE_RETRY_WAIT_MS = 3000;
-const VENICE_RETRY_MAX_WAIT_MS = 8000;
+// Venice asks for 30 s when a model is overloaded (edit 429, prod 2027-01-01).
+const VENICE_RETRY_MAX_WAIT_MS = 30_000;
 
 const NON_IMAGE_MEDIA_TYPE = /^(audio|video)\//i;
 
@@ -250,6 +251,60 @@ function describeVeniceImageFailure(
   };
 }
 
+/**
+ * "The model is at capacity. Please try again later." (503, prod 2026-11-25
+ * chroma) clears within seconds: one paced retry before the user sees an
+ * outage. Nothing is billed for the refused attempt.
+ */
+async function sendWithBusyRetry(
+  send: () => Promise<Response>,
+  providerModel: string,
+  logger: EndpointLogger,
+  abortSignal: AbortSignal | undefined,
+): Promise<{
+  response: Response;
+  attempts: number;
+  firstStatus: number;
+  firstRetryAfter: string | null;
+  retryDelayMs: number | null;
+  retryAfterExceedsBudget: boolean;
+}> {
+  const first = await send();
+  const firstStatus = first.status;
+  const firstRetryAfter = first.headers.get("retry-after");
+  const once = {
+    response: first,
+    attempts: 1,
+    firstStatus,
+    firstRetryAfter,
+    retryDelayMs: null,
+    retryAfterExceedsBudget: false,
+  };
+  if (firstStatus !== 503 && firstStatus !== 429) {
+    return once;
+  }
+  // Venice also accepts fractional seconds in its retry hints.
+  const fractionalSeconds = /^\d+\.\d+$/.test(firstRetryAfter ?? "")
+    ? Number(firstRetryAfter)
+    : null;
+  const waitMs =
+    parseRetryAfterMs(first.headers) ??
+    (fractionalSeconds === null
+      ? VENICE_RETRY_WAIT_MS
+      : fractionalSeconds * 1000);
+  if (waitMs > VENICE_RETRY_MAX_WAIT_MS) {
+    return { ...once, retryAfterExceedsBudget: true };
+  }
+  logger.debug("[Venice Images] Busy, retrying once", {
+    status: firstStatus,
+    model: providerModel,
+    waitMs,
+  });
+  void first.body?.cancel().catch(() => undefined);
+  await pollDelay(waitMs, first, abortSignal);
+  return { ...once, response: await send(), attempts: 2, retryDelayMs: waitMs };
+}
+
 export async function generateWithVenice(params: {
   providerModel: string;
   prompt: string;
@@ -366,40 +421,14 @@ export async function generateWithVenice(params: {
         }),
         ...(abortSignal ? { signal: abortSignal } : {}),
       });
-    let response = await send();
-    let attempts = 1;
-    const firstStatus = response.status;
-    const firstRetryAfter = response.headers.get("retry-after");
-    let retryDelayMs: number | null = null;
-    let retryAfterExceedsBudget = false;
-    // "The model is at capacity. Please try again later." (503, prod
-    // 2026-11-25 chroma) clears within seconds: one paced retry before the
-    // user sees an outage. Nothing is billed for the refused attempt.
-    if (response.status === 503 || response.status === 429) {
-      // Venice also accepts fractional seconds in its retry hints.
-      const fractionalSeconds = /^\d+\.\d+$/.test(firstRetryAfter ?? "")
-        ? Number(firstRetryAfter)
-        : null;
-      const waitMs =
-        parseRetryAfterMs(response.headers) ??
-        (fractionalSeconds === null
-          ? VENICE_RETRY_WAIT_MS
-          : fractionalSeconds * 1000);
-      retryAfterExceedsBudget = waitMs > VENICE_RETRY_MAX_WAIT_MS;
-      if (!retryAfterExceedsBudget) {
-        retryDelayMs = waitMs;
-        logger.debug("[Venice Images] Busy, retrying once", {
-          status: response.status,
-          model: providerModel,
-          waitMs,
-        });
-        void response.body?.cancel().catch(() => undefined);
-        await pollDelay(waitMs, response);
-        response = await send();
-        attempts = 2;
-      }
-    }
-
+    const {
+      response,
+      attempts,
+      firstStatus,
+      firstRetryAfter,
+      retryDelayMs,
+      retryAfterExceedsBudget,
+    } = await sendWithBusyRetry(send, providerModel, logger, abortSignal);
     // A gateway error page (HTML 502/503) is an outage, not a parse crash.
     const rawText = await response.text();
     let data: VeniceImageResponse;
@@ -846,7 +875,13 @@ async function editWithVenice(params: {
         ...(abortSignal ? { signal: abortSignal } : {}),
       });
     const originalReferenceBase64Chars = refBase64.length;
-    let response = await sendEdit(refBase64);
+    const sentEdit = await sendWithBusyRetry(
+      () => sendEdit(refBase64),
+      providerModel,
+      logger,
+      abortSignal,
+    );
+    let response = sentEdit.response;
     editResponse = response;
     if (
       response.status === 413 &&
@@ -894,6 +929,8 @@ async function editWithVenice(params: {
         providerEdgeId: providerEdgeId ?? null,
         responseHeadersMs: Math.round(editHeadersAt - editRequestStartedAt),
         retryAfter: response.headers.get("retry-after"),
+        firstStatus: sentEdit.firstStatus,
+        retryDelayMs: sentEdit.retryDelayMs,
         referenceKind: inline ? "inline" : "downloaded",
         referenceBase64Chars: refBase64.length,
         ...(refBase64.length !== originalReferenceBase64Chars && {

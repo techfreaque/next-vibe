@@ -1544,3 +1544,30 @@ it("keeps the Venice receipt and transport cause when the edit body read fails",
     }),
   );
 });
+
+it("retries an overloaded edit once, as generation does (prod 2027-01-01 429)", async () => {
+  let calls = 0;
+  const handler = async (): Promise<Response> => {
+    calls += 1;
+    if (calls === 1) {
+      return Response.json(
+        { error: "The model is currently overloaded. Please try again later." },
+        { status: 429, headers: { "retry-after": "0.01" } },
+      );
+    }
+    return new Response(new Uint8Array([1]), {
+      headers: { "content-type": "image/webp" },
+    });
+  };
+  const result = await generateWithVenice({
+    providerModel: "qwen-image-3-5-edit",
+    prompt: "fixture",
+    size: ImageSize.SQUARE_1024,
+    inputMediaUrl: `data:image/png;base64,${Buffer.from("png").toString("base64")}`,
+    fetchImpl: Object.assign(handler, { preconnect: fetch.preconnect }),
+    locale: "en-US",
+    logger: createEndpointLogger(false, "en-US"),
+  });
+  expect(calls).toBe(2);
+  expect(result.success).toBe(true);
+});
