@@ -60,6 +60,7 @@ import {
   mergeProviderJobIds,
 } from "../../../media/shared/provider-job-id";
 import { parseRetryAfterMs } from "../../../media/shared/retry-after";
+import { readAudioSignature } from "../../../media/speech-to-text/audio-container";
 import {
   SpeechToTextRepository,
   type SttTranscription,
@@ -1626,6 +1627,12 @@ async function runBridgeCall(params: {
             ? "structured"
             : "binary",
     bridgeInputSize: typeof media === "string" ? media.length : mediaBytes,
+    // A vendor that only says "invalid request" leaves the file as the one
+    // unknown: its magic bytes tell what was really sent.
+    ...(modality === "audio" &&
+      typeof media === "string" && {
+        audioHeadHex: readAudioSignature(Buffer.from(media, "base64")).headHex,
+      }),
   };
 
   const execution = dbWriter.toolExecutionContext;
