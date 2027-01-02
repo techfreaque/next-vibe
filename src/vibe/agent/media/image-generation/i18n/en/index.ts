@@ -102,6 +102,8 @@ export const translations = {
         "The reference image is a {{shape}} strip ({{width}}×{{height}} px). {{model}} only takes images between {{min}} and {{max}}. Crop it or pick a less extreme image.",
       referenceTooSmall:
         "The reference image is only {{width}}×{{height}} px. {{model}} needs at least {{minSide}} px per side. Use a larger image.",
+      referenceTooFewPixels:
+        "The reference image is only {{width}}×{{height}} px. {{model}} needs at least {{minPixels}} pixels in total. Use a larger image.",
       referenceTooLarge:
         "The reference image has {{width}}×{{height}} px, more than the {{maxMegapixels}} megapixels {{model}} accepts. Scale it down or use a smaller image.",
       providerRejectedInput:

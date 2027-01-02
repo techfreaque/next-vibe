@@ -49,6 +49,8 @@ import { ImageSize } from "./enum";
 import {
   FLUX_3_KLEIN_REFERENCE_LIMITS,
   SEEDREAM_REFERENCE_LIMITS,
+  VENICE_EDIT_REFERENCE_LIMITS,
+  VENICE_QWEN_IMAGE_3_5_REFERENCE_LIMITS,
 } from "./reference-limits";
 
 export enum ImageGenModelId {
@@ -1279,6 +1281,7 @@ export const imageGenModelDefinitions: Record<
         id: ImageGenModelId.QWEN_IMAGE_3_5,
         apiProvider: ApiProvider.VENICE_AI,
         providerModel: "qwen-image-3-5",
+        referenceImageLimits: VENICE_QWEN_IMAGE_3_5_REFERENCE_LIMITS,
         editProviderModel: "qwen-image-3-5-edit",
         creditCostPerImage: 2, // updated: 2026-12-31 from venice-api (1K)
         creditCostPerReferenceImage: 1, // updated: 2026-12-31 from venice-api
@@ -1875,6 +1878,7 @@ export const imageGenModelDefinitions: Record<
         id: ImageGenModelId.QWEN_EDIT,
         apiProvider: ApiProvider.VENICE_AI,
         providerModel: "qwen-edit-uncensored",
+        referenceImageLimits: VENICE_EDIT_REFERENCE_LIMITS,
         creditCostPerImage: 4, // updated: 2026-11-11 from venice-api ($0.04/edit → 4 credits)
         supportedQualities: [],
         // An explicit aspect_ratio returned an all-black 1:1 image (prod
@@ -1911,6 +1915,7 @@ export const imageGenModelDefinitions: Record<
         id: ImageGenModelId.FIRERED_IMAGE_EDIT,
         apiProvider: ApiProvider.VENICE_AI,
         providerModel: "firered-image-edit",
+        referenceImageLimits: VENICE_EDIT_REFERENCE_LIMITS,
         creditCostPerImage: 4, // updated: 2026-11-11 from venice-api ($0.04/edit → 4 credits)
         supportedQualities: [],
         editAspectRatios: [

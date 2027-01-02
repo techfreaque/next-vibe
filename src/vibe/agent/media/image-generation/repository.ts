@@ -843,12 +843,17 @@ export class ImageGenerationRepository {
                         ...shared,
                         minSide: String(limits.minSidePx ?? 1),
                       })
-                    : t("post.errors.referenceTooLarge", {
-                        ...shared,
-                        maxMegapixels: String(
-                          Math.floor((limits.maxPixels ?? 0) / 1_000_000),
-                        ),
-                      }),
+                    : violation.kind === "tooFewPixels"
+                      ? t("post.errors.referenceTooFewPixels", {
+                          ...shared,
+                          minPixels: String(limits.minPixels ?? 1),
+                        })
+                      : t("post.errors.referenceTooLarge", {
+                          ...shared,
+                          maxMegapixels: String(
+                            Math.floor((limits.maxPixels ?? 0) / 1_000_000),
+                          ),
+                        }),
               errorType: ErrorResponseTypes.VALIDATION_ERROR,
               expected: true,
             });

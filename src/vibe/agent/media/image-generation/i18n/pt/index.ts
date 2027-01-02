@@ -104,6 +104,8 @@ export const translations: typeof enTranslations = {
         "A imagem de referência é uma faixa {{shape}} ({{width}}×{{height}} px). {{model}} só aceita proporções entre {{min}} e {{max}}. Recorte a imagem ou escolha uma menos extrema.",
       referenceTooSmall:
         "A imagem de referência tem só {{width}}×{{height}} px. {{model}} precisa de pelo menos {{minSide}} px por lado. Use uma imagem maior.",
+      referenceTooFewPixels:
+        "A imagem de referência tem só {{width}}×{{height}} px. {{model}} precisa de pelo menos {{minPixels}} pixels no total. Use uma imagem maior.",
       referenceTooLarge:
         "A imagem de referência tem {{width}}×{{height}} px, acima dos {{maxMegapixels}} megapixels que {{model}} aceita. Reduza a imagem ou use uma menor.",
       providerRejectedInput:

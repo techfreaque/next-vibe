@@ -103,6 +103,8 @@ export const translations: typeof enTranslations = {
         "L'immagine di riferimento è una striscia {{shape}} ({{width}}×{{height}} px). {{model}} accetta solo proporzioni tra {{min}} e {{max}}. Ritagliala o scegli un'immagine meno estrema.",
       referenceTooSmall:
         "L'immagine di riferimento misura solo {{width}}×{{height}} px. {{model}} richiede almeno {{minSide}} px per lato. Usa un'immagine più grande.",
+      referenceTooFewPixels:
+        "L'immagine di riferimento misura solo {{width}}×{{height}} px. {{model}} richiede almeno {{minPixels}} pixel in totale. Usa un'immagine più grande.",
       referenceTooLarge:
         "L'immagine di riferimento misura {{width}}×{{height}} px, oltre i {{maxMegapixels}} megapixel che {{model}} accetta. Riducila o usa un'immagine più piccola.",
       providerRejectedInput:

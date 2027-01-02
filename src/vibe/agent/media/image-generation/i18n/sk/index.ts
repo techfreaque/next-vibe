@@ -103,6 +103,8 @@ export const translations: typeof enTranslations = {
         "Referenčný obrázok je pás v pomere {{shape}} ({{width}}×{{height}} px). {{model}} berie len pomery od {{min}} do {{max}}. Orež ho alebo vyber menej extrémny obrázok.",
       referenceTooSmall:
         "Referenčný obrázok má len {{width}}×{{height}} px. {{model}} potrebuje aspoň {{minSide}} px na stranu. Použi väčší obrázok.",
+      referenceTooFewPixels:
+        "Referenčný obrázok má len {{width}}×{{height}} px. {{model}} potrebuje spolu aspoň {{minPixels}} pixelov. Použi väčší obrázok.",
       referenceTooLarge:
         "Referenčný obrázok má {{width}}×{{height}} px, viac ako {{maxMegapixels}} megapixelov, ktoré {{model}} prijme. Zmenši ho alebo použi menší obrázok.",
       providerRejectedInput:

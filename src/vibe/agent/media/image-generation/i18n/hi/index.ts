@@ -103,6 +103,8 @@ export const translations: typeof enTranslations = {
         "रेफ़रेंस इमेज {{shape}} की एक पट्टी है ({{width}}×{{height}} px)। {{model}} सिर्फ़ {{min}} से {{max}} तक के अनुपात वाली इमेज लेता है। इसे क्रॉप करें या कम खिंची हुई इमेज चुनें।",
       referenceTooSmall:
         "रेफ़रेंस इमेज सिर्फ़ {{width}}×{{height}} px की है। {{model}} को हर तरफ़ कम से कम {{minSide}} px चाहिए। बड़ी इमेज इस्तेमाल करें।",
+      referenceTooFewPixels:
+        "रेफ़रेंस इमेज सिर्फ़ {{width}}×{{height}} px की है। {{model}} को कुल कम से कम {{minPixels}} पिक्सल चाहिए। बड़ी इमेज इस्तेमाल करें।",
       referenceTooLarge:
         "रेफ़रेंस इमेज {{width}}×{{height}} px की है, जो {{model}} की सीमा {{maxMegapixels}} मेगापिक्सल से ज़्यादा है। इसे छोटा करें या छोटी इमेज इस्तेमाल करें।",
       providerRejectedInput:

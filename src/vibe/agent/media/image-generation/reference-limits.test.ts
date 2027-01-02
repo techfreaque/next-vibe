@@ -34,8 +34,33 @@ import {
   FLUX_3_KLEIN_REFERENCE_LIMITS,
   formatAspectRatio,
   SEEDREAM_REFERENCE_LIMITS,
+  VENICE_EDIT_REFERENCE_LIMITS,
+  VENICE_QWEN_IMAGE_3_5_REFERENCE_LIMITS,
 } from "./reference-limits";
 import { ImageGenerationRepository } from "./repository";
+
+describe("Venice edit models", () => {
+  const judge = (
+    limits: typeof VENICE_EDIT_REFERENCE_LIMITS,
+    width: number,
+    height: number,
+  ): string | null =>
+    checkReferenceLimits({ width, height }, limits)?.kind ?? null;
+
+  it("refuses what Venice answered with HTTP 400 and takes what it edited", () => {
+    const edit = VENICE_EDIT_REFERENCE_LIMITS;
+    expect(judge(edit, 856, 45)).toBe("tooSmall");
+    expect(judge(edit, 256, 63)).toBe("tooSmall");
+    expect(judge(edit, 64, 64)).toBe("tooFewPixels");
+    expect(judge(edit, 256, 64)).toBeNull();
+    expect(judge(edit, 2000, 64)).toBeNull();
+
+    const qwen = VENICE_QWEN_IMAGE_3_5_REFERENCE_LIMITS;
+    expect(judge(qwen, 520, 64)).toBe("aspectRatio");
+    expect(judge(qwen, 64, 576)).toBe("aspectRatio");
+    expect(judge(qwen, 512, 64)).toBeNull();
+  });
+});
 
 afterEach(() => mock.restore());
 

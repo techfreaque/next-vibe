@@ -103,6 +103,8 @@ export const translations: typeof enTranslations = {
         "Obraz referencyjny to pasek {{shape}} ({{width}}×{{height}} px). {{model}} przyjmuje tylko proporcje od {{min}} do {{max}}. Przytnij go albo wybierz mniej skrajny obraz.",
       referenceTooSmall:
         "Obraz referencyjny ma tylko {{width}}×{{height}} px. {{model}} potrzebuje co najmniej {{minSide}} px na bok. Użyj większego obrazu.",
+      referenceTooFewPixels:
+        "Obraz referencyjny ma tylko {{width}}×{{height}} px. {{model}} potrzebuje łącznie co najmniej {{minPixels}} pikseli. Użyj większego obrazu.",
       referenceTooLarge:
         "Obraz referencyjny ma {{width}}×{{height}} px, czyli więcej niż {{maxMegapixels}} megapikseli, które przyjmuje {{model}}. Zmniejsz go albo użyj mniejszego obrazu.",
       providerRejectedInput:

@@ -103,6 +103,8 @@ export const translations: typeof enTranslations = {
         "Das Referenzbild ist ein {{shape}}-Streifen ({{width}}×{{height}} px). {{model}} nimmt nur Bilder zwischen {{min}} und {{max}}. Schneide es zu oder nimm ein weniger extremes Bild.",
       referenceTooSmall:
         "Das Referenzbild hat nur {{width}}×{{height}} px. {{model}} braucht mindestens {{minSide}} px pro Seite. Nimm ein größeres Bild.",
+      referenceTooFewPixels:
+        "Das Referenzbild hat nur {{width}}×{{height}} px. {{model}} braucht insgesamt mindestens {{minPixels}} Pixel. Nimm ein größeres Bild.",
       referenceTooLarge:
         "Das Referenzbild hat {{width}}×{{height}} px, mehr als die {{maxMegapixels}} Megapixel, die {{model}} annimmt. Verkleinere es oder nimm ein kleineres Bild.",
       providerRejectedInput:

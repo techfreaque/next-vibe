@@ -39,6 +39,26 @@ export const FLUX_3_KLEIN_REFERENCE_LIMITS: ReferenceImageLimits = {
   source: "HTTP 400 of openrouter.ai for black-forest-labs, 2026-12-28",
 };
 
+/**
+ * Venice's own edit models. The docs name 16,384 pixels, the 64 px side is
+ * only in the refusal: 63 px answers HTTP 400 on `image`, 64 px edits.
+ */
+export const VENICE_EDIT_REFERENCE_LIMITS: ReferenceImageLimits = {
+  minAspectRatio: 0,
+  maxAspectRatio: Number.POSITIVE_INFINITY,
+  minSidePx: 64,
+  minPixels: 16_384,
+  source:
+    "docs.venice.ai/api-reference/endpoint/image/edit and HTTP 400 of api.venice.ai, 2027-01-02",
+};
+
+/** Qwen Image 3.5 on Venice also refuses a shape beyond 8:1 (512x64 edits, 520x64 does not). */
+export const VENICE_QWEN_IMAGE_3_5_REFERENCE_LIMITS: ReferenceImageLimits = {
+  ...VENICE_EDIT_REFERENCE_LIMITS,
+  minAspectRatio: 1 / 8,
+  maxAspectRatio: 8,
+};
+
 export type ReferenceLimitViolation =
   | {
       kind: "aspectRatio";
@@ -48,6 +68,11 @@ export type ReferenceLimitViolation =
     }
   | {
       kind: "tooSmall";
+      dimensions: ImageDimensions;
+      limits: ReferenceImageLimits;
+    }
+  | {
+      kind: "tooFewPixels";
       dimensions: ImageDimensions;
       limits: ReferenceImageLimits;
     }
@@ -74,11 +99,13 @@ export function checkReferenceLimits(
     return { kind: "aspectRatio", dimensions, aspectRatio, limits };
   }
   if (
-    (limits.minSidePx !== undefined &&
-      Math.min(width, height) < limits.minSidePx) ||
-    (limits.minPixels !== undefined && width * height < limits.minPixels)
+    limits.minSidePx !== undefined &&
+    Math.min(width, height) < limits.minSidePx
   ) {
     return { kind: "tooSmall", dimensions, limits };
+  }
+  if (limits.minPixels !== undefined && width * height < limits.minPixels) {
+    return { kind: "tooFewPixels", dimensions, limits };
   }
   if (limits.maxPixels !== undefined && width * height > limits.maxPixels) {
     return { kind: "tooLarge", dimensions, limits };

@@ -103,6 +103,8 @@ export const translations: typeof enTranslations = {
         "Gambar referensi berbentuk strip {{shape}} ({{width}}×{{height}} px). {{model}} hanya menerima rasio antara {{min}} dan {{max}}. Potong gambarnya atau pilih gambar yang tidak terlalu ekstrem.",
       referenceTooSmall:
         "Gambar referensi hanya {{width}}×{{height}} px. {{model}} butuh minimal {{minSide}} px per sisi. Gunakan gambar yang lebih besar.",
+      referenceTooFewPixels:
+        "Gambar referensi hanya {{width}}×{{height}} px. {{model}} butuh total minimal {{minPixels}} piksel. Gunakan gambar yang lebih besar.",
       referenceTooLarge:
         "Gambar referensi berukuran {{width}}×{{height}} px, melebihi batas {{maxMegapixels}} megapiksel dari {{model}}. Perkecil gambarnya atau gunakan gambar yang lebih kecil.",
       providerRejectedInput:
