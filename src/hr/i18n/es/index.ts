@@ -650,6 +650,9 @@ export const translations: typeof enTranslations = {
       description: "Los días se descuentan de los asignados.",
     },
     widget: {
+      leftAfter: "Quedan después",
+      alsoAway: "También faltan esos días",
+      nobodyAway: "Nadie",
       consequence:
         "La ausencia queda confirmada y los días se descuentan de los asignados.",
     },

@@ -3,6 +3,7 @@
 import { withValue } from "next-vibe/unified-ui/_shared/field-helpers";
 import {
   useWidgetForm,
+  useWidgetNavigation,
   useWidgetTranslation,
   useWidgetValue,
 } from "next-vibe/unified-ui/_shared/use-widget-context";
@@ -12,6 +13,7 @@ import type { JSX } from "react";
 
 import { HrActionPage } from "../../../../shared/action-page";
 import { useTimeOffResult } from "../../../../shared/widget-parts";
+import { TimeOffDecisionFacts } from "../../../shared/decision-facts";
 import type definition from "./definition";
 
 export function TimeOffRequestApproveWidget({
@@ -25,6 +27,12 @@ export function TimeOffRequestApproveWidget({
   const saved = data?.request;
   const result = useTimeOffResult(saved ? undefined : requestId);
   const request = saved ?? result.current;
+  const navigation = useWidgetNavigation();
+  const refuse = (): void => {
+    void import("../refuse/definition").then(({ default: endpoint }) =>
+      navigation.replace(endpoint.POST, { urlPathParams: { requestId } }),
+    );
+  };
 
   return (
     <HrActionPage
@@ -39,6 +47,7 @@ export function TimeOffRequestApproveWidget({
           field={{ text: "widget.approve" }}
         />
       }
+      otherAnswer={{ label: t("widget.refuse"), onClick: refuse }}
       done={saved !== undefined}
       doneTitle={t("requestApprove.success.title")}
       doneMessage={t("requestApprove.success.description")}
@@ -51,6 +60,9 @@ export function TimeOffRequestApproveWidget({
           : undefined
       }
     >
+      {result.current ? (
+        <TimeOffDecisionFacts request={result.current} />
+      ) : null}
       <TextareaFieldWidget
         fieldName="decisionNote"
         field={withValue(field.children.decisionNote, undefined, null)}

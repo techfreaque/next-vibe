@@ -629,6 +629,9 @@ export const translations = {
       description: "The days come off the allowance.",
     },
     widget: {
+      leftAfter: "Left after that",
+      alsoAway: "Also away then",
+      nobodyAway: "Nobody",
       consequence:
         "The time off is fixed then, and the days come off the allowance.",
     },

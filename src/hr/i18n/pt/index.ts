@@ -641,6 +641,9 @@ export const translations: typeof enTranslations = {
       description: "Os dias saem do direito.",
     },
     widget: {
+      leftAfter: "Restam depois",
+      alsoAway: "Também ausentes nesses dias",
+      nobodyAway: "Ninguém",
       consequence: "A ausência fica confirmada e os dias saem do direito.",
     },
   },

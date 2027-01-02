@@ -639,6 +639,9 @@ export const translations: typeof enTranslations = {
       description: "Harinya dipotong dari jatah.",
     },
     widget: {
+      leftAfter: "Sisa setelah itu",
+      alsoAway: "Juga tidak masuk pada hari itu",
+      nobodyAway: "Tidak ada",
       consequence: "Cuti menjadi pasti dan harinya dipotong dari jatah.",
     },
   },

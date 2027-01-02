@@ -651,6 +651,9 @@ export const translations: typeof enTranslations = {
       description: "I giorni vengono scalati da quelli spettanti.",
     },
     widget: {
+      leftAfter: "Restano poi",
+      alsoAway: "Assenti negli stessi giorni",
+      nobodyAway: "Nessuno",
       consequence:
         "L'assenza è confermata e i giorni vengono scalati da quelli spettanti.",
     },

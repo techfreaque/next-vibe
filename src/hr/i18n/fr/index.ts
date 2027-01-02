@@ -648,6 +648,9 @@ export const translations: typeof enTranslations = {
       description: "Les jours sont déduits des droits.",
     },
     widget: {
+      leftAfter: "Solde après",
+      alsoAway: "Aussi absents à ces dates",
+      nobodyAway: "Personne",
       consequence:
         "L'absence est alors confirmée et les jours sont déduits des droits.",
     },

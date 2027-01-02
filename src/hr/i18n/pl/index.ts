@@ -634,6 +634,9 @@ export const translations: typeof enTranslations = {
       description: "Dni odjęto od wymiaru.",
     },
     widget: {
+      leftAfter: "Potem zostanie",
+      alsoAway: "W tym czasie nie będzie też",
+      nobodyAway: "Nikt inny",
       consequence: "Nieobecność będzie potwierdzona, a dni odjęte od wymiaru.",
     },
   },

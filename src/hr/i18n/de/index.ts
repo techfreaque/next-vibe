@@ -316,8 +316,8 @@ export const translations: typeof enTranslations = {
       description: "Alle Anträge, deine eigenen oder die, die auf dich warten.",
     },
     decisionNote: {
-      label: "Nachricht an den Mitarbeiter",
-      description: "Der Mitarbeiter sieht sie zusammen mit der Entscheidung.",
+      label: "Nachricht zur Entscheidung",
+      description: "Die Person sieht sie zusammen mit der Entscheidung.",
       placeholder: "Schöne Erholung",
     },
   },
@@ -646,6 +646,9 @@ export const translations: typeof enTranslations = {
       description: "Die Tage gehen vom Anspruch ab.",
     },
     widget: {
+      leftAfter: "Danach noch übrig",
+      alsoAway: "In dieser Zeit fehlt auch",
+      nobodyAway: "Niemand",
       consequence:
         "Die Abwesenheit steht dann fest. Die Tage gehen vom Anspruch ab.",
     },

@@ -624,6 +624,9 @@ export const translations: typeof enTranslations = {
       description: "ये दिन कोटे से कट गए।",
     },
     widget: {
+      leftAfter: "इसके बाद बचेंगे",
+      alsoAway: "उन्हीं दिनों और कौन छुट्टी पर है",
+      nobodyAway: "कोई नहीं",
       consequence: "छुट्टी पक्की हो जाएगी और दिन कोटे से कटेंगे।",
     },
   },

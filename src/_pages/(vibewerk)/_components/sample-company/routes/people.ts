@@ -12,8 +12,9 @@ import { EmploymentType, HrStatusFilter } from "@/hr/enum";
 import { EMPLOYER_SHARE, noon, PEOPLE } from "../../samples/app-samples";
 import { sampleCalendar } from "../../samples/calendar";
 import { samplePlace } from "../../samples/place";
-import { cents } from "../../samples/pricing";
+import { cents, sumOf } from "../../samples/pricing";
 import { found, sampleAnswer, toLookAt } from "./answer";
+import { balancesOf } from "./time-off";
 
 type Employee = EmployeeListResponseOutput["employees"][number];
 
@@ -60,6 +61,8 @@ export const peopleAnswers = [
       if (!person) {
         return undefined;
       }
+      const year = new Date().getUTCFullYear();
+      const balances = balancesOf(company, year, person.id);
       return {
         id: person.id,
         companyId: company.companyId,
@@ -95,9 +98,9 @@ export const peopleAnswers = [
         directReports: all
           .filter(({ managerId }) => managerId === person.id)
           .map(({ id, name, jobTitle }) => ({ id, name, jobTitle })),
-        year: new Date().getUTCFullYear(),
-        daysTakenThisYear: null,
-        balances: [],
+        year,
+        daysTakenThisYear: sumOf(balances.map(({ taken }) => taken)),
+        balances,
       };
     }),
   ),

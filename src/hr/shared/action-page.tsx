@@ -20,6 +20,7 @@ export function HrActionPage({
   consequence,
   tone = "info",
   submit,
+  otherAnswer,
   done,
   doneTitle,
   doneMessage,
@@ -33,6 +34,8 @@ export function HrActionPage({
   consequence?: string;
   tone?: ResultBannerVariant;
   submit: ReactNode;
+  /** The other way to decide, beside the button that does it. */
+  otherAnswer?: { label: string; onClick: () => void };
   done: boolean;
   doneTitle: string;
   doneMessage: string;
@@ -55,6 +58,10 @@ export function HrActionPage({
             onClick={doneSecondaryAction.onClick}
           >
             {doneSecondaryAction.label}
+          </Button>
+        ) : !done && otherAnswer ? (
+          <Button type="button" variant="outline" onClick={otherAnswer.onClick}>
+            {otherAnswer.label}
           </Button>
         ) : undefined
       }

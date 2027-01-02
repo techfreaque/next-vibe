@@ -635,6 +635,9 @@ export const translations: typeof enTranslations = {
       description: "Dni sa odpočítali z nároku.",
     },
     widget: {
+      leftAfter: "Potom zostane",
+      alsoAway: "Vtedy chýba aj",
+      nobodyAway: "Nikto",
       consequence: "Voľno bude potvrdené a dni sa odpočítajú z nároku.",
     },
   },
