@@ -13,7 +13,7 @@ export const translations: typeof enTranslations = {
     description:
       "Descubra em palavras o que uma imagem mostra. Quem olha é o modelo de visão das suas configurações.",
     aiDescription:
-      "Descreva uma imagem com o modelo de visão selecionado nas suas configurações. Copie os caminhos de arquivo caractere por caractere de um imageUrl, videoUrl, audioUrl ou fileUrl que foi mostrado; nunca digite nem reconstrua um ID de arquivo.",
+      "Descreva uma imagem com o modelo de visão selecionado nas suas configurações. Copie os caminhos de arquivo caractere por caractere de um imageUrl, videoUrl, audioUrl ou fileUrl que foi mostrado; nunca digite nem reconstrua um ID de arquivo. Aceita apenas fileUrl e context: não existe o campo model e uma chamada não pode escolher outro modelo.",
     fileUrl: {
       label: "URL da imagem",
       description:

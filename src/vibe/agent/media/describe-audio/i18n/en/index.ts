@@ -11,7 +11,7 @@ export const translations = {
     description:
       "Find out what is said or played in a recording, and whether it sounds clean.",
     aiDescription:
-      "Listen to an audio file with an audio-capable AI model and get a written description: what is said, voices, music, sounds, plus a quality check (muffled or dull sound, clipping, noise, artifacts, clicks, cut-off words) with timestamps and a one-line verdict. Use it to check text-to-speech clips before joining them with concat_audio. Pass fileUrl: the exact audioUrl of a file made or uploaded here, or a direct HTTP(S) audio link. Use context for what to listen for. Billed by the model's token price. Copy file paths character for character from an imageUrl, videoUrl, audioUrl or fileUrl you were shown; never type or rebuild a file id.",
+      "Listen to an audio file with an audio-capable AI model and get a written description: what is said, voices, music, sounds, plus a quality check (muffled or dull sound, clipping, noise, artifacts, clicks, cut-off words) with timestamps and a one-line verdict. Use it to check text-to-speech clips before joining them with concat_audio. Pass fileUrl: the exact audioUrl of a file made or uploaded here, or a direct HTTP(S) audio link. Use context for what to listen for. Billed by the model's token price. Copy file paths character for character from an imageUrl, videoUrl, audioUrl or fileUrl you were shown; never type or rebuild a file id. It takes fileUrl and context only: there is no model field, and a call cannot choose another model.",
     fileUrl: {
       label: "Audio URL",
       description:

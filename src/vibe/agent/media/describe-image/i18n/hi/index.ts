@@ -12,7 +12,7 @@ export const translations: typeof enTranslations = {
     dynamicTitle: "वर्णन: {{filename}}",
     description: "तस्वीर में क्या है, शब्दों में जानें। आपकी सेटिंग का विज़न मॉडल उसे देखता है।",
     aiDescription:
-      "अपनी सेटिंग में चुने गए विज़न मॉडल से इमेज का वर्णन करवाएँ। फ़ाइल पाथ को दिखाए गए imageUrl, videoUrl, audioUrl या fileUrl से अक्षरशः कॉपी करें; फ़ाइल ID कभी खुद टाइप या दोबारा न बनाएँ।",
+      "अपनी सेटिंग में चुने गए विज़न मॉडल से इमेज का वर्णन करवाएँ। फ़ाइल पाथ को दिखाए गए imageUrl, videoUrl, audioUrl या fileUrl से अक्षरशः कॉपी करें; फ़ाइल ID कभी खुद टाइप या दोबारा न बनाएँ। यह केवल fileUrl और context लेता है: model नाम का कोई फ़ील्ड नहीं है, और कोई कॉल दूसरा मॉडल नहीं चुन सकती।",
     fileUrl: {
       label: "इमेज URL",
       description:

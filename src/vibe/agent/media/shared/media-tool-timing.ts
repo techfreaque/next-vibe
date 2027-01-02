@@ -154,6 +154,7 @@ export type MediaToolTiming =
   | {
       tool: "extract_video_frame";
       loadMs?: number;
+      sourceBytes?: number;
       workspaceWaitMs?: number;
       probeMs?: number;
       encodeMs?: number;

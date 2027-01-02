@@ -13,7 +13,7 @@ export const translations: typeof enTranslations = {
     description:
       "Ketahui apa yang terjadi dalam video dalam kata-kata. Model visi dari pengaturan Anda yang menontonnya.",
     aiDescription:
-      "Jelaskan isi video dengan model visi yang Anda pilih di pengaturan. Salin path file huruf demi huruf dari imageUrl, videoUrl, audioUrl, atau fileUrl yang ditampilkan; jangan pernah mengetik atau menyusun ulang ID file.",
+      "Jelaskan isi video dengan model visi yang Anda pilih di pengaturan. Salin path file huruf demi huruf dari imageUrl, videoUrl, audioUrl, atau fileUrl yang ditampilkan; jangan pernah mengetik atau menyusun ulang ID file. Alat ini hanya menerima fileUrl dan context: tidak ada kolom model, dan pemanggilan tidak bisa memilih model lain.",
     fileUrl: {
       label: "URL video",
       description:

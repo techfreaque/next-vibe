@@ -12,7 +12,7 @@ export const translations: typeof enTranslations = {
     description:
       "Dowiedz się, co dzieje się w filmie. Ogląda go model wizyjny z twoich ustawień.",
     aiDescription:
-      "Opisz nagranie wideo za pomocą modelu wizyjnego wybranego w ustawieniach. Kopiuj ścieżki plików znak po znaku z pokazanego imageUrl, videoUrl, audioUrl lub fileUrl; nigdy nie wpisuj ani nie odtwarzaj ID pliku z pamięci.",
+      "Opisz nagranie wideo za pomocą modelu wizyjnego wybranego w ustawieniach. Kopiuj ścieżki plików znak po znaku z pokazanego imageUrl, videoUrl, audioUrl lub fileUrl; nigdy nie wpisuj ani nie odtwarzaj ID pliku z pamięci. Przyjmuje tylko fileUrl i context: nie ma pola model, a wywołanie nie może wybrać innego modelu.",
     fileUrl: {
       label: "URL wideo",
       description:

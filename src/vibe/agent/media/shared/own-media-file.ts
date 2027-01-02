@@ -55,6 +55,46 @@ export interface OwnMediaFile {
   filename: string | null;
 }
 
+type StorageFileRead = ReturnType<typeof ChatFileRepository.getFile>;
+
+const storageReads = new Map<string, StorageFileRead>();
+
+/**
+ * Calls that run at the same time for one caller and one stored file share one
+ * read: six frame calls on a 157 MB video read and copied it six times, 17 s
+ * each (prod -hh6yplT 2027-01-02). Nothing is kept once the read has ended.
+ */
+function readStorageFile(
+  ...[ref, user, logger, locale, logTag]: [
+    NonNullable<ReturnType<typeof parseStorageFileRef>>,
+    JwtPayloadType,
+    EndpointLogger,
+    CountryLanguage,
+    string,
+  ]
+): StorageFileRead {
+  const key = JSON.stringify([
+    ref.threadId,
+    ref.filename,
+    user.isPublic ? null : user.id,
+    user.leadId,
+    locale,
+  ]);
+  const running = storageReads.get(key);
+  if (running) {
+    return running;
+  }
+  const read = ChatFileRepository.getFile(
+    ref,
+    user,
+    logger,
+    locale,
+    logTag,
+  ).finally(() => storageReads.delete(key));
+  storageReads.set(key, read);
+  return read;
+}
+
 /**
  * One of the caller's own files. Chat/studio storage files pass the same
  * ownership check as the file route (incognito and guest files by leadId),
@@ -93,13 +133,7 @@ export async function loadOwnMediaFile(params: {
   const { url, position, user, locale, logger, logTag, onFailure } = params;
   const ref = parseStorageFileRef(url);
   if (ref) {
-    const file = await ChatFileRepository.getFile(
-      ref,
-      user,
-      logger,
-      locale,
-      logTag,
-    );
+    const file = await readStorageFile(ref, user, logger, locale, logTag);
     if (file.buffer.length === 0) {
       const ownFilePaths = onFailure
         ? await ownFilePathsOfCurrentChat(file.ownFilePaths, user, logger)

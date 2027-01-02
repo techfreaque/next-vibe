@@ -106,7 +106,11 @@ const { POST } = createEndpoint({
         description: "post.timestamp.description",
         placeholder: "post.timestamp.placeholder",
         columns: 6,
-        schema: z.string().regex(VIDEO_FRAME_TIMESTAMP_PATTERN).optional(),
+        // Seconds are also written as a number (qwen4, prod 2027-01-02).
+        schema: z.coerce
+          .string<string | number>()
+          .regex(VIDEO_FRAME_TIMESTAMP_PATTERN)
+          .optional(),
       }),
       format: requestField(scopedTranslation, {
         type: WidgetType.FORM_FIELD,

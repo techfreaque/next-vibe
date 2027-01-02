@@ -13,7 +13,7 @@ export const translations: typeof enTranslations = {
     description:
       "Descubre con palabras qué pasa en un vídeo. Lo mira el modelo de visión de tus ajustes.",
     aiDescription:
-      "Describe un vídeo con el modelo de visión que elegiste en los ajustes. Copia las rutas de archivo carácter por carácter de un imageUrl, videoUrl, audioUrl o fileUrl que se te haya mostrado; nunca escribas ni reconstruyas un ID de archivo.",
+      "Describe un vídeo con el modelo de visión que elegiste en los ajustes. Copia las rutas de archivo carácter por carácter de un imageUrl, videoUrl, audioUrl o fileUrl que se te haya mostrado; nunca escribas ni reconstruyas un ID de archivo. Solo admite fileUrl y context: no existe el campo model y una llamada no puede elegir otro modelo.",
     fileUrl: {
       label: "Video URL",
       description:

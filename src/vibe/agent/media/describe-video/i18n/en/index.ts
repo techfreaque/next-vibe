@@ -11,7 +11,7 @@ export const translations = {
     description:
       "Find out what happens in a video, in words. The vision model from your settings watches it.",
     aiDescription:
-      "Describe a video with the vision model selected in your settings. Copy file paths character for character from an imageUrl, videoUrl, audioUrl or fileUrl you were shown; never type or rebuild a file id.",
+      "Describe a video with the vision model selected in your settings. Copy file paths character for character from an imageUrl, videoUrl, audioUrl or fileUrl you were shown; never type or rebuild a file id. It takes fileUrl and context only: there is no model field, and a call cannot choose another model.",
     fileUrl: {
       label: "Video URL",
       description:

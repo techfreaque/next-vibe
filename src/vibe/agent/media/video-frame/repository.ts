@@ -143,6 +143,7 @@ export class VideoFrameRepository {
         "video-frame-source-unavailable",
       );
     }
+    timing.sourceBytes = loaded.bytes.length;
     if (loaded.bytes.length > VIDEO_FRAME_MAX_BYTES) {
       return fail({
         message: t("post.errors.tooLarge", {

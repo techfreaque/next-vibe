@@ -5,7 +5,7 @@
  * length, only the caller's own videos open, nothing is billed.
  */
 
-import { afterAll, beforeAll, describe, expect, it } from "bun:test";
+import { afterAll, beforeAll, describe, expect, it, spyOn } from "bun:test";
 import { spawnSync } from "node:child_process";
 import { mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -28,6 +28,7 @@ import { ChatFileRepository } from "../../chat/threads/files/[threadId]/[filenam
 import { readThreadMediaItem } from "../../chat/threads/media/items";
 import { ThreadMediaType } from "../../chat/threads/media/enum";
 import { probeImage } from "../shared/image-ops";
+import { loadOwnMediaFile } from "../shared/own-media-file";
 import { takeMediaToolTiming } from "../shared/media-tool-timing";
 import { VIDEO_FRAME_ALIAS } from "./constants";
 import definition from "./definition";
@@ -135,6 +136,23 @@ describe("frame planning", () => {
     ).toBe(false);
   });
 
+  it("takes seconds written as a number", () => {
+    const videoUrl =
+      "/api/en-GLOBAL/vibe/agent/chat/threads/files/7d3c1e6a-1b2f-4c55-9a0e-2f4b8c1d9e70/a.mp4";
+    // The shape qwen4 sent in prod on 2027-01-02, six times at once.
+    expect(
+      definition.POST.requestSchema.parse({
+        videoUrl,
+        position: "timestamp",
+        timestamp: 5,
+      }).timestamp,
+    ).toBe("5");
+    expect(
+      definition.POST.requestSchema.safeParse({ videoUrl, timestamp: -1 })
+        .success,
+    ).toBe(false);
+  });
+
   it("lists a saved frame as an image in the thread media", () => {
     const item = readThreadMediaItem({
       id: crypto.randomUUID(),
@@ -229,6 +247,40 @@ describe("video frame (repository + storage + ffmpeg)", () => {
     };
   }
 
+  it("reads the video once for calls that run at the same time", async () => {
+    if (!owner || !stranger) {
+      expect.unreachable("users not created");
+    }
+    const getFile = spyOn(ChatFileRepository, "getFile");
+    try {
+      const load = (
+        user: E2ECreditUser["user"],
+      ): ReturnType<typeof loadOwnMediaFile> =>
+        loadOwnMediaFile({
+          url: clipUrl,
+          position: 1,
+          user,
+          locale: defaultLocale,
+          logger,
+          logTag: "[VideoFrameTest]",
+        });
+      const own = owner.user;
+      const [refused, ...loaded] = await Promise.all([
+        load(stranger.user),
+        ...Array.from({ length: 6 }, () => load(own)),
+      ]);
+      expect(refused).toBeNull();
+      expect(loaded.every((file) => file?.bytes === loaded[0]?.bytes)).toBe(true);
+      expect(loaded[0]?.bytes.length).toBeGreaterThan(0);
+      expect(getFile).toHaveBeenCalledTimes(2);
+      // Nothing is kept: a later call checks and reads again.
+      await load(own);
+      expect(getFile).toHaveBeenCalledTimes(3);
+    } finally {
+      getFile.mockRestore();
+    }
+  }, 60_000);
+
   it("saves the last frame by default", async () => {
     if (!owner) {
       expect.unreachable("owner not created");
@@ -238,6 +290,7 @@ describe("video frame (repository + storage + ffmpeg)", () => {
     expect(takeMediaToolTiming({ threadId: undefined, callerToolCallId: toolCallId })).toMatchObject({
       tool: VIDEO_FRAME_ALIAS,
       loadMs: expect.any(Number),
+      sourceBytes: expect.any(Number),
       workspaceWaitMs: expect.any(Number),
       probeMs: expect.any(Number),
       encodeMs: expect.any(Number),
