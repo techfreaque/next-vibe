@@ -121,9 +121,18 @@ export function normalizeWindow(
     return null;
   }
   const reset = seconds(quota.resets_at);
+  // A reading from before the reset describes a window that is over.
+  if (reset !== undefined && reset <= now) {
+    return {
+      usedPercent: 0,
+      resetsAt: null,
+      targetPercent: null,
+      resetUnmeasured: true,
+    };
+  }
   const target =
     // A five-hour window is used freely, so it has no target.
-    reset === undefined || reset <= now || minutes === FIVE_HOUR_MINUTES
+    reset === undefined || minutes === FIVE_HOUR_MINUTES
       ? null
       : Math.max(0, Math.min(100, 100 * (1 - (reset - now) / (minutes * 60))));
   return {
@@ -147,6 +156,16 @@ export function snapshotAgeHours(
 
 export function isStaleSnapshot(ageHours: number | null): boolean {
   return ageHours === null || ageHours >= MAX_SNAPSHOT_AGE_HOURS;
+}
+
+/** Whether a window of the reading has reset since it was taken. */
+export function hasResetWindow(
+  snapshot: Snapshot | undefined,
+  now: number,
+): boolean {
+  return Object.values(snapshot?.rate_limits ?? snapshot?.windows ?? {}).some(
+    (quota) => (seconds(quota.resets_at) ?? Infinity) <= now,
+  );
 }
 
 export function parseSnapshot(text: string): Snapshot | undefined {

@@ -60,6 +60,7 @@ import {
   asIso,
   contradictsRunningWindow,
   FIVE_HOUR_MINUTES,
+  hasResetWindow,
   isStaleSnapshot,
   normalizeWindow,
   parseSnapshot,
@@ -178,8 +179,9 @@ function currentProbeError(
 }
 
 /**
- * Refresh only an old or missing snapshot, or any snapshot when `always` is
- * set (a probe that costs no inference). Preserve its timestamp if no current
+ * Refresh only an old or missing snapshot, one with a window that has reset
+ * since, or any snapshot when `always` is set (a probe that costs no
+ * inference). Preserve its timestamp if no current
  * measurement arrives.
  */
 export async function refreshQuotaSnapshot(
@@ -188,7 +190,11 @@ export async function refreshQuotaSnapshot(
   probe: () => Promise<Snapshot | undefined>,
   always = false,
 ): Promise<Snapshot | undefined> {
-  if (!always && !isStaleSnapshot(snapshotAgeHours(saved, now))) {
+  if (
+    !always &&
+    !isStaleSnapshot(snapshotAgeHours(saved, now)) &&
+    !hasResetWindow(saved, now)
+  ) {
     return saved;
   }
   const live = await probe();
@@ -392,7 +398,8 @@ const WINDOW_KEYS: Record<
 /**
  * What is known about each window now. Usage only grows until a reset, so an
  * old reading still counts until then. An old 100% does not: providers have
- * reset a week early, and a run that is really refused says so itself.
+ * reset a week early, and a run that is really refused says so itself. A window
+ * that reset since its reading is known to be unused.
  */
 export function currentQuotaWindows(
   entry: Pick<UsageEntry, "weekly" | "fiveHour" | "stale">,
@@ -400,6 +407,7 @@ export function currentQuotaWindows(
 ): Pick<UsageEntry, "weekly" | "fiveHour"> {
   const known = (quota: UsageEntry["weekly"]): UsageEntry["weekly"] =>
     !entry.stale ||
+    quota?.resetUnmeasured ||
     (quota?.resetsAt &&
       Date.parse(quota.resetsAt) > nowMs &&
       quota.usedPercent < 100)
@@ -585,22 +593,12 @@ export function entryPacing(
   return next === undefined ? pacing : claudeAccountPacing(pacing, next);
 }
 
-/** Weekly percent an account must use per hour to be used up at its reset. */
-function neededPercentPerHour(entry: UsageEntry, nowMs: number): number {
-  const resetMs = entry.weekly?.resetsAt
-    ? Date.parse(entry.weekly.resetsAt)
-    : NaN;
-  if (!entry.weekly || !(resetMs > nowMs)) {
-    return 0;
-  }
-  return (100 - entry.weekly.usedPercent) / ((resetMs - nowMs) / 3_600_000);
-}
-
 /**
- * The account the next run uses: the one that has to be used fastest to reach
- * 100% at the end of its own week. Accounts that unattended work may use come
- * first, those without a current measurement after the measured ones. Then come
- * those only the owner may use, then blocked ones. `preferred` keeps its place inside its own group.
+ * The account the next run uses: the one with the most room under its weekly
+ * pace ceiling, which rises to everything shortly before the reset. Accounts
+ * that unattended work may use come first, those without a current measurement
+ * after the measured ones. Then come those only the owner may use, then blocked
+ * ones. `preferred` keeps its place inside its own group.
  */
 export function chooseClaudeAccount(
   accounts: readonly ClaudeAccountEntry[],
@@ -617,24 +615,26 @@ export function chooseClaudeAccount(
         nowMs,
         0,
       );
+      const { weekly, stale } = candidate.entry;
       return {
         candidate,
         group: summary.eligibleAutonomous
-          ? candidate.entry.stale
+          ? stale && !weekly?.resetUnmeasured
             ? 1
             : 0
           : summary.eligibleOwnerInteractive
             ? 2
             : 3,
         preferred: candidate.account.id === preferred,
-        needed: neededPercentPerHour(candidate.entry, nowMs),
+        // A window that just reset has no ceiling yet and nothing used.
+        room: (summary.weeklyCeilingPercent ?? 0) - (weekly?.usedPercent ?? 0),
       };
     })
     .toSorted(
       (left, right) =>
         left.group - right.group ||
         Number(right.preferred) - Number(left.preferred) ||
-        right.needed - left.needed,
+        right.room - left.room,
     )
     .at(0)?.candidate;
 }

@@ -24,14 +24,16 @@ export function QuotaWindowBar({
   return (
     <ProgressBlock
       label={
-        quota.targetPercent === null
-          ? t("usage.windowSummaryNoTarget", { title, used, reset })
-          : t("usage.windowSummary", {
-              title,
-              used,
-              target: `${Math.round(quota.targetPercent)} %`,
-              reset,
-            })
+        quota.resetUnmeasured
+          ? t("usage.windowReset", { title })
+          : quota.targetPercent === null
+            ? t("usage.windowSummaryNoTarget", { title, used, reset })
+            : t("usage.windowSummary", {
+                title,
+                used,
+                target: `${Math.round(quota.targetPercent)} %`,
+                reset,
+              })
       }
       value={quota.usedPercent}
       showPercentage={false}

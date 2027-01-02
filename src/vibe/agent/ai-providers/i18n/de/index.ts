@@ -111,7 +111,7 @@ export const translations: typeof enTranslations = {
       "Jeder Lauf nutzt das Konto, das am schnellsten verbraucht werden muss, um bis zu seinem Wochen-Reset 100 % zu erreichen. Ein laufendes Gespräch bleibt auf seinem Konto, solange der Cache warm ist.",
     refresh: "Neu messen",
     refreshDescription:
-      "Prüft Konten, deren letzte Messung mindestens eine Stunde alt ist. Kostet pro Konto eine kurze Antwort.",
+      "Prüft Konten, deren letzte Messung mindestens eine Stunde alt ist. Kostet pro Konto eine kurze Antwort. Ein Wert von vor einem Reset wird sofort neu geprüft.",
     account: "Konto",
     email: "E-Mail",
     main: "Hauptkonto",
@@ -192,7 +192,7 @@ export const translations: typeof enTranslations = {
       "Prüfe Wochen- und Fünf-Stunden-Kontingente, Rücksetzzeiten und Sollwerte. Die Empfehlung zeigt das größte verbleibende Wochenkontingent.",
     refresh: "Kontingente aktualisieren",
     refreshDescription:
-      "Misst Antigravity sofort neu. Claude Code und Codex nur, wenn ihre letzte Messung mindestens eine Stunde zurückliegt.",
+      "Misst Antigravity sofort neu. Claude Code und Codex nur, wenn ihre letzte Messung mindestens eine Stunde zurückliegt. Ein Wert von vor einem Reset wird sofort neu geprüft.",
     weekly: "Woche",
     fiveHour: "Fünf Stunden",
     capturedAt: "Erfasst am",
@@ -203,6 +203,7 @@ export const translations: typeof enTranslations = {
     unavailable: "Nicht verfügbar",
     windowSummary:
       "{{title}} · {{used}} % verbraucht · Soll {{target}} · Rücksetzung {{reset}}",
+    windowReset: "{{title}} · zurückgesetzt, noch nicht gemessen",
     windowSummaryNoTarget:
       "{{title}} · {{used}} % verbraucht · Rücksetzung {{reset}}",
     snapshot: "Erfasst am {{at}}",

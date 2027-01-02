@@ -108,7 +108,7 @@ export const translations: typeof enTranslations = {
       "Každý beh použije účet, ktorý treba míňať najrýchlejšie, aby do týždenného resetu dosiahol 100 %. Prebiehajúca konverzácia zostáva na svojom účte, kým je jej vyrovnávacia pamäť aktívna.",
     refresh: "Zmerať znova",
     refreshDescription:
-      "Skontroluje účty, ktorých posledné meranie má aspoň hodinu. Stojí jednu krátku odpoveď na účet.",
+      "Skontroluje účty, ktorých posledné meranie má aspoň hodinu. Stojí jednu krátku odpoveď na účet. Hodnota spred obnovenia sa overí hneď.",
     account: "Účet",
     email: "E-mail",
     main: "Hlavný účet",
@@ -186,7 +186,7 @@ export const translations: typeof enTranslations = {
       "Skontroluj týždenné a päťhodinové limity, čas obnovenia a plán čerpania. Zisti, komu zostáva najviac z týždenného limitu.",
     refresh: "Aktualizovať limity",
     refreshDescription:
-      "Antigravity zmeria hneď. Claude Code a Codex skontroluje, len ak od ich posledného merania uplynula aspoň hodina.",
+      "Antigravity zmeria hneď. Claude Code a Codex skontroluje, len ak od ich posledného merania uplynula aspoň hodina. Hodnota spred obnovenia sa overí hneď.",
     weekly: "Týždeň",
     fiveHour: "Päť hodín",
     capturedAt: "Čas záznamu",
@@ -197,6 +197,7 @@ export const translations: typeof enTranslations = {
     unavailable: "Nedostupné",
     windowSummary:
       "{{title}} · vyčerpané {{used}} % · cieľ {{target}} · obnovenie {{reset}}",
+    windowReset: "{{title}} · obnovený, zatiaľ nezmeraný",
     windowSummaryNoTarget:
       "{{title}} · vyčerpané {{used}} % · obnovenie {{reset}}",
     snapshot: "Zaznamenané {{at}}",

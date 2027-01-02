@@ -109,7 +109,7 @@ export const translations: typeof enTranslations = {
       "Cada execução usa a conta que precisa ser gasta mais rápido para chegar a 100% até a renovação semanal. Uma conversa em andamento fica na mesma conta enquanto o cache estiver ativo.",
     refresh: "Medir de novo",
     refreshDescription:
-      "Verifica as contas medidas há pelo menos uma hora. Custa uma resposta curta por conta.",
+      "Verifica as contas medidas há pelo menos uma hora. Custa uma resposta curta por conta. Uma leitura anterior a um reinício é verificada de imediato.",
     account: "Conta",
     email: "E-mail",
     main: "Conta principal",
@@ -188,7 +188,7 @@ export const translations: typeof enTranslations = {
       "Confira as cotas semanais e de cinco horas, os horários de renovação e as metas de consumo regular. Veja qual provedor tem mais cota semanal disponível.",
     refresh: "Atualizar cotas dos provedores",
     refreshDescription:
-      "Mede o Antigravity na hora. Claude Code e Codex só são verificados se a última leitura tiver pelo menos uma hora.",
+      "Mede o Antigravity na hora. Claude Code e Codex só são verificados se a última leitura tiver pelo menos uma hora. Uma leitura anterior a um reinício é verificada de imediato.",
     weekly: "Semanal",
     fiveHour: "Cinco horas",
     capturedAt: "Hora da leitura",
@@ -199,6 +199,7 @@ export const translations: typeof enTranslations = {
     unavailable: "Indisponível",
     windowSummary:
       "{{title}} · {{used}}% usados · meta {{target}} · renova {{reset}}",
+    windowReset: "{{title}} · reiniciado, ainda não medido",
     windowSummaryNoTarget: "{{title}} · {{used}}% usados · renova {{reset}}",
     snapshot: "Leitura em {{at}}",
     recommended: "Maior saldo na cota semanal: {{provider}}",

@@ -18,6 +18,9 @@ function windowText(
   if (!value) {
     return t("usage.unavailable");
   }
+  if (value.resetUnmeasured) {
+    return t("usage.windowReset", { title });
+  }
   const used = Math.round(value.usedPercent);
   const reset = value.resetsAt
     ? formatTimestamp(value.resetsAt, locale)

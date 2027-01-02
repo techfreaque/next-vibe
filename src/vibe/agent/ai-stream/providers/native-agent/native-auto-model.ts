@@ -150,8 +150,9 @@ export function evaluateAutoNativeSelection(
     );
     const hasKnownWeekly =
       windows.weekly !== null &&
-      windows.weekly.resetsAt !== null &&
-      Date.parse(windows.weekly.resetsAt) > nowMs;
+      (windows.weekly.resetUnmeasured === true ||
+        (windows.weekly.resetsAt !== null &&
+          Date.parse(windows.weekly.resetsAt) > nowMs));
     const ownerBlockedReason: PolicyDenialReason | null =
       summary.override?.mode === "pause"
         ? "paused"

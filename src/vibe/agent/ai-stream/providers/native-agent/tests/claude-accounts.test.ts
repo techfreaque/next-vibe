@@ -26,9 +26,11 @@ import { claudeQuotaKey, recordClaudeQuota } from "../quota/claude-meter";
 import {
   chooseClaudeAccount,
   type ClaudeAccountEntry,
+  currentQuotaWindows,
   summarizeClaudeAccounts,
 } from "../quota/repository";
-import { QuotaProvider } from "../quota/schema";
+import { QuotaProvider, type QuotaWindow } from "../quota/schema";
+import { normalizeWindow, WEEKLY_MINUTES } from "../quota/snapshots";
 import { readQuotaSnapshot } from "../runtime/state-store";
 
 const nowMs = Date.parse("2026-12-05T12:00:00Z");
@@ -78,8 +80,8 @@ const pick = (
   chooseClaudeAccount(accounts, policy, nowMs, preferred)?.account.id;
 
 describe("choosing a Claude account", () => {
-  it("takes the account that must be used fastest to end its week at 100%", () => {
-    // 70% in 24 h beats 90% in 160 h, although more is left on the second.
+  it("takes the account with the most room under its weekly pace", () => {
+    // 24 h before its reset b is far under its pace, a is ahead of it.
     expect(pick([measured("a", 10, 160), measured("b", 30, 24)])).toBe("b");
   });
 
@@ -105,6 +107,30 @@ describe("choosing a Claude account", () => {
       pick([measured("a", 1, 24, { stale: true }), measured("b", 90, 160)]),
     ).toBe("a");
     expect(pick([measured("a", 100, 24)])).toBe("a");
+  });
+
+  it("moves to an account whose week reset since its last reading", () => {
+    const now = nowMs / 1000;
+    const window = (used: number, resetsAt: number): QuotaWindow | null =>
+      normalizeWindow(
+        { used_percentage: used, resets_at: resetsAt },
+        WEEKLY_MINUTES,
+        now,
+      );
+    const over = measured("2", 100, 1);
+    over.entry.weekly = window(100, now - 420);
+    expect(over.entry.weekly).toEqual({
+      usedPercent: 0,
+      resetsAt: null,
+      targetPercent: null,
+      resetUnmeasured: true,
+    });
+    const main = measured("main", 53, 127);
+    expect(pick([main, over])).toBe("2");
+    // Also while the reading is more than an hour old.
+    over.entry.stale = true;
+    expect(pick([main, over])).toBe("2");
+    expect(currentQuotaWindows(over.entry, nowMs).weekly?.usedPercent).toBe(0);
   });
 
   for (const size of [2, 3, 5]) {

@@ -703,6 +703,13 @@ test("refresh skips a fresh snapshot and probes for old or missing snapshots", a
   assert.equal(await refreshQuotaSnapshot(stale, now, probe), reset);
   assert.equal(await refreshQuotaSnapshot(undefined, now, probe), reset);
   assert.equal(probes, 2);
+  // A young reading of a window that has since reset is asked for again.
+  const over = {
+    captured_at: now - 60,
+    rate_limits: { seven_day: { used_percentage: 100, resets_at: now - 30 } },
+  };
+  assert.equal(await refreshQuotaSnapshot(over, now, probe), reset);
+  assert.equal(probes, 3);
 });
 
 test("an unsuccessful refresh preserves the capture time and an old reading counts until its reset", async () => {

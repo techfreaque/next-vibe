@@ -109,7 +109,7 @@ export const translations: typeof enTranslations = {
       "Każde zadanie trafia na konto, które trzeba zużywać najszybciej, żeby do tygodniowego resetu doszło do 100%. Trwająca rozmowa zostaje na swoim koncie, dopóki jej pamięć podręczna jest aktywna.",
     refresh: "Zmierz ponownie",
     refreshDescription:
-      "Sprawdza konta, których ostatni pomiar ma co najmniej godzinę. Kosztuje jedną krótką odpowiedź na konto.",
+      "Sprawdza konta, których ostatni pomiar ma co najmniej godzinę. Kosztuje jedną krótką odpowiedź na konto. Odczyt sprzed resetu jest sprawdzany od razu.",
     account: "Konto",
     email: "E-mail",
     main: "Konto główne",
@@ -188,7 +188,7 @@ export const translations: typeof enTranslations = {
       "Sprawdź limity tygodniowe i pięciogodzinne, terminy odnowienia i plan zużycia. Zobacz, gdzie zostało najwięcej limitu tygodniowego.",
     refresh: "Odśwież limity dostawców",
     refreshDescription:
-      "Sprawdza Antigravity od razu. Claude Code i Codex tylko wtedy, gdy ich ostatni odczyt ma co najmniej godzinę.",
+      "Sprawdza Antigravity od razu. Claude Code i Codex tylko wtedy, gdy ich ostatni odczyt ma co najmniej godzinę. Odczyt sprzed resetu jest sprawdzany od razu.",
     weekly: "Tydzień",
     fiveHour: "Pięć godzin",
     capturedAt: "Czas zapisu",
@@ -199,6 +199,7 @@ export const translations: typeof enTranslations = {
     unavailable: "Brak danych",
     windowSummary:
       "{{title}} · zużyto {{used}}% · cel {{target}} · odnowienie {{reset}}",
+    windowReset: "{{title}} · zresetowany, jeszcze bez pomiaru",
     windowSummaryNoTarget:
       "{{title}} · zużyto {{used}}% · odnowienie {{reset}}",
     snapshot: "Zapisano {{at}}",

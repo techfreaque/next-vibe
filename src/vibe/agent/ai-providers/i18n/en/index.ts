@@ -107,7 +107,7 @@ export const translations = {
       "Each run uses the account that has to be used fastest to reach 100% by its weekly reset. A running conversation stays on its account while its cache is warm.",
     refresh: "Measure again",
     refreshDescription:
-      "Check accounts whose last measurement is at least an hour old. This costs one short reply per account.",
+      "Check accounts whose last measurement is at least an hour old. This costs one short reply per account. A reading from before a reset is checked at once.",
     account: "Account",
     email: "Email",
     main: "Main account",
@@ -186,7 +186,7 @@ export const translations = {
       "Check weekly and five-hour quotas, reset times and even-pace targets. See which provider has the most weekly quota left.",
     refresh: "Refresh provider quotas",
     refreshDescription:
-      "Measure Antigravity now. Check Claude Code and Codex if their last measurement is at least an hour old.",
+      "Measure Antigravity now. Check Claude Code and Codex if their last measurement is at least an hour old. A reading from before a reset is checked at once.",
     weekly: "Weekly",
     fiveHour: "Five hours",
     capturedAt: "Snapshot time",
@@ -197,6 +197,7 @@ export const translations = {
     unavailable: "Unavailable",
     windowSummary:
       "{{title}} · {{used}}% used · target {{target}} · resets {{reset}}",
+    windowReset: "{{title}} · reset, not measured yet",
     windowSummaryNoTarget: "{{title}} · {{used}}% used · resets {{reset}}",
     snapshot: "Captured {{at}}",
     recommended: "Most weekly quota left: {{provider}}",

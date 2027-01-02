@@ -108,7 +108,7 @@ export const translations: typeof enTranslations = {
       "Setiap tugas memakai akun yang harus dihabiskan paling cepat agar mencapai 100% sebelum reset mingguannya. Percakapan yang berjalan tetap di akunnya selama cache masih aktif.",
     refresh: "Ukur lagi",
     refreshDescription:
-      "Memeriksa akun yang terakhir diukur minimal satu jam lalu. Biayanya satu jawaban singkat per akun.",
+      "Memeriksa akun yang terakhir diukur minimal satu jam lalu. Biayanya satu jawaban singkat per akun. Pengukuran dari sebelum reset langsung diperiksa ulang.",
     account: "Akun",
     email: "Email",
     main: "Akun utama",
@@ -186,7 +186,7 @@ export const translations: typeof enTranslations = {
       "Lihat kuota mingguan dan lima jam, jadwal reset, serta target agar pemakaian merata. Cek penyedia dengan sisa kuota mingguan terbanyak.",
     refresh: "Perbarui kuota penyedia",
     refreshDescription:
-      "Ukur Antigravity sekarang juga. Claude Code dan Codex hanya diperiksa jika pengukuran terakhirnya sudah satu jam atau lebih.",
+      "Ukur Antigravity sekarang juga. Claude Code dan Codex hanya diperiksa jika pengukuran terakhirnya sudah satu jam atau lebih. Pengukuran dari sebelum reset langsung diperiksa ulang.",
     weekly: "Mingguan",
     fiveHour: "Lima jam",
     capturedAt: "Waktu pencatatan",
@@ -197,6 +197,7 @@ export const translations: typeof enTranslations = {
     unavailable: "Tidak tersedia",
     windowSummary:
       "{{title}} · {{used}}% terpakai · target {{target}} · reset {{reset}}",
+    windowReset: "{{title}} · sudah direset, belum diukur",
     windowSummaryNoTarget: "{{title}} · {{used}}% terpakai · reset {{reset}}",
     snapshot: "Dicatat {{at}}",
     recommended: "Sisa kuota mingguan terbanyak: {{provider}}",

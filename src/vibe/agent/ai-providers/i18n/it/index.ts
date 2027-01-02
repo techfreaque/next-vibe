@@ -109,7 +109,7 @@ export const translations: typeof enTranslations = {
       "Ogni esecuzione usa l’account da consumare più in fretta per arrivare al 100% entro il reset settimanale. Una conversazione in corso resta sul suo account finché la cache è attiva.",
     refresh: "Misura di nuovo",
     refreshDescription:
-      "Controlla gli account misurati almeno un’ora fa. Costa una breve risposta per account.",
+      "Controlla gli account misurati almeno un’ora fa. Costa una breve risposta per account. Un dato precedente a un azzeramento viene ricontrollato subito.",
     account: "Account",
     email: "E-mail",
     main: "Account principale",
@@ -188,7 +188,7 @@ export const translations: typeof enTranslations = {
       "Controlla le quote settimanali e di cinque ore, le scadenze e gli obiettivi di consumo. Scopri quale provider ha più quota settimanale residua.",
     refresh: "Aggiorna le quote",
     refreshDescription:
-      "Misura subito Antigravity. Claude Code e Codex vengono controllati solo se l’ultimo rilevamento risale ad almeno un’ora fa.",
+      "Misura subito Antigravity. Claude Code e Codex vengono controllati solo se l’ultimo rilevamento risale ad almeno un’ora fa. Un dato precedente a un azzeramento viene ricontrollato subito.",
     weekly: "Settimana",
     fiveHour: "Cinque ore",
     capturedAt: "Ora del rilevamento",
@@ -199,6 +199,7 @@ export const translations: typeof enTranslations = {
     unavailable: "Non disponibile",
     windowSummary:
       "{{title}} · {{used}}% usato · obiettivo {{target}} · rinnovo {{reset}}",
+    windowReset: "{{title}} · azzerato, non ancora misurato",
     windowSummaryNoTarget: "{{title}} · {{used}}% usato · rinnovo {{reset}}",
     snapshot: "Rilevato alle {{at}}",
     recommended: "Più quota settimanale residua: {{provider}}",

@@ -20,6 +20,8 @@ export const quotaWindowSchema = z.object({
   usedPercent: z.number().min(0).max(100),
   resetsAt: z.string().nullable(),
   targetPercent: z.number().min(0).max(100).nullable(),
+  /** The window reset after the last reading: 0% until the provider is asked again. */
+  resetUnmeasured: z.boolean().optional(),
 });
 export type QuotaWindow = z.infer<typeof quotaWindowSchema>;
 

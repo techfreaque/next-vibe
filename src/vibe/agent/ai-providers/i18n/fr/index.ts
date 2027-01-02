@@ -111,7 +111,7 @@ export const translations: typeof enTranslations = {
       "Chaque exécution prend le compte à consommer le plus vite pour atteindre 100 % avant sa remise à zéro hebdomadaire. Une conversation en cours garde son compte tant que son cache est actif.",
     refresh: "Mesurer à nouveau",
     refreshDescription:
-      "Vérifie les comptes dont la dernière mesure date d’au moins une heure. Coûte une courte réponse par compte.",
+      "Vérifie les comptes dont la dernière mesure date d’au moins une heure. Coûte une courte réponse par compte. Un relevé antérieur à une réinitialisation est revérifié aussitôt.",
     account: "Compte",
     email: "E-mail",
     main: "Compte principal",
@@ -191,7 +191,7 @@ export const translations: typeof enTranslations = {
       "Consultez les quotas hebdomadaires et sur cinq heures, les dates de réinitialisation et le rythme cible. Repérez le fournisseur qui dispose du plus de quota cette semaine.",
     refresh: "Actualiser les quotas",
     refreshDescription:
-      "Mesure Antigravity immédiatement. Claude Code et Codex ne sont vérifiés que si leur dernier relevé date d’au moins une heure.",
+      "Mesure Antigravity immédiatement. Claude Code et Codex ne sont vérifiés que si leur dernier relevé date d’au moins une heure. Un relevé antérieur à une réinitialisation est revérifié aussitôt.",
     weekly: "Semaine",
     fiveHour: "Cinq heures",
     capturedAt: "Heure du relevé",
@@ -202,6 +202,7 @@ export const translations: typeof enTranslations = {
     unavailable: "Indisponible",
     windowSummary:
       "{{title}} · {{used}} % utilisés · cible {{target}} · réinitialisation {{reset}}",
+    windowReset: "{{title}} · réinitialisé, pas encore mesuré",
     windowSummaryNoTarget:
       "{{title}} · {{used}} % utilisés · réinitialisation {{reset}}",
     snapshot: "Relevé à {{at}}",
