@@ -242,7 +242,7 @@ export const translations = {
       title: "From the vote\nto the light.",
       text: "Voting is quick. And then?",
       order: {
-        title: "The light is on order",
+        title: "The lamp is on order",
         text: "Price, quantity and delivery date are in the order. Anyone who wonders when it’s coming can look.",
       },
       after: "And at the next meeting, all you have to say is: it’s on.",

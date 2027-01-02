@@ -242,10 +242,10 @@ export const translations: typeof enTranslations = {
         "Dwa konta są nadal otwarte. Przypomnienie jest napisane i czeka na zgodę.",
     },
     townHall: {
-      title: "Od uchwały\ndo lampy.",
+      title: "Od uchwały\ndo latarni.",
       text: "Głosowanie trwa chwilę. A potem?",
       order: {
-        title: "Lampa jest zamówiona",
+        title: "Latarnia jest zamówiona",
         text: "Cena, ilość i termin dostawy są w zamówieniu. Kto chce wiedzieć, kiedy przyjdzie, po prostu sprawdza.",
       },
       after: "A na następnej sesji wystarczy powiedzieć: świeci.",

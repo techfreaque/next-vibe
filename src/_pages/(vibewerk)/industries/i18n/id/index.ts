@@ -242,7 +242,7 @@ export const translations: typeof enTranslations = {
         "Dua akun masih terbuka. Pengingatnya sudah ditulis dan menunggu persetujuan.",
     },
     townHall: {
-      title: "Dari keputusan\nsampai lampu.",
+      title: "Dari musyawarah\nsampai lampu.",
       text: "Memutuskan itu cepat. Lalu?",
       order: {
         title: "Lampunya sudah dipesan",
