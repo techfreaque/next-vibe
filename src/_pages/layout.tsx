@@ -53,7 +53,7 @@ import {
   SESSION_HINT_COOKIE_NAME,
 } from "@/env/constants";
 import { configScopedTranslation } from "@/env/i18n";
-import { SITE } from "@/generated/site/pages";
+import { SITE, SITE_MODULES } from "@/generated/site/pages";
 import { scopedTranslation } from "@/seo/i18n";
 import {
   buildSiteStructuredData,
@@ -211,7 +211,12 @@ export async function tanstackLoader({
     visitor && !plainDocument
       ? await readDisabledModulesForScreens(createEndpointLogger(false, locale))
       : [];
-  const reportWebVitals = !closedToGuests && !plainDocument;
+  // The endpoint that takes them is part of this module.
+  const reportWebVitals =
+    !closedToGuests &&
+    !plainDocument &&
+    SITE_MODULES.includes("reports") &&
+    !disabledModules.includes("reports");
   const structuredData = closedToGuests
     ? null
     : buildSiteStructuredData({
