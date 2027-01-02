@@ -10,6 +10,14 @@ export const TRANSIENT_ERROR_PATTERN =
   /\b(429|500|502|503|504|529)\b|rate.?limit|concurrent request limit|overloaded|provider_unavailable|temporarily unavailable|timed? ?out|ECONNRESET|stream failed/i;
 
 /**
+ * A router with no host for the model right now (OpenUncensored: "This model is
+ * temporarily busy or unavailable", code no_provider_available). It reads as a
+ * busy provider: asked again, then the next route.
+ */
+export const NO_PROVIDER_PATTERN =
+  /\bno_provider_available\b|\btemporarily busy or unavailable\b/i;
+
+/**
  * The host stopped sending mid-response or closed the stream before its
  * terminal event. providerErrorTranslationKey maps it to
  * errors.upstreamConnectionClosed (one re-send, then the next route); the
@@ -26,6 +34,7 @@ export const UPSTREAM_INTERRUPTED_PATTERN =
 export function isTransientErrorText(errorText: string): boolean {
   return (
     TRANSIENT_ERROR_PATTERN.test(errorText) ||
+    NO_PROVIDER_PATTERN.test(errorText) ||
     UPSTREAM_INTERRUPTED_PATTERN.test(errorText)
   );
 }

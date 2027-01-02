@@ -156,3 +156,48 @@ it.each(["upstream-busy", "upstream-timeout"])(
   }
   },
 );
+
+// Prod 2027-01-02 19:46 (aYCILHVGDig_DuWn): the SDK retry after a 503
+// no_provider_available got HTTP 200 with the same refusal in the stream, which
+// read as an unknown error: no resend, no next route, the turn ended.
+const noProvider = {
+  message: "This model is temporarily busy or unavailable. Please retry shortly.",
+  type: "server_error",
+  param: null,
+  code: "no_provider_available",
+};
+
+it.each([
+  { shape: "error frame", frame: { error: noProvider } },
+  {
+    shape: "error finish",
+    frame: {
+      error: noProvider,
+      choices: [{ index: 0, delta: {}, finish_reason: "error" }],
+    },
+  },
+])("asks the same host again, then the next route, on no_provider_available ($shape)", async ({ frame }) => {
+  const logger = createEndpointLogger(false, defaultLocale);
+  const sse = (body: string): Response =>
+    new Response(body, { headers: { "content-type": "text/event-stream" } });
+  const busy = (): Response => sse(`data: ${JSON.stringify(frame)}\n\n`);
+  const resend = mock(async () => busy());
+  const start = mock(async () =>
+    sse(
+      'data: {"choices":[{"index":0,"delta":{"content":"Recovered"}}]}\n\n' +
+        'data: {"choices":[{"index":0,"delta":{},"finish_reason":"stop"}]}\n\n' +
+        "data: [DONE]\n\n",
+    ),
+  );
+  const output = await withBufferedToolCalls(busy(), {
+    provider: "OpenUncensored",
+    providerModel: "fixture-model",
+    logger: { ...logger, error: mock<typeof logger.error>() },
+    retry: { resend, replaceVisible: true },
+    failover: { route: "nano-gpt:fixture-model", sameHostFirst: true, start },
+  }).text();
+
+  expect(resend).toHaveBeenCalledTimes(1);
+  expect(start).toHaveBeenCalledTimes(1);
+  expect(output).toContain("Recovered");
+});

@@ -2442,7 +2442,9 @@ async function* transformEvents(
       const codedMalformedToolCall = code === "malformed_tool_call";
       const ouGatewayCode =
         onOpenUncensored &&
-        (code === "router_restarting" || code === "upstream_unavailable")
+        (code === "router_restarting" ||
+          code === "upstream_unavailable" ||
+          code === "no_provider_available")
           ? code
           : null;
       const knownErrorCode = codedMalformedToolCall ? code : ouGatewayCode;
@@ -2571,10 +2573,12 @@ async function* transformEvents(
         // an error finish or send it on its own. Both can take existing
         // recovery before any tool call or finish boundary reaches the caller
         // (and after visible text when the consumer supports replacing it).
+        // The router says no host took the request, also as an error finish.
+        const noProvider = ouGatewayCode === "no_provider_available";
         const terminalErrorFinish =
           failedFinish &&
           !(
-            (nanoGptRetryableCause || billingUncertain) &&
+            (nanoGptRetryableCause || billingUncertain || noProvider) &&
             !outputBlocksReplacement() &&
             !toolCallsForwarded &&
             readProgress.finishBoundary === null
@@ -2717,6 +2721,7 @@ async function* transformEvents(
           const genericErrorFinish =
             (failedFinish || billingUncertain) &&
             !nanoGptRetryableCause &&
+            !noProvider &&
             !interrupted;
           const upstreamFailureKind = genericErrorFinish
             ? "error-finish"

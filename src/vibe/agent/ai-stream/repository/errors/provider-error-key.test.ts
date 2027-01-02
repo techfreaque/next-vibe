@@ -456,3 +456,13 @@ it("sends a crash of the provider's own server to another model", () => {
     // Our own script error has no HTTP answer behind it.
     expect(providerErrorTranslationKey("x is not iterable")).toBeNull();
   });
+
+it("reads OpenUncensored's no_provider_available refusal as a busy provider", () => {
+  for (const text of [
+    "This model is temporarily busy or unavailable. Please retry shortly.",
+    "no_provider_available",
+  ]) {
+    expect(providerErrorTranslationKey(text)).toBe("errors.providerBusy");
+    expect(isTransientErrorText(text)).toBe(true);
+  }
+});

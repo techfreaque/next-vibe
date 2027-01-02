@@ -15,7 +15,7 @@ import { REQUEST_TEXT_FIREWALL_ERROR } from "../../providers/wire/upstream-error
 import type { AiStreamTranslationKey } from "../../stream/i18n";
 import { isContextOverflowText } from "../loop/prompt-size";
 import type { ProviderFailureDetail } from "../timing/turn-timing-schema";
-import { UPSTREAM_INTERRUPTED_PATTERN } from "./transient";
+import { NO_PROVIDER_PATTERN, UPSTREAM_INTERRUPTED_PATTERN } from "./transient";
 
 // "The request is prohibited due to a violation of provider Terms Of Service"
 // (OpenRouter 403, prod 12-08: Anthropic/Google refused the request content
@@ -290,6 +290,7 @@ export function providerErrorTranslationKey(
   }
   if (
     BUSY_PATTERN.test(providerErrorText) ||
+    NO_PROVIDER_PATTERN.test(providerErrorText) ||
     isProviderCapacityRefusal(providerErrorText)
   ) {
     return "errors.providerBusy";
