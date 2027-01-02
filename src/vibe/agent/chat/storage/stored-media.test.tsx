@@ -83,7 +83,8 @@ it("replaces a dead player only when the signer refuses its file (prod _B6uzZKUM
       value,
     });
   }
-  const { StoredAudio, StoredVideo } = await import("./stored-media");
+  const { StoredAudio, StoredFileLink, StoredVideo } =
+    await import("./stored-media");
   const container = dom.window.document.createElement("div");
   dom.window.document.body.append(container);
   const root = createRoot(container);
@@ -92,6 +93,22 @@ it("replaces a dead player only when the signer refuses its file (prod _B6uzZKUM
       await Bun.sleep(60);
     });
   try {
+    // A download before the signed link is there would ask with cookies only.
+    const file = `/api/en-GLOBAL/vibe/agent/chat/threads/files/${crypto.randomUUID()}/${crypto.randomUUID()}.mp3`;
+    act(() => {
+      root.render(
+        <StoredFileLink key="file" href={file} download>
+          get
+        </StoredFileLink>,
+      );
+    });
+    expect(container.querySelector("a")).toBeNull();
+    expect(container.textContent).toBe("get");
+    await settle();
+    expect(container.querySelector("a")?.getAttribute("href")).toContain(
+      "fileSig=",
+    );
+
     for (const [tag, Player] of [
       ["video", StoredVideo],
       ["audio", StoredAudio],

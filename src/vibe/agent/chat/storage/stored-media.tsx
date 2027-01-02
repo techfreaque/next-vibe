@@ -10,6 +10,7 @@
 
 import { Audio } from "next-vibe/ui/components/audio";
 import { ExternalLink } from "next-vibe/ui/components/link";
+import { Span } from "next-vibe/ui/components/span";
 import { Video } from "next-vibe/ui/components/video";
 import { useWidgetLocale } from "next-vibe/unified-ui/_shared/use-widget-context";
 import type { ComponentProps, JSX } from "react";
@@ -98,10 +99,27 @@ export function StoredAudio({
   );
 }
 
+/**
+ * A download link of a stored file. It is no link while the signed one is being
+ * made, also after an expiry: a browser's downloader asking for the cookie
+ * address is refused once the cookies are gone (prod j0n461orP0hAqWSU).
+ */
 export function StoredFileLink({
   href,
   ...props
 }: ComponentProps<typeof ExternalLink>): JSX.Element {
+  const link = useSignedChatFileUrl(href);
+  if (link === undefined) {
+    return (
+      <Span
+        className={props.className}
+        title={props.title}
+        ariaLabel={props.ariaLabel}
+      >
+        {props.children}
+      </Span>
+    );
+  }
   // A refused file keeps its plain address: opening it says what is wrong.
-  return <ExternalLink href={useSignedChatFileUrl(href) ?? href} {...props} />;
+  return <ExternalLink href={link ?? href} {...props} />;
 }
