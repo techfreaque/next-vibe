@@ -5,6 +5,7 @@ import { db } from "next-vibe/database";
 import { users } from "next-vibe/identity/user/db";
 import { z } from "zod";
 import { creditPacks, creditWallets } from "@/credits/db";
+import { CreditGrantReason } from "@/credits/enum";
 import { scopedTranslation as helpLocale } from "next-vibe/help-tool/i18n";
 import { endpointMethod } from "next-vibe/tooling/testing/e2e/endpoint-form";
 import { useE2E } from "next-vibe/tooling/testing/e2e/harness";
@@ -13,6 +14,8 @@ import {
   createTestUser,
   deleteTestUser,
 } from "next-vibe/tooling/testing/testing-suite/test-users";
+import { scopedTranslation as actionLocale } from "next-vibe/unified-ui/templates/action/i18n";
+import { scopedTranslation as stateLocale } from "next-vibe/unified-ui/templates/states/i18n";
 import { describe, expect } from "vitest";
 
 import {
@@ -95,6 +98,8 @@ describe("User record from the catalog", () => {
         const { t } = scopedTranslation.scopedT(locale);
         const { t: fullT } = fullTranslation.scopedT(locale);
         const { t: creditT } = grantLocale.scopedT(locale);
+        const { t: actionT } = actionLocale.scopedT(locale);
+        const { t: stateT } = stateLocale.scopedT(locale);
         const button = (label: string) =>
           page.getByRole("button", { name: label, exact: true });
         const heading = page
@@ -143,87 +148,58 @@ describe("User record from the catalog", () => {
           );
         }
 
-        const [verified] = await Promise.all([
-          page.waitForResponse(
-            (reply) => {
-              const url = new URL(reply.url());
-              return (
-                endpointMethod(reply.request()) === "GET" &&
-                url.pathname === grantPath &&
-                url.searchParams.get("targetUserId") === id
-              );
-            },
-            { timeout: 45_000 },
-          ),
-          grant.click(),
-        ]);
-        expect(verified.status()).toBe(200);
-        const dialog = page.getByRole("dialog");
-        await dialog.getByText(email, { exact: true }).waitFor();
-        await dialog
-          .getByText(creditT("adminAdd.recipient.verified"), { exact: true })
-          .waitFor();
-        const amount = dialog.getByRole("textbox", {
+        // The grant opens in the record itself, bound to this account.
+        await grant.click();
+        const record = page.locator("#admin-tool-user-view");
+        const amount = record.getByRole("textbox", {
           name: creditT("adminAdd.post.amount.label"),
           exact: true,
         });
+        await amount.waitFor();
         expect(await amount.inputValue()).toBe("");
-        await dialog
-          .getByText(creditT("adminAdd.recipient.packBalance"), { exact: true })
-          .waitFor();
-        const submitGrant = dialog.getByRole("button", {
-          name: creditT("adminAdd.post.submitButton.label"),
+        const review = record.getByRole("button", {
+          name: actionT("grantReview"),
           exact: true,
         });
-        expect(await submitGrant.isDisabled()).toBe(true);
+        expect(await review.isDisabled()).toBe(true);
         if (process.env["IDENTITY_RECORD_SHOTS"] === "1") {
           await saveAdminViewMatrix(
             page,
             "usersDirectory",
             `identity-r43-grant-${locale.slice(0, 2)}`,
             async (): Promise<void> => {
-              await dialog.getByText(email, { exact: true }).waitFor();
-              const title = dialog.getByRole("heading", {
-                name: creditT("adminAdd.post.container.title"),
-                exact: true,
-              });
-              await title.waitFor();
-              expect(
-                await title.evaluate(
-                  (element) => element.scrollWidth <= element.clientWidth + 1,
-                ),
-              ).toBe(true);
-              const submitBounds = await submitGrant.boundingBox();
-              const dialogBounds = await dialog.boundingBox();
-              expect(
-                Boolean(
-                  submitBounds &&
-                  dialogBounds &&
-                  submitBounds.y >= dialogBounds.y &&
-                  submitBounds.y + submitBounds.height <=
-                    dialogBounds.y + dialogBounds.height + 1,
-                ),
-              ).toBe(true);
+              await amount.waitFor();
+              await review.waitFor();
             },
           );
         }
-        await dialog
+        const testerAmount = new Intl.NumberFormat(locale).format(3000);
+        await record
           .getByRole("button", {
-            name: creditT("adminAdd.post.testerPreset", {
-              amount: new Intl.NumberFormat(locale).format(3000),
-            }),
-            exact: true,
+            name: new RegExp(
+              `^${creditT(CreditGrantReason.TESTER)}\\s*${testerAmount.replace(".", "\\.")}$`,
+              "u",
+            ),
           })
           .click();
         expect(await amount.inputValue()).toBe("3000");
         await amount.fill("37");
+        await review.click();
+        // The reviewed confirmation names who receives the credits.
+        const confirm = record.getByRole("button", {
+          name: actionT("grantConfirm", {
+            amount: new Intl.NumberFormat(locale).format(37),
+            target: email,
+          }),
+          exact: true,
+        });
         const [granted] = await Promise.all([
           page.waitForResponse(
             (reply) =>
               reply.request().method() === "POST" &&
               new URL(reply.url()).pathname === grantPath,
           ),
-          submitGrant.click(),
+          confirm.click(),
         ]);
         expect(granted.ok()).toBe(true);
         const confirmation = z
@@ -232,8 +208,11 @@ describe("User record from the catalog", () => {
             data: z.object({ recipientId: z.literal(id), packId: z.uuid() }),
           })
           .parse(await granted.json());
-        await dialog
-          .getByText(creditT("adminAdd.recipient.openLedger"), { exact: true })
+        await record
+          .getByRole("button", {
+            name: creditT("adminAdd.recipient.openLedger"),
+            exact: true,
+          })
           .waitFor();
         const packs = await db
           .select({
@@ -245,9 +224,6 @@ describe("User record from the catalog", () => {
           .innerJoin(creditWallets, eq(creditWallets.id, creditPacks.walletId))
           .where(eq(creditPacks.id, confirmation.data.packId));
         expect(packs).toEqual([{ owner: id, amount: 37, remaining: 37 }]);
-        await page.keyboard.press("Escape");
-        await dialog.waitFor({ state: "hidden" });
-
         for (const [label, tab, tabLabel] of [
           [t("id.widget.relatedPayments"), "billing", fullT("tabs.billing")],
           [fullT("tabs.credits"), "credits", fullT("tabs.credits")],
@@ -332,16 +308,9 @@ describe("User record from the catalog", () => {
         }
 
         await fixture.goto(`/tools/user-view?arg.id=${missingId}`, locale);
-        const notFound = page.getByText(
-          t("id.get.errors.notFound.description"),
-          { exact: true },
-        );
-        const retryRead = button(fullT("widget.actions.retry"));
-        await notFound.or(retryRead).first().waitFor();
-        if (await retryRead.isVisible()) {
-          await retryRead.click();
-        }
-        await notFound.waitFor();
+        await page
+          .getByText(stateT("recordMissing"), { exact: true })
+          .waitFor();
         expect(await grant.count()).toBe(0);
         expect(await page.getByText(missingId, { exact: false }).count()).toBe(
           0,
@@ -353,9 +322,7 @@ describe("User record from the catalog", () => {
             `identity-r43-error-${locale.slice(0, 2)}`,
             async (): Promise<void> => {
               await page
-                .getByText(t("id.get.errors.notFound.description"), {
-                  exact: true,
-                })
+                .getByText(stateT("recordMissing"), { exact: true })
                 .waitFor();
             },
           );

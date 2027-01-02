@@ -2,7 +2,10 @@ import { eq } from "drizzle-orm";
 import { db } from "next-vibe/database";
 import { E2E_LOCALE } from "next-vibe/tooling/testing/e2e/config";
 import { useE2E } from "next-vibe/tooling/testing/e2e/harness";
-import { formatQuantity } from "next-vibe/unified-ui/_shared/format-money";
+import {
+  formatMoney,
+  formatQuantity,
+} from "next-vibe/unified-ui/_shared/format-money";
 import { describe, expect } from "vitest";
 import { z } from "zod";
 
@@ -123,8 +126,10 @@ describe("Vendor tier review on a partial supplier bill", () => {
       ready: () => button(t("orderGet.get.widget.convertToBill")).waitFor(),
     });
     const tierLabel = (price: number) => `${formatQuantity(price, E2E_LOCALE)} ${currency}`;
+    // The order writes both prices as money; the bill still writes quantity and code.
     await page.getByText(t("orderGet.get.widget.vendorTierDifference", {
-      order: tierLabel(100), tier: tierLabel(79.9999),
+      order: formatMoney(100, currency, E2E_LOCALE),
+      tier: formatMoney(79.9999, currency, E2E_LOCALE),
     }), { exact: true }).waitFor();
     await button(t("orderGet.get.widget.convertToBill")).click();
     await page

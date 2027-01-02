@@ -108,7 +108,8 @@ describe("E2E: profile settings", () => {
     });
     await recordRecipientDeliveryFailure(account.email, new Date());
     const { page } = fixtures;
-    const warning = page.getByRole("alert").filter({
+    // Only a hydrated page answers the click: the warning is server-rendered.
+    const warning = page.locator("[data-hydrated]").getByRole("alert").filter({
       hasText: t("widget.emailDeliveryFailed.description", { email: account.email }),
     });
     await fixtures.gotoReady(SETTINGS_PAGE, () =>

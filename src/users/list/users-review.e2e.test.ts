@@ -16,7 +16,7 @@ import { z } from "zod";
 
 import { authAtlas } from "@/chart-of-accounts/tests/atlas-workflow-fixture";
 
-import { USER_VIEW_ALIAS } from "../user/[id]/constants";
+import { USERS_VIEW_ALIAS } from "../view/constants";
 import { waitForAtlasRead } from "./atlas-read-test-helper";
 import definition from "./definition";
 import { UsersAudience } from "./enum";
@@ -103,9 +103,9 @@ describe("Users shared collection", () => {
         const row = width === 1440 ? desktopCell : mobileOpen;
         await waitForAtlasRead(page, locale, row);
         await row.click();
-        await page.waitForURL((url) => url.pathname.endsWith(`/tools/${USER_VIEW_ALIAS}`));
+        await page.waitForURL((url) => url.pathname.endsWith(`/tools/${USERS_VIEW_ALIAS}`));
         await waitForAtlasRead(page, locale, page.getByRole("heading", { name, exact: true }).last());
-        expect(new URL(page.url()).searchParams.get("arg.id")).toBe(id);
+        expect(new URL(page.url()).searchParams.get("arg.userId")).toBe(id);
         await page.goBack();
         await waitForAtlasRead(page, locale, row);
         expect(new URL(page.url()).searchParams.get("arg.search")).toBe(email);

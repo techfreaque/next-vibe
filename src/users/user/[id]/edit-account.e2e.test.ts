@@ -210,14 +210,15 @@ describe("Edit a customer account", () => {
             .getByRole("heading", { name: amended, exact: true })
             .first()
             .waitFor();
+          // The profile opens on purchases, where the menu is the account's.
           const more = page.getByRole("button", {
-            name: profile("widget.actions.more"),
+            name: profile("widget.actions.manageAccount"),
             exact: true,
           });
           await more.click();
           const action = profile(suspend ? "ban.banUser" : "ban.unbanUser");
           const options = page.getByRole("region", {
-            name: profile("widget.actions.more"),
+            name: profile("widget.actions.manageAccount"),
             exact: true,
           });
           await options

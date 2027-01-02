@@ -487,9 +487,11 @@ describe("E2E: vendor, purchase order and warehouse stock", () => {
           `${locale}-warehouse-stock`,
           async () => {
             await visibleText(productName).waitFor();
-            await visibleText(formatMoney(stockValue, "EUR", locale)).waitFor();
-            // Phone cards hide unit cost and on-hand columns; value and the
-            // low-stock status (below the default threshold) show everywhere.
+            // Phone cards lead with availability and status, so the value is
+            // read from the figure above the list, which every width shows.
+            await visibleText(
+              `${stockT("stockList.get.widget.stockValue")} ${formatMoney(stockValue, "EUR", locale)}`,
+            ).waitFor();
             await visibleText(stockT(StockStatus.LOW)).waitFor();
           },
         );

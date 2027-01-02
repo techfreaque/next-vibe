@@ -189,14 +189,14 @@ describe("Platform account administration", () => {
           .filter({ visible: true })
           .first()
           .waitFor();
-        const edit = page
+        const { t: recordT } = scopedTranslation.scopedT(language);
+        const more = page
           .getByRole("button", {
-            name: scopedTranslation.scopedT(language).t("id.put.titleShort"),
+            name: recordT("id.widget.moreActions"),
             exact: true,
           })
-          .filter({ visible: true })
-          .last();
-        await edit.waitFor();
+          .filter({ visible: true });
+        await more.waitFor();
         await page
           .getByText(formatReferralEarning(350, "CREDITS", language), {
             exact: true,
@@ -216,7 +216,13 @@ describe("Platform account administration", () => {
           "usersDirectory",
           "account-role-verified-" + language.split("-")[0],
         );
-        await edit.click();
+        await more.click();
+        await page
+          .getByRole("menuitem", {
+            name: recordT("id.widget.editAccount"),
+            exact: true,
+          })
+          .click();
         await page.waitForURL(
           (url) =>
             url.pathname.includes("user-update") ||

@@ -104,7 +104,11 @@ describe("Role management from a user profile", () => {
             .count(),
         ).toBe(0);
         expect(mutations).toBe(0);
-        await fixture.goto(`/tools/users-view?arg.userId=${id}`, locale);
+        // The profile opens on purchases; roles are on its overview.
+        await fixture.goto(
+          `/tools/users-view?arg.userId=${id}&arg.tab=overview`,
+          locale,
+        );
         await page
           .getByRole("heading", { name, exact: true })
           .first()

@@ -227,13 +227,14 @@ describe("Catalog pricing operator", () => {
             22.5,
           ),
         );
+        // A company's product takes the VAT field of the create form, label included.
         await page
           .getByRole("combobox", {
-            name: updateT("patch.defaultTaxRate.label"),
+            name: createT("post.defaultTaxRate.label"),
             exact: true,
           })
           .filter({ hasText: "19" })
-          .or(textbox(updateT("patch.defaultTaxRate.label")))
+          .or(textbox(createT("post.defaultTaxRate.label")))
           .first()
           .waitFor();
         expect(
@@ -285,7 +286,7 @@ describe("Catalog pricing operator", () => {
             if (viewport?.width === 1440) {
               // The /tools header names the app the record belongs to.
               await toolbar
-                .getByRole("button", {
+                .getByRole("link", {
                   name: productsCategory.label[locale],
                   exact: true,
                 })

@@ -19,11 +19,12 @@ import {
 } from "next-vibe/tooling/testing/testing-suite/test-users";
 import { describe, expect } from "vitest";
 
+import { scopedTranslation as notFoundTranslation } from "@/_pages/[...notFound]/i18n";
+
 import creatorEndpoints from "./definition";
-import { scopedTranslation } from "./i18n";
 
 const endpoint = creatorEndpoints.GET;
-const { t } = scopedTranslation.scopedT(defaultLocale);
+const { t: notFoundText } = notFoundTranslation.scopedT(defaultLocale);
 const UNKNOWN_CREATOR = "00000000-0000-4000-8000-000000000000";
 
 /** A throwaway creator with a public bio, website and slug. */
@@ -68,9 +69,15 @@ describe("E2E: public creator profile", () => {
     }
   });
 
-  e2e.it("tells a visitor when a creator doesn't exist", async ({ goto, page }) => {
-    await goto(`/creator/${UNKNOWN_CREATOR}`);
-    await page.getByText(t("widget.notFound.title")).first().waitFor();
+  // The page answers a real 404, so search engines drop the address.
+  e2e.it("tells a visitor when a creator doesn't exist", async ({ baseUrl, page }) => {
+    const response = await page.goto(
+      `${baseUrl}/${defaultLocale}/creator/${UNKNOWN_CREATOR}`,
+    );
+    expect(response?.status()).toBe(404);
+    await page
+      .getByText(notFoundText("pages.notFound.title"), { exact: true })
+      .waitFor();
   });
 
   e2e.it("serves the profile over the API", async (fixtures) => {

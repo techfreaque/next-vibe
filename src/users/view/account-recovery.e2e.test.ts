@@ -3,12 +3,16 @@ import { randomUUID } from "node:crypto";
 import { ErrorResponseTypes } from "next-vibe/core/route/response.schema";
 import { useE2E } from "next-vibe/tooling/testing/e2e/harness";
 import { resolveTestAdminUser } from "next-vibe/tooling/testing/testing-suite/resolve-test-user";
+import { scopedTranslation as panelTranslation } from "next-vibe/unified-ui/templates/control-panel/i18n";
+import { scopedTranslation as stateTranslation } from "next-vibe/unified-ui/templates/states/i18n";
 import { describe, expect } from "vitest";
 
 import {
   authAtlas,
   saveAdminViewMatrix,
 } from "@/chart-of-accounts/tests/atlas-workflow-fixture";
+
+import { scopedTranslation as listTranslation } from "../list/i18n";
 
 import { USERS_VIEW_ALIAS } from "./constants";
 import { scopedTranslation } from "./i18n";
@@ -24,6 +28,7 @@ describe("Account detail recovery", () => {
         const absent = randomUUID();
         const target = `/api/${locale}/users/view`;
         const { t } = scopedTranslation.scopedT(locale);
+        const { t: stateT } = stateTranslation.scopedT(locale);
         let reads = 0;
         await page.route(
           (url) =>
@@ -57,7 +62,7 @@ describe("Account detail recovery", () => {
           locale,
         );
         const retry = page
-          .getByRole("button", { name: t("widget.actions.retry"), exact: true })
+          .getByRole("button", { name: stateT("retry"), exact: true })
           .filter({ visible: true });
         await retry.waitFor();
         const repeatRead = () =>
@@ -77,7 +82,7 @@ describe("Account detail recovery", () => {
         }
         expect(response.status()).toBe(404);
         await page
-          .getByText(t("errors.notFound.description"), { exact: true })
+          .getByText(stateT("recordMissing"), { exact: true })
           .waitFor();
         expect(await retry.count()).toBe(0);
         expect(
@@ -92,12 +97,13 @@ describe("Account detail recovery", () => {
           `account-missing-verified-${locale.split("-")[0]}`,
         );
         await page
+          .getByRole("navigation", {
+            name: panelTranslation.scopedT(locale).t("breadcrumbs"),
+          })
           .getByRole("button", {
-            name: t("widget.actions.browse"),
+            name: listTranslation.scopedT(locale).t("get.titleShort"),
             exact: true,
           })
-          .filter({ visible: true })
-          .last()
           .click();
         await page.waitForURL("**/tools/users-list**");
       },

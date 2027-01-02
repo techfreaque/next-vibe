@@ -22,6 +22,7 @@ import { scopedTranslation as recordTranslation } from "../user/[id]/i18n";
 import detail from "../view/definition";
 import { waitForAtlasRead } from "./atlas-read-test-helper";
 import definition from "./definition";
+import { UsersDirectoryAudience } from "./enum";
 import { scopedTranslation } from "./i18n";
 
 const parsedList = z.object({
@@ -155,13 +156,19 @@ describe("Users directory empty and recovery states", () => {
         }
 
         failList = false;
+        // A searched view names the search and the view it found nothing in.
+        const noMatch = page.getByText(
+          collectionStates.scopedT(locale).t("noRecordsInView", {
+            search,
+            view: scopedTranslation
+              .scopedT(locale)
+              .t(UsersDirectoryAudience.DEFAULT),
+          }),
+          { exact: true },
+        );
         const [list] = await Promise.all([
           read(listPath),
-          waitForAtlasRead(
-            page,
-            locale,
-            page.getByText(collectionStates.scopedT(locale).t("noRecords"), { exact: true }),
-          ),
+          waitForAtlasRead(page, locale, noMatch),
         ]);
         expect(list.status()).toBe(200);
         const { data } = parsedList.parse(await list.json());
@@ -173,9 +180,7 @@ describe("Users directory empty and recovery states", () => {
           creditsSpent30d: 0,
           totalPaidUsd: 0,
         });
-        await page
-          .getByText(collectionStates.scopedT(locale).t("noRecords"), { exact: true })
-          .waitFor();
+        await noMatch.waitFor();
         if (process.env["USERS_RECOVERY_SHOTS"] === "1") {
           await saveAdminViewMatrix(
             page,
