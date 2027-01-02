@@ -3569,6 +3569,68 @@ it("measures how long our own event loop was blocked during a wait", async () =>
   expect(stop()).toBe(blocked);
 });
 
+it.each([
+  { name: "prose, then the call", prose: true, endsAtToolCall: true },
+  { name: "the call alone", prose: false, endsAtToolCall: true },
+  { name: "held prose shown at the end", prose: true, endsAtToolCall: false },
+])(
+  "counts a tool call written as text as the model writing it (prod 2027-01-01 Qrep9CwCN3rTtskA): $name",
+  ({ prose, endsAtToolCall }) => {
+    let now = 0;
+    const clock = spyOn(performance, "now").mockImplementation(() => now);
+    try {
+      const timing = new TurnTiming(now);
+      timing.startStep(0);
+      const attempt = timing.startAttempt();
+      now = 972;
+      attempt?.headers(200, "req_text_call");
+      // Arya: text only, never more than 453 ms apart.
+      for (now = 10_858; now <= 35_858; now += 400) {
+        attempt?.observeRead(512, now, "chunk");
+        attempt?.wireOutput("text");
+        // The prose before the call reaches the SDK at once.
+        if (prose && now === 12_458) {
+          timing.recordSdkOutput(false);
+        }
+      }
+      now = 36_000;
+      attempt?.end("eof");
+      timing.recordSdkOutput(endsAtToolCall);
+      timing.recordOutputChars("text", 300);
+      timing.sdkStepEnded(0, 36_100, 36_000, {}, {
+        toolCalls: [],
+        content: [],
+        providerCompletion: {
+          hasText: prose,
+          finishReason: "tool-calls",
+          outputTokens: 309,
+          reasoningTokens: 102,
+          firstOutputMs: prose ? 12_458 : 36_000,
+          longestOutputGapMs: prose ? 23_542 : 0,
+        },
+      });
+      const warn = mock<typeof logger.warn>(() => undefined);
+      timing.log(
+        { ...logger, warn, info: mock<typeof logger.info>(() => undefined) },
+        ChatModelId.GAB_AI_ARYA,
+        "gab-ai",
+        "run-fixture",
+      );
+      const held = [
+        "[AI Stream] Slow turn phase",
+        expect.objectContaining({ slowPhase: "held-output" }),
+      ] as const;
+      if (endsAtToolCall) {
+        expect(warn).not.toHaveBeenCalledWith(...held);
+      } else {
+        expect(warn).toHaveBeenCalledWith(...held);
+      }
+    } finally {
+      clock.mockRestore();
+    }
+  },
+);
+
 it("names why the text was held in the held-output warning", () => {
   let now = 0;
   const clock = spyOn(performance, "now").mockImplementation(() => now);

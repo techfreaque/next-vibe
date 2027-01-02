@@ -638,15 +638,24 @@ function considerOutput(
     // text we held back. Prod 2026-12-26 Qrep9CwC: Uncensored LM sent an
     // 11-character opener, then 171 argument fragments over 17 s at most
     // 1.3 s apart, and the warning reported 20 s of held output.
-    const argumentsWrittenMs =
+    const wroteToolCalls =
       completion?.finishReason === "tool-calls" &&
-      singleWire?.toolInputTailAtMs !== undefined &&
-      (singleWire.longestGap?.ms ?? 0) < SLOW_PHASE_MS &&
+      (singleWire?.longestGap?.ms ?? 0) < SLOW_PHASE_MS;
+    // A model without native calls writes the whole call as text. A step
+    // with no text outside it held nothing but that call (prod 2027-01-01
+    // Qrep9CwC: Arya, no tool-input event, wire gaps at most 453 ms).
+    const callWrittenFromMs = !wroteToolCalls
+      ? undefined
+      : (singleWire?.toolInputTailAtMs ??
+        (!completion?.hasText ? singleWire?.first.receivedAtMs : undefined));
+    const argumentsWrittenMs =
+      singleWire &&
+      callWrittenFromMs !== undefined &&
       sdkFirstOutputAtMs !== undefined
         ? Math.max(
             0,
             Math.min(sdkFirstOutputAtMs, singleWire.lastOutputAtMs) -
-              singleWire.toolInputTailAtMs,
+              callWrittenFromMs,
           )
         : 0;
     const heldOutputMs = Math.max(0, wireToSdkOutputMs - argumentsWrittenMs);
@@ -698,24 +707,23 @@ function considerOutput(
       outputGapMs !== undefined && vendorOutputGapMs !== undefined
         ? outputGapMs - vendorOutputGapMs
         : 0;
-    // The SDK receives a validated native call after its last fragment.
-    // A continuous final run of wire argument fragments is productive
-    // generation, even when it fills most of the SDK's longest pause.
-    // A text prelude does not stop that final run being productive.
+    // The SDK receives a validated call after its last fragment. A
+    // continuous final run of wire argument fragments, or of the text a
+    // call is written in, is productive generation, even when it fills
+    // most of the SDK's longest pause. Everything in a pause that ends at
+    // a tool call went into that call: held prose would end it as text.
     // Bound our share by the time outside it, retaining any time the
     // assembly actually took after the last fragment.
-    const nativeTailStart =
-      completion?.finishReason === "tool-calls" &&
-      singleWire?.toolInputTailAtMs !== undefined &&
-      wireGapMs < SLOW_PHASE_MS
-        ? singleWire.toolInputTailAtMs
-        : undefined;
-    const nativeTailEnd = singleWire?.lastOutputAtMs;
-    let nativeHeldUpperBound = heldGapMs;
-    if (nativeTailStart !== undefined && nativeTailEnd !== undefined) {
-      nativeHeldUpperBound = Math.max(
+    const callTailStart = !wroteToolCalls
+      ? undefined
+      : (singleWire?.toolInputTailAtMs ??
+        (sdkGap?.endsAtToolCall ? sdkGap.startAtMs : undefined));
+    const callTailEnd = singleWire?.lastOutputAtMs;
+    let callHeldUpperBound = heldGapMs;
+    if (callTailStart !== undefined && callTailEnd !== undefined) {
+      callHeldUpperBound = Math.max(
         0,
-        sdkProviderMs - (nativeTailEnd - nativeTailStart),
+        sdkProviderMs - (callTailEnd - callTailStart),
       );
       if (sdkGap && outputGapMs !== undefined) {
         const sdkGapMs = sdkGap.endAtMs - sdkGap.startAtMs;
@@ -723,15 +731,15 @@ function considerOutput(
           const overlap = sdkGap.endsAtToolCall
             ? Math.max(
                 0,
-                Math.min(sdkGap.endAtMs, nativeTailEnd) -
-                  Math.max(sdkGap.startAtMs, nativeTailStart),
+                Math.min(sdkGap.endAtMs, callTailEnd) -
+                  Math.max(sdkGap.startAtMs, callTailStart),
               )
             : 0;
-          nativeHeldUpperBound = sdkGapMs - overlap;
+          callHeldUpperBound = sdkGapMs - overlap;
         }
       }
     }
-    const heldOutsideArgumentTailMs = Math.min(heldGapMs, nativeHeldUpperBound);
+    const heldOutsideArgumentTailMs = Math.min(heldGapMs, callHeldUpperBound);
     slow.consider(
       "held-output",
       Math.max(heldOutputMs, heldOutsideArgumentTailMs),
