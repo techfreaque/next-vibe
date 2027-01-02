@@ -88,7 +88,7 @@ export const translations: typeof enTranslations = {
       },
       townHall: {
         sample:
-          "Suatu sore di Kantor Desa Sumber Asri, 12 orang. Semua datanya contoh.",
+          "Suatu sore di Kantor Desa Karya Sembada, 12 orang. Semua datanya contoh.",
         notes: {
           quoteToInvoice: {
             text: "Sanggar musik sudah pentas. Belum ditagih.",
