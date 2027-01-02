@@ -57,7 +57,7 @@ export const translations: typeof enTranslations = {
           },
           leave: {
             text: "Lena möchte Urlaub.",
-            done: "Lenas Urlaub ist genehmigt.",
+            done: "Lena weiß Bescheid.",
           },
         },
       },
@@ -101,7 +101,7 @@ export const translations: typeof enTranslations = {
           },
           leave: {
             text: "Sabine Koller möchte Urlaub.",
-            done: "Sabine Kollers Urlaub ist genehmigt.",
+            done: "Sabine Koller weiß Bescheid.",
           },
         },
       },
@@ -123,7 +123,7 @@ export const translations: typeof enTranslations = {
           },
           leave: {
             text: "Nora Feld möchte Urlaub.",
-            done: "Nora Felds Urlaub ist genehmigt.",
+            done: "Nora Feld weiß Bescheid.",
           },
         },
       },
@@ -145,7 +145,7 @@ export const translations: typeof enTranslations = {
           },
           leave: {
             text: "Julia Beck möchte Urlaub.",
-            done: "Julia Becks Urlaub ist genehmigt.",
+            done: "Julia Beck weiß Bescheid.",
           },
         },
       },

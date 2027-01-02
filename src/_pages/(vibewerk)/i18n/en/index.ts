@@ -56,7 +56,7 @@ export const translations = {
           },
           leave: {
             text: "Lena would like time off.",
-            done: "Lena can go.",
+            done: "Lena has her answer.",
           },
         },
       },
@@ -100,7 +100,7 @@ export const translations = {
           },
           leave: {
             text: "Susan Cole would like time off.",
-            done: "Susan Cole can go.",
+            done: "Susan Cole has her answer.",
           },
         },
       },
@@ -122,7 +122,7 @@ export const translations = {
           },
           leave: {
             text: "Nora Field would like time off.",
-            done: "Nora Field can go.",
+            done: "Nora Field has her answer.",
           },
         },
       },
@@ -144,7 +144,7 @@ export const translations = {
           },
           leave: {
             text: "Julia Beck would like time off.",
-            done: "Julia Beck can go.",
+            done: "Julia Beck has her answer.",
           },
         },
       },

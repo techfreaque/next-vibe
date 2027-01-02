@@ -77,7 +77,7 @@ export function balancesOf(
     });
 }
 
-/** Says yes or no to what somebody asked for. */
+/** Says yes or no to what somebody asked for. Both answers end the job. */
 function decide(
   company: SampleCompany,
   requestId: string,
@@ -98,6 +98,7 @@ function decide(
       ),
     },
   });
+  company.finish("leave");
   return { request: { ...request, companyId: company.companyId } };
 }
 
@@ -127,18 +128,14 @@ export const timeOffAnswers = [
     return timeOff && { ...timeOff, total: requests.length, requests };
   }),
 
-  sampleAnswer(approve.POST, (company, { data, urlPathParams }) => {
-    const decided = decide(
+  sampleAnswer(approve.POST, (company, { data, urlPathParams }) =>
+    decide(
       company,
       urlPathParams.requestId,
       TimeOffRequestStatus.APPROVED,
       data.decisionNote,
-    );
-    if (decided) {
-      company.finish("leave");
-    }
-    return decided;
-  }),
+    ),
+  ),
 
   sampleAnswer(refuse.POST, (company, { data, urlPathParams }) =>
     decide(

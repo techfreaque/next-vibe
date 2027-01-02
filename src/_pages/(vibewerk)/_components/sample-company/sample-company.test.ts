@@ -9,6 +9,7 @@ import bank from "@/finance/bank/list/definition";
 import split from "@/finance/bank/split/definition";
 import { TimeOffRequestScope, TimeOffRequestStatus } from "@/hr/enum";
 import approve from "@/hr/time-off/request/[requestId]/approve/definition";
+import refuse from "@/hr/time-off/request/[requestId]/refuse/definition";
 import timeOff from "@/hr/time-off/request/list/definition";
 import replenishment from "@/inventory/replenishment/definition";
 import order from "@/inventory/replenishment/order/definition";
@@ -191,6 +192,18 @@ test.each(FIELDS)("%s: an approved holiday stands in the list and cannot be deci
     scope: TimeOffRequestScope.ALL,
   });
   expect(requests).toMatchObject([{ canDecide: false }]);
+});
+
+test.each(FIELDS)("%s: a refused holiday ends the job too", async (field) => {
+  const company = createSampleCompany(field, "de-DE");
+  const waiting = await ask(company, timeOff.GET, {
+    page: 1,
+    scope: TimeOffRequestScope.TO_APPROVE,
+  });
+  const requestId = waiting.requests[0]?.id ?? "";
+  const { request } = await ask(company, refuse.POST, {}, { requestId });
+  expect(request.status).toBe(TimeOffRequestStatus.REFUSED);
+  expect(company.isDone("leave")).toBe(true);
 });
 
 test.each(FIELDS)("%s: what was ordered costs what its bill says", async (field) => {
