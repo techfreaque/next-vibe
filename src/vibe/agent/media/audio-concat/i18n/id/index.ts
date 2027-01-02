@@ -11,6 +11,8 @@ export const translations: typeof enTranslations = {
     titleShort: "Gabung audio",
     dynamicTitle: "Gabungkan {{count}} klip",
     description:
+      "Gabungkan beberapa klip MP3 jadi satu file, untuk buku audio atau cerita panjang. Gratis.",
+    aiDescription:
       "Menggabungkan 2 sampai 50 klip MP3 menjadi satu file MP3 sesuai urutan yang diberikan. Cocok untuk menyatukan beberapa bagian text-to-speech menjadi satu buku audio atau cerita. Kirim audioUrls: nilai audioUrl persis dari klip yang dibuat di sini atau diunggah pengguna ini (atau tautan https publik; file milik orang lain ditolak). Semua klip harus punya sample rate dan jumlah kanal yang sama; klip dari suara yang sama selalu begitu. Gratis. Mengembalikan audioUrl, durationSeconds, dan clipCount. Salin path file huruf demi huruf dari imageUrl, videoUrl, audioUrl, atau fileUrl yang ditampilkan; jangan pernah mengetik atau menyusun ulang ID file.",
     form: {
       title: "Gabungkan audio",

@@ -11,6 +11,8 @@ export const translations: typeof enTranslations = {
     titleShort: "Combinar imagens",
     dynamicTitle: "Combinar {{count}} imagens",
     description:
+      "Junte várias imagens em uma só: lado a lado, empilhadas ou em grade. Grátis.",
+    aiDescription:
       "Combina de 2 a 12 imagens numa só, na ordem dada: lado a lado (layout horizontal, padrão), empilhadas (vertical) ou em linhas e colunas (grid, columns opcional). As imagens ficam com a altura (horizontal, grid) ou a largura (vertical) da menor; nada é cortado. Opcional: gap em pixels (0-400) e background como #rrggbb, #rrggbbaa ou transparent (padrão #000000). format webp (padrão), jpeg ou png. Envie imageUrls: os valores exatos de imageUrl de imagens criadas aqui ou enviadas por este usuário (ou um link https público; arquivos de outras pessoas são recusados). Sem IA, grátis. O resultado serve como um único inputMediaUrl para o generate_image. Retorna imageUrl, width, height e imageCount. Copie os caminhos de arquivo caractere por caractere de um imageUrl, videoUrl, audioUrl ou fileUrl que foi mostrado; nunca digite nem reconstrua um ID de arquivo.",
     imageUrls: {
       label: "Imagens em ordem",

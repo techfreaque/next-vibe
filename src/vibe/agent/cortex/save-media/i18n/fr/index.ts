@@ -5,6 +5,8 @@ export const translations: typeof enTranslations = {
     title: "Garder un média dans Cortex",
     titleShort: "Garder dans Cortex",
     description:
+      "Gardez une image, une vidéo ou un enregistrement pour de bon, même si vous supprimez la discussion.",
+    aiDescription:
       "Conserve pour de bon un fichier généré ou importé. /gens/ et /uploads/ sont des collections automatiques liées aux chats : supprimer un chat supprime ses médias. Cet outil stocke une copie indépendante du fichier et écrit un fichier Cortex qui l'affiche (dossier par défaut /documents/media/). Supprimer le chat plus tard ne touche pas à la copie. Passe source : un chemin /gens/ ou /uploads/ issu de cortex-list, ou l'URL exacte du fichier stocké (imageUrl, audioUrl, videoUrl) d'un fichier créé ou importé ici. path optionnel : l'emplacement du fichier Cortex, sous /documents/ ou /memories/, terminé par .md. title optionnel. Indisponible dans les chats incognito. Renvoie path, link (à mettre dans une note pour désigner le fichier ; il reste valable après un déplacement ou un nouveau nom) et mediaUrl (mediaUrl sert d'entrée aux autres outils média). Copiez les chemins de fichier caractère par caractère depuis un imageUrl, videoUrl, audioUrl ou fileUrl affiché ; ne tapez ni ne reconstituez jamais un ID de fichier. Utilise le chemin Cortex pour supprimer la copie. Pour vérifier avant de la supprimer, lance cortex-preview avec change=delete.",
     dynamicTitle: "Enregistré dans {{path}}",
     status: {

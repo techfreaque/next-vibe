@@ -11,6 +11,8 @@ export const translations: typeof enTranslations = {
     titleShort: "Opísať obrázok",
     dynamicTitle: "Opísať súbor {{filename}}",
     description:
+      "Zisti, čo je na obrázku. Pozrie sa naň model na analýzu obrazu z tvojich nastavení.",
+    aiDescription:
       "Opíš obrázok pomocou modelu na analýzu obrazu zvoleného v nastaveniach. Cesty k súborom kopíruj znak po znaku z imageUrl, videoUrl, audioUrl alebo fileUrl, ktorú si dostal; ID súboru nikdy nepíš ani neskladaj z pamäti.",
     fileUrl: {
       label: "URL obrázka",

@@ -12,6 +12,8 @@ export const translations: typeof enTranslations = {
     dynamicTitle: "{{scale}}x hochskalieren",
     dynamicTitleSize: "Auf {{width}} x {{height}} hochskalieren",
     description:
+      "Mach ein Bild größer und schärfer. Was es zeigt, bleibt gleich.",
+    aiDescription:
       "Skaliert ein Bild auf das 2- oder 4-Fache seiner Auflösung und schärft feine Details, ohne den Inhalt zu ändern, oder auf eine exakte Größe. Übergib inputMediaUrl (eine imageUrl von generate_image, eine absolute HTTP(S)-Bild-URL oder einen Storage- bzw. Cortex-Upload-Pfad) und scale (2 oder 4, Standard 2). Für eine exakte Größe übergib targetWidth und/oder targetHeight (bis 8192): Der kleinste Faktor, der sie erreicht, wird genutzt, danach wird das Ergebnis exakt auf die Zielgröße gebracht (Mitte bleibt, bei anderem Seitenverhältnis werden die Ränder gleichmäßig beschnitten; eine Seite allein behält die Form). Ein Ziel, das nicht größer als das Bild ist, wird nur skaliert: kostenlos. format webp (Standard), jpeg oder png. Gibt imageUrl, width, height, appliedScale und creditCost zurück. Kopiere Dateipfade Zeichen für Zeichen aus einer imageUrl, videoUrl, audioUrl oder fileUrl, die dir gezeigt wurde; tippe oder rekonstruiere nie eine Datei-ID.",
     form: {
       title: "Bild hochskalieren",

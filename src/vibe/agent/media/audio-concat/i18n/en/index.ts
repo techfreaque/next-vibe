@@ -9,6 +9,8 @@ export const translations = {
     titleShort: "Join Audio",
     dynamicTitle: "Join {{count}} clips",
     description:
+      "Join several MP3 clips into one file, for an audiobook or a long story. Free.",
+    aiDescription:
       "Join 2 to 50 MP3 clips into one MP3 file, in the order given. Use it to turn several text-to-speech parts into one audiobook or story file. Pass audioUrls: the exact audioUrl values of clips made here or uploaded by this user (or a public https link; other people's files are refused). All clips need the same sample rate and channel count, which clips from the same voice always have. Free. Returns audioUrl, durationSeconds and clipCount. Copy file paths character for character from an imageUrl, videoUrl, audioUrl or fileUrl you were shown; never type or rebuild a file id.",
     form: {
       title: "Join audio",

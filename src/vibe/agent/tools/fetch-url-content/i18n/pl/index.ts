@@ -5,6 +5,8 @@ export const translations: typeof enTranslations = {
     title: "Pobierz Zawartość URL",
     titleShort: "Pobierz URL",
     description:
+      "Przeczytaj stronę jako zwykły tekst albo zapisz plik z sieci w swoich dokumentach.",
+    aiDescription:
       "Odczytaj treść w formacie Markdown lub pobierz oryginalny plik metodą GET ze znanego adresu HTTP lub HTTPS (nie obsługuje pól method, headers ani body). Aby znaleźć stronę, użyj najpierw web-search, a potem podaj znaleziony adres URL. Opcjonalny filtr działa w obrębie wybranej strony. Po zalogowaniu możesz zamiast tego pobrać plik z danymi (CSV, JSON, GeoJSON, XLSX, ZIP, PDF, do 50 MB). Podaj saveTo ze ścieżką Cortexu, np. /documents/data/ (zachowuje nazwę pliku) lub /documents/data/shops.csv: surowy plik zostanie zapisany bez zmian. Linki do pobrania: zawsze podawaj każdy jako link markdown [nazwa pliku](url), nigdy w backtickach ani w bloku kodu. Link działa w przeglądarce zalogowanego użytkownika (logowanie cookie), po kliknięciu lub w nowej karcie; nie jest przeznaczony dla narzędzi fetch ani innych sesji.",
     form: {
       title: "Parametry Pobierania URL",

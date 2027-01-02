@@ -12,6 +12,7 @@ import {
   getPreferredName,
   getPreferredToolName,
 } from "next-vibe/core/core-utils/path";
+import { aiDescriptionOf } from "next-vibe/core/definition/ai-description";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import {
   ErrorResponseTypes,
@@ -122,9 +123,7 @@ async function buildRelayToolSchemas(
         }
 
         const translation = endpoint.scopedTranslation.scopedT(locale);
-        const description = translation.t(
-          endpoint.description ?? endpoint.title,
-        );
+        const description = translation.t(aiDescriptionOf(endpoint));
         const name = getPreferredToolName(endpoint);
 
         const { generateInputSchema } =

@@ -632,6 +632,9 @@ ${cases.join("\n")}
         title,
         titleShort,
         description,
+        ...(definition.aiDescription
+          ? { aiDescription: translator.t(definition.aiDescription) }
+          : {}),
         icon: definition.icon,
         category,
         subCategory,

@@ -5,6 +5,8 @@ export const translations: typeof enTranslations = {
     title: "Zobraziť obrázok",
     titleShort: "Zobraziť obrázok",
     description:
+      "Pozri si znova snímku obrazovky alebo obrázok zo skoršej časti chatu.",
+    aiDescription:
       "Načítaj obrázok z jeho adresy v úložisku. Takto sa môžeš vrátiť k snímke obrazovky alebo k obrázku z predchádzajúcej správy. Cesty k súborom kopíruj znak po znaku z imageUrl, videoUrl, audioUrl alebo fileUrl, ktorú si dostal; ID súboru nikdy nepíš ani neskladaj z pamäti.",
     dynamicTitle: "Zobraziť: {{url}}",
     url: {

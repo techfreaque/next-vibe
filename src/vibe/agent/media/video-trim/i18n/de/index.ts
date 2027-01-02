@@ -11,6 +11,8 @@ export const translations: typeof enTranslations = {
     titleShort: "Video trimmen",
     dynamicTitle: "Zuschneiden {{start}} bis {{end}}",
     description:
+      "Schneide ein Video auf den Teil zu, den du brauchst. Kostenlos.",
+    aiDescription:
       "Schneidet einen Videoclip millisekundengenau über startMs und endMs. Nutzt Stream-Copy nur dann, wenn beide Schnittpunkte exakt auf Keyframes eines B-Frame-freien H.264-MP4 liegen; sonst wird bildgenau nach CFR H.264 + 48 kHz Stereo-AAC mit Faststart neu kodiert. Übergib inputVideoUrl: die genaue URL eines hier erstellten oder hochgeladenen Videos. Gib startMs, endMs oder beides an. Maximal 30 Minuten. Kostenlos, ohne KI. Kopiere Dateipfade Zeichen für Zeichen aus einer imageUrl, videoUrl, audioUrl oder fileUrl, die dir gezeigt wurde; tippe oder rekonstruiere nie eine Datei-ID.",
     inputVideoUrl: {
       label: "Video",

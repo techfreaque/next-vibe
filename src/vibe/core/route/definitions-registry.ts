@@ -10,6 +10,7 @@ import type { UserRoleValue } from "../../identity/roles/enum";
 import type { EndpointLogger } from "../../logger/types";
 import type { Platform } from "../../platforms/platforms";
 import { endpointToToolName } from "../core-utils/path";
+import { aiDescriptionOf } from "../definition/ai-description";
 import type { CreateApiEndpointAny } from "../definition/endpoint-base";
 import type { Methods } from "../definition/enums";
 import type { CountryLanguage } from "../i18n/core/config";
@@ -35,6 +36,7 @@ export interface SerializableToolMetadata {
   name: string;
   method: Methods;
   title: string;
+  /** The text for models: this catalog feeds MCP */
   description: string;
   category: string;
   tags: string[];
@@ -229,7 +231,7 @@ export class DefinitionsRegistry implements IDefinitionsRegistry {
         name: toolName,
         method,
         title: translator.t(definition.title),
-        description: translator.t(definition.description),
+        description: translator.t(aiDescriptionOf(definition)),
         category: definition.category,
         tags: definition.tags.map((tag) => translator.t(tag)),
         toolName,

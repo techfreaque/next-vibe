@@ -11,6 +11,8 @@ export const translations: typeof enTranslations = {
     titleShort: "Audio zusammenfügen",
     dynamicTitle: "{{count}} Clips zusammenfügen",
     description:
+      "Mach aus mehreren MP3-Clips eine Datei, etwa für ein Hörbuch oder eine lange Geschichte. Kostenlos.",
+    aiDescription:
       "Fügt 2 bis 50 MP3-Clips in der angegebenen Reihenfolge zu einer MP3-Datei zusammen. Ideal, um mehrere Text-zu-Sprache-Teile zu einem Hörbuch oder einer Geschichte zu verbinden. Übergib audioUrls: die exakten audioUrl-Werte von Clips, die hier erstellt oder von diesem Nutzer hochgeladen wurden (oder ein öffentlicher https-Link; fremde Dateien werden abgelehnt). Alle Clips brauchen dieselbe Abtastrate und Kanalzahl; Clips derselben Stimme haben die immer. Kostenlos. Gibt audioUrl, durationSeconds und clipCount zurück. Kopiere Dateipfade Zeichen für Zeichen aus einer imageUrl, videoUrl, audioUrl oder fileUrl, die dir gezeigt wurde; tippe oder rekonstruiere nie eine Datei-ID.",
     form: {
       title: "Audio zusammenfügen",

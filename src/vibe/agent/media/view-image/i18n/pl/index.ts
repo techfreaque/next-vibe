@@ -4,6 +4,8 @@ export const translations: typeof enTranslations = {
     title: "Wyświetl obraz",
     titleShort: "Wyświetl obraz",
     description:
+      "Zobacz jeszcze raz zrzut ekranu lub obraz z wcześniejszej części czatu.",
+    aiDescription:
       "Pobiera i wyświetla wcześniej przechwycony obraz na podstawie jego adresu URL. Użyj tego, aby ponownie przeanalizować zrzut ekranu lub obraz z wcześniejszego etapu rozmowy. Kopiuj ścieżki plików znak po znaku z pokazanego imageUrl, videoUrl, audioUrl lub fileUrl; nigdy nie wpisuj ani nie odtwarzaj ID pliku z pamięci.",
     dynamicTitle: "Wyświetl: {{url}}",
     url: {

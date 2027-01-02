@@ -387,7 +387,7 @@ class RemoteCapabilitiesGenerator {
           ? t(definition.titleShort)
           : undefined;
 
-        const description = t(definition.description ?? definition.title);
+        const description = t(definition.description);
 
         const category = definition.category;
 
@@ -423,6 +423,9 @@ class RemoteCapabilitiesGenerator {
           title,
           ...(titleShort ? { titleShort } : {}),
           description,
+          ...(definition.aiDescription
+            ? { aiDescription: t(definition.aiDescription) }
+            : {}),
           fields,
           executionMode: "via-execute-route",
           isAsync: true,

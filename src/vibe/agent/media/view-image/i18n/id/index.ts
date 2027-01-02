@@ -4,7 +4,8 @@ export const translations: typeof enTranslations = {
   post: {
     title: "Lihat gambar",
     titleShort: "Lihat gambar",
-    description:
+    description: "Lihat lagi tangkapan layar atau gambar dari awal obrolan.",
+    aiDescription:
       "Buka kembali gambar dari URL penyimpanannya. Gunakan untuk memeriksa tangkapan layar atau gambar dari giliran percakapan sebelumnya. Salin path file huruf demi huruf dari imageUrl, videoUrl, audioUrl, atau fileUrl yang ditampilkan; jangan pernah mengetik atau menyusun ulang ID file.",
     dynamicTitle: "Lihat gambar di {{url}}",
     url: {

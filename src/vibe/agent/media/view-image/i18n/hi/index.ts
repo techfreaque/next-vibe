@@ -4,7 +4,8 @@ export const translations: typeof enTranslations = {
   post: {
     title: "इमेज देखें",
     titleShort: "इमेज देखें",
-    description:
+    description: "चैट में पहले आया कोई स्क्रीनशॉट या तस्वीर दोबारा देखें।",
+    aiDescription:
       "पहले से ली गई इमेज को उसके स्टोरेज URL से लाकर दिखाएँ। पिछले टर्न का कोई स्क्रीनशॉट या इमेज दोबारा देखने के लिए इस्तेमाल करें। फ़ाइल पाथ को दिखाए गए imageUrl, videoUrl, audioUrl या fileUrl से अक्षरशः कॉपी करें; फ़ाइल ID कभी खुद टाइप या दोबारा न बनाएँ।",
     dynamicTitle: "देखें: {{url}}",
     url: {

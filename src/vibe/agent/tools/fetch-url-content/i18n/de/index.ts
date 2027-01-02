@@ -5,6 +5,8 @@ export const translations: typeof enTranslations = {
     title: "URL-Inhalt Abrufen",
     titleShort: "URL abrufen",
     description:
+      "Lies eine Webseite als reinen Text oder speichere eine Datei aus dem Netz in deinen Dokumenten.",
+    aiDescription:
       "Lies Inhalte als Markdown oder lade die Originaldatei per GET von einer bekannten HTTP- oder HTTPS-Adresse herunter (nimmt kein method, headers oder body an). Suche Seiten zuerst mit web-search und übergib dann die gefundene URL. Der optionale Suchausdruck filtert den Inhalt dieser Seite. Wenn du angemeldet bist, kannst du stattdessen eine Datendatei herunterladen (CSV, JSON, GeoJSON, XLSX, ZIP, PDF, bis 50 MB). Gib dafür saveTo mit einem Cortex-Pfad wie /documents/data/ (behält den Dateinamen) oder /documents/data/shops.csv: Die Rohdatei wird unverändert gespeichert. Download-Links: Zeige jeden Link immer als Markdown-Link [Dateiname](url), nie in Backticks oder im Codeblock. Ein Link funktioniert im angemeldeten Browser des Nutzers (Cookie-Login), per Klick oder im neuen Tab; für Fetch-Tools oder andere Sitzungen ist er nicht gedacht.",
     form: {
       title: "URL-Abruf-Parameter",

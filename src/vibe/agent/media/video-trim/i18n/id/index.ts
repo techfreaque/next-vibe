@@ -10,7 +10,8 @@ export const translations: typeof enTranslations = {
     title: "Potong Video",
     titleShort: "Potong Video",
     dynamicTitle: "Potong {{start}} ke {{end}}",
-    description:
+    description: "Potong video ke bagian yang Anda butuhkan. Gratis.",
+    aiDescription:
       "Memotong klip video dengan presisi milidetik menggunakan startMs dan endMs. Menyalin aliran tanpa re-encode hanya jika kedua titik potong tepat pada keyframe MP4 H.264 tanpa B-frame; jika tidak, melakukan re-encode akurat per frame ke CFR H.264 + AAC stereo 48 kHz dengan faststart. Masukkan inputVideoUrl milik Anda. Maks. 30 menit. Gratis, tanpa AI. Salin path file huruf demi huruf dari imageUrl, videoUrl, audioUrl, atau fileUrl yang ditampilkan; jangan pernah mengetik atau menyusun ulang ID file.",
     inputVideoUrl: {
       label: "Video",

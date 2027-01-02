@@ -11,6 +11,8 @@ export const translations: typeof enTranslations = {
     titleShort: "Połącz obrazy",
     dynamicTitle: "Połącz {{count}} obrazy",
     description:
+      "Połącz kilka obrazów w jeden: obok siebie, jeden pod drugim albo w siatce. Za darmo.",
+    aiDescription:
       "Łączy 2 do 12 obrazów w podanej kolejności w jeden obraz: obok siebie (layout horizontal, domyślnie), jeden pod drugim (vertical) albo w wierszach i kolumnach (grid, opcjonalnie columns). Obrazy dostają wysokość (horizontal, grid) albo szerokość (vertical) najmniejszego z nich; nic nie jest przycinane. Opcjonalnie gap w pikselach (0-400) i background jako #rrggbb, #rrggbbaa lub transparent (domyślnie #000000). format webp (domyślnie), jpeg lub png. Podaj imageUrls: dokładne wartości imageUrl obrazów utworzonych tutaj lub wgranych przez tego użytkownika (albo publiczny link https; cudze pliki są odrzucane). Bez AI, za darmo. Wynik działa jako jeden inputMediaUrl dla generate_image. Zwraca imageUrl, width, height i imageCount. Kopiuj ścieżki plików znak po znaku z pokazanego imageUrl, videoUrl, audioUrl lub fileUrl; nigdy nie wpisuj ani nie odtwarzaj ID pliku z pamięci.",
     imageUrls: {
       label: "Obrazy w kolejności",

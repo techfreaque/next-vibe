@@ -12,6 +12,8 @@ export const translations: typeof enTranslations = {
     dynamicTitle: "Agrandissement {{scale}}x",
     dynamicTitleSize: "Agrandir en {{width}} x {{height}}",
     description:
+      "Agrandis une image et rends-la plus nette. Ce qu'elle montre ne change pas.",
+    aiDescription:
       "Agrandit une image 2x ou 4x et affine les détails sans changer le contenu, ou à une taille exacte. Passe inputMediaUrl (une imageUrl de generate_image, une URL HTTP(S) absolue d'image ou un chemin de stockage ou d'import Cortex) et scale (2 ou 4, 2 par défaut). Pour une taille exacte, passe targetWidth et/ou targetHeight (jusqu'à 8192) : le plus petit facteur suffisant est utilisé, puis le résultat est redimensionné exactement (le centre reste, les bords sont rognés de façon égale si le format change ; un seul côté garde la forme). Une cible pas plus grande que l'image, c'est un simple redimensionnement : gratuit. format webp (par défaut), jpeg ou png. Renvoie imageUrl, width, height, appliedScale et creditCost. Copiez les chemins de fichier caractère par caractère depuis un imageUrl, videoUrl, audioUrl ou fileUrl affiché ; ne tapez ni ne reconstituez jamais un ID de fichier.",
     form: {
       title: "Agrandir une image",

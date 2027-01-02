@@ -5,6 +5,8 @@ export const translations: typeof enTranslations = {
     title: "Ver imagem",
     titleShort: "Ver imagem",
     description:
+      "Veja de novo uma captura de tela ou imagem que já apareceu na conversa.",
+    aiDescription:
       "Abra uma imagem já capturada pela URL em que ela está armazenada. Use este recurso para rever uma captura de tela ou imagem de uma etapa anterior da conversa. Copie os caminhos de arquivo caractere por caractere de um imageUrl, videoUrl, audioUrl ou fileUrl que foi mostrado; nunca digite nem reconstrua um ID de arquivo.",
     dynamicTitle: "Ver: {{url}}",
     url: {

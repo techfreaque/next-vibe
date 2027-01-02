@@ -6,6 +6,8 @@ export const translations: typeof enTranslations = {
     title: "Leer el contenido de una URL",
     titleShort: "Leer URL",
     description:
+      "Lee una página web como texto limpio o guarda un archivo de internet en tus documentos.",
+    aiDescription:
       "Lee el contenido en Markdown o descarga el archivo original mediante GET desde una dirección HTTP o HTTPS conocida (no acepta method, headers ni body). Si necesitas encontrar una página, usa primero web-search y pasa aquí la URL del resultado. El filtro opcional se aplica a esa página. Si has iniciado sesión, puedes descargar un archivo de datos (CSV, JSON, GeoJSON, XLSX, ZIP, PDF, hasta 50 MB). Pasa saveTo con una ruta del Cortex como /documents/data/ (conserva el nombre del archivo) o /documents/data/shops.csv: el archivo original se guarda sin cambios. Enlaces de descarga: muestra siempre cada uno como enlace markdown [nombre del archivo](url), nunca entre comillas invertidas ni en un bloque de código. El enlace funciona en el navegador con la sesión iniciada del usuario (cookie), al hacer clic o en una pestaña nueva; no sirve para herramientas fetch ni otras sesiones.",
     form: {
       title: "Parámetros de la URL",

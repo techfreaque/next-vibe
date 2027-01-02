@@ -7,7 +7,10 @@
 import type { EndpointMeta } from "./endpoints-meta";
 
 export type EndpointMetaText = Partial<
-  Pick<EndpointMeta, "title" | "titleShort" | "description" | "tags">
+  Pick<
+    EndpointMeta,
+    "title" | "titleShort" | "description" | "aiDescription" | "tags"
+  >
 >;
 
 /** The texts of `entry` that are not the English ones. */
@@ -15,11 +18,12 @@ export function endpointMetaText(
   entry: EndpointMeta,
   english: EndpointMeta,
 ): EndpointMetaText {
-  const { title, titleShort, description, tags } = entry;
+  const { title, titleShort, description, aiDescription, tags } = entry;
   return {
     ...(title === english.title ? {} : { title }),
     ...(titleShort === english.titleShort ? {} : { titleShort }),
     ...(description === english.description ? {} : { description }),
+    ...(aiDescription === english.aiDescription ? {} : { aiDescription }),
     ...(tags.length === english.tags.length &&
     tags.every((tag, index) => tag === english.tags[index])
       ? {}

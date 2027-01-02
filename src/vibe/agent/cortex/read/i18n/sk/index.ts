@@ -5,6 +5,8 @@ export const translations: typeof enTranslations = {
     title: "Načítať súbor",
     titleShort: "Načítať súbor",
     description:
+      "Otvor ktorýkoľvek svoj súbor: poznámky, chaty, spomienky, skilly alebo úlohy.",
+    aiDescription:
       "Otvorí ľubovoľný súbor vrátane poznámok, vlákien, spomienok, zručností alebo úloh. Odkazy na stiahnutie: vždy ich uvádzaj ako markdown odkaz [názov súboru](url), nikdy v spätných apostrofoch ani v bloku kódu. Odkaz funguje v prehliadači prihláseného používateľa (cookie), po kliknutí alebo v novej karte; nie je určený pre nástroje fetch ani iné relácie.",
     dynamicTitle: "Načítať {{path}}",
     status: {

@@ -11,6 +11,8 @@ export const translations: typeof enTranslations = {
     titleShort: "Assembler des vidéos",
     dynamicTitle: "Assembler {{count}} clips",
     description:
+      "Réunis tes clips en une seule vidéo, avec des transitions si tu veux. Gratuit.",
+    aiDescription:
       "Assemble 1 à 20 clips vidéo en un seul fichier MP4, dans l'ordre donné, ou réencode un seul clip pour le rendre plus léger. Passe videoUrls : les valeurs videoUrl exactes de clips créés ici ou importés par cet utilisateur (ou un lien https public ; les fichiers d'autres personnes sont refusés). Les clips MP4 compatibles sont assemblés sans perte ; les clips différents, les transitions ou les réencodages sortent en H.264 CFR + AAC stéréo 48 kHz avec faststart. Les options transition (none par défaut, crossfade, fadeToBlack) et transitionDuration (0,1 à 5 secondes, 0,5 par défaut) ajoutent des transitions vidéo et audio fluides entre les clips et déclenchent un réencodage. Les options quality (compact pour image fixe ou fichier minimal, balanced par défaut, high), crf (0-51) et fps (5-60) déclenchent un réencodage. 30 minutes maximum au total. Gratuit. Renvoie videoUrl, durationSeconds, clipCount et reencoded. Copiez les chemins de fichier caractère par caractère depuis un imageUrl, videoUrl, audioUrl ou fileUrl affiché ; ne tapez ni ne reconstituez jamais un ID de fichier.",
     videoUrls: {
       label: "Clips dans l'ordre de lecture",

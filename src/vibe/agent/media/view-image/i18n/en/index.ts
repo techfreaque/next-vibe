@@ -3,6 +3,8 @@ export const translations = {
     title: "View Image",
     titleShort: "View Image",
     description:
+      "Look again at a screenshot or picture from earlier in the chat.",
+    aiDescription:
       "Fetch and display a previously captured image by its storage URL. Use this to re-examine a screenshot or image from an earlier turn. Copy file paths character for character from an imageUrl, videoUrl, audioUrl or fileUrl you were shown; never type or rebuild a file id.",
     dynamicTitle: "View: {{url}}",
     url: {

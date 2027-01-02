@@ -8,7 +8,8 @@ export const translations = {
     title: "Trim Video",
     titleShort: "Trim Video",
     dynamicTitle: "Trim {{start}} to {{end}}",
-    description:
+    description: "Cut a video to the part you need. Free.",
+    aiDescription:
       "Cut a video clip at millisecond precision using startMs and endMs. Stream-copies only when both cuts fall cleanly on keyframes of a B-frame-free H.264 MP4; otherwise re-encodes frame-accurately to CFR H.264 + 48 kHz stereo AAC with faststart so the cut lands within one frame. Pass inputVideoUrl: the exact URL of a video made here or uploaded by this user (or a public https link; other people's files are refused). Provide startMs (milliseconds from start, default 0), endMs (milliseconds from start, default end of video), or both. Optional reencode forces a frame-accurate re-encode. Max 30 minutes output. Free, no AI. Returns videoUrl, durationSeconds, durationMs, trimmedStartMs, trimmedEndMs, width, height and reencoded. Copy file paths character for character from an imageUrl, videoUrl, audioUrl or fileUrl you were shown; never type or rebuild a file id.",
     inputVideoUrl: {
       label: "Video",

@@ -388,6 +388,10 @@ function renderDetailCli(tool: HelpToolItem): string {
   lines.push(chalk.bold.cyan(nameDisplay));
   lines.push(chalk.white(tool.description));
   lines.push("");
+  if (tool.aiDescription) {
+    lines.push(`${chalk.dim("Details")}   ${tool.aiDescription}`);
+    lines.push("");
+  }
 
   // Metadata
   if (tool.category) {

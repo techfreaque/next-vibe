@@ -53,7 +53,10 @@ const aiToolMetadataSchema = z.object({
   title: z.string().optional(),
   /** Short human label. Omitted on compact platforms when it duplicates `title`/`name`. */
   titleShort: z.string().optional(),
+  /** On compact platforms (AI/MCP) the text for models, elsewhere the one for people. */
   description: z.string(),
+  /** Detail mode outside AI/MCP: the text for models, when the tool has its own. */
+  aiDescription: z.string().optional(),
   /** Internal technical ID (e.g. "system_server_rebuild_POST"). Use `name` to call tools, not this. Omitted for compact platforms (AI/MCP). */
   id: z.string().optional(),
   tags: z.array(z.string()).optional(),

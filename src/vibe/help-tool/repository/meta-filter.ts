@@ -172,6 +172,7 @@ export function searchCatalog<
     titleShort?: string;
     aliases?: string[];
     description: string;
+    aiDescription?: string;
     tags?: string[];
   },
 >(tools: TTool[], query: string, getName: (tool: TTool) => string): TTool[] {
@@ -184,7 +185,10 @@ export function searchCatalog<
         searchField((tool) => tool.aliases ?? [], 0.9),
         searchField((tool) => tool.title ?? "", 0.9),
         searchField((tool) => tool.titleShort ?? "", 0.7),
-        searchField((tool) => tool.description, 0.3),
+        searchField(
+          (tool) => [tool.description, tool.aiDescription ?? ""],
+          0.3,
+        ),
         searchField((tool) => tool.tags ?? [], 0.2),
         searchField((tool) => tool.category ?? "", 0.1),
       ],

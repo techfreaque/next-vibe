@@ -12,6 +12,8 @@ export const translations: typeof enTranslations = {
     dynamicTitle: "Powiększenie {{scale}}x",
     dynamicTitleSize: "Powiększenie do {{width}} x {{height}}",
     description:
+      "Powiększ i wyostrz obraz. To, co na nim widać, się nie zmienia.",
+    aiDescription:
       "Powiększa obraz 2x lub 4x i wyostrza drobne detale bez zmiany treści albo do dokładnego rozmiaru. Podaj inputMediaUrl (imageUrl z generate_image, bezwzględny adres HTTP(S) obrazu albo ścieżkę pliku ze storage lub Cortex) i scale (2 lub 4, domyślnie 2). Dla dokładnego rozmiaru podaj targetWidth i/lub targetHeight (do 8192): użyty zostanie najmniejszy wystarczający współczynnik, a wynik zostanie dokładnie przeskalowany (środek zostaje, przy innych proporcjach krawędzie są równo przycinane; jeden bok zachowuje proporcje). Cel nie większy od obrazu to zwykłe skalowanie: za darmo. format webp (domyślnie), jpeg lub png. Zwraca imageUrl, width, height, appliedScale i creditCost. Kopiuj ścieżki plików znak po znaku z pokazanego imageUrl, videoUrl, audioUrl lub fileUrl; nigdy nie wpisuj ani nie odtwarzaj ID pliku z pamięci.",
     form: {
       title: "Powiększ obraz",

@@ -39,6 +39,7 @@ const { POST } = createEndpoint({
   title: "post.title",
   titleShort: "post.titleShort",
   description: "post.description",
+  aiDescription: "post.aiDescription",
   icon: "eye",
   category: "ai",
   subCategory: "Tools",

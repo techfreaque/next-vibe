@@ -10,6 +10,8 @@ export const translations: typeof enTranslations = {
     title: "Video + Audio",
     titleShort: "Video + Audio",
     description:
+      "Pridaj k videu hudbu alebo hlas, alebo vymeň jeho zvuk. Zadarmo.",
+    aiDescription:
       "Spojí videoklip a zvukovú stopu do jedného súboru MP4 (H.264 + 48 kHz stereo AAC s faststart). Pridaj hudbu alebo hlas k nemým klipom, prípadne nahraď alebo zmiešaj pôvodný zvuk videa. Zadaj inputVideoUrl a audioUrl vlastných súborov. Možnosti: audioMode (replace/mix), audioVolume (0-4), videoAudioVolume (0-4), audioFit (trim/loop). Max. 30 minút. Zadarmo, bez AI. Cesty k súborom kopíruj znak po znaku z imageUrl, videoUrl, audioUrl alebo fileUrl, ktorú si dostal; ID súboru nikdy nepíš ani neskladaj z pamäti.",
     inputVideoUrl: {
       label: "Video",

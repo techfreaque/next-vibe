@@ -18,6 +18,7 @@ import { z } from "zod";
 
 import { isUuid } from "../../../agent/chat/slugify";
 import { pathSegmentsToToolName } from "../../../core/core-utils/path";
+import { aiDescriptionOf } from "../../../core/definition/ai-description";
 import { zodSchemaToJsonSchema } from "../../../core/definition/endpoint-to-metadata";
 import type { EndpointMeta } from "../../../core/definition/endpoints-meta";
 import { FieldUsage } from "../../../core/definition/enums";
@@ -279,6 +280,7 @@ interface SkillEndpointInfo {
   aliases: string[];
   title: string;
   description: string;
+  aiDescription?: string;
   category: string;
   tags: string[];
   credits?: number;
@@ -333,7 +335,7 @@ async function renderEndpointFromMeta(
     "",
     `**${ep.title}**`,
     "",
-    ep.description,
+    aiDescriptionOf(ep),
     "",
     `**Method:** \`${ep.method}\` · **Tool name:** \`${toolName}\``,
     `**HTTP path:** \`${endpointHttpPath(ep, locale)}\``,

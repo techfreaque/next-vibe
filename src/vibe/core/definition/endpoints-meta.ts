@@ -79,6 +79,8 @@ export type EndpointMeta = {
   titleShort: string;
   /** Pre-translated at generation time */
   description: string;
+  /** The text for models, only when it differs from `description` */
+  aiDescription?: string;
   icon: IconKey;
   /** Pre-translated category label at generation time */
   category: string;

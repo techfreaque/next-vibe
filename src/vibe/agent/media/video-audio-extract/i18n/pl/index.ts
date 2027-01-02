@@ -10,7 +10,8 @@ export const translations: typeof enTranslations = {
     title: "Wyodrębnij dźwięk z wideo",
     titleShort: "Wyodrębnij dźwięk",
     dynamicTitle: "Dźwięk jako {{format}}",
-    description:
+    description: "Zapisz dźwięk z filmu jako plik audio. Za darmo.",
+    aiDescription:
       "Zapisuje ścieżkę dźwiękową wideo jako plik audio. Ścieżkę AAC (.m4a) lub MP3 (.mp3) kopiuje bez utraty jakości; każdy inny kodek przekodowuje do AAC .m4a 192 kb/s. Ustaw format na mp3, gdy plik trafi do concat_audio (łączy tylko MP3), albo na m4a, żeby zawsze dostać AAC. Przekaż inputVideoUrl: dokładny URL wideo utworzonego lub wgranego tutaj (albo publiczny link https; cudze pliki są odrzucane). Gdy wideo nie ma ścieżki dźwiękowej, dostajesz jasny komunikat. Do 2 godzin dźwięku, 500 MB wideo. Za darmo, bez AI. Zwraca audioUrl, durationSeconds, codec, sourceCodec i reencoded. Kopiuj ścieżki plików znak po znaku z pokazanego imageUrl, videoUrl, audioUrl lub fileUrl; nigdy nie wpisuj ani nie odtwarzaj ID pliku z pamięci.",
     inputVideoUrl: {
       label: "Wideo",

@@ -5,6 +5,8 @@ export const translations: typeof enTranslations = {
     title: "Guardar mídia no Cortex",
     titleShort: "Guardar no Cortex",
     description:
+      "Guarde uma imagem, um vídeo ou uma gravação para sempre, mesmo que apague a conversa de origem.",
+    aiDescription:
       "Guarda de vez um arquivo gerado ou enviado. /gens/ e /uploads/ são coleções automáticas ligadas aos chats: apagar um chat apaga a mídia dele. Esta ferramenta armazena uma cópia independente do arquivo e escreve um arquivo do Cortex que a exibe (pasta padrão /documents/media/). Apagar o chat depois não afeta a cópia. Passe source: um caminho /gens/ ou /uploads/ do cortex-list, ou a URL exata do arquivo armazenado (imageUrl, audioUrl, videoUrl) de um arquivo criado ou enviado aqui. path opcional: onde fica o arquivo do Cortex, em /documents/ ou /memories/, terminando em .md. title opcional. Indisponível em chats anônimos. Retorna path, link (coloque em uma nota para apontar para o arquivo; continua valendo se ele mudar de lugar ou de nome) e mediaUrl (use mediaUrl como entrada para outras ferramentas de mídia). Copie os caminhos de arquivo caractere por caractere de um imageUrl, videoUrl, audioUrl ou fileUrl que foi mostrado; nunca digite nem reconstrua um ID de arquivo. Use o caminho do Cortex para excluir a cópia. Para conferir antes, use cortex-preview com change=delete.",
     dynamicTitle: "Salvo em {{path}}",
     status: {

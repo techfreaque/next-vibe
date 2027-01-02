@@ -3,6 +3,7 @@ import "server-only";
 import { z } from "zod";
 
 import { getPreferredToolName } from "../../../core/core-utils/path";
+import { aiDescriptionOf } from "../../../core/definition/ai-description";
 import type { CreateApiEndpointAny } from "../../../core/definition/endpoint-base";
 import {
   enrichJsonSchemaFromFields,
@@ -98,10 +99,8 @@ export function endpointToMCPTool(
 ): MCPTool {
   const toolName = getPreferredToolName(endpoint);
 
-  // Translate description - use description or title
   const scoped = endpoint.scopedTranslation.scopedT(locale);
-  const descriptionKey = endpoint.description || endpoint.title;
-  const translatedDescription = descriptionKey ? scoped.t(descriptionKey) : "";
+  const translatedDescription = scoped.t(aiDescriptionOf(endpoint));
 
   // Append credit cost if > 0
   const creditSuffix =

@@ -5,6 +5,8 @@ export const translations: typeof enTranslations = {
     title: "Afficher une image",
     titleShort: "Afficher l'image",
     description:
+      "Revois une capture ou une image vue plus tôt dans la discussion.",
+    aiDescription:
       "Récupère et affiche une image déjà capturée à partir de son URL de stockage. À utiliser pour réexaminer une capture d'écran ou une image d'un tour précédent. Copiez les chemins de fichier caractère par caractère depuis un imageUrl, videoUrl, audioUrl ou fileUrl affiché ; ne tapez ni ne reconstituez jamais un ID de fichier.",
     dynamicTitle: "Affichage : {{url}}",
     url: {

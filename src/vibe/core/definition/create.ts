@@ -297,7 +297,13 @@ export interface ApiEndpoint<
   // This makes errors appear on the specific property with the invalid key
   readonly title: NoInfer<TScopedTranslationKey>;
   readonly titleShort: NoInfer<TScopedTranslationKey>;
+  /** What the tool does for a person: short, benefit first, no field names. */
   readonly description: NoInfer<TScopedTranslationKey>;
+  /**
+   * What a model needs on top to call the tool well (fields, limits, results).
+   * Leave it out when `description` serves both. Read through `aiDescriptionOf`.
+   */
+  readonly aiDescription?: NoInfer<TScopedTranslationKey>;
 
   /**
    * Optional function that returns a context-specific display title based on request/response data.
@@ -960,6 +966,7 @@ export function buildEndpoint<
     title: config.title,
     titleShort: config.titleShort,
     description: config.description,
+    aiDescription: config.aiDescription,
     dynamicTitle: config.dynamicTitle,
     resultSummary: config.resultSummary,
     resultFiles: config.resultFiles,

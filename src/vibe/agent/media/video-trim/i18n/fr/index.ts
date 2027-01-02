@@ -10,7 +10,8 @@ export const translations: typeof enTranslations = {
     title: "Découper une vidéo",
     titleShort: "Découper",
     dynamicTitle: "Découper {{start}} à {{end}}",
-    description:
+    description: "Garde seulement la partie utile d'une vidéo. Gratuit.",
+    aiDescription:
       "Découpe un clip vidéo à la milliseconde près avec startMs et endMs. Copie le flux sans perte uniquement si les deux coupes tombent exactement sur des images clés d'un MP4 H.264 sans B-frames ; sinon réencode à l'image près en CFR H.264 + AAC stéréo 48 kHz avec faststart. Passe inputVideoUrl d'une de tes vidéos. Max 30 minutes. Gratuit, sans IA. Copiez les chemins de fichier caractère par caractère depuis un imageUrl, videoUrl, audioUrl ou fileUrl affiché ; ne tapez ni ne reconstituez jamais un ID de fichier.",
     inputVideoUrl: {
       label: "Vidéo",

@@ -10,7 +10,8 @@ export const translations: typeof enTranslations = {
     title: "इमेज जोड़ें",
     titleShort: "इमेज जोड़ें",
     dynamicTitle: "{{count}} इमेज जोड़ें",
-    description:
+    description: "कई तस्वीरों को एक में जोड़ें: साथ-साथ, ऊपर-नीचे या ग्रिड में। मुफ़्त।",
+    aiDescription:
       "2 से 12 इमेज को दिए गए क्रम में एक इमेज में जोड़ता है: साथ-साथ (layout horizontal, डिफ़ॉल्ट), ऊपर-नीचे (vertical) या रो और कॉलम में (grid, columns वैकल्पिक)। सभी इमेज सबसे छोटी इमेज की ऊँचाई (horizontal, grid) या चौड़ाई (vertical) पर लाई जाती हैं; कुछ भी काटा नहीं जाता। वैकल्पिक: पिक्सेल में gap (0-400) और background #rrggbb, #rrggbbaa या transparent (डिफ़ॉल्ट #000000)। format webp (डिफ़ॉल्ट), jpeg या png। imageUrls भेजें: यहाँ बनी या इस यूज़र की अपलोड की गई इमेज के सटीक imageUrl (या कोई सार्वजनिक https लिंक; दूसरों की फ़ाइलें नहीं चलतीं)। बिना AI, मुफ़्त। नतीजा generate_image के लिए एक inputMediaUrl के तौर पर काम करता है। imageUrl, width, height और imageCount लौटाता है। फ़ाइल पाथ को दिखाए गए imageUrl, videoUrl, audioUrl या fileUrl से अक्षरशः कॉपी करें; फ़ाइल ID कभी खुद टाइप या दोबारा न बनाएँ।",
     imageUrls: {
       label: "क्रम में इमेज",

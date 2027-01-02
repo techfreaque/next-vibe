@@ -10,7 +10,8 @@ export const translations: typeof enTranslations = {
     title: "Audio aus Video extrahieren",
     titleShort: "Audio extrahieren",
     dynamicTitle: "Audio als {{format}} extrahieren",
-    description:
+    description: "Speichere den Ton eines Videos als Audiodatei. Kostenlos.",
+    aiDescription:
       "Speichert die Tonspur eines Videos als Audiodatei. Ist die Spur AAC (.m4a) oder MP3 (.mp3), wird sie per Stream-Copy ohne Qualitätsverlust übernommen; jeder andere Codec wird nach AAC .m4a mit 192 kbps umkodiert. Setze format auf mp3, wenn die Datei in concat_audio weitergeht (das fügt nur MP3 zusammen), oder auf m4a für immer AAC. Übergib inputVideoUrl: die genaue URL eines hier erstellten oder hochgeladenen Videos (oder einen öffentlichen https-Link; fremde Dateien werden abgelehnt). Hat das Video keine Tonspur, kommt eine klare Fehlermeldung. Bis 2 Stunden Audio, 500 MB Video. Kostenlos, ohne KI. Liefert audioUrl, durationSeconds, codec, sourceCodec und reencoded. Kopiere Dateipfade Zeichen für Zeichen aus einer imageUrl, videoUrl, audioUrl oder fileUrl, die dir gezeigt wurde; tippe oder rekonstruiere nie eine Datei-ID.",
     inputVideoUrl: {
       label: "Video",

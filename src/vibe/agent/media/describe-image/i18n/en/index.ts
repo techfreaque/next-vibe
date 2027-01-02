@@ -9,6 +9,8 @@ export const translations = {
     titleShort: "Describe Image",
     dynamicTitle: "Describe: {{filename}}",
     description:
+      "Find out what a picture shows, in words. The vision model from your settings looks at it.",
+    aiDescription:
       "Describe an image with the vision model selected in your settings. Copy file paths character for character from an imageUrl, videoUrl, audioUrl or fileUrl you were shown; never type or rebuild a file id.",
     fileUrl: {
       label: "Image URL",

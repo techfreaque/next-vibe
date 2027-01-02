@@ -43,6 +43,7 @@ const { GET } = createEndpoint({
   title: "get.title" as const,
   titleShort: "get.titleShort" as const,
   description: "get.description" as const,
+  aiDescription: "get.aiDescription" as const,
   dynamicTitle: ({ request }) => {
     if (request?.path) {
       return {

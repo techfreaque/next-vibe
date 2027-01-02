@@ -10,7 +10,8 @@ export const translations: typeof enTranslations = {
     title: "Przytnij wideo",
     titleShort: "Przytnij wideo",
     dynamicTitle: "Przytnij {{start}} do {{end}}",
-    description:
+    description: "Przytnij film do fragmentu, którego potrzebujesz. Za darmo.",
+    aiDescription:
       "Przycina klip wideo z dokładnością do milisekundy za pomocą startMs i endMs. Kopiuje strumień tylko wtedy, gdy oba cięcia wypadają dokładnie na klatkach kluczowych w MP4 H.264 bez klatek B; w przeciwnym razie przekodowuje co do klatki do CFR H.264 + 48 kHz stereo AAC z faststart. Przekaż inputVideoUrl własnego wideo. Maks. 30 minut. Za darmo, bez AI. Kopiuj ścieżki plików znak po znaku z pokazanego imageUrl, videoUrl, audioUrl lub fileUrl; nigdy nie wpisuj ani nie odtwarzaj ID pliku z pamięci.",
     inputVideoUrl: {
       label: "Wideo",

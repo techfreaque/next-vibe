@@ -1248,6 +1248,22 @@ Tool titles appear in the web and chat directories, CLI output, and MCP tool lis
 | Action    | `{Verb} {Entity}`                        | "Generate Image", "Send Email" |
 | Settings  | `{Module} Settings` or `Settings`        | "Chat Settings"                |
 
+### One tool, two readers: `description` and `aiDescription`
+
+`description` is for people: forms, the `/tools` list, pages and the command list print it. Say the benefit in one or two short sentences (at most 160 characters, longer texts are no intro on form pages), without field names, limits or orders to a model.
+
+Most tools need nothing else, and models read the same text. When a model needs more to call the tool well, add `aiDescription`:
+
+```typescript
+description: "post.description", // "Cut a video to the part you need. Free."
+aiDescription: "post.aiDescription", // fields, limits, what comes back, how to show it
+```
+
+- Models read it in the chat catalog, native tools, MCP, `tool-help`, skill files and the catalogs of connected instances. Every one of them asks `aiDescriptionOf` (`core/definition/ai-description.ts`): a new AI surface does the same and never picks a text itself.
+- The command line shows both for a single tool, because coding agents read it too.
+- It is a translation key like the others and exists in every locale. What belongs to one field goes into the description of that field.
+- `ai-description.test.ts` fails when a text for people carries instructions for a model.
+
 ### What a call did: `resultSummary`
 
 The chat folds several tool calls into one row and says there what they did ("30 files checked, 2 findings"). Each tool counts its own result through one field; the row adds them up and knows no tool by name:

@@ -10,6 +10,7 @@
 
 import "server-only";
 
+import { aiDescriptionOf } from "../../core/definition/ai-description";
 import { makeHeadlessContext } from "../../core/execution-context";
 import type { CountryLanguage } from "../../core/i18n/core/config";
 import type { InferJwtPayloadTypeFromRoles } from "../../core/route/handler-roles";
@@ -479,7 +480,9 @@ export async function getToolsFromRemoteInstance(
       title: cap.title,
       titleShort: cap.titleShort ?? cap.title,
       id: prefixedId,
-      description: cap.description,
+      description: isCompact ? aiDescriptionOf(cap) : cap.description,
+      ...(isCliPlatform(platform) &&
+        cap.aiDescription && { aiDescription: cap.aiDescription }),
       category: cap.category ?? t("category"),
       tags: cap.tags ?? [],
       // Keep aliases bare (no prefix) - CLI calls them with the prefix anyway

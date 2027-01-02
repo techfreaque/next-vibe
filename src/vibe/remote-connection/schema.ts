@@ -21,6 +21,8 @@ export const RemoteToolCapabilitySchema = z.object({
   title: z.string(),
   titleShort: z.string().optional(),
   description: z.string(),
+  /** The text for models, only when it differs from `description` */
+  aiDescription: z.string().optional(),
   // The field tree is consumed as an opaque JSON value (schema generation,
   // gate lookups). JSON.parse already guarantees JSON shape — deep zod
   // traversal of multi-megabyte snapshots is skipped.

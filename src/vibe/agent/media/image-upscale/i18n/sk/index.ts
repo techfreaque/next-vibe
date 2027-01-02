@@ -11,7 +11,8 @@ export const translations: typeof enTranslations = {
     titleShort: "Zväčšiť",
     dynamicTitle: "Zväčšenie {{scale}}x",
     dynamicTitleSize: "Zväčšiť na {{width}} x {{height}}",
-    description:
+    description: "Zväčši a zaostri obrázok. To, čo je na ňom, sa nezmení.",
+    aiDescription:
       "Zväčší obrázok 2x alebo 4x a zostrí jemné detaily bez zmeny obsahu, alebo na presný rozmer. Zadaj inputMediaUrl (imageUrl z generate_image, absolútnu HTTP(S) adresu obrázka alebo cestu k súboru v úložisku či z Cortexu) a scale (2 alebo 4, predvolene 2). Pre presný rozmer zadaj targetWidth a/alebo targetHeight (do 8192): použije sa najmenší dostatočný faktor a výsledok sa presne prispôsobí (stred zostane, pri iných pomeroch strán sa okraje orežú rovnomerne; jedna strana sama zachová tvar). Cieľ, ktorý nie je väčší ako obrázok, je len zmena veľkosti: zadarmo. format webp (predvolene), jpeg alebo png. Vracia imageUrl, width, height, appliedScale a creditCost. Cesty k súborom kopíruj znak po znaku z imageUrl, videoUrl, audioUrl alebo fileUrl, ktorú si dostal; ID súboru nikdy nepíš ani neskladaj z pamäti.",
     form: {
       title: "Zväčšiť obrázok",

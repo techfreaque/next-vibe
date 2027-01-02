@@ -10,7 +10,8 @@ export const translations: typeof enTranslations = {
     title: "Recortar vídeo",
     titleShort: "Recortar vídeo",
     dynamicTitle: "Recortar {{start}} a {{end}}",
-    description:
+    description: "Recorta un vídeo a la parte que necesitas. Gratis.",
+    aiDescription:
       "Recorta un clip de vídeo con precisión de milisegundos usando startMs y endMs. Copia el flujo sin recodificar solo cuando ambos cortes caen exactamente en fotogramas clave de un MP4 H.264 sin B-frames; de lo contrario recodifica con precisión de fotograma a CFR H.264 + AAC estéreo 48 kHz con faststart. Pasa inputVideoUrl de un vídeo tuyo. Máx. 30 minutos. Gratis, sin IA. Copia las rutas de archivo carácter por carácter de un imageUrl, videoUrl, audioUrl o fileUrl que se te haya mostrado; nunca escribas ni reconstruyas un ID de archivo.",
     inputVideoUrl: {
       label: "Vídeo",

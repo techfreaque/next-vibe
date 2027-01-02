@@ -10,7 +10,8 @@ export const translations: typeof enTranslations = {
     title: "इमेज का वर्णन करें",
     titleShort: "इमेज का वर्णन करें",
     dynamicTitle: "वर्णन: {{filename}}",
-    description:
+    description: "तस्वीर में क्या है, शब्दों में जानें। आपकी सेटिंग का विज़न मॉडल उसे देखता है।",
+    aiDescription:
       "अपनी सेटिंग में चुने गए विज़न मॉडल से इमेज का वर्णन करवाएँ। फ़ाइल पाथ को दिखाए गए imageUrl, videoUrl, audioUrl या fileUrl से अक्षरशः कॉपी करें; फ़ाइल ID कभी खुद टाइप या दोबारा न बनाएँ।",
     fileUrl: {
       label: "इमेज URL",

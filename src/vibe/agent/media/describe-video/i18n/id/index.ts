@@ -11,6 +11,8 @@ export const translations: typeof enTranslations = {
     titleShort: "Jelaskan video",
     dynamicTitle: "Jelaskan: {{filename}}",
     description:
+      "Ketahui apa yang terjadi dalam video dalam kata-kata. Model visi dari pengaturan Anda yang menontonnya.",
+    aiDescription:
       "Jelaskan isi video dengan model visi yang Anda pilih di pengaturan. Salin path file huruf demi huruf dari imageUrl, videoUrl, audioUrl, atau fileUrl yang ditampilkan; jangan pernah mengetik atau menyusun ulang ID file.",
     fileUrl: {
       label: "URL video",

@@ -4,6 +4,8 @@ export const translations: typeof enTranslations = {
     title: "Czytaj plik",
     titleShort: "Odczytaj plik",
     description:
+      "Otwórz dowolny ze swoich plików: notatki, czaty, wspomnienia, skille lub zadania.",
+    aiDescription:
       "Otwórz dowolny plik - notatki, wątki, wspomnienia, skille czy zadania. Linki do pobrania: zawsze podawaj każdy jako link markdown [nazwa pliku](url), nigdy w backtickach ani w bloku kodu. Link działa w przeglądarce zalogowanego użytkownika (logowanie cookie), po kliknięciu lub w nowej karcie; nie jest przeznaczony dla narzędzi fetch ani innych sesji.",
     dynamicTitle: "Odczytano: {{path}}",
     status: {

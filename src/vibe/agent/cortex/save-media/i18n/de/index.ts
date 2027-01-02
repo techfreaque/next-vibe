@@ -5,6 +5,8 @@ export const translations: typeof enTranslations = {
     title: "Medien im Cortex sichern",
     titleShort: "Im Cortex sichern",
     description:
+      "Behalte ein Bild, Video oder eine Aufnahme für immer, auch wenn du den Chat dazu löschst.",
+    aiDescription:
       "Bewahrt eine generierte oder hochgeladene Datei dauerhaft auf. /gens/ und /uploads/ sind automatische Sammlungen, die an Chats hängen: Wird ein Chat gelöscht, verschwinden auch seine Medien. Dieses Tool legt eine unabhängige Kopie der Datei ab und schreibt eine Cortex-Datei, die sie zeigt (Standardordner /documents/media/). Löschst du den Chat später, bleibt die Kopie unberührt. Übergib source: einen /gens/- oder /uploads/-Pfad aus cortex-list oder die exakte gespeicherte Datei-URL (imageUrl, audioUrl, videoUrl) einer Datei, die hier erstellt oder hochgeladen wurde. Optional path: wohin die Cortex-Datei kommt, unter /documents/ oder /memories/, mit Endung .md. Optional title. In Inkognito-Chats nicht verfügbar. Gibt path, link (gehört in eine Notiz, die auf die Datei verweist, und gilt auch nach Verschieben oder Umbenennen) und mediaUrl zurück (mediaUrl taugt als Eingabe für andere Medien-Tools). Kopiere Dateipfade Zeichen für Zeichen aus einer imageUrl, videoUrl, audioUrl oder fileUrl, die dir gezeigt wurde; tippe oder rekonstruiere nie eine Datei-ID. Zum Löschen der Kopie verwendest du ihren Cortex-Pfad. Mit cortex-preview und change=delete kannst du vorher prüfen, ob sie sich löschen lässt.",
     dynamicTitle: "Gesichert unter {{path}}",
     status: {

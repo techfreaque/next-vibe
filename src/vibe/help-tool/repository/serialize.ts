@@ -7,6 +7,7 @@
  * same way, so this half is shared verbatim.
  */
 
+import { aiDescriptionOf } from "../../core/definition/ai-description";
 import type { CreateApiEndpointAny } from "../../core/definition/endpoint-base";
 import type { EndpointMeta } from "../../core/definition/endpoints-meta";
 import type { WidgetData } from "../../core/utils/json";
@@ -115,7 +116,11 @@ export function serializeMeta(
     ...(!compact && { tags: tool.tags }),
     // method is irrelevant for AI (calls via execute-tool) - omit for compact platforms
     ...(!compact && { method: tool.method }),
-    description: tool.description,
+    description: compact ? aiDescriptionOf(tool) : tool.description,
+    // A coding agent reads the command line, so one tool in full shows both.
+    ...(!compact &&
+      includeExamples &&
+      tool.aiDescription && { aiDescription: tool.aiDescription }),
     // category: omit on compact when every returned tool shares it (the caller
     // filtered by category, so repeating it per-tool is constant noise).
     ...(omitCategory ? {} : { category: tool.category }),
@@ -163,7 +168,7 @@ export function serializeMetaMinimal(
     ...(!compact && { id: tool.toolName }),
     // tags are low-signal for AI tool selection - omit for compact platforms
     ...(!compact && { tags: tool.tags }),
-    description: tool.description,
+    description: compact ? aiDescriptionOf(tool) : tool.description,
     // category: omit on compact when every returned tool shares it.
     ...(omitCategory ? {} : { category: tool.category }),
     // subCategory/icon are display-only — omit for compact (AI/MCP) consumers.

@@ -5,6 +5,8 @@ export const translations: typeof enTranslations = {
     title: "Conserva media in Cortex",
     titleShort: "Conserva in Cortex",
     description:
+      "Conserva per sempre un'immagine, un video o una registrazione, anche se elimini la chat.",
+    aiDescription:
       "Conserva per sempre un file generato o caricato. /gens/ e /uploads/ sono raccolte automatiche legate alle chat: se elimini una chat, spariscono anche i suoi media. Questo strumento salva una copia indipendente del file e scrive un file Cortex che la mostra (cartella predefinita /documents/media/). Eliminare la chat in seguito non tocca la copia. Passa source: un percorso /gens/ o /uploads/ preso da cortex-list, oppure l'URL esatto del file salvato (imageUrl, audioUrl, videoUrl) di un file creato o caricato qui. path facoltativo: dove va il file Cortex, sotto /documents/ o /memories/, con estensione .md. title facoltativo. Non disponibile nelle chat in incognito. Restituisce path, link (da mettere in una nota per indicare il file; vale anche se lo sposti o lo rinomini) e mediaUrl (usa mediaUrl come input per gli altri strumenti media). Copia i percorsi dei file carattere per carattere da un imageUrl, videoUrl, audioUrl o fileUrl che ti è stato mostrato; non digitare né ricostruire mai un ID di file. Usa il percorso Cortex per eliminare la copia. Per verificarla prima, usa cortex-preview con change=delete.",
     dynamicTitle: "Salvato in {{path}}",
     status: {

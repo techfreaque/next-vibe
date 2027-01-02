@@ -10,6 +10,8 @@ export const translations = {
     dynamicTitle: "Upscale {{scale}}x",
     dynamicTitleSize: "Upscale to {{width}} x {{height}}",
     description:
+      "Make a picture larger and sharper. What it shows stays the same.",
+    aiDescription:
       "Upscale an image to 2x or 4x its resolution and sharpen fine detail without changing the content, or to an exact size. Pass inputMediaUrl (an imageUrl returned by generate_image, an absolute HTTP(S) image URL, or a storage or Cortex upload path) and scale (2 or 4, default 2). For an exact size pass targetWidth and/or targetHeight (up to 8192): the smallest factor that reaches it is used, then the result is resized exactly (centre kept, edges trimmed evenly if the shape differs; one side alone keeps the shape). A target no larger than the image is plain resizing: free. format webp (default), jpeg or png. Returns imageUrl, width, height, appliedScale and creditCost. Copy file paths character for character from an imageUrl, videoUrl, audioUrl or fileUrl you were shown; never type or rebuild a file id.",
     form: {
       title: "Upscale image",

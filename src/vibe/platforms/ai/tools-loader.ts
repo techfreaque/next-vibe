@@ -119,6 +119,7 @@ import {
   getPreferredName,
   getPreferredToolName,
 } from "../../core/core-utils/path";
+import { aiDescriptionOf } from "../../core/definition/ai-description";
 import type { CreateApiEndpointAny } from "../../core/definition/endpoint-base";
 import { Methods } from "../../core/definition/enums";
 import { addFieldDescriptions } from "../../core/definition/field-descriptions";
@@ -621,7 +622,7 @@ export function createToolFromEndpoint(
   const description =
     toolName === CORTEX_SAVE_MEDIA_ALIAS
       ? SAVE_CHAT_MEDIA_DESCRIPTION
-      : translation.t(endpoint.description || endpoint.title);
+      : translation.t(aiDescriptionOf(endpoint));
 
   // Generate Zod schema from fields (with transforms)
   // Pass caller roles so `visibleFor`-gated fields are excluded from the AI tool schema
@@ -3218,9 +3219,7 @@ export async function loadTools(params: {
 
         const translation = endpoint.scopedTranslation.scopedT(params.locale);
         const label = translation.t(endpoint.title);
-        const description = translation.t(
-          endpoint.description ?? endpoint.title,
-        );
+        const description = translation.t(aiDescriptionOf(endpoint));
 
         toolsMeta.set(preferredToolName, {
           requiresConfirmation,
@@ -3416,7 +3415,7 @@ export async function loadTools(params: {
           remoteCatalogEntries.push({
             fullName,
             label: cap.title ?? fullName,
-            description: cap.description || cap.title,
+            description: aiDescriptionOf(cap) || cap.title,
             credits: cap.credits ?? 0,
           });
         }

@@ -11,6 +11,8 @@ export const translations: typeof enTranslations = {
     titleShort: "Cortar áudio",
     dynamicTitle: "Cortar de {{start}} a {{end}}",
     description:
+      "Corte uma gravação para ficar só com a parte que precisa ou converta para MP3. Grátis.",
+    aiDescription:
       "Corta um arquivo de áudio para um trecho com startMs e endMs (milissegundos desde o início; 90 s = 90000). Arquivos AAC (.m4a) e MP3 são cortados copiando o fluxo, sem perda de qualidade e com precisão de um quadro de áudio (cerca de 25 ms); outros codecs, reencode=true ou uma troca de formato recodificam com precisão de amostra para AAC .m4a ou MP3 a 192 kbps. Defina format como mp3 se o resultado for para o concat_audio (ele junta só MP3). Passe inputAudioUrl: a audioUrl exata de um arquivo criado ou enviado aqui (ou um link https público; arquivos de outras pessoas são recusados). Um vídeo também serve: a trilha de som dele é cortada. Para recortar, informe startMs (0 por padrão), endMs (fim do arquivo por padrão) ou os dois. Para converter toda a faixa, escolha mp3 ou m4a em format e deixe os dois tempos em branco. Máximo de 2 horas. Grátis, sem IA. Retorna audioUrl, durationSeconds, durationMs, trimmedStartMs, trimmedEndMs, codec e reencoded. Copie os caminhos de arquivo caractere por caractere de um imageUrl, videoUrl, audioUrl ou fileUrl que foi mostrado; nunca digite nem reconstrua um ID de arquivo.",
     inputAudioUrl: {
       label: "Áudio",
