@@ -265,7 +265,8 @@ export type FetchUrlOutcome = FetchResult<FetchUrlResult> & {
     | "instance-mode"
     | "no-render-provider"
     | "robots-policy"
-    | "unsupported-content-type";
+    | "unsupported-content-type"
+    | "file-over-read-cap";
   /** The direct lane, run only after both scraper lanes failed. */
   directLane?: DirectLaneEvidence;
   cacheLookup?: CacheLookupEvidence;

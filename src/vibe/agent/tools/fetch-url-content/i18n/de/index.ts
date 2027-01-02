@@ -140,6 +140,8 @@ export const translations: typeof enTranslations = {
         "Die robots.txt der Website konnte nicht gelesen werden. Deshalb wurde die Seite nicht abgerufen. Versuche es später erneut oder nutze eine andere öffentliche Quelle.",
       robotsConnectionReset:
         "Die Website hat die Verbindung abgebrochen, bevor ihre robots.txt gelesen werden konnte. Die Seite wurde deshalb nicht abgerufen. So weisen Websites automatische Zugriffe ab, ein neuer Versuch hilft meist nicht. Nutze eine andere öffentliche Quelle.",
+      directFileOverReadCap:
+        "Unter dieser Adresse liegt eine Datei mit mehr als {{limit}} MB, zu groß, um sie als Seite zu lesen. Ein weiterer Leseversuch scheitert genauso: Lade sie mit saveTo und einem Cortex-Pfad herunter (bis {{saveLimit}} MB).",
       directUnsupportedContent:
         "Diese URL liefert eine Datei, die der Seitenleser nicht auslesen kann. Gib einen Cortex-Pfad in saveTo an, um sie herunterzuladen.",
       scraperUnavailable:

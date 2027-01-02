@@ -140,6 +140,8 @@ export const translations: typeof enTranslations = {
         "Nie udało się odczytać pliku robots.txt tej witryny, więc nie wysłano żądania pobrania strony. Spróbuj ponownie później lub wybierz inne publiczne źródło.",
       robotsConnectionReset:
         "Witryna zerwała połączenie, zanim udało się odczytać jej plik robots.txt, więc strony nie pobrano. Tak serwisy odprawiają automaty i ponowna próba raczej nic nie da. Skorzystaj z innego publicznego źródła.",
+      directFileOverReadCap:
+        "Pod tym adresem jest plik większy niż {{limit}} MB, za duży, by czytać go jak stronę. Kolejna próba odczytu skończy się tak samo: pobierz go przez saveTo ze ścieżką w Cortex (do {{saveLimit}} MB).",
       directUnsupportedContent:
         "Ten URL zwraca plik, którego czytnik stron nie może przetworzyć. Aby go pobrać, podaj ścieżkę Cortexu w saveTo.",
       scraperUnavailable:

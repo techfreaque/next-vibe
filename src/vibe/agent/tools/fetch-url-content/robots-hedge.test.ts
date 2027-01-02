@@ -234,3 +234,40 @@ it.each([
     }
   },
 );
+
+it("ends the scraper lanes on a file over the read cap and names saveTo", async () => {
+  const list = spyOn(
+    getStorageAdapter(),
+    "listFilesByThread",
+  ).mockResolvedValue([]);
+  const fixture: typeof fetch = Object.assign(
+    async (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = new URL(String(input));
+      if (url.hostname === "publisher.scrappey.com") {
+        return hanging(init?.signal);
+      }
+      return url.pathname === "/robots.txt"
+        ? new Response("", { status: 404 })
+        : new Response("%PDF-1.7", {
+            headers: {
+              "content-type": "application/pdf",
+              "content-length": "13897065",
+            },
+          });
+    },
+    { preconnect: fetch.preconnect },
+  );
+  try {
+    const result = await service.fetchUrl(
+      `https://cap-${crypto.randomUUID()}.test/large.pdf`,
+      fixture,
+    );
+    expect(result).toMatchObject({
+      ok: false,
+      directOnlyReason: "file-over-read-cap",
+      directLane: { outcome: "too-large", bodyBytes: 13897065 },
+    });
+  } finally {
+    list.mockRestore();
+  }
+});

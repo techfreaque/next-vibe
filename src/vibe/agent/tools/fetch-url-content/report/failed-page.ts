@@ -22,6 +22,7 @@ import {
 import { addressOrigin, countDeadAddress } from "../address-origin";
 import type { FetchUrlContentGetResponseOutput } from "../definition";
 import {
+  DIRECT_FETCH_MAX_BYTES,
   DIRECT_FILE_MAX_BYTES,
   type DirectLaneEvidence,
   isRobotsPolicyReset,
@@ -34,6 +35,7 @@ import { conversionFailure } from "../own-files";
 import type { FetchUrlService } from "../scraper/service";
 import {
   challengeWallBeatScrapers,
+  fileOverReadCap,
   firstLaneCarriedSiteAnswer,
   isRetrievedRobotsDisallow,
   robotsPolicyTimedOut,
@@ -830,6 +832,18 @@ export async function reportFailedPage({
               limit: DIRECT_FILE_MAX_BYTES / (1024 * 1024),
             })
           : t("get.errors.directUnsupportedContent");
+      break;
+    case "too-large":
+      if (fileOverReadCap(result.directLane)) {
+        const saveLimit = DIRECT_FILE_MAX_BYTES / (1024 * 1024);
+        directMessage =
+          (result.directLane?.bodyBytes ?? 0) > DIRECT_FILE_MAX_BYTES
+            ? t("get.errors.saveTo.tooLarge", { limit: saveLimit })
+            : t("get.errors.directFileOverReadCap", {
+                limit: DIRECT_FETCH_MAX_BYTES / (1024 * 1024),
+                saveLimit,
+              });
+      }
       break;
   }
   if (directMessage) {

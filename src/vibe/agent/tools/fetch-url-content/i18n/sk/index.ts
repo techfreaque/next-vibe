@@ -142,6 +142,8 @@ export const translations: typeof enTranslations = {
         "Súbor robots.txt tejto stránky sa nepodarilo prečítať, preto sa stránka nevyžiadala. Skús to neskôr alebo si vyber iný verejný zdroj.",
       robotsConnectionReset:
         "Stránka prerušila spojenie skôr, než sa dal prečítať jej súbor robots.txt, preto sa stránka nevyžiadala. Takto weby odmietajú automatické čítačky a ďalší pokus asi nepomôže. Použi iný verejný zdroj.",
+      directFileOverReadCap:
+        "Na tejto adrese je súbor väčší ako {{limit}} MB, príliš veľký na čítanie ako stránku. Ďalšie čítanie zlyhá rovnako: stiahni ho cez saveTo s cestou v Cortexe (do {{saveLimit}} MB).",
       directUnsupportedContent:
         "Táto adresa URL vracia súbor, ktorý čítačka stránok nevie spracovať. Ak ho chcete stiahnuť, zadajte cestu v Cortexe do poľa saveTo.",
       scraperUnavailable:

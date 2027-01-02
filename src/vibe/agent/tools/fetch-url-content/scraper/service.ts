@@ -45,10 +45,12 @@ import {
 } from "./page-cache";
 import { fetchAlternatePage, secondaryProviderEligible } from "./second-vendor";
 import {
+  fileOverReadCap,
   policyBlocked,
   robotsPolicyTimedOut,
   siteAnswerFailure,
   siteAnswerIsFinal,
+  unreadableFileReason,
   validateUrl,
 } from "./site-answer";
 import { directLaneEligible } from "./stand-in";
@@ -278,9 +280,8 @@ export class FetchUrlService {
           directFirstResult.evidence.outcome === "robots-unavailable" ||
           robotsPolicyTimedOut(directFirstResult.evidence) ||
           isRobotsPolicyReset(directFirstResult.evidence);
-        const unsupportedFile =
-          directFirstResult.evidence.outcome === "unsupported-content-type";
-        if (robotsPolicyFailed || unsupportedFile) {
+        const fileReason = unreadableFileReason(directFirstResult.evidence);
+        if (robotsPolicyFailed || fileReason !== undefined) {
           // A direct 2xx already identified a file the page reader cannot
           // open. Hand the caller the download guidance without rendering it.
           return {
@@ -292,9 +293,7 @@ export class FetchUrlService {
             cacheLookup,
             requestModePreference,
             directLane: directFirstResult.evidence,
-            directOnlyReason: unsupportedFile
-              ? "unsupported-content-type"
-              : "robots-policy",
+            directOnlyReason: fileReason ?? "robots-policy",
           };
         }
         if (siteAnswerIsFinal(directFirstResult.evidence)) {
@@ -435,7 +434,9 @@ export class FetchUrlService {
       // own fetch stops asking the site.
       const ownFetchCancel = new AbortController();
       const refused = new AbortController();
-      const targetRefused =
+      // Our own fetch settles the call for every lane: the page leads
+      // somewhere restricted, or it is a file too big for any of them.
+      const settledByOwnFetch =
         Promise.withResolvers<ReturnType<typeof policyBlocked>>();
       const vendorFetch: typeof globalThis.fetch = Object.assign(
         (input: string | URL | Request, init?: RequestInit) =>
@@ -470,7 +471,13 @@ export class FetchUrlService {
         })().then((own) => {
           if (targetRefusedByPolicy(own.evidence)) {
             refused.abort();
-            targetRefused.resolve(policyBlocked());
+            settledByOwnFetch.resolve(policyBlocked());
+          } else if (fileOverReadCap(own.evidence)) {
+            refused.abort();
+            settledByOwnFetch.resolve({
+              ...siteAnswerFailure(own.evidence),
+              directStandIn: own,
+            });
           }
           return own;
         });
@@ -478,7 +485,7 @@ export class FetchUrlService {
       };
       scrappeyResult = tryScrappey
         ? await Promise.race([
-            targetRefused.promise,
+            settledByOwnFetch.promise,
             fetchFromScrappey(
               this,
               url,
@@ -584,7 +591,7 @@ export class FetchUrlService {
           secondaryProviderEligible(scrappeyResult)
         ) {
           const alternate = await Promise.race([
-            targetRefused.promise,
+            settledByOwnFetch.promise,
             fetchAlternatePage(
               url,
               vendorFetch,
@@ -639,9 +646,7 @@ export class FetchUrlService {
             requestModePreference,
             directLane: direct.evidence,
             // Same download guidance as the direct-first lane.
-            ...(direct.evidence.outcome === "unsupported-content-type" && {
-              directOnlyReason: "unsupported-content-type" as const,
-            }),
+            directOnlyReason: unreadableFileReason(direct.evidence),
           };
         }
         directLane = direct.evidence;

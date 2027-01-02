@@ -143,6 +143,8 @@ export const translations: typeof enTranslations = {
         "No se pudo leer el archivo robots.txt del sitio, así que no se solicitó la página. Inténtalo más tarde o elige otra fuente pública.",
       robotsConnectionReset:
         "El sitio cortó la conexión antes de que se pudiera leer su robots.txt, así que no se solicitó la página. Así rechazan algunos sitios a los lectores automáticos y repetir la solicitud difícilmente servirá. Usa otra fuente pública.",
+      directFileOverReadCap:
+        "Esta dirección es un archivo de más de {{limit}} MB, demasiado grande para leerlo como página. Volver a leerlo fallará igual: usa saveTo con una ruta de Cortex para descargarlo (hasta {{saveLimit}} MB).",
       directUnsupportedContent:
         "Esta URL devuelve un archivo que el lector de páginas no puede procesar. Usa saveTo con una ruta de Cortex para descargarlo.",
       scraperUnavailable:

@@ -140,6 +140,8 @@ export const translations = {
         "The site's robots.txt could not be read, so the page was not requested. Try again later or choose another public source.",
       robotsConnectionReset:
         "The site reset our connection before its robots.txt could be read, so the page was not requested. Sites that turn automated readers away do this, and repeating the request is unlikely to help. Use another public source.",
+      directFileOverReadCap:
+        "This address is a file larger than {{limit}} MB, too large to read as a page. Reading it again will fail the same way: pass saveTo with a Cortex path to download it (up to {{saveLimit}} MB).",
       directUnsupportedContent:
         "This URL returns a file the page reader cannot extract. Use saveTo with a Cortex path to download it.",
       scraperUnavailable:

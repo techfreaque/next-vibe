@@ -59,6 +59,32 @@ export function robotsForbidsRead(
   );
 }
 
+/**
+ * A served file bigger than our page reader takes. A scraper cannot render it
+ * into a page either (prod yM6fG744NllD3z5M 2027-01-02: a 13.9 MB PDF ran
+ * both scraper lanes into their deadlines).
+ */
+export function fileOverReadCap(
+  evidence: DirectLaneEvidence | undefined,
+): boolean {
+  return (
+    evidence?.outcome === "too-large" &&
+    evidence.phase === "target-body" &&
+    evidence.contentType !== undefined &&
+    !evidence.contentType.includes("html")
+  );
+}
+
+/** Why our own fetch knows the address is a file no lane can read as a page. */
+export function unreadableFileReason(
+  evidence: DirectLaneEvidence | undefined,
+): "unsupported-content-type" | "file-over-read-cap" | undefined {
+  if (evidence?.outcome === "unsupported-content-type") {
+    return "unsupported-content-type";
+  }
+  return fileOverReadCap(evidence) ? "file-over-read-cap" : undefined;
+}
+
 /** The status our own fetch got, when no browser can get past it either. */
 function terminalSiteStatus(
   evidence: DirectLaneEvidence | undefined,
@@ -83,7 +109,7 @@ export function siteAnswerIsFinal(
   evidence: DirectLaneEvidence | undefined,
 ): boolean {
   return (
-    evidence?.outcome === "unsupported-content-type" ||
+    unreadableFileReason(evidence) !== undefined ||
     terminalSiteStatus(evidence) !== undefined ||
     robotsForbidsRead(evidence)
   );
