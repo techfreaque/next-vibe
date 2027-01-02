@@ -20,6 +20,8 @@ export function rehypeCortexLinks(
   locale: CountryLanguage,
   origin: string | undefined,
   streaming: boolean,
+  /** The link of each file the chat's tools made, by its name. */
+  files?: ReadonlyMap<string, string>,
 ): (tree: Root) => void {
   const roots = cortexViewerRoots(locale);
 
@@ -112,6 +114,12 @@ export function rehypeCortexLinks(
             cortexLinkDestination(value, origin, roots);
           if (path) {
             return [linkTo(path, node, value)];
+          }
+          // The bare name of a file of this chat: its link says where it lies.
+          const file = files?.get(value.split("/").pop() ?? "");
+          const filePath = file && cortexLinkDestination(file, origin, roots);
+          if (filePath) {
+            return [linkTo(filePath, node, file)];
           }
         }
         return [node];

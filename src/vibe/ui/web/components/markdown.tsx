@@ -159,7 +159,9 @@ declare global {
   var __vibeServerMarkdownDeferredContext:
     | Context<ReadonlySet<string> | null>
     | undefined;
-  var __vibeMarkdownFileLinkContext: Context<boolean> | undefined;
+  var __vibeMarkdownFileLinkContext:
+    | Context<ReadonlyMap<string, string> | null>
+    | undefined;
 }
 
 // HMR-stable: anchored on globalThis so a module re-evaluation keeps the
@@ -172,9 +174,16 @@ const ServerMarkdownDeferredContext: Context<ReadonlySet<string> | null> =
   (globalThis.__vibeServerMarkdownDeferredContext ??=
     createContext<ReadonlySet<string> | null>(null));
 
-/** True inside a chat view, where markdown file links get signed links. */
-const MarkdownFileLinkContext: Context<boolean> =
-  (globalThis.__vibeMarkdownFileLinkContext ??= createContext(false));
+/**
+ * Set inside a chat view, where markdown file links get signed links: the
+ * address of each file the chat's tools made, by its name.
+ */
+const MarkdownFileLinkContext: Context<ReadonlyMap<string, string> | null> =
+  (globalThis.__vibeMarkdownFileLinkContext ??= createContext<ReadonlyMap<
+    string,
+    string
+  > | null>(null));
+const NO_FILES: ReadonlyMap<string, string> = new Map();
 
 /**
  * Chat views wrap their messages so markdown links and videos that point at
@@ -184,12 +193,14 @@ const MarkdownFileLinkContext: Context<boolean> =
  * (prod j0n461orP0hAqWSU).
  */
 export function MarkdownFileLinkProvider({
+  files = NO_FILES,
   children,
 }: {
+  files?: ReadonlyMap<string, string>;
   children: ReactNode;
 }): JSX.Element {
   return (
-    <MarkdownFileLinkContext.Provider value>
+    <MarkdownFileLinkContext.Provider value={files}>
       {children}
     </MarkdownFileLinkContext.Provider>
   );
@@ -212,6 +223,53 @@ function MarkdownFileLink({
   }
   return <>{children(src ? withAttachmentLinkVia(src, "md") : src)}</>;
 }
+
+/**
+ * A lone URL in backticks (models do this with download links) stays
+ * code-styled but is clickable, and so does the name of a file the chat made,
+ * also when an earlier answer made it.
+ */
+const InlineCode = memo(function InlineCode({
+  children,
+  "data-cortex-linked": cortexLinked,
+}: {
+  children?: ReactNode;
+  "data-cortex-linked"?: string;
+}): JSX.Element {
+  const files = useContext(MarkdownFileLinkContext);
+  const code = typeof children === "string" ? children : "";
+  const file = files?.get(code.trim().split("/").pop() ?? "");
+  const url = cortexLinked ? null : (inlineCodeLinkUrl(code) ?? file);
+  const codeClass =
+    "bg-slate-100 dark:bg-slate-800/80 text-primary dark:text-primary px-2 py-0.5 rounded-md text-sm font-mono border border-slate-200 dark:border-slate-700/50 font-medium";
+  const inlineCode = <code className={codeClass}>{children}</code>;
+  return url ? (
+    <MarkdownFileLink src={url}>
+      {(href) =>
+        href ? (
+          <ExternalLinkComponent
+            href={href}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="break-all underline-offset-2 hover:underline"
+          >
+            {file ? (
+              <code className={cn(codeClass, "underline underline-offset-2")}>
+                {children}
+              </code>
+            ) : (
+              inlineCode
+            )}
+          </ExternalLinkComponent>
+        ) : (
+          inlineCode
+        )
+      }
+    </MarkdownFileLink>
+  ) : (
+    inlineCode
+  );
+});
 
 const MARKDOWN_LINK_CLASS =
   "text-primary dark:text-primary hover:text-primary/80 dark:hover:text-primary/80 underline underline-offset-2 decoration-2 hover:decoration-primary dark:hover:decoration-primary transition-all duration-200 font-medium";
@@ -237,7 +295,7 @@ const MarkdownLink = memo(function MarkdownLink({
   children?: ReactNode;
 }): JSX.Element {
   const { locale } = useTranslation();
-  const isChat = useContext(MarkdownFileLinkContext);
+  const isChat = useContext(MarkdownFileLinkContext) !== null;
   const download =
     href && isChat ? namedMediaDownloadLink(href, linkLabel(children)) : null;
   const destination = download?.href ?? href;
@@ -512,16 +570,17 @@ export const Markdown = memo(function Markdown({
 
   // Server render budget (ServerRenderBudget): plain text until mounted.
   const mounted = useMounted();
-  const chatFileLinks = useContext(MarkdownFileLinkContext);
+  const files = useContext(MarkdownFileLinkContext);
+  const chatFileLinks = files !== null;
   const origin = mounted && chatFileLinks ? getCurrentOrigin() : undefined;
   const cortexPlugins = useMemo<
     ComponentProps<typeof ReactMarkdown>["rehypePlugins"]
   >(
     () =>
       chatFileLinks
-        ? [[rehypeCortexLinks, locale, origin, isMessageStreaming]]
+        ? [[rehypeCortexLinks, locale, origin, isMessageStreaming, files]]
         : undefined,
-    [chatFileLinks, locale, origin, isMessageStreaming],
+    [chatFileLinks, locale, origin, isMessageStreaming, files],
   );
   const deferredIds = useContext(ServerMarkdownDeferredContext);
   const parseNow =
@@ -743,45 +802,7 @@ export const Markdown = memo(function Markdown({
       )),
 
       // Inline code only: `pre` draws the blocks.
-      code: memo(
-        ({
-          children,
-          "data-cortex-linked": cortexLinked,
-        }: {
-          children?: React.ReactNode;
-          "data-cortex-linked"?: string;
-        }) => {
-          const codeString = typeof children === "string" ? children : "";
-          const inlineCode = (
-            <code className="bg-slate-100 dark:bg-slate-800/80 text-primary dark:text-primary px-2 py-0.5 rounded-md text-sm font-mono border border-slate-200 dark:border-slate-700/50 font-medium">
-              {children}
-            </code>
-          );
-          // A lone URL in backticks (models do this with download links) stays
-          // code-styled but is clickable.
-          const codeUrl = cortexLinked ? null : inlineCodeLinkUrl(codeString);
-          return codeUrl ? (
-            <MarkdownFileLink src={codeUrl}>
-              {(href) =>
-                href ? (
-                  <ExternalLinkComponent
-                    href={href}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="break-all underline-offset-2 hover:underline"
-                  >
-                    {inlineCode}
-                  </ExternalLinkComponent>
-                ) : (
-                  inlineCode
-                )
-              }
-            </MarkdownFileLink>
-          ) : (
-            inlineCode
-          );
-        },
-      ),
+      code: InlineCode,
 
       // The `pre` makes it a block: one line without a language is one too.
       pre: memo(({ children }: { children?: React.ReactNode }) => {
@@ -1402,7 +1423,7 @@ const MarkdownImage = memo(function MarkdownImage({
     null,
   );
   const reportedInvalidSrc = useRef<string | null>(null);
-  const chatFileLinks = useContext(MarkdownFileLinkContext);
+  const chatFileLinks = useContext(MarkdownFileLinkContext) !== null;
 
   const trimmedSrc = src?.trim() ?? "";
   // A video player can fetch outside the page's session (iOS/WebKit): it

@@ -114,6 +114,7 @@ export function ServerRenderBudget({
 export function MarkdownFileLinkProvider({
   children,
 }: {
+  files?: ReadonlyMap<string, string>;
   children: ReactNode;
 }): React.JSX.Element {
   return <>{children}</>;

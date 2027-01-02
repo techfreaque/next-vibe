@@ -87,7 +87,11 @@ import { scopedTranslation } from "../i18n";
 import pathDefinitions from "../path/definition";
 import { AnswerProgress } from "./answer-progress";
 import { ChatLogo } from "./chat-logo";
-import { DetailsDisplayContext, withDetailsDisplay } from "./details-display";
+import {
+  DetailsDisplayContext,
+  useChatFiles,
+  withDetailsDisplay,
+} from "./details-display";
 import { ErrorRetryContext } from "./error-retry-context";
 import { FlatMessageView } from "./flat-view/view";
 import {
@@ -1090,11 +1094,12 @@ export function ChatMessages({ showBranding }: ChatMessagesProps): JSX.Element {
   // Any other first message (e.g. an AI message opening a public thread) is
   // left-aligned and would hide behind the logo, so it starts below it.
   const firstMessageBesideLogo = realPath[0]?.role === ChatMessageRole.USER;
+  const chatFiles = useChatFiles(realPath);
 
   return (
     <ErrorRetryContext.Provider value={errorActions}>
       <ServerRenderBudget messages={budgetMessages}>
-        <MarkdownFileLinkProvider>
+        <MarkdownFileLinkProvider files={chatFiles}>
           <Div className="flex flex-col flex-1 min-h-0 relative">
             <Div
               ref={messagesContainerRef}

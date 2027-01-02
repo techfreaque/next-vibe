@@ -38,6 +38,7 @@ import {
 import { ThreadSelectionProvider } from "../../../../settings/thread-selection-provider";
 import type definition from "../definition";
 import messagesDefinition from "../definition";
+import { useChatFiles } from "./details-display";
 import {
   isDeletedThread,
   isMarkedDeleted,
@@ -241,13 +242,15 @@ function ReadOnlyMessages(): React.JSX.Element {
     [messages],
   );
 
+  const chatFiles = useChatFiles(path);
+
   if (path.length === 0) {
     return <Div />;
   }
 
   return (
     <ServerRenderBudget messages={budgetMessages}>
-      <MarkdownFileLinkProvider>
+      <MarkdownFileLinkProvider files={chatFiles}>
         <Div className="flex flex-col flex-1 min-h-0 overflow-y-auto">
           <Div className="max-w-3xl mx-auto px-4 sm:px-8 md:px-10 flex flex-col gap-5 pt-15 w-full">
             <Div

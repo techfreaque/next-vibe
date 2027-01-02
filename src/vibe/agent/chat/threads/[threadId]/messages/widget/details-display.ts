@@ -20,7 +20,7 @@ import {
   DEFAULT_COMPACT_DISPLAY,
 } from "next-vibe/core/definition/compact-display";
 import type { WidgetData } from "next-vibe/core/utils/json";
-import { type Context, createContext, useContext } from "react";
+import { type Context, createContext, useContext, useMemo } from "react";
 
 import type { ChatMessage, ToolCall } from "../../../../db";
 import { ChatMessageRole } from "../../../../enum";
@@ -198,7 +198,13 @@ const FILE_FIELDS = new Set([
 ]);
 const MAX_FILE_SEARCH_DEPTH = 6;
 
-function collectFileUrls(value: WidgetData, depth = 0): string[] {
+interface ResultFileUrl {
+  url: string;
+  /** Where the tool says the file lies. */
+  path: string | undefined;
+}
+
+function collectFileUrls(value: WidgetData, depth = 0): ResultFileUrl[] {
   if (
     depth > MAX_FILE_SEARCH_DEPTH ||
     !value ||
@@ -210,18 +216,48 @@ function collectFileUrls(value: WidgetData, depth = 0): string[] {
   if (Array.isArray(value)) {
     return value.flatMap((item) => collectFileUrls(item, depth + 1));
   }
+  const path = [value.path, value.savedPath, value.responsePath].find(
+    (candidate) => typeof candidate === "string",
+  );
   return Object.entries(value).flatMap(([key, child]) =>
     typeof child === "string"
       ? FILE_FIELDS.has(key) && child
-        ? [child]
+        ? [{ url: child, path }]
         : []
       : collectFileUrls(child, depth + 1),
   );
 }
 
+/** The link of each file the chat's tools made, by name. The newest wins. */
+function chatFileEntries(
+  messages: readonly Pick<ChatMessage, "metadata">[],
+): [string, string][] {
+  return messages.flatMap(({ metadata }) => {
+    const toolCall = metadata?.toolCall;
+    if (!toolCall || toolCall.error) {
+      return [];
+    }
+    return collectFileUrls(toolCall.result).map(
+      ({ url, path }): [string, string] => {
+        const query = new URLSearchParams(url.split("?")[1]).get("path");
+        const location = path ?? query ?? url.split(/[?#]/)[0];
+        return [location.split("/").pop() ?? location, url];
+      },
+    );
+  });
+}
+
+/** The same map while the files stay the same, however the messages change. */
+export function useChatFiles(
+  messages: readonly Pick<ChatMessage, "metadata">[],
+): ReadonlyMap<string, string> {
+  const key = JSON.stringify(chatFileEntries(messages));
+  return useMemo(() => new Map<string, string>(JSON.parse(key)), [key]);
+}
+
 /** True when the answer itself already shows or links every file of the call. */
 export function isResultInText(toolCall: ToolCall, text: string): boolean {
-  const urls = collectFileUrls(toolCall.result);
+  const urls = collectFileUrls(toolCall.result).map(({ url }) => url);
   return (
     urls.length > 0 &&
     urls.every((url) => {
