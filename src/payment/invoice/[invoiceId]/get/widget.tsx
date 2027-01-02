@@ -658,7 +658,6 @@ export function InvoiceGetWidget({
         ? {
             key: "issue",
             label: t("widget.issueInvoice"),
-            detail: t("widget.draftNext"),
             onClick: handleSend,
           }
         : isInteractive && data.canManage && customerCredit > 0
