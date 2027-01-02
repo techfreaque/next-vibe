@@ -22,23 +22,25 @@ export function MissingPage({
   return (
     <SiteFrame locale={locale}>
       <Band ground="petrol">
-        <Headline size="page" first>
-          {t("missing.title")}
-        </Headline>
-        <Lead className="mt-6 text-white/90">{t("missing.text")}</Lead>
-        <Div className="mt-8 flex flex-wrap items-center gap-x-8 gap-y-3">
-          <Button
-            asChild
-            className={`${BUTTON} bg-white text-[#191b1c] hover:bg-white/90`}
-          >
-            <Link href={`/${locale}`}>{t("nav.home")}</Link>
-          </Button>
-          <Link href={`/${locale}/${APPS_PATH}`} className={LINK}>
-            {t("nav.apps")}
-          </Link>
-          <Link href={`/${locale}/${PRICES_PATH}`} className={LINK}>
-            {t("nav.prices")}
-          </Link>
+        <Div className="flex flex-col items-center text-center">
+          <Headline size="desk" first>
+            {t("missing.title")}
+          </Headline>
+          <Lead className="mt-6 text-white/90">{t("missing.text")}</Lead>
+          <Div className="mt-8 flex flex-wrap items-center justify-center gap-x-8 gap-y-3">
+            <Button
+              asChild
+              className={`${BUTTON} bg-white text-[#191b1c] hover:bg-white/90`}
+            >
+              <Link href={`/${locale}`}>{t("nav.home")}</Link>
+            </Button>
+            <Link href={`/${locale}/${APPS_PATH}`} className={LINK}>
+              {t("nav.apps")}
+            </Link>
+            <Link href={`/${locale}/${PRICES_PATH}`} className={LINK}>
+              {t("nav.prices")}
+            </Link>
+          </Div>
         </Div>
       </Band>
     </SiteFrame>

@@ -96,12 +96,13 @@ export function TanstackPage({ locale, app, apps }: AppPageData): JSX.Element {
           text={answer}
         />
 
-        <Band>
+        <Band className="md:pt-10 xl:pt-10 2xl:pt-16">
           <StageTabs
             locale={locale}
             apps={apps}
             label={app.name}
             steps={things}
+            tryLabel={appsT("open")}
           />
         </Band>
 

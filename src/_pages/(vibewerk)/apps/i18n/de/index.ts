@@ -10,6 +10,7 @@ export const translations: typeof enTranslations = {
   pageTitle: "{{app}}: {{question}}",
   /** Part of the projects app, but people look for it by this name. */
   hours: { name: "Stunden", question: "Wer war wo, und wie lange?" },
+  open: "Selbst ausprobieren",
   all: "Alle Apps",
   worksWith: "Arbeitet zusammen mit",
   duties: "Gut zu wissen",

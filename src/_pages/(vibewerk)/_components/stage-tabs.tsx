@@ -17,9 +17,13 @@ import { type Screen, SCREENS } from "./app-facts";
 import { AppScreen } from "./app-screen";
 import type { Field } from "./fields";
 import type { SiteApp } from "./site-app";
+import { TryButton } from "./try-button";
 
 /** Enough to see how a list works, and the one it is about among others. */
 const ROWS = 3;
+
+/** Prepared answers of the AI: there is nothing to use in them. */
+const LOOK_ONLY: readonly Screen[] = ["chat", "schedule"];
 
 const TRIGGER =
   "group flex h-auto min-w-0 rounded-2xl border-2 border-transparent bg-transparent text-foreground whitespace-normal focus-visible:ring-offset-0 data-[state=active]:border-primary data-[state=active]:bg-card data-[state=active]:text-foreground data-[state=active]:shadow-none";
@@ -37,6 +41,7 @@ export function StageTabs({
   label,
   steps,
   field,
+  tryLabel,
 }: {
   locale: CountryLanguage;
   apps: readonly SiteApp[];
@@ -44,6 +49,8 @@ export function StageTabs({
   label: string;
   steps: ReadonlyArray<{ title: string; text?: string; screen: Screen }>;
   field?: Field;
+  /** Says on a button that the screen opens for the visitor to use. */
+  tryLabel?: string;
 }): JSX.Element {
   const told = steps.some(({ text }) => text !== undefined);
   return (
@@ -100,24 +107,31 @@ export function StageTabs({
           );
         })}
       </TabsList>
-      {steps.map(({ title, screen }) => (
-        <TabsContent
-          key={title}
-          value={title}
-          // Beside the large type of the page a table needs larger letters.
-          className="mt-4 xl:mt-8 xl:[zoom:1.1] 2xl:[zoom:1.25]"
-        >
-          <Div>
-            <AppScreen
-              locale={locale}
-              screen={screen}
-              apps={apps}
-              field={field}
-              rows={ROWS}
-            />
-          </Div>
-        </TabsContent>
-      ))}
+      {steps.map(({ title, screen }) => {
+        const app = apps.find(({ key }) => key === SCREENS[screen]);
+        return (
+          <TabsContent key={title} value={title} className="mt-4 xl:mt-8">
+            {/* Beside the large type of the page a table needs larger letters. */}
+            <Div className="xl:[zoom:1.1] 2xl:[zoom:1.25]">
+              <AppScreen
+                locale={locale}
+                screen={screen}
+                apps={apps}
+                field={field}
+                rows={ROWS}
+              />
+            </Div>
+            {tryLabel && app && !LOOK_ONLY.includes(screen) && (
+              <TryButton
+                locale={locale}
+                app={app}
+                start={{ app: app.key, screen }}
+                label={tryLabel}
+              />
+            )}
+          </TabsContent>
+        );
+      })}
     </Tabs>
   );
 }

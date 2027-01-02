@@ -8,6 +8,8 @@ export const translations = {
   pageTitle: "{{app}}: {{question}}",
   /** Part of the projects app, but people look for it by this name. */
   hours: { name: "Hours", question: "Who was where, and for how long?" },
+  /** On the button that opens the screen of the app to use it. */
+  open: "Try it yourself",
   all: "All apps",
   worksWith: "Works with",
   duties: "Good to know",
