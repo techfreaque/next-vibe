@@ -954,6 +954,46 @@ describe("normalizeExecuteToolArgs", () => {
     });
   });
 
+  it("drops invented fields around a complete rename (prod zijjnLxH)", () => {
+    const toolName = "rename-thread";
+    const named = { title: "T", description: "D" };
+    for (const [extra, kept] of [
+      [{ titleUserRequested: false }, { userRequested: false }],
+      [{ titleUserRequested: true }, { userRequested: true }],
+      [{ generated_title: "" }, {}],
+      [{ requestedTitle: "Other" }, {}],
+      [{ systemModifier: "x" }, {}],
+      [{ userRequested_note: "asked" }, {}],
+    ] as const) {
+      expect(
+        normalizeExecuteToolArgs({ toolName, input: { ...named, ...extra } }),
+      ).toEqual({ toolName, input: { ...named, ...kept } });
+    }
+    // A second call packed in, another chat, or a text with no preview given
+    // may carry meaning, so the refusal names them.
+    for (const extra of [
+      { toolName: "generate_video", input: { prompt: "p" } },
+      { threadId: "t1" },
+    ]) {
+      const call = { toolName, input: { ...named, ...extra } };
+      expect(normalizeExecuteToolArgs(call)).toEqual(call);
+    }
+    const noPreview = { toolName, input: { title: "T", blurb: "B" } };
+    expect(normalizeExecuteToolArgs(noPreview)).toEqual(noPreview);
+  });
+
+  it("reads arguments written as the callback mode (prod 9F7vgmv3)", () => {
+    const input = { title: "T", description: "D" };
+    expect(
+      normalizeExecuteToolArgs({
+        toolName: "rename-thread",
+        callbackMode: JSON.stringify(input),
+      }),
+    ).toEqual({ toolName: "rename-thread", input });
+    const unreadable = { toolName: "rename-thread", callbackMode: "later" };
+    expect(normalizeExecuteToolArgs(unreadable)).toEqual(unreadable);
+  });
+
   it("reads fields of a neighbouring tool that mean one thing or nothing", () => {
     for (const [toolName, input, expected] of [
       ["cortex-delete", { source: "/documents/a.md" }, { path: "/documents/a.md" }],

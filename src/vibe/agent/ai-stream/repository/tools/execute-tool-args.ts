@@ -265,9 +265,17 @@ function isKnownCallbackMode(value: WidgetData): boolean {
 
 /** The mode a refused call asked for: one of our own words, or only its type. */
 export function describeCallbackMode(value: WidgetData): string {
-  return typeof value === "string" && isKnownCallbackMode(value)
+  if (typeof value !== "string") {
+    return `other-${describeToolArgShape(value)}`;
+  }
+  // A long string holds more than a mode: its length and punctuation tell
+  // what was written there, never its text.
+  return isKnownCallbackMode(value)
     ? value
-    : `other-${describeToolArgShape(value)}`;
+    : `other-string(${value.length}${["{", "<", "input", "title"]
+        .filter((mark) => value.includes(mark))
+        .map((mark) => `,${mark}`)
+        .join("")})`;
 }
 
 function normalizeSkillVariantSelection(variant: WidgetData): WidgetData {
@@ -1507,6 +1515,15 @@ function repairExecuteToolEnvelope(args: ArgsRecord): ArgsRecord {
     };
   }
 
+  // The target's arguments written as the mode, with no input beside them
+  // (glm-5.3 on a wrapped rename, prod 2026-12-29 9F7vgmv3).
+  if (!Object.hasOwn(out, "input") && typeof out["toolName"] === "string") {
+    const asArguments = parseWrappedInput(out["callbackMode"]);
+    if (asArguments) {
+      out = { ...without(out, "callbackMode"), input: asArguments };
+    }
+  }
+
   const mode = out["callbackMode"];
   const dispatchTarget = out["toolName"];
   const dispatchInput = out["input"];
@@ -2032,7 +2049,48 @@ function withPinnedLine(text: string): string | null {
  * this module does not load. The aliases are curated per tool, so the rename
  * then only requires the canonical field to be absent.
  */
-const RENAME_REMARK = /^(?:title|description|userRequested)_?note$/i;
+const RENAME_KEPT = new Set([
+  "title",
+  "description",
+  "userRequested",
+  // Another chat, and another call packed in: both stay for validation.
+  "threadId",
+  "toolName",
+  "callbackMode",
+]);
+
+/**
+ * Models invent fields around the rename's own ones (titleUserRequested,
+ * generated_title, requestedTitle, title_note, a stray input text: prod
+ * zijjnLxH). With the title and preview there, none can change the rename; a
+ * user-request flag under another name keeps its meaning.
+ */
+function withoutRenameExtras(
+  input: ArgsRecord,
+  schemaFields: readonly string[] | null,
+): ArgsRecord {
+  const described = typeof input["description"] === "string";
+  let result = input;
+  for (const [key, value] of Object.entries(input)) {
+    if (
+      RENAME_KEPT.has(key) ||
+      schemaFields?.includes(key) ||
+      isRecord(value) ||
+      Array.isArray(value)
+    ) {
+      continue;
+    }
+    const isFlag = typeof value === "boolean";
+    if (isFlag && /requested$/i.test(key)) {
+      result = { userRequested: value, ...result };
+    }
+    const empty = typeof value === "string" && value.trim() === "";
+    if (isFlag || empty || described || /note$/i.test(key)) {
+      result = without(result, key);
+    }
+  }
+  return result;
+}
 
 /**
  * ai-run's name for a run and the skill that runs it. A picture, clip or song
@@ -2433,26 +2491,8 @@ export function renameToolFieldAliases(
     // stay for validation (prod 2026-12-27 zijjnLxH).
     result = { ...without(result, "input"), ...repeatedRename };
   }
-  if (
-    toolName === THREAD_RENAME_ALIAS &&
-    typeof result["title"] === "string" &&
-    Object.keys(result).some((key) => RENAME_REMARK.test(key))
-  ) {
-    // A remark on one of its own fields says nothing the rename needs
-    // (userRequested_note, title_note: prod zijjnLxH).
-    result = Object.fromEntries(
-      Object.entries(result).filter(([key]) => !RENAME_REMARK.test(key)),
-    );
-  }
-  if (
-    toolName === THREAD_RENAME_ALIAS &&
-    typeof result["title"] === "string" &&
-    typeof result["description"] === "string" &&
-    typeof result["input"] === "string"
-  ) {
-    // Title and description are the whole rename; a stray text beside them
-    // names nothing the tool could set (minimax-m3.1, prod 2027-01-01).
-    result = without(result, "input");
+  if (toolName === THREAD_RENAME_ALIAS && typeof result["title"] === "string") {
+    result = withoutRenameExtras(result, schemaFields);
   }
   if (
     toolName === CORTEX_EDIT_ALIAS &&

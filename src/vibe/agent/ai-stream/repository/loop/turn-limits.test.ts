@@ -2497,7 +2497,7 @@ it("logs which search scope and which callback mode a refused call sent, never i
     }),
     expect.objectContaining({
       occurrenceEvidence: expect.objectContaining({
-        callbackModeSent: "other-string",
+        callbackModeSent: "other-string(12)",
       }),
     }),
   ]);
@@ -3726,7 +3726,7 @@ it("attributes an unknown rename field to the envelope that supplied it", async 
   const { loop, dispatch, warnings } = makeRenameReplay([
     {
       answer: "Hello!",
-      args: { ...rename, fixtureExtra: "private extra value" },
+      args: { ...rename, fixtureExtra: { text: "private extra value" } },
     },
     { args: rename },
   ]);
