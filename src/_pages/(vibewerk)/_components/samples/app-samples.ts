@@ -1024,20 +1024,23 @@ function stockName(
   return key === "cable" ? `${name} (${t("units.metre")})` : name;
 }
 
-/** Four counts of a good, in the amounts the company has of it. */
-function stockOf(
+/** So much of a good, in the amounts this company has of it. */
+function amountOf(
   { cableShare }: Business["books"],
   key: Good,
-  counts: readonly [number, number, number, number],
-): [number, number, number, number] {
-  const share = key === "cable" ? cableShare : 1;
-  const [first, second, third, fourth] = counts;
-  return [
-    Math.round(first * share),
-    Math.round(second * share),
-    Math.round(third * share),
-    Math.round(fourth * share),
-  ];
+  trade: number,
+): number {
+  return key === "cable" ? Math.round(trade * cableShare) : trade;
+}
+
+/** What is on its way: the two orders below that no bill has come for. */
+function onOrder({ purchases }: Business["books"], key: Good): number {
+  return [64, 63]
+    .flatMap((number) => purchases[number] ?? [])
+    .reduce(
+      (total, [good, quantity]) => total + (good === key ? quantity : 0),
+      0,
+    );
 }
 
 function inventory(
@@ -1045,17 +1048,19 @@ function inventory(
   count?: number,
 ): AppSamples["inventory"] {
   const rows = [
-    ["cable", "store", 140, 120, 500, 200],
-    ["socket", "store", 86, 24, 40, 40],
-    ["cable", "van", 60, 12, 0, 50],
-    ["lamp", "store", 12, 8, 40, 3],
-    ["wallbox", "store", 2, 1, 0, 2],
+    ["cable", "store", 140, 120, 200],
+    ["socket", "store", 86, 24, 40],
+    ["cable", "van", 60, 12, 50],
+    ["lamp", "store", 12, 8, 3],
+    ["wallbox", "store", 2, 1, 2],
   ] as const;
   const stockLevels = rows
     .slice(0, count)
     .map(([key, place, ...counts], index) => {
       const { sku, cost } = books.goods[key];
-      const [onHand, reserved, ordered, reorder] = stockOf(books, key, counts);
+      const [onHand = 0, reserved = 0, reorder = 0] = counts.map((trade) =>
+        amountOf(books, key, trade),
+      );
       const quantityAvailable = onHand - reserved;
       const isLowStock = quantityAvailable < reorder;
       return {
@@ -1070,7 +1075,7 @@ function inventory(
         sku,
         quantityOnHand: onHand,
         quantityReserved: reserved,
-        quantityOnOrder: ordered,
+        quantityOnOrder: place === "store" ? onOrder(books, key) : 0,
         quantityAvailable,
         reorderPoint: reorder,
         unitCost: cost,
@@ -1300,19 +1305,16 @@ function replenishment({
   currency,
 }: Business): AppSamples["replenishment"] {
   const rows = [
-    ["wallbox", 2, 1, 2, 5, "licht", 5],
-    ["cable", 60, 12, 50, 100, "kabel", 2],
+    ["wallbox", "licht", 5, 2, 1, 2, 5],
+    ["cable", "kabel", 2, 60, 12, 50, 100],
   ] as const;
   return {
     selectedCompanyId: company.companyId,
     canWrite: false,
-    rows: rows.map(([key, a, b, c, d, vendor, days], index) => {
-      const [onHand, reserved, point, order] = stockOf(books, key, [
-        a,
-        b,
-        c,
-        d,
-      ]);
+    rows: rows.map(([key, vendor, days, ...counts], index) => {
+      const [onHand = 0, reserved = 0, point = 0, order = 0] = counts.map(
+        (count) => amountOf(books, key, count),
+      );
       return {
         id: id(1950 + index),
         warehouseId: WAREHOUSES[key === "cable" ? "van" : "store"],

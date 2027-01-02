@@ -200,8 +200,8 @@ export const BOOKS: Record<Field, CompanyBooks> = {
       drill: { sku: "KOM-M", cost: 119, price: 139, unit: "piece" },
       charger: { sku: "WS-1", cost: 0, price: 1400, unit: "day" },
     },
-    cableShare: 0.2,
-    ...bought(0.2, 0.5, 0.3),
+    cableShare: 0.25,
+    ...bought(0.25, 0.5, 0.3),
     sales: {
       218: [
         ["charger", 2],
