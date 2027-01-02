@@ -47,6 +47,7 @@ import { formatCurrency, getDefaultTimezone } from "./localization-utils";
 import {
   getLocalizedCountryName,
   isCountryOptionSet,
+  isUninhabited,
   lazyRegionalCountryNames,
   regionalCountryNames,
 } from "./regions";
@@ -186,12 +187,16 @@ describe("full world ISO 3166-1 alpha-2 (+ XK) country list", () => {
 });
 
 describe("country selector models and searchable options", () => {
-  it("shows every country in LocalePicker sorted by localized name in en and de", () => {
+  it("shows every inhabited country in LocalePicker sorted by localized name in en and de", () => {
     const enModel = getLocaleModel("en-GLOBAL");
     const deModel = getLocaleModel("de-DE");
 
-    expect(enModel.regions.length).toBe(CountriesArr.length);
-    expect(deModel.regions.length).toBe(CountriesArr.length);
+    const inhabited = CountriesArr.filter((code) => !isUninhabited(code));
+    expect(enModel.regions.length).toBe(inhabited.length);
+    expect(deModel.regions.length).toBe(inhabited.length);
+    expect(enModel.filterRegions("Antarctica")).toEqual([]);
+    // Whoever chose one before still sees it.
+    expect(getLocaleModel("en-GLOBAL", "AQ").filterRegions("Antarctica")[0]?.code).toBe("AQ");
 
     for (const code of ["NG", "KE", "VN", "AR", "XK", "JP", "NL"] as const) {
       expect(enModel.regions.some((r) => r.code === code)).toBe(true);

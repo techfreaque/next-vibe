@@ -8,12 +8,13 @@ type OwnScopes = Readonly<
 
 /**
  * What a site says in its own words instead of the shared texts. A language
- * without an entry here shows the English ones. `en-US` comes before `en`: what
- * an American says differently from the English of the site.
+ * without an entry here shows the English ones. A country comes before its
+ * language: what an American or an Austrian says differently.
  */
 export type SiteTexts = {
   readonly en?: OwnScopes;
   readonly "en-US"?: OwnScopes;
+  readonly "de-AT"?: OwnScopes;
 } & {
   readonly [Language in Exclude<Languages, "en">]?: () => OwnScopes;
 };

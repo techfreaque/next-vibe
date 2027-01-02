@@ -256,6 +256,21 @@ export const countryOptions = [
   { value: "ZW", label: "countries.zw" },
 ] as const satisfies readonly { value: Countries; label: string }[];
 
+/** Research stations and bird islands: no address there and no business. */
+const UNINHABITED: ReadonlySet<string> = new Set<Countries>([
+  "AQ",
+  "BV",
+  "GS",
+  "HM",
+  "TF",
+  "UM",
+]);
+
+/** A country nobody is asked to choose. One that is stored stays valid. */
+export function isUninhabited(country: string): boolean {
+  return UNINHABITED.has(country);
+}
+
 type RegionalNames = Record<
   Lowercase<Exclude<Countries, "GLOBAL" | "DE" | "PL" | "FR" | "US">>,
   string

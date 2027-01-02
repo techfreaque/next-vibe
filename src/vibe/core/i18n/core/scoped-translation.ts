@@ -88,12 +88,13 @@ function siteTextFor(
   locale: CountryLanguage,
   keys: string[],
 ): NestedValue | undefined {
-  const american =
-    locale === "en-US" ? SITE_TEXTS["en-US"]?.[scope] : undefined;
+  const country =
+    locale === "en-US" || locale === "de-AT" ? SITE_TEXTS[locale] : undefined;
+  const local = country?.[scope];
   const entry = SITE_TEXTS[getLanguageFromLocale(locale)] ?? SITE_TEXTS.en;
   const own = entry && resolveTranslation(entry)[scope];
   return (
-    (american && navigateTranslationObject(american, keys)) ??
+    (local && navigateTranslationObject(local, keys)) ??
     (own && navigateTranslationObject(own, keys))
   );
 }

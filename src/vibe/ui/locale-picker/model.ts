@@ -11,7 +11,10 @@ import {
   getLanguageFromLocale,
   getUniqueLanguages,
 } from "next-vibe/core/i18n/core/language-utils";
-import { countryOptions } from "next-vibe/core/i18n/core/regions";
+import {
+  countryOptions,
+  isUninhabited,
+} from "next-vibe/core/i18n/core/regions";
 
 import { configScopedTranslation } from "@/env/i18n";
 
@@ -103,6 +106,7 @@ export function getLocaleModel(
     };
   };
   const regions = allCountries
+    .filter(({ code }) => code === country || !isUninhabited(code))
     .map(toRegion)
     .toSorted((left, right) => left.name.localeCompare(right.name, language));
   const regionByCode = new Map(regions.map((r) => [r.code, r] as const));

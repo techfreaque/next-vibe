@@ -32,7 +32,10 @@ import {
   getLanguageFromLocale,
   isCountryCode,
 } from "../../../../core/i18n/core/language-utils";
-import { getLocalizedCountryName } from "../../../../core/i18n/core/regions";
+import {
+  getLocalizedCountryName,
+  isUninhabited,
+} from "../../../../core/i18n/core/regions";
 import { scopedTranslation as uiScopedTranslation } from "../../../../ui/web/i18n";
 import { cn } from "../../../_shared/cn";
 
@@ -181,13 +184,14 @@ export function CountryCombobox({
     () => options.find((option) => option.value === value),
     [options, value],
   );
-  const filteredOptions = useMemo(
-    () =>
-      query.trim()
-        ? filterCountryOptions(options, query)
-        : likelyFirst(options, [value, getCountryFromLocale(locale)]),
-    [locale, options, query, value],
-  );
+  const filteredOptions = useMemo(() => {
+    const offered = options.filter(
+      (option) => option.value === value || !isUninhabited(option.value),
+    );
+    return query.trim()
+      ? filterCountryOptions(offered, query)
+      : likelyFirst(offered, [value, getCountryFromLocale(locale)]);
+  }, [locale, options, query, value]);
 
   const triggerButton = (
     <Button

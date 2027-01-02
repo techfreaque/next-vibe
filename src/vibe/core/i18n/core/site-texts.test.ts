@@ -7,6 +7,7 @@ import type { SiteTexts } from "../../site/site-texts";
 const siteTexts: SiteTexts = {
   en: { "shop/cart": { title: "Your order" } },
   "en-US": { "shop/cart": { empty: "Your cart is empty" } },
+  "de-AT": { "shop/cart": { empty: "Noch nichts im Sackerl" } },
   de: () => ({ "shop/cart": { title: "Ihre Bestellung, {{name}}" } }),
 };
 mock.module("@/generated/site/texts", () => ({ SITE_TEXTS: siteTexts }));
@@ -41,6 +42,17 @@ test("American texts are for the United States only", async () => {
   expect(String(american.t("empty"))).toBe("Your cart is empty");
   expect(String(american.t("title"))).toBe("Your order");
   expect(String(cart.scopedT("en-GB").t("empty"))).toBe("Nothing here");
+});
+
+test("Austrian texts come before the German ones of the site", async () => {
+  const { createScopedTranslation } = await load();
+  const cart = createScopedTranslation(shared, "shop/cart");
+  const austrian = cart.scopedT("de-AT");
+  expect(String(austrian.t("empty"))).toBe("Noch nichts im Sackerl");
+  expect(String(austrian.t("title", { name: "Erika" }))).toBe(
+    "Ihre Bestellung, Erika",
+  );
+  expect(String(cart.scopedT("de-DE").t("empty"))).toBe("Nichts da");
 });
 
 test("a scope without a name, or with another one, is never touched", async () => {
