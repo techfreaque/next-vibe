@@ -3,7 +3,6 @@
  * Centralized constants for chat system including storage keys, limits, and defaults
  */
 
-import { DefaultFolderId } from "next-vibe/core/execution-context";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import {
   filterUserPermissionRoles,
@@ -16,17 +15,6 @@ import {
 } from "@/generated/endpoints/meta/default-pins";
 
 import { MAX_CHAT_CONTEXT_WINDOW } from "../ai-stream/vision-models.generated";
-import {
-  CORTEX_DELETE_ALIAS,
-  CORTEX_EDIT_ALIAS,
-  CORTEX_LIST_ALIAS,
-  CORTEX_MKDIR_ALIAS,
-  CORTEX_MOVE_ALIAS,
-  CORTEX_READ_ALIAS,
-  CORTEX_SEARCH_ALIAS,
-  CORTEX_TREE_ALIAS,
-  CORTEX_WRITE_ALIAS,
-} from "../cortex/constants";
 
 /**
  * Storage keys for localStorage persistence
@@ -107,38 +95,6 @@ function defaultPinsForUser(
     ? [UserRole.PUBLIC]
     : filterUserPermissionRoles(user.roles);
   return [...new Set(roles.flatMap((role) => registry[role] ?? []))];
-}
-
-/**
- * Folder-aware default pinned tool IDs.
- * Incognito and public folders strip all cortex tools from the defaults
- * because cortex requires authenticated server-side storage.
- */
-const CORTEX_EXCLUDED_FOLDERS: ReadonlySet<string> = new Set([
-  DefaultFolderId.INCOGNITO,
-  DefaultFolderId.PUBLIC,
-]);
-
-export function getDefaultToolIdsForFolder(
-  user: JwtPayloadType,
-  rootFolderId: string,
-): readonly string[] {
-  const base = getDefaultToolIdsForUser(user);
-  if (CORTEX_EXCLUDED_FOLDERS.has(rootFolderId)) {
-    const cortexAliases = new Set([
-      CORTEX_LIST_ALIAS,
-      CORTEX_READ_ALIAS,
-      CORTEX_WRITE_ALIAS,
-      CORTEX_EDIT_ALIAS,
-      CORTEX_MKDIR_ALIAS,
-      CORTEX_MOVE_ALIAS,
-      CORTEX_DELETE_ALIAS,
-      CORTEX_TREE_ALIAS,
-      CORTEX_SEARCH_ALIAS,
-    ]);
-    return base.filter((id) => !cortexAliases.has(id));
-  }
-  return base;
 }
 
 /**

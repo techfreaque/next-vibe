@@ -14,10 +14,10 @@ import "server-only";
  * tools; /ssh is never mounted.
  *
  * Outputs: changed or new files under /documents and /memories are saved
- * back through saveWorkspaceFile (revisions, embedding, events). In
- * incognito nothing touches Cortex: inputs are own stored-file URLs only,
- * outputs are written to /outputs and stored like every incognito file,
- * owned by the lead.
+ * back through saveWorkspaceFile (revisions, embedding, events). In a chat
+ * without Cortex (chatHasCortex) nothing touches it: inputs are own
+ * stored-file URLs only, outputs are written to /outputs and stored as files
+ * of the chat.
  */
 import { and, eq, inArray, or, sql } from "drizzle-orm";
 import type { ToolExecutionContext } from "next-vibe/core/execution-context";
@@ -53,8 +53,8 @@ import {
 } from "../../media/shared/own-media-file";
 import {
   RUN_CODE_ALIAS,
-  RUN_CODE_INCOGNITO_INPUT_DIR,
-  RUN_CODE_INCOGNITO_OUTPUT_DIR,
+  RUN_CODE_CHAT_INPUT_DIR,
+  RUN_CODE_CHAT_OUTPUT_DIR,
   RUN_CODE_LIMITS,
   RUN_CODE_WRITABLE_ROOTS,
 } from "./constants";
@@ -88,7 +88,7 @@ export type MountRefusalReason =
   | "not-found"
   | "not-allowed"
   | "too-large"
-  | "incognito";
+  | "without-cortex";
 
 export interface MountedFile {
   /** What the caller named (Cortex path or file URL). */
@@ -646,19 +646,19 @@ async function mountWorkspaceText(
 
 /**
  * Build the sandbox's input files for one run.
- * `incognito`: no Cortex at all; only the caller's own stored-file URLs.
+ * `withoutCortex`: only the caller's own stored-file URLs.
  */
 export async function planMounts(params: {
   user: JwtPrivatePayloadType;
   locale: CountryLanguage;
   code: string;
   requested: readonly string[];
-  incognito: boolean;
+  withoutCortex: boolean;
   logger: EndpointLogger;
   toolExecutionContext?: ToolExecutionContext;
   fetchImpl?: typeof globalThis.fetch;
 }): Promise<MountPlan> {
-  const { user, locale, code, requested, incognito, logger } = params;
+  const { user, locale, code, requested, withoutCortex, logger } = params;
   const builder = new MountBuilder();
   const context: MountContext = {
     user,
@@ -675,7 +675,7 @@ export async function planMounts(params: {
   };
   const mountNamedStorageUrl = async (source: string): Promise<void> => {
     const startedAt = performance.now();
-    await mountStorageUrl(context, source, RUN_CODE_INCOGNITO_INPUT_DIR);
+    await mountStorageUrl(context, source, RUN_CODE_CHAT_INPUT_DIR);
     timing.storageUrlsMs += Math.round(performance.now() - startedAt);
   };
 
@@ -689,7 +689,7 @@ export async function planMounts(params: {
       .filter(
         (file) =>
           requestedNames.has(file.name) ||
-          code.includes(`${RUN_CODE_INCOGNITO_INPUT_DIR}/${file.name}`),
+          code.includes(`${RUN_CODE_CHAT_INPUT_DIR}/${file.name}`),
       );
     for (const { path, name } of namedFiles.slice(
       0,
@@ -712,7 +712,7 @@ export async function planMounts(params: {
       if (file) {
         builder.add(
           name,
-          `${RUN_CODE_INCOGNITO_INPUT_DIR}/${name}`,
+          `${RUN_CODE_CHAT_INPUT_DIR}/${name}`,
           file.bytes,
           true,
         );
@@ -727,12 +727,12 @@ export async function planMounts(params: {
     );
   }
 
-  if (incognito) {
+  if (withoutCortex) {
     for (const source of requestedNames) {
       if (parseStorageFileRef(source)) {
         await mountNamedStorageUrl(source);
       } else {
-        builder.refuse(source, "incognito", true);
+        builder.refuse(source, "without-cortex", true);
       }
     }
     return builder.plan(timing);
@@ -828,24 +828,24 @@ export interface FailedOutput {
   reason: string;
 }
 
-/** Save what the run wrote: Cortex files, or lead-owned files in incognito. */
+/** Save what the run wrote: in Cortex, or as files of a chat without it. */
 export async function persistOutputs(params: {
   user: JwtPrivatePayloadType;
   locale: CountryLanguage;
   result: SandboxResultMessage;
-  incognito: boolean;
+  withoutCortex: boolean;
   toolExecutionContext: ToolExecutionContext;
   platform: Platform;
   logger: EndpointLogger;
 }): Promise<{ saved: SavedOutput[]; failed: FailedOutput[] }> {
-  const { user, locale, result, incognito, toolExecutionContext, logger } =
+  const { user, locale, result, withoutCortex, toolExecutionContext, logger } =
     params;
   const saved: SavedOutput[] = [];
   const failed: FailedOutput[] = [];
   for (const file of result.files) {
     const { bytes } = file;
-    if (incognito) {
-      const name = file.path.slice(RUN_CODE_INCOGNITO_OUTPUT_DIR.length + 1);
+    if (withoutCortex) {
+      const name = file.path.slice(RUN_CODE_CHAT_OUTPUT_DIR.length + 1);
       const mimeType = mimeTypeForPath(name);
       const url = await storeOwnToolMedia({
         bytes,

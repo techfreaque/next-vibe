@@ -31,7 +31,7 @@ export const translations = {
     },
     saveTo: {
       saved: "Saved {{path}} ({{size}} bytes, {{mimeType}}).",
-      savedIncognito: "Saved the file ({{size}} bytes, {{mimeType}}): {{url}}.",
+      savedToChat: "Saved the file ({{size}} bytes, {{mimeType}}): {{url}}.",
       processHint: "Process it with {{processor}}.",
       processUrlHint: "Pass this URL to {{processor}} in files.",
     },

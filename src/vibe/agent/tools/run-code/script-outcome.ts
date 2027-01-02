@@ -160,16 +160,16 @@ export function sandboxGap(error: string | null): SandboxGap | null {
 /** The note that tells the model what to do instead. */
 export function sandboxGapNote(
   gap: SandboxGap,
-  incognito: boolean,
+  withoutCortex: boolean,
   programs: string,
-): SandboxGap["kind"] | "pdfModule" | "networkIncognito" | "mediaProcess" {
+): SandboxGap["kind"] | "pdfModule" | "networkWithoutCortex" | "mediaProcess" {
   // Python cannot do this step at all, the media tools can (prod gYwTReZF).
   if (gap.kind === "process" && /\bff(mpeg|probe)\b/.test(programs)) {
     return "mediaProcess";
   }
-  if (gap.kind === "network" && incognito) {
+  if (gap.kind === "network" && withoutCortex) {
     // No Cortex there: a downloaded file reaches the script only through files.
-    return "networkIncognito";
+    return "networkWithoutCortex";
   }
   return gap.kind === "module" &&
     gap.knownMissingModule !== null &&

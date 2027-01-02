@@ -47,6 +47,8 @@ export function mayUseNamedAiRunSession(
   return (
     !isPublic &&
     context?.rootFolderId !== DefaultFolderId.INCOGNITO &&
+    // A saved session holds private history, and others read a public chat.
+    context?.rootFolderId !== DefaultFolderId.PUBLIC &&
     !context?.remoteHttpDispatch &&
     !context?.remoteOriginInstanceId &&
     !context?.relayReceiver

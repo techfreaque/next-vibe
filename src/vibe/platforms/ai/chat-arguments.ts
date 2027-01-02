@@ -25,6 +25,9 @@ import {
   THREAD_MESSAGE_SEARCH_TOOL,
   THREAD_MESSAGES_ALIAS,
 } from "../../agent/chat/threads/[threadId]/messages/constants";
+import { cortexReadUrlPath } from "../../agent/cortex/_shared/document-download";
+import { linkedFileId } from "../../agent/cortex/_shared/file-link";
+import { CORTEX_ROOTS } from "../../agent/cortex/_shared/roots";
 import { CORTEX_SAVE_MEDIA_ALIAS } from "../../agent/cortex/constants";
 import { AUDIO_CONCAT_ALIAS } from "../../agent/media/audio-concat/constants";
 import { AUDIO_TRIM_ALIAS } from "../../agent/media/audio-trim/constants";
@@ -51,6 +54,7 @@ import {
   RUN_CODE_KEBAB_ALIAS,
 } from "../../agent/tools/run-code/constants";
 import type { EndpointMeta } from "../../core/definition/endpoints-meta";
+import { coreEnv } from "../../core/env";
 import type { WidgetData } from "../../core/utils/json";
 import { annotatedToolField } from "./tool-arguments";
 
@@ -428,6 +432,21 @@ function unknownNameHint(
     : `No ${kind} file here has the name in ${field}. `;
 }
 
+/** A file of the person's Cortex, by path, download link or note link. */
+function namesCortexFile(value: WidgetData): boolean {
+  const reference = normalizeChatMediaLink(
+    isFields(value) ? value["url"] : value,
+  );
+  if (typeof reference !== "string") {
+    return false;
+  }
+  return (
+    linkedFileId(reference) !== null ||
+    cortexReadUrlPath(reference, coreEnv.NEXT_PUBLIC_APP_URL) !== null ||
+    CORTEX_ROOTS.some((root) => reference.startsWith(`${root}/`))
+  );
+}
+
 /** Lists the chat's files; `named` are names the call holds, from any chat. */
 type ChatFileLister = (
   named?: readonly string[],
@@ -458,12 +477,28 @@ export async function resolveChatMedia(
   toolName: string,
   input: WidgetData,
   lister: ChatFileLister,
+  /** chatHasCortex of the turn: without it no Cortex file is opened. */
+  hasCortex = true,
 ): Promise<{
   input: WidgetData;
   issues: ChatMediaIssue[];
 }> {
   if (!isFields(input)) {
     return { input, issues: [] };
+  }
+  const cortexFields = hasCortex
+    ? []
+    : chatMediaFields(toolName).filter((field) =>
+        [input[field]].flat().some(namesCortexFile),
+      );
+  if (cortexFields.length > 0) {
+    return {
+      input,
+      issues: cortexFields.map((field) => ({
+        field,
+        message: `This chat has no Cortex, so ${field} cannot be a Cortex file. ${DIRECT_CHAT_MEDIA_GUIDANCE}`,
+      })),
+    };
   }
   const listFiles = (): Promise<readonly ChatMediaFile[]> =>
     lister(

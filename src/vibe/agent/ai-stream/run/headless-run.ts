@@ -35,6 +35,7 @@ import {
   DefaultFolderId,
   makeHeadlessContext,
 } from "../../../core/execution-context";
+import { chatHasCortex } from "../../chat/config";
 import { ChatMessageRole } from "../../chat/enum";
 import { ensureStandardFolder } from "../../chat/folders/standard";
 import { requirePublicFolderConsent } from "../../chat/permissions/public-access";
@@ -483,6 +484,7 @@ export class HeadlessRun {
             toolExecutionContext.timezone,
           ),
           rootFolderId,
+          memoryDisabled: !chatHasCortex(toolExecutionContext),
           projectFolder: projectFolderOf(runOptions.data),
           headless: undefined,
           subAgentDepth,
@@ -664,7 +666,7 @@ export class HeadlessRun {
           isRevival: false,
           extraInstructions: effectiveInstructions,
           excludeMemories,
-          memoryDisabled: toolExecutionContext.memoryDisabled,
+          memoryDisabled: !chatHasCortex(toolExecutionContext),
           memoryLimit: toolExecutionContext.memoryLimit,
           favoriteIdOverride: effectiveFavoriteId,
           subAgentDepth: subAgentDepth + 1,

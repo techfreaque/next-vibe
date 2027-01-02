@@ -20,10 +20,12 @@ import type {
   SystemPromptFragment,
   SystemPromptServerParams,
 } from "../ai-stream/system-prompt/types";
+import { chatHasCortex } from "../chat/config";
 import type { chatMessages as chatMessagesTable } from "../chat/db";
 import type { ChatMessageRole as chatMessageRoleValue } from "../chat/enum";
 import { KNOWLEDGE_ROOT } from "../chat/folders/subfolders/[subFolderId]/project/project-roots";
 import type { FavoriteSummaryItem } from "../skills/favorites/favorites-formatter";
+import { RUN_CODE_ALIAS } from "../tools/run-code/constants";
 import { PINNED_RULES_FILE_CHARS } from "./_shared/pin-note";
 import { loadPinnedRules } from "./_shared/pinned-rules";
 import { VIRTUAL_MOUNTS, WRITABLE_MOUNTS } from "./_shared/roots";
@@ -277,6 +279,32 @@ async function cortexUnavailableNote(
     : "Cortex tools are not enabled for this skill. Continue with the conversation. The user can switch to a skill with memory access to use memories and documents.";
 }
 
+/** How a file reaches the reader in a chat without Cortex, null when it has one. */
+async function filesWithoutCortexNote(
+  params: SystemPromptServerParams,
+): Promise<string | null> {
+  const { rootFolderId, toolExecutionContext } = params;
+  if (
+    chatHasCortex({
+      rootFolderId,
+      memoryDisabled: toolExecutionContext.memoryDisabled,
+    })
+  ) {
+    return null;
+  }
+  const { promptToolFilter } =
+    await import("../ai-stream/system-prompt/tool-availability");
+  const mayCall = await promptToolFilter(params);
+  if (!mayCall(RUN_CODE_ALIAS)) {
+    return "You cannot write files in this chat (documents, pages, scripts). Put the whole content into your answer, code in a code block, and name no file path or download link for it.";
+  }
+  const reader =
+    rootFolderId === DefaultFolderId.PUBLIC
+      ? " It opens for everyone who can read this chat."
+      : "";
+  return `Files: there is no /documents or /memories here, so never save to or name such a path. A file exists only after ${RUN_CODE_ALIAS} wrote it to /outputs/ and returned its downloadUrl. Give it to the user as [filename](downloadUrl), copied from the result of this turn.${reader} Short text belongs in the answer itself.`;
+}
+
 /** Whether this chat's favorite, skill or folder leaves cortex-write on. */
 async function mayWriteCortex(
   params: SystemPromptServerParams,
@@ -297,7 +325,8 @@ export const cortexGuideFragment: SystemPromptFragment = {
   build: async (params) => {
     const unavailable = await cortexUnavailableNote(params);
     if (unavailable) {
-      return `## Cortex\n${unavailable}`;
+      const files = await filesWithoutCortexNote(params);
+      return `## Cortex\n${[unavailable, files].filter(Boolean).join("\n")}`;
     }
     if (params.toolsDisabled) {
       return params.excludeMemories

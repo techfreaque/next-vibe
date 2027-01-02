@@ -9,6 +9,7 @@ import path from "node:path";
 import { S3ServiceException } from "@aws-sdk/client-s3";
 import { and, eq, or } from "drizzle-orm";
 import { coreEnv } from "next-vibe/core/env";
+import { DefaultFolderId } from "next-vibe/core/execution-context";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import {
   createFileResponse,
@@ -43,7 +44,7 @@ import { cortexDownloadUrl } from "../../../../../cortex/_shared/document-downlo
 import { linkedFilePath } from "../../../../../cortex/_shared/file-links";
 import { agentEnv } from "../../../../../env";
 import { SKILL_AVATAR_STORAGE_NAMESPACE } from "../../../../../skills/constants";
-import { chatFolders, chatThreads } from "../../../../db";
+import { chatFolders, type ChatThread, chatThreads } from "../../../../db";
 import {
   canViewThread,
   isOtherAccountsPrivateThread,
@@ -1225,40 +1226,21 @@ export class ChatFileRepository {
           }
         }
       } else {
-        const publicAccess = await requirePublicFolderConsent(
-          thread.rootFolderId,
+        const access = await ChatFileRepository.readerAccess(
+          thread,
           user,
           logger,
           locale,
-          thread.userId,
         );
-        if (!publicAccess.success) {
+        if (access.refusal) {
           return {
             source: null,
             denialCode: "attachment-public-consent",
-            refusal: publicAccess,
+            refusal: access.refusal,
           };
         }
-        // Get folder for permission check
-        let folder = null;
-        if (thread.folderId) {
-          [folder] = await db
-            .select()
-            .from(chatFolders)
-            .where(eq(chatFolders.id, thread.folderId))
-            .limit(1);
-        }
 
-        // Check thread access permissions - same logic as thread endpoint
-        const hasAccess = await canViewThread(
-          user,
-          thread,
-          folder,
-          logger,
-          locale,
-        );
-
-        if (!hasAccess) {
+        if (!access.allowed) {
           if (suppressDenialLog) {
             return {
               source: null,
@@ -1353,6 +1335,52 @@ export class ChatFileRepository {
       }
     }
     return lookup;
+  }
+
+  /**
+   * Whether `user` may open the files of a chat. A helper's chat belongs to the
+   * chat that started it: whoever reads the answer there opens its files too.
+   */
+  private static async readerAccess(
+    thread: ChatThread,
+    user: JwtPayloadType,
+    logger: EndpointLogger,
+    locale: CountryLanguage,
+  ): Promise<{ allowed: boolean; refusal?: ErrorResponseType }> {
+    const publicAccess = await requirePublicFolderConsent(
+      thread.rootFolderId,
+      user,
+      logger,
+      locale,
+      thread.userId,
+    );
+    if (!publicAccess.success) {
+      return { allowed: false, refusal: publicAccess };
+    }
+    const [folder] = thread.folderId
+      ? await db
+          .select()
+          .from(chatFolders)
+          .where(eq(chatFolders.id, thread.folderId))
+          .limit(1)
+      : [];
+    if (await canViewThread(user, thread, folder ?? null, logger, locale)) {
+      return { allowed: true };
+    }
+    if (
+      thread.rootFolderId !== DefaultFolderId.BACKGROUND ||
+      !thread.parentThreadId
+    ) {
+      return { allowed: false };
+    }
+    const [starter] = await db
+      .select()
+      .from(chatThreads)
+      .where(eq(chatThreads.id, thread.parentThreadId))
+      .limit(1);
+    return starter
+      ? ChatFileRepository.readerAccess(starter, user, logger, locale)
+      : { allowed: false };
   }
 
   /**

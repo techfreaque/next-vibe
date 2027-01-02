@@ -112,7 +112,7 @@ describe("run_code script outcome", () => {
       );
       expect(gap && sandboxGapNote(gap, false, "")).toBe(note);
       expect(gap && sandboxGapNote(gap, true, "")).toBe(
-        note === "network" ? "networkIncognito" : note,
+        note === "network" ? "networkWithoutCortex" : note,
       );
     }
   });

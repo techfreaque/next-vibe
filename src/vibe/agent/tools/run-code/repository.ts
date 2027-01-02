@@ -12,7 +12,7 @@ import {
  * 1. Plan the sandbox filesystem from the caller's Cortex (cortex-mount.ts).
  * 2. Run the code once in a fresh Pyodide sandbox (sandbox/pool.ts).
  * 3. Save changed/new files under /documents and /memories back to Cortex
- *    (or, in incognito, as lead-owned files).
+ *    (or, in a chat without Cortex, as files of the chat).
  * 4. Bill CPU time past the included seconds (the base price per run is the
  *    endpoint's `credits`, charged by the route handler on success).
  *
@@ -21,10 +21,7 @@ import {
  * cannot start, or a limit that stopped the run, fails the call.
  */
 import { isOwnerMetered } from "next-vibe/agent/usage-meter/policy";
-import {
-  DefaultFolderId,
-  type ToolExecutionContext,
-} from "next-vibe/core/execution-context";
+import type { ToolExecutionContext } from "next-vibe/core/execution-context";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import {
   ErrorResponseTypes,
@@ -53,6 +50,7 @@ import {
 
 import { createFixtureFetch } from "../../ai-stream/testing/fetch-cache";
 import { isFixtureRun } from "../../ai-stream/testing/fixture-run";
+import { chatHasCortex } from "../../chat/config";
 import { AUDIO_TRIM_ALIAS } from "../../media/audio-trim/constants";
 import { VIDEO_AUDIO_EXTRACT_ALIAS } from "../../media/video-audio-extract/constants";
 import { VIDEO_AUDIO_MUX_ALIAS } from "../../media/video-audio-mux/constants";
@@ -60,8 +58,8 @@ import { VIDEO_CONCAT_ALIAS } from "../../media/video-concat/constants";
 import { VIDEO_TRIM_ALIAS } from "../../media/video-trim/constants";
 import {
   RUN_CODE_ALIAS,
+  RUN_CODE_CHAT_OUTPUT_DIR,
   RUN_CODE_CWD,
-  RUN_CODE_INCOGNITO_OUTPUT_DIR,
   RUN_CODE_LIMITS,
   RUN_CODE_WRITABLE_ROOTS,
 } from "./constants";
@@ -206,8 +204,7 @@ export class RunCodeRepository {
     overtimeHoldId: string | undefined,
     overtimeCapId: string | undefined,
   ): Promise<ResponseType<RunCodeResponseOutput>> {
-    const incognito =
-      toolExecutionContext.rootFolderId === DefaultFolderId.INCOGNITO;
+    const withoutCortex = !chatHasCortex(toolExecutionContext);
     const notes: string[] = [];
 
     const mountStartedAt = performance.now();
@@ -218,7 +215,7 @@ export class RunCodeRepository {
         locale,
         code,
         requested: files ?? [],
-        incognito,
+        withoutCortex,
         logger,
         toolExecutionContext,
         fetchImpl: createFixtureFetch(toolExecutionContext, logger),
@@ -246,8 +243,8 @@ export class RunCodeRepository {
     }
     for (const refused of plan.refused) {
       notes.push(
-        refused.reason === "incognito"
-          ? t("post.notes.incognitoInput", { source: refused.source })
+        refused.reason === "without-cortex"
+          ? t("post.notes.inputWithoutCortex", { source: refused.source })
           : refused.reason === "too-large"
             ? t("post.notes.inputTooLarge", {
                 source: refused.source,
@@ -286,8 +283,8 @@ export class RunCodeRepository {
         code,
         cwd: RUN_CODE_CWD,
         files: plan.files,
-        writableRoots: incognito
-          ? [RUN_CODE_INCOGNITO_OUTPUT_DIR]
+        writableRoots: withoutCortex
+          ? [RUN_CODE_CHAT_OUTPUT_DIR]
           : RUN_CODE_WRITABLE_ROOTS,
         // Only a direct HTTP call carries detachFromClient.
         ...(toolExecutionContext.detachFromClient && {
@@ -341,7 +338,7 @@ export class RunCodeRepository {
       };
       const budgets = {
         platform,
-        incognito,
+        withoutCortex,
         cpuLimitSeconds: RUN_CODE_LIMITS.cpuSeconds,
         memoryLimitMb: RUN_CODE_LIMITS.memoryMb,
         wallLimitSeconds: RUN_CODE_LIMITS.wallSeconds,
@@ -424,7 +421,7 @@ export class RunCodeRepository {
       user,
       locale,
       result,
-      incognito,
+      withoutCortex,
       toolExecutionContext,
       platform,
       logger,
@@ -459,7 +456,9 @@ export class RunCodeRepository {
     if (result.discarded.length > 0) {
       notes.push(
         t(
-          incognito ? "post.notes.discardedIncognito" : "post.notes.discarded",
+          withoutCortex
+            ? "post.notes.discardedWithoutCortex"
+            : "post.notes.discarded",
           { paths: result.discarded.slice(0, 10).join(", ") },
         ),
       );
@@ -495,7 +494,7 @@ export class RunCodeRepository {
       // Python's own words ("Host is unreachable") read like an outage to retry.
       const programs = gap.kind === "process" ? programEvidence(code) : "";
       notes.push(
-        t(`post.notes.gap.${sandboxGapNote(gap, incognito, programs)}`, {
+        t(`post.notes.gap.${sandboxGapNote(gap, withoutCortex, programs)}`, {
           tools: [
             VIDEO_TRIM_ALIAS,
             VIDEO_CONCAT_ALIAS,
@@ -527,7 +526,7 @@ export class RunCodeRepository {
           programs: gap.kind === "process" ? programs : null,
           caller: sandboxGapCaller(result.error),
           platform,
-          incognito,
+          withoutCortex,
         },
         imports: importEvidence(code),
         toolMessageTag,
@@ -569,7 +568,7 @@ export class RunCodeRepository {
       inputBytes: plan.totalBytes,
       outputFiles: persisted.saved.length,
       packages: result.packages,
-      incognito,
+      withoutCortex,
     });
 
     return success({

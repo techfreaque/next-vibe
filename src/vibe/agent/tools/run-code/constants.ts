@@ -12,9 +12,9 @@ export const RUN_CODE_WRITABLE_ROOTS = ["/documents", "/memories"] as const;
 /** Working directory of every run: scratch, never saved. */
 export const RUN_CODE_CWD = "/work";
 
-/** Incognito/no-Cortex runs: inputs land here, outputs are read from here. */
-export const RUN_CODE_INCOGNITO_INPUT_DIR = "/inputs";
-export const RUN_CODE_INCOGNITO_OUTPUT_DIR = "/outputs";
+/** Runs in a chat without Cortex: inputs land here, outputs are read from here. */
+export const RUN_CODE_CHAT_INPUT_DIR = "/inputs";
+export const RUN_CODE_CHAT_OUTPUT_DIR = "/outputs";
 
 /**
  * Sandbox capacity per server: the one place to size run_code for a host.

@@ -107,7 +107,7 @@ describe("planMounts native prefix optimization", () => {
           "/documents/exports/",
           "/documents/exports/readme.md",
         ],
-        incognito: false,
+        withoutCortex: false,
         logger,
       });
 
@@ -175,7 +175,7 @@ describe("planMounts native prefix optimization", () => {
         locale: defaultLocale,
         code: 'open(base + "/report.pdf")',
         requested: [],
-        incognito: false,
+        withoutCortex: false,
         logger,
       });
       expect(plan.files.map((file) => file.path)).toEqual([path]);
@@ -222,7 +222,7 @@ describe("planMounts native prefix optimization", () => {
           locale: defaultLocale,
           code,
           requested: [],
-          incognito: false,
+          withoutCortex: false,
           logger,
         });
         expect(plan.files[0]?.path).toBe(report);
@@ -281,7 +281,7 @@ describe("planMounts native prefix optimization", () => {
         locale: defaultLocale,
         code: 'for f in os.listdir("/documents/project"): open(f)',
         requested: [],
-        incognito: false,
+        withoutCortex: false,
         logger,
       });
       expect(plan.files[0]?.path).toBe("/documents/project/main.c");
@@ -329,7 +329,7 @@ describe("planMounts native prefix optimization", () => {
         locale: defaultLocale,
         code: 'open(os.path.join(base, "state.json"))',
         requested: [],
-        incognito: false,
+        withoutCortex: false,
         logger,
       });
       expect(plan.files.map((file) => file.path)).toEqual([
@@ -356,7 +356,7 @@ describe("planMounts native prefix optimization", () => {
         locale: defaultLocale,
         code: 'os.listdir("/documents/project")',
         requested: [],
-        incognito: false,
+        withoutCortex: false,
         logger,
       });
       const folderFiles = [
@@ -382,7 +382,7 @@ describe("planMounts native prefix optimization", () => {
         locale: defaultLocale,
         code: 'open(f"/documents/many/part-{n}.json"); open(base + "state.json")',
         requested: [],
-        incognito: false,
+        withoutCortex: false,
         logger,
       });
       expect(folder.mounted).toHaveLength(RUN_CODE_LIMITS.inputFiles);

@@ -10,8 +10,8 @@ import "server-only";
  * text files our server could not get (403 to datacenter IPs, timeouts):
  * the scraper returns text only, so a binary file needs the direct lane.
  *
- * Signed-in chats save to Cortex (/documents/...). Incognito chats and guests
- * get a file owned like every incognito file (by the lead) and its link.
+ * Saves to Cortex (/documents/...). A chat without Cortex (chatHasCortex)
+ * gets a file of the chat and its link.
  */
 import {
   DefaultFolderId,
@@ -41,6 +41,7 @@ import { CLI_BYPASS_USER_ID } from "next-vibe/platforms/cli/auth/cli-bypass-user
 import type { Platform } from "next-vibe/platforms/platforms";
 
 import { createFixtureFetch } from "../../ai-stream/testing/fetch-cache";
+import { chatHasCortex } from "../../chat/config";
 import { resolveMediaSrc } from "../../chat/storage/media-src";
 import { DOCUMENTS_PREFIX, VIRTUAL_MOUNTS } from "../../cortex/_shared/roots";
 import { saveWorkspaceFile } from "../../cortex/_shared/workspace-files";
@@ -352,14 +353,13 @@ export class FetchUrlSaveRepository {
         "fetch-save-needs-account",
       );
     }
-    const incognito =
-      toolExecutionContext.rootFolderId === DefaultFolderId.INCOGNITO;
+    const withoutCortex = !chatHasCortex(toolExecutionContext);
 
     // Validate the destination before downloading anything.
-    const saveTo = incognito
+    const saveTo = withoutCortex
       ? askedSaveTo
       : underDocuments(askedSaveTo, locale);
-    if (!incognito) {
+    if (!withoutCortex) {
       const canonical = normalizeToCanonicalPath(
         normalizePath(saveTo.trim()),
         locale,
@@ -395,7 +395,7 @@ export class FetchUrlSaveRepository {
       t,
       toolExecutionContext,
       platform,
-      incognito,
+      withoutCortex,
       startedAt,
     };
     if (ownFile) {
@@ -414,7 +414,7 @@ export class FetchUrlSaveRepository {
       fetchImpl ?? createFixtureFetch(toolExecutionContext, logger),
       user,
       logger,
-      incognito,
+      toolExecutionContext.rootFolderId === DefaultFolderId.INCOGNITO,
     );
     let bytes: Uint8Array | null = null;
     let headerType: string | null = null;
@@ -628,7 +628,7 @@ export class FetchUrlSaveRepository {
     });
   }
 
-  /** Store a downloaded file in Cortex (incognito: as a lead-owned file). */
+  /** Store a downloaded file in Cortex, or as a file of a chat without it. */
   private static async storeDownload(
     params: {
       url: string;
@@ -640,7 +640,7 @@ export class FetchUrlSaveRepository {
       t: FetchUrlContentT;
       toolExecutionContext: ToolExecutionContext;
       platform: Platform;
-      incognito: boolean;
+      withoutCortex: boolean;
       startedAt: number;
     },
     download: SaveDownload,
@@ -654,7 +654,7 @@ export class FetchUrlSaveRepository {
       t,
       toolExecutionContext,
       platform,
-      incognito,
+      withoutCortex,
       startedAt,
     } = params;
     const {
@@ -678,7 +678,7 @@ export class FetchUrlSaveRepository {
 
     let savedPath: string | null = null;
     let downloadUrl: string;
-    if (incognito) {
+    if (withoutCortex) {
       const stored = await storeOwnToolMedia({
         bytes: Buffer.from(bytes.buffer, bytes.byteOffset, bytes.byteLength),
         filename: path.split("/").at(-1) ?? "download",
@@ -720,7 +720,7 @@ export class FetchUrlSaveRepository {
       lane,
       bytes: bytes.byteLength,
       mimeType: finalMime,
-      incognito,
+      withoutCortex,
       elapsedMs: Date.now() - startedAt,
     });
     // Name run_code only to a caller who may run it: a guest was told to
@@ -748,8 +748,8 @@ export class FetchUrlSaveRepository {
         t("get.saveTo.processHint", { processor: RUN_CODE_ALIAS }),
       );
     recordLanes();
-    const incognitoSummary = withHint(
-      t("get.saveTo.savedIncognito", {
+    const chatFileSummary = withHint(
+      t("get.saveTo.savedToChat", {
         url: downloadUrl,
         size: bytes.byteLength,
         mimeType: finalMime,
@@ -757,9 +757,9 @@ export class FetchUrlSaveRepository {
       t("get.saveTo.processUrlHint", { processor: RUN_CODE_ALIAS }),
     );
     return success({
-      message: savedPath ? summarize(savedPath) : incognitoSummary,
+      message: savedPath ? summarize(savedPath) : chatFileSummary,
       fetchedUrl: url,
-      content: savedPath ? summarize(`\`${savedPath}\``) : incognitoSummary,
+      content: savedPath ? summarize(`\`${savedPath}\``) : chatFileSummary,
       statusCode,
       timeElapsed: Date.now() - startedAt,
       savedPath: savedPath ?? undefined,

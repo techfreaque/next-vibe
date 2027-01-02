@@ -33,8 +33,7 @@ export const translations: typeof enTranslations = {
     },
     saveTo: {
       saved: "{{path}} gespeichert ({{size}} Bytes, {{mimeType}}).",
-      savedIncognito:
-        "Datei gespeichert ({{size}} Bytes, {{mimeType}}): {{url}}.",
+      savedToChat: "Datei gespeichert ({{size}} Bytes, {{mimeType}}): {{url}}.",
       processHint: "Weiterverarbeiten mit {{processor}}.",
       processUrlHint: "Übergib diese URL an {{processor}} in files.",
     },

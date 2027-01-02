@@ -8,7 +8,8 @@ import { loadTools } from "next-vibe/platforms/ai/tools-loader";
 
 import type { ToolExecutionContext } from "../../../../core/execution-context";
 import { EXECUTE_TOOL_ALIAS } from "../../../../execute-tool/constants";
-import { getDefaultToolIdsForFolder } from "../../../chat/constants";
+import { chatHasCortex } from "../../../chat/config";
+import { getDefaultToolIdsForUser } from "../../../chat/constants";
 import type { ToolCall } from "../../../chat/db";
 import { chatMediaNames } from "../../../chat/storage/chat-media-names";
 import { THREAD_MESSAGES_ALIAS } from "../../../chat/threads/[threadId]/messages/constants";
@@ -160,7 +161,7 @@ export class ToolsSetupHandler {
             params.pinnedTools.map((t) => getFullPath(t.toolId) ?? t.toolId),
           ),
         ]
-      : [...getDefaultToolIdsForFolder(params.user, params.rootFolderId)]; // agent mode = folder+role-appropriate default tool set
+      : [...getDefaultToolIdsForUser(params.user)];
 
     // Inject pinned remote tools (from availableTools) into visible set.
     // Remote tools use "instanceId__toolName" format and are only in availableTools
@@ -190,13 +191,12 @@ export class ToolsSetupHandler {
     // for a storage path. The turn's permissions and confirmations still apply.
     const chatFiles =
       chatMediaNames(params.toolExecutionContext)?.files() ?? [];
-    const incognitoFolderId: string = DefaultFolderId.INCOGNITO;
     const mediaTools = [
       ...(chatFiles.some(({ mimeType }) => mimeType.startsWith("image/"))
         ? [IMAGE_CROP_ALIAS]
         : []),
       ...(!params.user.isPublic &&
-      params.rootFolderId !== incognitoFolderId &&
+      chatHasCortex(params.toolExecutionContext) &&
       chatFiles.length > 0
         ? [CORTEX_SAVE_MEDIA_ALIAS]
         : []),

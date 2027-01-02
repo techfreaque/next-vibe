@@ -3,35 +3,27 @@
  * Default folder definitions and utilities
  */
 
-import { EXECUTE_TOOL_ALIAS } from "next-vibe/execute-tool/constants";
 import {
   type UserPermissionRoleValue,
   UserRole,
 } from "next-vibe/identity/roles/enum";
 import type { IconKey } from "next-vibe/unified-ui/widgets/form-fields/icon-field/icons";
 
-import { DefaultFolderId } from "../../core/execution-context";
+import {
+  DefaultFolderId,
+  type ToolExecutionContext,
+} from "../../core/execution-context";
 import {
   AGENT_FOLLOW_ALIAS,
   AGENT_LIST_ALIAS,
   AGENT_SAY_ALIAS,
   AGENT_STOP_ALIAS,
 } from "../ai-stream/run/constants";
-import {
-  CORTEX_DELETE_ALIAS,
-  CORTEX_EDIT_ALIAS,
-  CORTEX_EXEC_ALIAS,
-  CORTEX_LIST_ALIAS,
-  CORTEX_MKDIR_ALIAS,
-  CORTEX_MOVE_ALIAS,
-  CORTEX_PROPOSE_ALIAS,
-  CORTEX_READ_ALIAS,
-  CORTEX_SEARCH_ALIAS,
-  CORTEX_TREE_ALIAS,
-  CORTEX_WRITE_ALIAS,
-} from "../cortex/constants";
 import type { ChatTranslationKey } from "./i18n";
+import { CHAT_THREADS_ALIAS } from "./threads/constants";
 import { THREAD_MEDIA_LIST_ALIAS } from "./threads/media/constants";
+import { SEARCH_MESSAGES_ALIAS } from "./threads/search-messages/constants";
+import { SEARCH_THREADS_ALIAS } from "./threads/search-threads/constants";
 
 /** Root folder options shared by the get/patch/delete rootFolderId SELECT fields. */
 export const rootFolderIdOptions = [
@@ -50,7 +42,30 @@ export const rootFolderIdOptions = [
 ];
 
 /**
+ * Whether a chat in this folder works with the person's Cortex. An incognito
+ * chat lives only in the browser, and everybody reads a public one.
+ */
+export function folderHasCortex(rootFolderId: DefaultFolderId): boolean {
+  return (
+    rootFolderId !== DefaultFolderId.INCOGNITO &&
+    rootFolderId !== DefaultFolderId.PUBLIC
+  );
+}
+
+/**
+ * The one answer for every tool and prompt that touches Cortex files. Without
+ * Cortex a tool opens none of them and stores what it makes as a file of the
+ * chat. A run started from such a chat gets `memoryDisabled`.
+ */
+export function chatHasCortex(
+  context: Pick<ToolExecutionContext, "rootFolderId" | "memoryDisabled">,
+): boolean {
+  return !context.memoryDisabled && folderHasCortex(context.rootFolderId);
+}
+
+/**
  * Tool IDs denied per folder type. Stacked onto deniedToolIds in stream-setup.
+ * The Cortex tools are not listed: folderHasCortex decides about all of them.
  * Admin-only tools (campaign-starter, leads-import, etc.) are already gated by allowedRoles
  * and don't need explicit denial here.
  */
@@ -71,23 +86,11 @@ export const FOLDER_DENIED_TOOL_IDS: Partial<
     AGENT_STOP_ALIAS,
     AGENT_LIST_ALIAS,
     AGENT_FOLLOW_ALIAS,
-    CORTEX_EXEC_ALIAS,
     "await-task",
     "complete-task",
     "cron-create",
     "execute-task",
     "task-sync",
-    // Cortex - requires authenticated user + server-side storage
-    CORTEX_LIST_ALIAS,
-    CORTEX_READ_ALIAS,
-    CORTEX_WRITE_ALIAS,
-    CORTEX_EDIT_ALIAS,
-    CORTEX_MKDIR_ALIAS,
-    CORTEX_MOVE_ALIAS,
-    CORTEX_DELETE_ALIAS,
-    CORTEX_PROPOSE_ALIAS,
-    CORTEX_TREE_ALIAS,
-    CORTEX_SEARCH_ALIAS,
     // Incognito history lives only on the user's device; the tool lists saved
     // chats from the server. One deny keeps it out of the offered set, tool
     // discovery (tool-help) and execute-tool alike (prod lx3yVHS6J9sOwvhq:
@@ -95,27 +98,19 @@ export const FOLDER_DENIED_TOOL_IDS: Partial<
     THREAD_MEDIA_LIST_ALIAS,
   ],
   [DefaultFolderId.PUBLIC]: [
+    // They find the person's private chats, and others read the answer.
+    CHAT_THREADS_ALIAS,
+    SEARCH_MESSAGES_ALIAS,
+    SEARCH_THREADS_ALIAS,
     AGENT_SAY_ALIAS,
     AGENT_STOP_ALIAS,
     AGENT_LIST_ALIAS,
     AGENT_FOLLOW_ALIAS,
-    CORTEX_EXEC_ALIAS,
-    EXECUTE_TOOL_ALIAS,
     "await-task",
     "complete-task",
     "cron-create",
     "execute-task",
     "task-sync",
-    // Cortex - requires authenticated user + server-side storage
-    CORTEX_LIST_ALIAS,
-    CORTEX_READ_ALIAS,
-    CORTEX_WRITE_ALIAS,
-    CORTEX_EDIT_ALIAS,
-    CORTEX_MKDIR_ALIAS,
-    CORTEX_MOVE_ALIAS,
-    CORTEX_DELETE_ALIAS,
-    CORTEX_TREE_ALIAS,
-    CORTEX_SEARCH_ALIAS,
   ],
 };
 

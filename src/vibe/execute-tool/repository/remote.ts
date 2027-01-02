@@ -23,6 +23,7 @@ import { withRouteFailureSource } from "next-vibe/logger/security-event";
 import { getEndpoint } from "@/generated/endpoints/endpoint";
 
 import { isReplaced } from "../../agent/ai-stream/repository/run-state/constants";
+import { chatHasCortex } from "../../agent/chat/config";
 import { chatMediaNames } from "../../agent/chat/storage/chat-media-names";
 import { MEDIA_KIND_ALIAS } from "../../agent/media/media-studio/call-jobs/park";
 import { getPreferredName } from "../../core/core-utils/path";
@@ -420,6 +421,7 @@ export class RemoteDispatch {
         toolName,
         strippedInput,
         chatMediaLister({ user, logger, toolExecutionContext }),
+        chatHasCortex(toolExecutionContext),
       );
       const transfer = await names.wireInput(
         named !== null &&

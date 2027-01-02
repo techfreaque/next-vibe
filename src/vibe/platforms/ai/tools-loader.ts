@@ -36,6 +36,7 @@ import {
 } from "../../agent/ai-stream/run/constants";
 import { getEnvAvailability } from "../../agent/availability/env-availability";
 import {
+  chatHasCortex,
   FOLDER_ALLOWS_REMOTE_TOOLS,
   FOLDER_BLOCKED_CALLBACK_MODES,
 } from "../../agent/chat/config";
@@ -726,6 +727,7 @@ export function createToolFromEndpoint(
       targetName.split("__").at(-1) ?? targetName,
       input,
       chatMediaLister(context),
+      chatHasCortex(context.toolExecutionContext),
     );
   };
 
@@ -868,6 +870,7 @@ export function createToolFromEndpoint(
           getPreferredToolName(call.target),
           call.input,
           chatMediaLister(context),
+          chatHasCortex(context.toolExecutionContext),
         )
       : await remoteMediaInput(raw);
     for (const { field, message } of media?.issues ?? []) {
@@ -1895,6 +1898,7 @@ async function completeTargetInput(
       ),
     ),
     chatMediaLister(context),
+    chatHasCortex(context.toolExecutionContext),
   );
 }
 
@@ -2467,8 +2471,10 @@ function buildToolCatalog(
   selectedVideoModel: VideoGenModelOption | undefined,
   selectedImageModelId: ImageGenModelId | undefined,
   unavailableModelIds: ReadonlySet<string>,
-  incognito: boolean,
+  chat: Pick<ToolExecutionContext, "rootFolderId" | "memoryDisabled">,
 ): string {
+  const incognito = chat.rootFolderId === DefaultFolderId.INCOGNITO;
+  const hasCortex = chatHasCortex(chat);
   const catalogCallbackModes =
     remoteEntries.length > 0
       ? callbackModes
@@ -2594,11 +2600,11 @@ function buildToolCatalog(
         ({ preferredName }) => preferredName === WEB_SEARCH_ALIAS,
       );
       lines.push(
-        "Pass a complete http:// or https:// URL reachable from the internet. Private and local addresses (such as localhost or LAN IPs) are unavailable. For Cortex files use cortex-read.",
+        `Pass a complete http:// or https:// URL reachable from the internet. Private and local addresses (such as localhost or LAN IPs) are unavailable.${hasCortex ? " For Cortex files use cortex-read." : ""}`,
         "For this app, use fetch-url only for a public page without URL parameters or an exact stored file link. Use the tool for the resource to read account, chat, or API data.",
         "GET only: omit method, headers, and body. fetch-url only reads public web pages or files and cannot send custom HTTP/API requests.",
         `Omit raw. url is required to read one page; add query only to filter that page.${hasWebSearch ? " To search without a URL, use web-search." : ""}`,
-        "To download a file, use saveTo under /documents/, for example /documents/data/. Treat the file as saved only after the tool returns a downloadUrl.",
+        `To download a file, use saveTo${hasCortex ? " under /documents/, for example /documents/data/" : " with the file name"}. Treat the file as saved only after the tool returns a downloadUrl.`,
         "A file stored in this chat has a link that starts with /api/. Copy it exactly as returned, including its file ID, and add no domain to it.",
       );
       if (
@@ -2619,6 +2625,11 @@ function buildToolCatalog(
           ? `Send the script in the code string. Escape quotes and line breaks inside code. Example: ${runCodeInputExample()}.`
           : `Send input as a JSON object and put the script in its code string. Escape quotes and line breaks inside code. Example: ${runCodeInputExample(e.preferredName)}.`,
         "For each file you share, copy the exact downloadUrl from its outputFiles entry into the Markdown link.",
+        ...(hasCortex
+          ? []
+          : [
+              "This chat has no Cortex: save every file under /outputs/, never under /documents/. Files of the chat and earlier downloadUrls go in files and are read under /inputs/.",
+            ]),
       );
     } else if (e.preferredName === CORTEX_WRITE_ALIAS) {
       lines.push(
@@ -3308,7 +3319,7 @@ export async function loadTools(params: {
       selectedImageModel ??
         explicitImageModelId(undefined, params.toolExecutionContext),
       unavailableModelIds,
-      params.toolExecutionContext.rootFolderId === DefaultFolderId.INCOGNITO,
+      params.toolExecutionContext,
     );
     const enrichedSystemPrompt = `${params.systemPrompt}\n\n${catalogText}`;
 

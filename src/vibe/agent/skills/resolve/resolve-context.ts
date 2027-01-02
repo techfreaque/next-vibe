@@ -33,7 +33,7 @@ import type { EndpointLogger } from "next-vibe/logger/types";
 
 import type { ChatModelId } from "../../ai-stream/models";
 import type { AgentEnvAvailability } from "../../availability/env-availability";
-import { FOLDER_DENIED_TOOL_IDS } from "../../chat/config";
+import { FOLDER_DENIED_TOOL_IDS, folderHasCortex } from "../../chat/config";
 import {
   getPersonalAiToolDenies,
   readToolPreferences,
@@ -254,7 +254,11 @@ export async function resolveAgentContext(
   for (const t of storedTools(ctx.favorite?.deniedTools) ?? []) {
     deniedToolIds.add(getPreferredName(t.toolId));
   }
-  if (params.memoryDisabled || ctx.favorite?.memoryEnabled === false) {
+  if (
+    params.memoryDisabled ||
+    ctx.favorite?.memoryEnabled === false ||
+    !folderHasCortex(rootFolderId)
+  ) {
     const { cortexToolNames } = await import("../../cortex/_shared/tool-names");
     for (const name of await cortexToolNames()) {
       deniedToolIds.add(name);

@@ -601,8 +601,8 @@ async function run(
   }
 
   // Files written anywhere else are dropped; name them so the caller can
-  // move them under a writable root. The Cortex roots are scanned too: in
-  // incognito they are not writable, so a file there would vanish silently.
+  // move them under a writable root. The Cortex roots are scanned too: a chat
+  // without Cortex cannot write there, so a file would vanish silently.
   const discarded: string[] = [];
   for (const scratch of [
     request.cwd,

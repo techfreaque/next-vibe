@@ -357,7 +357,7 @@ export class ExecuteToolGuards {
     const [
       { getEndpoint },
       { permissionsRegistry },
-      { getDefaultToolIdsForFolder },
+      { getDefaultToolIdsForUser },
       { readInstallationModulePolicy },
       { searchCatalog },
     ] = await Promise.all([
@@ -370,7 +370,7 @@ export class ExecuteToolGuards {
     const { disabled } = await readInstallationModulePolicy();
     const defaults =
       platform === Platform.AI
-        ? getDefaultToolIdsForFolder(user, params.rootFolderId).map((toolId) =>
+        ? getDefaultToolIdsForUser(user).map((toolId) =>
             getPreferredName(toolId),
           )
         : [];
@@ -942,8 +942,11 @@ export class ExecuteToolGuards {
       // Usually the model asking for a tool it is not allowed, but this is
       // also how a platform-instructed call blocked by a whitelist shows up
       // (the rename-thread bug) - keep it visible at warn.
-      const { FOLDER_DENIED_TOOL_IDS } =
-        await import("../../agent/chat/config");
+      const [{ FOLDER_DENIED_TOOL_IDS, folderHasCortex }, { cortexToolNames }] =
+        await Promise.all([
+          import("../../agent/chat/config"),
+          import("../../agent/cortex/_shared/tool-names"),
+        ]);
       const canonicalToolName = getPreferredName(toolName);
       const { getEndpoint } = await import("@/generated/endpoints/endpoint");
       const target = await getEndpoint(canonicalToolName).catch(
@@ -966,9 +969,12 @@ export class ExecuteToolGuards {
         targetAlias: target ? getPreferredToolName(target) : "[unrecognized]",
         targetLookupFailed: target === undefined,
         callerPlatform: ctx.platform,
-        folderDeniesTarget: (
-          FOLDER_DENIED_TOOL_IDS[toolExecutionContext.rootFolderId] ?? []
-        ).some((id) => getPreferredName(id) === canonicalToolName),
+        folderDeniesTarget:
+          (
+            FOLDER_DENIED_TOOL_IDS[toolExecutionContext.rootFolderId] ?? []
+          ).some((id) => getPreferredName(id) === canonicalToolName) ||
+          (!folderHasCortex(toolExecutionContext.rootFolderId) &&
+            (await cortexToolNames()).has(canonicalToolName)),
         reason: permissionBlock,
         whitelistSize: permissions.availableTools?.length ?? null,
         whitelistSource: permissions.availableToolsSource ?? null,

@@ -3508,13 +3508,12 @@ Now: explore the tool catalog with ${toolInstr(cfg, "tool-help")} by making THRE
             // the approve tool would collapse the callable set to one tool and
             // block every other tool the turn legitimately uses (tool-help, the
             // rename-thread housekeeping the system prompt instructs, etc). So set
-            // the WHOLE role/folder tool list as available, flipping ONLY the
+            // the WHOLE role tool list as available, flipping ONLY the
             // approve tool's confirmation flag; T7a-restore clears it to null.
-            const { getDefaultToolIdsForFolder } =
+            const { getDefaultToolIdsForUser } =
               await import("../../../chat/constants");
-            const fullToolList = getDefaultToolIdsForFolder(
+            const fullToolList = getDefaultToolIdsForUser(
               testUser,
-              suiteRootFolderId,
             ).map((toolId) => ({
               toolId,
               requiresConfirmation: toolId === confirmToolId,
