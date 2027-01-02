@@ -19,6 +19,7 @@ import { stripThinkTags } from "../../media/text-to-speech/content-processing";
 import type { AiStreamRunPostResponseOutput } from "../run/definition";
 import type { AiStreamT } from "../stream/i18n";
 import { providerErrorTranslationKey } from "./errors/provider-error-key";
+import type { RunFiles } from "./run-files";
 import { AbortReason } from "./run-state/constants";
 import type { HeadlessAiStreamResult } from "./setup/setup";
 
@@ -197,7 +198,7 @@ export async function shapeRunResult(params: {
     error?: string;
   }>;
   /** Undefined when the chat is not stored. */
-  writtenFiles: AiStreamRunPostResponseOutput["writtenFiles"];
+  files: RunFiles | undefined;
   logger: EndpointLogger;
   t: AiStreamT;
 }): Promise<ResponseType<AiStreamRunPostResponseOutput>> {
@@ -206,7 +207,7 @@ export async function shapeRunResult(params: {
     isIncognito,
     headlessThreadMode,
     preCallResults,
-    writtenFiles,
+    files,
     logger,
     t,
   } = params;
@@ -307,7 +308,7 @@ export async function shapeRunResult(params: {
   return success({
     text,
     ...(headlessResult.errorText && { endedEarly: headlessResult.errorText }),
-    writtenFiles,
+    ...files,
     threadId: resultThreadId,
     lastAiMessageId: headlessThreadMode !== "none" ? lastAiMessageId : null,
     threadTitle,

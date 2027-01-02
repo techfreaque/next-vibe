@@ -26,6 +26,7 @@ export const translations: typeof enTranslations = {
         "नीचे के सिलेक्टर से कोई स्किल चुनें या सेव किया फ़ेवरेट लोड करें। मॉडल अपने आप तय हो जाता है।",
     },
     noResponse: "कोई जवाब नहीं",
+    notSaved: "सेव नहीं हुई: {{path}}। {{reason}}",
     cli: {
       submitting: "…",
       promptPrefix: "› ",

@@ -39,6 +39,13 @@ export interface ResultFile {
   downloadUrl?: string;
 }
 
+/** A file a tool call was asked for and did not leave behind. */
+export interface UnsavedFile {
+  path: string;
+  /** Left out: the error of the call says it. */
+  reason?: string;
+}
+
 /** One count per kind over all calls. Kinds that come to nothing are left out. */
 export function mergeResultSummaries(
   summaries: readonly (ResultSummary | undefined)[],

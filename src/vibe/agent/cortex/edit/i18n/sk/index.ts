@@ -69,13 +69,13 @@ export const translations: typeof enTranslations = {
         title: "Nenašlo sa",
         description: "Súbor neexistuje",
         noSuchName:
-          "V {{roots}} nie je žiadny súbor s názvom {{name}}. Ak ho chceš vytvoriť, zavolaj {{writeTool}} s cestou {{path}}. Existujúci súbor nájdeš cez {{listTool}}.",
+          "Nič sa nezmenilo: {{path}} neexistuje a v {{roots}} sa žiadny súbor nevolá {{name}}. Ak ho chceš vytvoriť, zavolaj {{writeTool}} s touto cestou a celým obsahom. Existujúci súbor nájdeš cez {{listTool}}.",
         existingFiles:
           "Existujúce súbory v blízkych priečinkoch. Ak chcete niektorý upraviť, skopírujte jeho presnú cestu.\n{{files}}",
         findPath:
-          "Súbor sa nenašiel. Vyhľadaj ho pomocou {{listTool}} a skús to znova s celou cestou.",
+          "Nič sa nezmenilo: súbor neexistuje. Vyhľadaj ho pomocou {{listTool}} a skús to znova s celou cestou.",
         candidates:
-          "Na ceste {{path}} nie je žiadny súbor. Súbory s názvom {{name}}: {{candidates}}. Uprav znova s celou cestou k správnemu súboru.",
+          "Nič sa nezmenilo: {{path}} neexistuje. Súbory s rovnakým názvom inde: {{candidates}}. Ak myslíš jeden z nich, uprav ho s celou cestou. Ak chceš vytvoriť {{path}}, zavolaj {{writeTool}} s celým obsahom.",
       },
       findNotFoundFile:
         "Text sa nenašiel: „{{snippet}}“ v {{path}}. Nič sa nezmenilo. V súbore je teraz:\n{{text}}\nSkopíruj odtiaľto do find text, ktorý chceš zmeniť.",
@@ -88,7 +88,7 @@ export const translations: typeof enTranslations = {
       notText:
         "{{path}} nie je text v UTF-8 a úprava by ho poškodila. Nič sa nezmenilo. Zmeň ho príkazom.",
       findNotFound:
-        "Text „{{snippet}}“ sa v {{path}} nenašiel. Načítaj súbor cez cortex-read a skús znova s presným textom.",
+        "Text „{{snippet}}“ sa v {{path}} nenašiel. Nič sa nezmenilo. Načítaj súbor cez cortex-read a skús znova s presným textom.",
       server: { title: "Chyba servera", description: "Niečo sa pokazilo." },
       unknown: { title: "Chyba", description: "Niečo sa pokazilo." },
       unsavedChanges: {

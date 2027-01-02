@@ -76,7 +76,7 @@ import type { FieldUsage } from "./enums";
 import type { EndpointHttpOptions } from "./http-address";
 import type { RecordStatusConfig } from "./record-status";
 import type { LocalResourceView, ResourceViewConfig } from "./resource-view";
-import type { ResultFile, ResultSummary } from "./result-summary";
+import type { ResultFile, ResultSummary, UnsavedFile } from "./result-summary";
 import type { EndpointUiMeta } from "./ui-metadata";
 
 /**
@@ -338,6 +338,15 @@ export interface ApiEndpoint<
   readonly resultFiles?: (data: {
     response: Partial<InferResponseInput<TFields>>;
   }) => readonly (ResultFile | undefined)[];
+
+  /**
+   * The files one call was asked for and did not leave behind. A failed call
+   * has no response: name the file its request was for.
+   */
+  readonly unsavedFiles?: (data: {
+    request: Partial<InferRequestInput<TFields>>;
+    response?: Partial<InferResponseInput<TFields>>;
+  }) => readonly (UnsavedFile | undefined)[];
 
   /**
    * Optional status badge config for AI tool call display.
@@ -933,6 +942,7 @@ export function buildEndpoint<
     dynamicTitle: config.dynamicTitle,
     resultSummary: config.resultSummary,
     resultFiles: config.resultFiles,
+    unsavedFiles: config.unsavedFiles,
     category: config.category,
     subCategory: config.subCategory,
     tags: config.tags,

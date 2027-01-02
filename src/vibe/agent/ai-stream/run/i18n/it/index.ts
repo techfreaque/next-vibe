@@ -27,6 +27,7 @@ export const translations: typeof enTranslations = {
         "Utilizzare il selettore qui sotto per scegliere un'abilità o caricare un favorito salvato. Il modello si risolve automaticamente.",
     },
     noResponse: "Nessuna risposta",
+    notSaved: "Non salvato: {{path}}. {{reason}}",
     cli: {
       submitting: "…",
       promptPrefix: "› ",

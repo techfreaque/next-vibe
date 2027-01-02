@@ -69,13 +69,13 @@ export const translations: typeof enTranslations = {
         title: "Introuvable",
         description: "Le fichier n'existe pas",
         noSuchName:
-          "Aucun fichier nommé {{name}} dans {{roots}}. Pour le créer, appelle {{writeTool}} avec le chemin {{path}}. Pour trouver un fichier existant, appelle {{listTool}}.",
+          "Rien n'a été modifié : {{path}} n'existe pas et aucun fichier de {{roots}} ne s'appelle {{name}}. Pour le créer, appelle {{writeTool}} avec ce chemin et le contenu complet. Pour trouver un fichier existant, appelle {{listTool}}.",
         existingFiles:
           "Fichiers existants dans les dossiers voisins. Pour en modifier un, copiez son chemin exact.\n{{files}}",
         findPath:
-          "Fichier introuvable. Cherche-le avec {{listTool}}, puis réessaie avec le chemin complet.",
+          "Rien n'a été modifié : le fichier n'existe pas. Cherche-le avec {{listTool}}, puis réessaie avec le chemin complet.",
         candidates:
-          "Aucun fichier à {{path}}. Fichiers nommés {{name}} : {{candidates}}. Modifie à nouveau avec le chemin complet du fichier voulu.",
+          "Rien n'a été modifié : {{path}} n'existe pas. Fichiers du même nom ailleurs : {{candidates}}. Si tu penses à l'un d'eux, modifie-le avec son chemin complet. Pour créer {{path}}, appelle {{writeTool}} avec le contenu complet.",
       },
       findNotFoundFile:
         "Texte introuvable : « {{snippet}} » dans {{path}}. Rien n'a été modifié. Contenu actuel du fichier :\n{{text}}\nCopiez d'ici dans find le texte à modifier.",
@@ -88,7 +88,7 @@ export const translations: typeof enTranslations = {
       notText:
         "{{path}} n’est pas du texte UTF-8 et une modification l’abîmerait. Rien n’a été changé. Modifiez-le avec une commande.",
       findNotFound:
-        'Texte introuvable : "{{snippet}}" dans {{path}}. Lisez le fichier avec cortex-read, puis réessayez avec le texte exact.',
+        'Texte introuvable : "{{snippet}}" dans {{path}}. Rien n\'a été modifié. Lisez le fichier avec cortex-read, puis réessayez avec le texte exact.',
       server: {
         title: "Erreur serveur",
         description: "Quelque chose a planté",

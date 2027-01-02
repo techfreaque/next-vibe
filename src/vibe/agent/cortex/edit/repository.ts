@@ -657,8 +657,8 @@ export class CortexEditRepository {
     return CortexEditRepository.notFound(
       t("patch.errors.notFound.candidates", {
         path,
-        name,
         candidates: candidates.join(", "),
+        writeTool: CORTEX_WRITE_ALIAS,
       }),
       "cortex-edit-target-not-found",
       { reason: "candidate-paths", byName, candidateCount: candidates.length },

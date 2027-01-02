@@ -65,13 +65,13 @@ export const translations: typeof enTranslations = {
         title: "Nicht gefunden",
         description: "Datei existiert nicht",
         noSuchName:
-          "In {{roots}} gibt es keine Datei namens {{name}}. Zum Anlegen rufst du {{writeTool}} mit dem Pfad {{path}} auf. Eine vorhandene Datei findest du mit {{listTool}}.",
+          "Es wurde nichts geändert: {{path}} existiert nicht, und in {{roots}} heißt keine Datei {{name}}. Zum Anlegen rufst du {{writeTool}} mit diesem Pfad und dem ganzen Inhalt auf. Eine vorhandene Datei findest du mit {{listTool}}.",
         existingFiles:
           "Vorhandene Dateien in der Nähe. Kopiere den genauen Pfad der Datei, die du ändern möchtest.\n{{files}}",
         findPath:
-          "Datei nicht gefunden. Suche sie mit {{listTool}} und versuche es erneut mit dem vollständigen Pfad.",
+          "Es wurde nichts geändert: Die Datei existiert nicht. Suche sie mit {{listTool}} und versuche es erneut mit dem vollständigen Pfad.",
         candidates:
-          "Unter {{path}} liegt keine Datei. Dateien mit dem Namen {{name}}: {{candidates}}. Bearbeite erneut mit dem vollen Pfad der gemeinten Datei.",
+          "Es wurde nichts geändert: {{path}} existiert nicht. Gleichnamige Dateien an anderer Stelle: {{candidates}}. Meinst du eine davon, bearbeite sie mit ihrem vollen Pfad. Zum Anlegen von {{path}} rufst du {{writeTool}} mit dem ganzen Inhalt auf.",
       },
       findNotFoundFile:
         "Text nicht gefunden: „{{snippet}}“ in {{path}}. Es wurde nichts geändert. So steht es jetzt in der Datei:\n{{text}}\nÜbernimm den Text, den du ändern willst, von hier in find.",
@@ -84,7 +84,7 @@ export const translations: typeof enTranslations = {
       notText:
         "{{path}} ist kein UTF-8-Text, eine Bearbeitung würde die Datei beschädigen. Nichts wurde geändert. Ändere sie mit einem Befehl.",
       findNotFound:
-        'Text nicht gefunden: "{{snippet}}" in {{path}}. Datei mit cortex-read lesen und mit dem exakten Text erneut versuchen.',
+        'Text nicht gefunden: "{{snippet}}" in {{path}}. Es wurde nichts geändert. Datei mit cortex-read lesen und mit dem exakten Text erneut versuchen.',
       server: {
         title: "Serverfehler",
         description: "Etwas ist schiefgelaufen",

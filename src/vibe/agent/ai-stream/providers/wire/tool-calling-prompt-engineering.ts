@@ -198,7 +198,7 @@ TOOL CALLING FORMAT (the only format that runs): wrap one complete JSON array in
 RULES:
 1. Inside the tags: only a JSON array of objects. Each object has name (an offered tool's exact name) and arguments (a JSON object filled with the tool's actual fields). No prose, no comments, no \`\`\` fences.
 2. Never use another format: no "Tool calls:" or "[Tool Calls]" header, no \`\`\`json block, no <tool_call> or <function=...> tags. Those are shown to the user as text and do nothing.
-3. Several calls go into the ONE array. Text for the user goes BEFORE the block; write nothing after </tool_calls>.
+3. Calls that do not need each other's result go into the ONE array together. A call that builds on another one (change, run or link a file that an earlier call has to read or write first) waits for that result: send it in your next reply. Text for the user goes BEFORE the block; write nothing after </tool_calls>.
 4. Results arrive later as "[Tool Result for ...]" messages. Only you see them: never describe or invent results before they arrive, and never copy a "[Tool Result for ...]" block or its JSON into your reply. Tell the user what it means in plain words.
 5. For a request that needs a media tool, use an available tool or explain that the requested operation is unavailable.
 6. No tool needed: answer normally, without the block.

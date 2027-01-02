@@ -68,13 +68,13 @@ export const translations: typeof enTranslations = {
         title: "Nie znaleziono",
         description: "Plik nie istnieje",
         noSuchName:
-          "W {{roots}} nie ma pliku o nazwie {{name}}. Żeby go utworzyć, wywołaj {{writeTool}} ze ścieżką {{path}}. Żeby znaleźć istniejący plik, wywołaj {{listTool}}.",
+          "Nic nie zostało zmienione: {{path}} nie istnieje, a w {{roots}} żaden plik nie nazywa się {{name}}. Żeby go utworzyć, wywołaj {{writeTool}} z tą ścieżką i całą treścią. Żeby znaleźć istniejący plik, wywołaj {{listTool}}.",
         existingFiles:
           "Pliki znajdujące się w pobliżu. Aby edytować jeden z nich, skopiuj jego dokładną ścieżkę.\n{{files}}",
         findPath:
-          "Nie znaleziono pliku. Znajdź go za pomocą {{listTool}} i spróbuj ponownie z pełną ścieżką.",
+          "Nic nie zostało zmienione: plik nie istnieje. Znajdź go za pomocą {{listTool}} i spróbuj ponownie z pełną ścieżką.",
         candidates:
-          "Pod {{path}} nie ma pliku. Pliki o nazwie {{name}}: {{candidates}}. Edytuj ponownie, podając pełną ścieżkę właściwego pliku.",
+          "Nic nie zostało zmienione: {{path}} nie istnieje. Pliki o tej samej nazwie w innych miejscach: {{candidates}}. Jeśli chodzi o jeden z nich, edytuj go, podając pełną ścieżkę. Żeby utworzyć {{path}}, wywołaj {{writeTool}} z całą treścią.",
       },
       findNotFoundFile:
         "Nie znaleziono tekstu: „{{snippet}}” w {{path}}. Nic nie zostało zmienione. Obecna treść pliku:\n{{text}}\nSkopiuj stąd do find tekst, który chcesz zmienić.",
@@ -87,7 +87,7 @@ export const translations: typeof enTranslations = {
       notText:
         "{{path}} nie jest tekstem UTF-8 i edycja by go uszkodziła. Nic nie zmieniono. Zmień go poleceniem.",
       findNotFound:
-        'Nie znaleziono tekstu: "{{snippet}}" w {{path}}. Odczytaj plik przez cortex-read i spróbuj ponownie z dokładnym tekstem.',
+        'Nie znaleziono tekstu: "{{snippet}}" w {{path}}. Nic nie zostało zmienione. Odczytaj plik przez cortex-read i spróbuj ponownie z dokładnym tekstem.',
       server: { title: "Błąd serwera", description: "Coś poszło nie tak" },
       unknown: { title: "Błąd", description: "Coś poszło nie tak" },
       unsavedChanges: {

@@ -72,13 +72,13 @@ export const translations: typeof enTranslations = {
         title: "Non trovato",
         description: "Il file non esiste",
         noSuchName:
-          "In {{roots}} non c'è nessun file chiamato {{name}}. Per crearlo, chiama {{writeTool}} con il percorso {{path}}. Per trovare un file esistente, chiama {{listTool}}.",
+          "Non è stato modificato nulla: {{path}} non esiste e in {{roots}} nessun file si chiama {{name}}. Per crearlo, chiama {{writeTool}} con questo percorso e il contenuto completo. Per trovare un file esistente, chiama {{listTool}}.",
         existingFiles:
           "File esistenti nelle cartelle vicine. Per modificarne uno, copiane il percorso esatto.\n{{files}}",
         findPath:
-          "File non trovato. Cercalo con {{listTool}} e riprova con il percorso completo.",
+          "Non è stato modificato nulla: il file non esiste. Cercalo con {{listTool}} e riprova con il percorso completo.",
         candidates:
-          "Nessun file in {{path}}. File con il nome {{name}}: {{candidates}}. Modifica di nuovo con il percorso completo del file che intendi.",
+          "Non è stato modificato nulla: {{path}} non esiste. File con lo stesso nome altrove: {{candidates}}. Se intendi uno di questi, modificalo con il suo percorso completo. Per creare {{path}}, chiama {{writeTool}} con il contenuto completo.",
       },
       findNotFoundFile:
         'Testo non trovato: "{{snippet}}" in {{path}}. Non è stato modificato nulla. Il file ora contiene:\n{{text}}\nCopia da qui in find il testo da modificare.',
@@ -91,7 +91,7 @@ export const translations: typeof enTranslations = {
       notText:
         "{{path}} non è testo UTF-8 e una modifica lo danneggerebbe. Non è cambiato nulla. Modificalo con un comando.",
       findNotFound:
-        'Testo non trovato: "{{snippet}}" in {{path}}. Leggi il file con cortex-read e riprova con il testo esatto.',
+        'Testo non trovato: "{{snippet}}" in {{path}}. Non è stato modificato nulla. Leggi il file con cortex-read e riprova con il testo esatto.',
       server: { title: "Errore del server", description: "Qualcosa di rotto" },
       unknown: { title: "Errore", description: "Qualcosa è andato storto" },
       unsavedChanges: {

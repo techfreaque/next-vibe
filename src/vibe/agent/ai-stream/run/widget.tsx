@@ -1060,6 +1060,9 @@ function AiRunCliView(): JSX.Element {
     if (files) {
       lines.push(`files written: ${files.join(", ") || "none"}`);
     }
+    for (const { path, reason } of responseData.unsavedFiles ?? []) {
+      lines.push(`file not saved: ${path}. ${reason ?? ""}`.trimEnd());
+    }
     if (
       responseData.promptTokens !== null ||
       responseData.completionTokens !== null
@@ -1104,6 +1107,9 @@ function AiRunCliView(): JSX.Element {
       {responseData.endedEarly && <P>{responseData.endedEarly}</P>}
       {files?.map((file) => (
         <P key={file}>{file}</P>
+      ))}
+      {responseData.unsavedFiles?.map(({ path, reason = "" }) => (
+        <P key={path}>{t("widget.notSaved", { path, reason })}</P>
       ))}
       {meta.length > 0 && (
         <Span className="opacity-50">{meta.join("  ·  ")}</Span>

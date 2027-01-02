@@ -71,7 +71,7 @@ function result(
     isIncognito: mode === "none",
     headlessThreadMode: mode,
     preCallResults: [],
-    writtenFiles: undefined,
+    files: undefined,
     logger,
     t,
   });

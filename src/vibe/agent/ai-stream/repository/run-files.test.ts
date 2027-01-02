@@ -2,14 +2,16 @@ import { PGlite } from "@electric-sql/pglite";
 import { afterAll, beforeAll, describe, expect, it, mock } from "bun:test";
 import { drizzle } from "drizzle-orm/pglite";
 import { coreEnv } from "next-vibe/core/env";
+import { toTranslatedKey } from "next-vibe/core/i18n/core/scoped-translation";
+import { ErrorResponseTypes, fail } from "next-vibe/core/route/response.schema";
 
 import type { ToolCall } from "../../chat/db";
 import { cortexDownloadUrl } from "../../cortex/_shared/document-download";
-import type { writtenFilesOf } from "./run-files";
+import type { filesOfRun } from "./run-files";
 
 const pg = new PGlite();
 const userId = crypto.randomUUID();
-let filesOf: typeof writtenFilesOf;
+let filesOf: typeof filesOfRun;
 let clock = 0;
 
 const link = (path: string): string =>
@@ -21,7 +23,7 @@ beforeAll(async () => {
     ...originalDatabase,
     db: drizzle(pg),
   }));
-  ({ writtenFilesOf: filesOf } = await import("./run-files"));
+  ({ filesOfRun: filesOf } = await import("./run-files"));
   await pg.exec(`
     CREATE TABLE chat_messages (id text, thread_id text, role text, metadata jsonb, created_at timestamp);
     CREATE TABLE cortex_nodes (user_id uuid, path text, node_type text, is_deleted boolean);
@@ -64,7 +66,7 @@ async function stored(path: string, isDeleted = false): Promise<string> {
 const list = (
   threadId: string,
   after: string | null = null,
-): ReturnType<typeof writtenFilesOf> =>
+): ReturnType<typeof filesOfRun> =>
   filesOf({
     threadId,
     after,
@@ -85,7 +87,10 @@ describe("the files a run left behind", () => {
       args: { path: "/uploads/list.md" },
       status: "failed",
     });
-    expect(await list("words")).toEqual([]);
+    expect(await list("words")).toEqual({
+      writtenFiles: [],
+      unsavedFiles: [{ path: "/uploads/list.md" }],
+    });
   });
 
   it("names every written file once, direct, wrapped, by a script or by an agent of its own", async () => {
@@ -126,12 +131,12 @@ describe("the files a run left behind", () => {
       },
       result: { result: { outputFiles: [{ path: twice }] } },
     });
-    expect(await list("many")).toEqual(
-      [direct, wrapped, script, nested, twice].map((path) => ({
+    expect(await list("many")).toEqual({
+      writtenFiles: [direct, wrapped, script, nested, twice].map((path) => ({
         path,
         downloadUrl: link(path),
       })),
-    );
+    });
   });
 
   it("leaves out the link of a file that is gone and the files of earlier runs", async () => {
@@ -147,7 +152,9 @@ describe("the files a run left behind", () => {
       args: {},
       result: { responsePath: gone },
     });
-    expect(await list("again", before)).toEqual([{ path: gone }]);
+    expect(await list("again", before)).toEqual({
+      writtenFiles: [{ path: gone }],
+    });
   });
 
   it("keeps the link another instance made for its own file, and a picture's", async () => {
@@ -162,12 +169,65 @@ describe("the files a run left behind", () => {
       args: { prompt: "a basket" },
       result: { result: { imageUrl: "https://cdn.example.com/x/basket.png" } },
     });
-    expect(await list("peer")).toEqual([
-      { path: "/documents/far.md", downloadUrl },
-      {
-        path: "basket.png",
-        downloadUrl: "https://cdn.example.com/x/basket.png",
+    expect(await list("peer")).toEqual({
+      writtenFiles: [
+        { path: "/documents/far.md", downloadUrl },
+        {
+          path: "basket.png",
+          downloadUrl: "https://cdn.example.com/x/basket.png",
+        },
+      ],
+    });
+  });
+
+  it("names a file whose edits failed beside the files that were written, until a later call saves it", async () => {
+    const error = fail({
+      message: toTranslatedKey("Nothing was changed.\n\nFiles nearby: many"),
+      errorType: ErrorResponseTypes.NOT_FOUND,
+    });
+    const readme = await stored("/documents/garden/readme.md");
+    const sketch = "/documents/garden/watering.ino";
+    for (const path of [sketch, "documents/garden/watering.ino"]) {
+      await said("batch", {
+        toolName: "execute-tool",
+        args: { toolName: "cortex-edit", input: { path, find: "a" } },
+        status: "failed",
+        error,
+      });
+    }
+    await said("batch", {
+      toolName: "execute-tool",
+      args: { toolName: "cortex-write", input: { path: readme } },
+      result: { result: { responsePath: readme } },
+    });
+    await said("batch", {
+      toolName: "ai-run",
+      args: {},
+      result: {
+        result: { writtenFiles: [], unsavedFiles: [{ path: "/documents/x" }] },
       },
-    ]);
+    });
+    const writtenFiles = [{ path: readme, downloadUrl: link(readme) }];
+    expect(await list("batch")).toEqual({
+      writtenFiles,
+      unsavedFiles: [
+        { path: sketch, reason: "Nothing was changed." },
+        { path: "/documents/x" },
+      ],
+    });
+
+    await stored(sketch);
+    await said("batch", {
+      toolName: "cortex-write",
+      args: { path: sketch },
+      result: { result: { responsePath: sketch } },
+    });
+    expect(await list("batch")).toEqual({
+      writtenFiles: [
+        ...writtenFiles,
+        { path: sketch, downloadUrl: link(sketch) },
+      ],
+      unsavedFiles: [{ path: "/documents/x" }],
+    });
   });
 });

@@ -117,6 +117,7 @@ const { POST: runPost } = createEndpoint({
   icon: "sparkles",
   // An agent this run started counts as its own work.
   resultFiles: ({ response }) => response.writtenFiles ?? [],
+  unsavedFiles: ({ response }) => response?.unsavedFiles ?? [],
   category: "ai",
   subCategory: "Inference",
   cli: {
@@ -540,6 +541,18 @@ const { POST: runPost } = createEndpoint({
           .array(
             z.object({ path: z.string(), downloadUrl: z.string().optional() }),
           )
+          .optional(),
+      }),
+
+      /**
+       * The files a call of the run failed to write or change, and no later
+       * call did, whatever `text` says. Missing: none, or not known.
+       */
+      unsavedFiles: responseField(scopedTranslation, {
+        type: WidgetType.TEXT,
+        hidden: true,
+        schema: z
+          .array(z.object({ path: z.string(), reason: z.string().optional() }))
           .optional(),
       }),
 

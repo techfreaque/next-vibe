@@ -26,6 +26,7 @@ export const translations: typeof enTranslations = {
         "Użyj selektora poniżej, aby wybrać skill lub załadować zapisany ulubiony. Model zostanie automatycznie dobrany.",
     },
     noResponse: "Brak odpowiedzi",
+    notSaved: "Nie zapisano: {{path}}. {{reason}}",
     cli: {
       submitting: "…",
       promptPrefix: "› ",

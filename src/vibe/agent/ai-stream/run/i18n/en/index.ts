@@ -25,6 +25,7 @@ export const translations = {
         "Use the selector below to choose a skill or load a saved favorite. The model resolves automatically.",
     },
     noResponse: "No response",
+    notSaved: "Not saved: {{path}}. {{reason}}",
     cli: {
       submitting: "…",
       promptPrefix: "› ",

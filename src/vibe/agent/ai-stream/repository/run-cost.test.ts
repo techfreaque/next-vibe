@@ -122,7 +122,7 @@ it.each([
       logger,
       t: scopedTranslation.scopedT(defaultLocale).t,
       preCallResults: [],
-      writtenFiles: undefined,
+      files: undefined,
     });
 
     const rows = await db

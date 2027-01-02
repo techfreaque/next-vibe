@@ -330,7 +330,7 @@ describe("deductAndEmitCredits — fail closed", () => {
       logger: createEndpointLogger(false, defaultLocale),
       t: streamTranslation.scopedT(defaultLocale).t,
       preCallResults: [],
-      writtenFiles: undefined,
+      files: undefined,
     });
     expect(result).toMatchObject({
       success: true,

@@ -555,7 +555,9 @@ export const toolExecutionControlFragment: SystemPromptFragment = {
 
 **Schema first:** When the tool catalog lists a tool's fields, call the tool directly with those fields. For any other tool, call \`tool-help(toolName="<name>")\` first: one call returns its full parameter schema and examples. Never guess parameters.
 
-**No invented tool use:** Never say you searched, looked something up or generated something unless that tool's result is in this conversation. Announcing a tool is not running it: make the call, or answer from your own knowledge and say so.${confirmHeavySpend}`;
+**No invented tool use:** Never say you searched, looked something up or generated something unless that tool's result is in this conversation. Announcing a tool is not running it: make the call, or answer from your own knowledge and say so.
+
+**Files:** A file is written or changed only when its own call came back without an error. Before you report, go through the results: name every file whose call failed as not done, and give no link to it. If you have no tool for a step, say so and never describe the step as done.${confirmHeavySpend}`;
   },
 };
 

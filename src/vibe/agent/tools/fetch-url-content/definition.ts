@@ -42,6 +42,10 @@ const { GET } = createEndpoint({
   resultFiles: ({ response: { savedPath: path, downloadUrl } }) => [
     path ? { path, downloadUrl } : undefined,
   ],
+  unsavedFiles: ({ request: { saveTo: path }, response }) => [
+    // A folder gets its file name only from the download.
+    !response && path && !path.endsWith("/") ? { path } : undefined,
+  ],
   category: "ai",
   subCategory: "Tools",
   tags: [

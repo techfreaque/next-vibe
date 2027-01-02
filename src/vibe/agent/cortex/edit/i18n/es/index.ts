@@ -72,13 +72,13 @@ export const translations: typeof enTranslations = {
         title: "No encontrado",
         description: "El archivo no existe",
         noSuchName:
-          "No hay ningún archivo llamado {{name}} en {{roots}}. Para crearlo, llama a {{writeTool}} con la ruta {{path}}. Para encontrar un archivo existente, llama a {{listTool}}.",
+          "No se ha cambiado nada: {{path}} no existe y en {{roots}} ningún archivo se llama {{name}}. Para crearlo, llama a {{writeTool}} con esta ruta y el contenido completo. Para encontrar un archivo existente, llama a {{listTool}}.",
         existingFiles:
           "Archivos existentes en carpetas cercanas. Para editar uno de ellos, copia su ruta exacta.\n{{files}}",
         findPath:
-          "Archivo no encontrado. Búscalo con {{listTool}} y vuelve a intentarlo con la ruta completa.",
+          "No se ha cambiado nada: el archivo no existe. Búscalo con {{listTool}} y vuelve a intentarlo con la ruta completa.",
         candidates:
-          "No hay ningún archivo en {{path}}. Archivos llamados {{name}}: {{candidates}}. Vuelve a editar con la ruta completa del que buscas.",
+          "No se ha cambiado nada: {{path}} no existe. Archivos con el mismo nombre en otro lugar: {{candidates}}. Si te refieres a uno de ellos, edítalo con su ruta completa. Para crear {{path}}, llama a {{writeTool}} con el contenido completo.",
       },
       findNotFoundFile:
         'Texto no encontrado: "{{snippet}}" en {{path}}. No se ha cambiado nada. El archivo completo ahora:\n{{text}}\nCopia de aquí a find el texto que quieres cambiar.',
@@ -91,7 +91,7 @@ export const translations: typeof enTranslations = {
       notText:
         "{{path}} no es texto UTF-8 y una edición lo dañaría. No se cambió nada. Cámbialo con un comando.",
       findNotFound:
-        'Texto no encontrado: "{{snippet}}" en {{path}}. Lee el archivo con cortex-read y vuelve a intentarlo con el texto exacto.',
+        'Texto no encontrado: "{{snippet}}" en {{path}}. No se ha cambiado nada. Lee el archivo con cortex-read y vuelve a intentarlo con el texto exacto.',
       server: { title: "Error del servidor", description: "Algo rompió." },
       unknown: { title: "Error", description: "Algo salió mal" },
       unsavedChanges: {

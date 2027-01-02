@@ -27,6 +27,7 @@ export const translations: typeof enTranslations = {
         "Vyber zručnosť alebo načítaj uloženú obľúbenú položku. Model sa určí automaticky.",
     },
     noResponse: "Žiadna odpoveď",
+    notSaved: "Neuložené: {{path}}. {{reason}}",
     cli: {
       submitting: "…",
       promptPrefix: "› ",

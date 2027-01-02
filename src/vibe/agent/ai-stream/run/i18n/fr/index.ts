@@ -28,6 +28,7 @@ export const translations: typeof enTranslations = {
         "Utilisez le sélecteur ci-dessous pour choisir une compétence ou charger un favori enregistré. Le modèle est résolu automatiquement.",
     },
     noResponse: "Aucune réponse",
+    notSaved: "Non enregistré : {{path}}. {{reason}}",
     cli: {
       submitting: "…",
       promptPrefix: "› ",

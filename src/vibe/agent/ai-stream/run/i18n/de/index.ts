@@ -27,6 +27,7 @@ export const translations: typeof enTranslations = {
         "Wähle unten ein Skill oder lade einen gespeicherten Favoriten. Das Modell wird automatisch aufgelöst.",
     },
     noResponse: "Keine Antwort",
+    notSaved: "Nicht gespeichert: {{path}}. {{reason}}",
     cli: {
       submitting: "…",
       promptPrefix: "› ",

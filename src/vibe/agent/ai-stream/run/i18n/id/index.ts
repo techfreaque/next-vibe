@@ -27,6 +27,7 @@ export const translations: typeof enTranslations = {
         "Gunakan pilihan di bawah untuk memilih skill atau memuat favorit tersimpan. Model dipilih otomatis.",
     },
     noResponse: "Tidak ada respons",
+    notSaved: "Tidak tersimpan: {{path}}. {{reason}}",
     cli: {
       submitting: "…",
       promptPrefix: "› ",

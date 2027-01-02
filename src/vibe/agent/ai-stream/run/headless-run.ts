@@ -54,7 +54,7 @@ import type { NativeRunOptions } from "../providers/native-agent/options/schema"
 import { AiStreamRepository } from "../repository";
 import { resolveModelSkill } from "../repository/model-choice/modality-resolver";
 import { isGuestDirectBackgroundRun } from "../repository/request-access";
-import { newestMessage, writtenFilesOf } from "../repository/run-files";
+import { filesOfRun, newestMessage } from "../repository/run-files";
 import { shapeRunResult, withFollowUpTurns } from "../repository/run-result";
 import { AbortReason, isStreamAbort } from "../repository/run-state/constants";
 import type { HeadlessPreCall } from "../repository/setup/headless-intake-phase";
@@ -713,9 +713,9 @@ export class HeadlessRun {
         isIncognito,
         headlessThreadMode,
         preCallResults,
-        writtenFiles: isIncognito
+        files: isIncognito
           ? undefined
-          : await writtenFilesOf({
+          : await filesOfRun({
               threadId: syntheticData.threadId,
               after: before,
               user,

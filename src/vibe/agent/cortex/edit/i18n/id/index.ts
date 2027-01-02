@@ -69,13 +69,13 @@ export const translations: typeof enTranslations = {
         title: "Tidak ditemukan",
         description: "Berkas tidak ada",
         noSuchName:
-          "Tidak ada file bernama {{name}} di {{roots}}. Untuk membuatnya, panggil {{writeTool}} dengan path {{path}}. Untuk mencari file yang sudah ada, panggil {{listTool}}.",
+          "Tidak ada yang diubah: {{path}} tidak ada, dan tidak ada file bernama {{name}} di {{roots}}. Untuk membuatnya, panggil {{writeTool}} dengan path ini dan isi lengkapnya. Untuk mencari file yang sudah ada, panggil {{listTool}}.",
         existingFiles:
           "Berkas yang tersedia di sekitar lokasi ini. Untuk mengedit berkas yang sudah ada, salin jalurnya yang persis.\n{{files}}",
         findPath:
-          "Berkas tidak ditemukan. Cari dengan {{listTool}}, lalu coba lagi dengan jalur lengkap.",
+          "Tidak ada yang diubah: file tidak ada. Cari dengan {{listTool}}, lalu coba lagi dengan jalur lengkap.",
         candidates:
-          "Tidak ada file di {{path}}. File bernama {{name}}: {{candidates}}. Edit lagi dengan jalur lengkap file yang dimaksud.",
+          "Tidak ada yang diubah: {{path}} tidak ada. File dengan nama yang sama di tempat lain: {{candidates}}. Jika salah satunya yang dimaksud, edit dengan jalur lengkapnya. Untuk membuat {{path}}, panggil {{writeTool}} dengan isi lengkapnya.",
       },
       findNotFoundFile:
         'Teks tidak ditemukan: "{{snippet}}" di {{path}}. Tidak ada yang diubah. Isi file saat ini:\n{{text}}\nSalin teks yang ingin diubah dari sini ke find.',
@@ -88,7 +88,7 @@ export const translations: typeof enTranslations = {
       notText:
         "{{path}} bukan teks UTF-8 dan akan rusak kalau diedit. Tidak ada yang diubah. Ubah dengan perintah.",
       findNotFound:
-        'Teks "{{snippet}}" tidak ditemukan di {{path}}. Baca berkas dengan cortex-read, lalu coba lagi dengan teks yang persis sama.',
+        'Teks "{{snippet}}" tidak ditemukan di {{path}}. Tidak ada yang diubah. Baca berkas dengan cortex-read, lalu coba lagi dengan teks yang persis sama.',
       server: { title: "Kesalahan server", description: "Terjadi kesalahan" },
       unknown: { title: "Kesalahan", description: "Terjadi kesalahan" },
       unsavedChanges: {

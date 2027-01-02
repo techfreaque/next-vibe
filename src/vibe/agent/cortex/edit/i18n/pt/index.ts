@@ -72,13 +72,13 @@ export const translations: typeof enTranslations = {
         title: "Não encontrado",
         description: "O arquivo não existe",
         noSuchName:
-          "Não há nenhum arquivo chamado {{name}} em {{roots}}. Para criá-lo, chame {{writeTool}} com o caminho {{path}}. Para encontrar um arquivo existente, chame {{listTool}}.",
+          "Nada foi alterado: {{path}} não existe e nenhum arquivo em {{roots}} se chama {{name}}. Para criá-lo, chame {{writeTool}} com este caminho e o conteúdo completo. Para encontrar um arquivo existente, chame {{listTool}}.",
         existingFiles:
           "Arquivos existentes em pastas próximas. Para editar um deles, copie o caminho exato.\n{{files}}",
         findPath:
-          "Arquivo não encontrado. Procure com {{listTool}} e tente novamente com o caminho completo.",
+          "Nada foi alterado: o arquivo não existe. Procure com {{listTool}} e tente novamente com o caminho completo.",
         candidates:
-          "Não há arquivo em {{path}}. Arquivos com o nome {{name}}: {{candidates}}. Edite de novo com o caminho completo do arquivo certo.",
+          "Nada foi alterado: {{path}} não existe. Arquivos com o mesmo nome em outros lugares: {{candidates}}. Se você quer um deles, edite com o caminho completo. Para criar {{path}}, chame {{writeTool}} com o conteúdo completo.",
       },
       findNotFoundFile:
         'Texto não encontrado: "{{snippet}}" em {{path}}. Nada foi alterado. O arquivo agora:\n{{text}}\nCopie daqui para find o texto que quer alterar.',
@@ -91,7 +91,7 @@ export const translations: typeof enTranslations = {
       notText:
         "{{path}} não é texto UTF-8 e uma edição estragaria o arquivo. Nada foi alterado. Altere com um comando.",
       findNotFound:
-        'Não encontramos "{{snippet}}" em {{path}}. Leia o arquivo com cortex-read e tente de novo com o texto exato.',
+        'Não encontramos "{{snippet}}" em {{path}}. Nada foi alterado. Leia o arquivo com cortex-read e tente de novo com o texto exato.',
       server: {
         title: "Erro no servidor",
         description: "Ocorreu um erro na edição",
