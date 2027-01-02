@@ -2929,6 +2929,24 @@ function isInPostWakeConfirm(drop: DropInfo, now: number): boolean {
   );
 }
 
+const leavingListeners = new Set<() => void>();
+
+/** Runs on `pagehide` while frames can still go out (see leaveChannel). */
+export function onPageLeaving(listener: () => void): () => void {
+  leavingListeners.add(listener);
+  return (): void => {
+    leavingListeners.delete(listener);
+  };
+}
+
+/**
+ * Tell the server this page is closing on an answer. A socket frame, because
+ * it goes out at once: an HTTP call starts too late in a closing page.
+ */
+export function leaveChannel(channel: string, messageId?: string): void {
+  sendToServer({ type: "leave", channel, messageId });
+}
+
 function sendToServer(msg: WsClientMessage): void {
   const ws = sharedWs;
   if (ws !== null && ws.readyState === WS_OPEN) {
@@ -5373,6 +5391,10 @@ if (typeof document !== "undefined") {
       reportDrop(lastLogger, "pagehide");
     }
     clearReconnectTimer();
+    // The last frames of this page, while the socket still takes them.
+    for (const leaving of leavingListeners) {
+      leaving();
+    }
     // Close before the document is frozen or discarded. The next pageshow
     // opens a fresh socket and replays gaps from the existing channel cursors.
     const socket = sharedWs;

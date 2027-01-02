@@ -208,7 +208,7 @@ const websocketProgressSchema = z.object({
   pingWrite: z.enum(["sent", "queued", "dropped"]).nullable(),
   heartbeatWrite: z.enum(["sent", "queued", "dropped"]).nullable(),
   lastInboundFrame: z
-    .enum(["subscribe", "unsubscribe", "ping", "pong", "malformed"])
+    .enum(["subscribe", "unsubscribe", "leave", "ping", "pong", "malformed"])
     .nullable(),
   pongCount: z.number(),
   closeCode: z.number().nullable(),

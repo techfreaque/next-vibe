@@ -403,9 +403,23 @@ interface WsUnsubscribeMessage {
 }
 
 /**
+ * The page is closing and holds the answer running behind this channel (an
+ * incognito chat's page channel). Sent from `pagehide`, just before the close.
+ */
+interface WsLeaveMessage {
+  readonly type: "leave";
+  readonly channel: string;
+  /** The message still on its way, so a Stop finds its run. */
+  readonly messageId?: string;
+}
+
+/**
  * All possible client→server message types.
  */
-export type WsClientMessage = WsSubscribeMessage | WsUnsubscribeMessage;
+export type WsClientMessage =
+  | WsSubscribeMessage
+  | WsUnsubscribeMessage
+  | WsLeaveMessage;
 
 // A cache-key scalar (or array/null) as it arrives on the wire.
 const cacheKeyValueSchema: z.ZodType<CacheKeyParamValue> = z.union([
@@ -443,6 +457,11 @@ const clientMessageSchema = z.discriminatedUnion("type", [
   z.object({
     type: z.literal("unsubscribe"),
     channel: z.string(),
+  }),
+  z.object({
+    type: z.literal("leave"),
+    channel: z.string(),
+    messageId: z.uuid().optional(),
   }),
 ]);
 

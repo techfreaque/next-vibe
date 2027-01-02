@@ -146,10 +146,7 @@ import {
 import { flushEdgeServed } from "./edge-served";
 import { EventStreamPeer } from "./event-stream-peer";
 import { handleHttpProxy, HTTP_IDLE_TIMEOUT_SECONDS } from "./http-proxy";
-import {
-  INCOGNITO_DEPARTURE_CHANNEL,
-  IncognitoDepartures,
-} from "./incognito-departure";
+import { IncognitoDepartures, stopLeftAnswer } from "./incognito-departure";
 import { LongPollPeer, type LongPollResult } from "./long-poll-peer";
 import {
   cancelPendingSubscribes,
@@ -935,6 +932,11 @@ async function handleClientFrame(
       cancelPendingSubscribes(ws.data, msg.channel);
       unsubscribeFromChannel(ws, msg.channel);
       logger.debug(`[WS] Unsubscribed from ${msg.channel}`);
+      return;
+    }
+
+    if (msg.type === "leave") {
+      incognitoDepartures?.left(msg.channel, ws.data.user, msg.messageId);
       return;
     }
 
@@ -1773,18 +1775,10 @@ export function startWebSocketServer(
   chatCompaction = compaction;
   const departures = new IncognitoDepartures(
     hasPage,
-    async (departure) => {
-      const { cancelRepository } =
-        await import("../../agent/ai-stream/cancel/repository");
-      await cancelRepository.stopLeftAnswer(departure, logger);
-    },
+    (left) => stopLeftAnswer(left, logger),
     logger,
   );
   incognitoDepartures = departures;
-  const unsubscribeDepartures = adapter.subscribe(
-    INCOGNITO_DEPARTURE_CHANNEL,
-    (event, data) => departures.receive(event, data),
-  );
   const unsubscribeCompaction = adapter.subscribe(
     COMPACTION_CONTROL_CHANNEL,
     (event, data) => compaction.receive(event, data),
@@ -3109,7 +3103,6 @@ export function startWebSocketServer(
       chatCompaction = undefined;
       unsubscribeCompaction();
       departures.close();
-      unsubscribeDepartures();
       unsubscribePublicBan();
       unsubscribeDrainHandoff();
       clearLocalBroadcast();

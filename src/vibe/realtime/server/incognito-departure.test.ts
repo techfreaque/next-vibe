@@ -3,9 +3,7 @@ import { beforeEach, describe, expect, jest, test } from "bun:test";
 import { createEndpointLogger } from "next-vibe/logger/server";
 
 import { incognitoPageContactChannel } from "../../agent/ai-stream/stream/incognito-page-contact";
-import type { AnyEndpointEventEnvelope } from "../core/structured-events";
 import {
-  type IncognitoDeparture,
   INCOGNITO_DEPARTURE_GRACE_MS,
   IncognitoDepartures,
 } from "./incognito-departure";
@@ -13,25 +11,11 @@ import {
 const leadId = "11111111-1111-4111-8111-111111111111";
 const threadId = "22222222-2222-4222-8222-222222222222";
 const channel = incognitoPageContactChannel(leadId, threadId);
-const goodbye: IncognitoDeparture = {
-  threadId,
-  user: { isPublic: true, leadId, roles: ["enums.userRole.public"] },
-  locale: "en-GLOBAL",
+const guest = {
+  isPublic: true as const,
+  leadId,
+  roles: ["enums.userRole.public" as const],
 };
-
-function envelope(
-  payload: IncognitoDeparture | { threadId: string },
-): AnyEndpointEventEnvelope {
-  return {
-    endpointPath: [],
-    endpointMethod: "POST",
-    eventName: "incognito-departure",
-    responseData: {},
-    requestData: {},
-    urlPathParams: {},
-    payload,
-  };
-}
 
 describe("an incognito chat whose page said goodbye", () => {
   const pages = new Set<string>();
@@ -44,8 +28,8 @@ describe("an incognito chat whose page said goodbye", () => {
     stopped = [];
     departures = new IncognitoDepartures(
       async (asked) => pages.has(asked),
-      async (departure) => {
-        stopped.push(departure.threadId);
+      async (left) => {
+        stopped.push(left.threadId);
       },
       createEndpointLogger(false, "en-GLOBAL"),
     );
@@ -57,8 +41,7 @@ describe("an incognito chat whose page said goodbye", () => {
     await Promise.resolve();
   }
 
-  const leave = (): void =>
-    departures.receive("incognito-departure", envelope(goodbye));
+  const leave = (): void => departures.left(channel, guest);
 
   test("is stopped when no page comes, not before", async () => {
     leave();
@@ -88,8 +71,9 @@ describe("an incognito chat whose page said goodbye", () => {
     expect(stopped).toEqual([]);
   });
 
-  test("ignores a message it cannot read", async () => {
-    departures.receive("incognito-departure", envelope({ threadId }));
+  test("cannot be ended by another person", async () => {
+    departures.left(channel, { ...guest, leadId: crypto.randomUUID() });
+    departures.left("user/nobody/incognito-page/nothing", guest);
     await pass(INCOGNITO_DEPARTURE_GRACE_MS);
     expect(stopped).toEqual([]);
   });

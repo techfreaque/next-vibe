@@ -142,22 +142,3 @@ describe("a Stop that names what it means", () => {
     expect(await stop(chat.threadId, {})).toEqual(ends);
   });
 });
-
-describe("a closing page", () => {
-  it("never stops the answer of a saved chat", async () => {
-    const { threadId } = await runningChat();
-    const result = await cancelRepository.cancelStream(
-      { threadId, pageLeft: true },
-      person.user,
-      t,
-      logger,
-      defaultLocale,
-    );
-    expect(result.success && result.data.cancelled).toBe(false);
-    const [thread] = await db
-      .select({ state: chatThreads.streamingState })
-      .from(chatThreads)
-      .where(eq(chatThreads.id, threadId));
-    expect(thread?.state).toBe(ThreadStreamingState.STREAMING);
-  });
-});

@@ -12,7 +12,7 @@ import { DefaultFolderId } from "next-vibe/core/execution-context";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import type { EndpointLogger } from "next-vibe/logger/types";
-import { addWindowListener } from "next-vibe/ui/lib/dom";
+import { leaveChannel, onPageLeaving } from "next-vibe/realtime/client/client";
 import { executeMutation } from "next-vibe/unified-ui/hooks/mutation-executor";
 import { apiClient } from "next-vibe/unified-ui/hooks/store";
 
@@ -20,6 +20,7 @@ import { ThreadStreamingState } from "../../../chat/enum";
 import { useChatStore } from "../../../chat/hooks/store";
 import messagesDefinition from "../../../chat/threads/[threadId]/messages/definition";
 import cancelDefinition from "../../cancel/definition";
+import { incognitoPageContactChannel } from "../incognito-page-contact";
 import { useAIStreamStore } from "./store";
 
 interface DeparturePage {
@@ -30,23 +31,12 @@ interface DeparturePage {
   openThreadId: () => string | null;
 }
 
-function cancel(
-  page: DeparturePage,
-  threadId: string,
-  pageLeft: boolean,
-): void {
-  // If the send is not confirmed yet, its message id lets the server find it.
-  const messageId =
+/** If the send is not confirmed yet, its message id lets the server find it. */
+function unconfirmedMessage(threadId: string): string | undefined {
+  return (
     useAIStreamStore.getState().unconfirmedSends.get(threadId)?.messageId ??
-    undefined;
-  void executeMutation({
-    endpoint: cancelDefinition.POST,
-    logger: page.logger,
-    user: page.user,
-    locale: page.locale,
-    requestData: { threadId, messageId, pageLeft },
-    pathParams: undefined,
-  });
+    undefined
+  );
 }
 
 /** The incognito chats this page knows to be answering. */
@@ -87,11 +77,17 @@ export function watchIncognitoDeparture(page: DeparturePage): void {
     return;
   }
   isWatching = true;
-  addWindowListener("pagehide", () => {
-    if (current) {
-      for (const threadId of answering(current)) {
-        cancel(current, threadId, true);
-      }
+  onPageLeaving(() => {
+    if (!current) {
+      return;
+    }
+    const { user } = current;
+    const ownerId = user.isPublic ? user.leadId : user.id;
+    for (const threadId of answering(current)) {
+      leaveChannel(
+        incognitoPageContactChannel(ownerId, threadId),
+        unconfirmedMessage(threadId),
+      );
     }
   });
   useChatStore.subscribe((state, before) => {
@@ -101,7 +97,14 @@ export function watchIncognitoDeparture(page: DeparturePage): void {
     const running = answering(current);
     for (const threadId of state.deletedThreadIds) {
       if (!before.deletedThreadIds.has(threadId) && running.has(threadId)) {
-        cancel(current, threadId, false);
+        void executeMutation({
+          endpoint: cancelDefinition.POST,
+          logger: current.logger,
+          user: current.user,
+          locale: current.locale,
+          requestData: { threadId, messageId: unconfirmedMessage(threadId) },
+          pathParams: undefined,
+        });
       }
     }
   });

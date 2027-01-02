@@ -30,11 +30,6 @@ export const translations: typeof enTranslations = {
       description:
         "Zatrzymaj tylko tę odpowiedź. Nowsza odpowiedź w tym samym czacie działa dalej",
     },
-    pageLeft: {
-      label: "Strona opuszczona",
-      description:
-        "Strona czatu incognito się zamyka: zatrzymaj odpowiedź, jeśli za chwilę żadna strona nie pokaże tego czatu",
-    },
     withdraw: {
       label: "Wycofaj",
       description:

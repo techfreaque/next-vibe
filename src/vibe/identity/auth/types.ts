@@ -22,7 +22,7 @@ import {
  * Never fetch roles from cookies - always use roles from the verified JWT payload.
  */
 
-export const publicJwtPayloadSchema = z.object({
+const publicJwtPayloadSchema = z.object({
   isPublic: z.literal(true),
   leadId: z.uuid(),
   roles: z

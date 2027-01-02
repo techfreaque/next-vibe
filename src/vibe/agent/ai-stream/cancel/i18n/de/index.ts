@@ -31,11 +31,6 @@ export const translations: typeof enTranslations = {
       description:
         "Nur diese Antwort stoppen. Eine neuere Antwort im selben Chat läuft weiter",
     },
-    pageLeft: {
-      label: "Seite verlassen",
-      description:
-        "Die Seite eines Inkognito-Chats wird geschlossen: Antwort stoppen, wenn nicht gleich wieder eine Seite den Chat zeigt",
-    },
     withdraw: {
       label: "Zurückziehen",
       description:
