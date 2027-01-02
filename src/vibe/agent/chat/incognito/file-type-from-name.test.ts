@@ -78,6 +78,20 @@ describe("withDeclaredFileType", () => {
     expect(text ?? "").not.toMatch(/[\u0000-\u0008\u000E-\u001F]/);
   });
 
+  it("takes plain text under endings browsers call something else or nothing (T-302)", () => {
+    for (const [name, type] of [
+      ["blink.ino", ""],
+      ["rows.tsv", "text/tab-separated-values"],
+      ["notes.ipynb", ""],
+      ["log.jsonl", ""],
+      ["run.bat", "application/x-msdownload"],
+    ]) {
+      expect(withDeclaredFileType(new File(["x"], name, { type }))?.type).toMatch(
+        /^text\/plain\b/,
+      );
+    }
+  });
+
   it("only names types the server accepts", () => {
     for (const ext of [
       "jpg",
