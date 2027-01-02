@@ -484,7 +484,8 @@ export const defaultFinanceDeps: FinanceDeps = {
                 .where(
                   and(
                     lt(providerGenerationAttempts.endedAt, to),
-                    sql`${providerGenerationAttempts.generationId} = any(array(select jsonb_array_elements_text(coalesce(${creditTransactions.metadata}::jsonb->'providerJobIds', '[]'::jsonb))))`,
+                    // A row of one request names it in the column only.
+                    sql`${providerGenerationAttempts.generationId} = any(array_append(array(select jsonb_array_elements_text(coalesce(${creditTransactions.metadata}::jsonb->'providerJobIds', '[]'::jsonb))), ${creditTransactions.providerJobId}::text))`,
                   ),
                 ),
             ),

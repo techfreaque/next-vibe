@@ -3206,6 +3206,8 @@ describe("finance ingest (mocked externals)", () => {
     const walletId = crypto.randomUUID();
     const attemptId = crypto.randomUUID();
     const generationId = `gen-${attemptId}`;
+    const singleAttemptId = crypto.randomUUID();
+    const singleGenerationId = `gen-${singleAttemptId}`;
     const poolKey = `test-finance-hold-${walletId}`;
     await db.insert(creditWallets).values({ id: walletId });
     // The request the wallet paid inside the window, its row written after it.
@@ -3215,6 +3217,27 @@ describe("finance ingest (mocked externals)", () => {
       generationId,
       startedAt: new Date(at.getTime() + 1_000),
       endedAt: new Date(windowEnd.getTime() - 16),
+    });
+    // A row of one request, which names it in the column only.
+    await db.insert(providerGenerationAttempts).values({
+      id: singleAttemptId,
+      apiProvider: ApiProvider.VENICE_AI,
+      generationId: singleGenerationId,
+      startedAt: new Date(at.getTime() + 2_000),
+      endedAt: new Date(windowEnd.getTime() - 8),
+    });
+    await db.insert(creditTransactions).values({
+      walletId,
+      type: CreditTransactionType.USAGE,
+      amount: -1,
+      balanceAfter: 0,
+      createdAt: new Date(windowEnd.getTime() + 70),
+      providerJobId: singleGenerationId,
+      metadata: {
+        cost: 1,
+        apiProvider: ApiProvider.VENICE_AI,
+        upstreamCostUsd: 0.5,
+      },
     });
     await db.insert(creditHolds).values({
       poolKey,
@@ -3246,7 +3269,7 @@ describe("finance ingest (mocked externals)", () => {
       );
       expect(ledger.upstreamCostUsd).toBe(0);
       expect(ledger.inFlightHoldCostUsd).toBeCloseTo(
-        listedCreditsToProviderCostUsd(10) + 1.25,
+        listedCreditsToProviderCostUsd(10) + 1.25 + 0.5,
         6,
       );
     } finally {
@@ -3254,7 +3277,9 @@ describe("finance ingest (mocked externals)", () => {
       await db.delete(creditWallets).where(eq(creditWallets.id, walletId));
       await db
         .delete(providerGenerationAttempts)
-        .where(eq(providerGenerationAttempts.id, attemptId));
+        .where(
+          inArray(providerGenerationAttempts.id, [attemptId, singleAttemptId]),
+        );
     }
   });
 
