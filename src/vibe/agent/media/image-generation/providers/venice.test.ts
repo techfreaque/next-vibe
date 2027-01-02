@@ -450,16 +450,22 @@ it("retries a busy model once before reporting an outage (prod 11-25 chroma 503)
     }
     return Response.json({ data: [{ b64_json: "AAAA" }] });
   };
+  const logger = createEndpointLogger(false, "en-US");
+  const logged = spyOn(logger, "error").mockImplementation(() => undefined);
   const result = await generateWithVenice({
     providerModel: "chroma",
     prompt: "fixture",
     size: "1024x1024",
     fetchImpl: Object.assign(handler, { preconnect: fetch.preconnect }),
     locale: "en-US",
-    logger: createEndpointLogger(false, "en-US"),
+    logger,
   });
   expect(calls).toBe(2);
   expect(result.success).toBe(true);
+  expect(logged).toHaveBeenCalledWith(
+    "[Venice Images] Busy, answered on the second request",
+    { status: 503, model: "chroma", waitMs: 10 },
+  );
 });
 
 it("returns a busy response immediately when Venice asks for a wait outside the retry budget", async () => {

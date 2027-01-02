@@ -330,14 +330,18 @@ async function sendWithBusyRetry(
   if (waitMs > VENICE_RETRY_MAX_WAIT_MS) {
     return { ...once, retryAfterExceedsBudget: true };
   }
-  logger.debug("[Venice Images] Busy, retrying once", {
-    status: firstStatus,
-    model: providerModel,
-    waitMs,
-  });
   void first.body?.cancel().catch(() => undefined);
   await pollDelay(waitMs, first, abortSignal);
-  return { ...once, response: await send(), attempts: 2, retryDelayMs: waitMs };
+  const response = await send();
+  // A retry that fails too is logged once, by the caller's API error.
+  if (response.ok) {
+    logger.error("[Venice Images] Busy, answered on the second request", {
+      status: firstStatus,
+      model: providerModel,
+      waitMs,
+    });
+  }
+  return { ...once, response, attempts: 2, retryDelayMs: waitMs };
 }
 
 export async function generateWithVenice(params: {

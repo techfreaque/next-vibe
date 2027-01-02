@@ -165,3 +165,12 @@ it("takes a Sonauto song of 33.6 s as its normal render time", () => {
     ),
   ).toBeGreaterThan(33_558);
 });
+
+it("takes a Venice Qwen Image render of 20 s as normal (prod P-JKP_b8)", () => {
+  expect(
+    expectedMediaAttemptMs(
+      { provider: "venice-ai", model: "qwen-image-3-5", elapsedMs: 19_960 },
+      "generate_image",
+    ),
+  ).toBeGreaterThan(20_463);
+});
