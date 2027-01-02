@@ -106,6 +106,7 @@ const { GET } = createEndpoint({
     accountCollection: TOOLS_COLLECTION,
     sharedCollection: SharedCollection.TOOLS,
   },
+  allowedInPublicChat: true,
   aliases: [
     TOOL_HELP_ALIAS,
     "help",

@@ -37,7 +37,7 @@ import {
 import { getEnvAvailability } from "../../agent/availability/env-availability";
 import {
   chatHasCortex,
-  FOLDER_ALLOWS_REMOTE_TOOLS,
+  chatReachesInstances,
   FOLDER_BLOCKED_CALLBACK_MODES,
 } from "../../agent/chat/config";
 import {
@@ -576,8 +576,7 @@ export function createToolFromEndpoint(
 
   const allowsRemoteDispatch =
     !context.user.isPublic &&
-    FOLDER_ALLOWS_REMOTE_TOOLS[context.toolExecutionContext.rootFolderId] !==
-      false;
+    chatReachesInstances(context.toolExecutionContext);
   const dispatchHint = allowsRemoteDispatch
     ? EXECUTE_TOOL_ENVELOPE_HINT
     : `${EXECUTE_TOOL_ENVELOPE_HINT} ${LOCAL_EXECUTE_TOOL_HINT}`;
@@ -3293,8 +3292,7 @@ export async function loadTools(params: {
     if (
       remoteToolNames.length > 0 &&
       !params.user.isPublic &&
-      FOLDER_ALLOWS_REMOTE_TOOLS[params.toolExecutionContext.rootFolderId] !==
-        false
+      chatReachesInstances(params.toolExecutionContext)
     ) {
       // Group by instanceId so we fetch capabilities once per instance
       const byInstance = new Map<string, string[]>();

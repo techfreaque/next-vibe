@@ -3,7 +3,6 @@
  * Default folder definitions and utilities
  */
 
-import { EXECUTE_TOOL_ALIAS } from "next-vibe/execute-tool/constants";
 import {
   type UserPermissionRoleValue,
   UserRole,
@@ -12,6 +11,7 @@ import type { IconKey } from "next-vibe/unified-ui/widgets/form-fields/icon-fiel
 
 import {
   DefaultFolderId,
+  isReadInPublic,
   type ToolExecutionContext,
 } from "../../core/execution-context";
 import {
@@ -21,10 +21,7 @@ import {
   AGENT_STOP_ALIAS,
 } from "../ai-stream/run/constants";
 import type { ChatTranslationKey } from "./i18n";
-import { CHAT_THREADS_ALIAS } from "./threads/constants";
 import { THREAD_MEDIA_LIST_ALIAS } from "./threads/media/constants";
-import { SEARCH_MESSAGES_ALIAS } from "./threads/search-messages/constants";
-import { SEARCH_THREADS_ALIAS } from "./threads/search-threads/constants";
 
 /** Root folder options shared by the get/patch/delete rootFolderId SELECT fields. */
 export const rootFolderIdOptions = [
@@ -67,6 +64,8 @@ export function chatHasCortex(
 /**
  * Tool IDs denied per folder type. Stacked onto deniedToolIds in stream-setup.
  * The Cortex tools are not listed: folderHasCortex decides about all of them.
+ * Nor is the public folder: toolsClosedInPublicChat closes every tool there
+ * that does not say it is fine.
  * Admin-only tools (campaign-starter, leads-import, etc.) are already gated by allowedRoles
  * and don't need explicit denial here.
  */
@@ -98,23 +97,6 @@ export const FOLDER_DENIED_TOOL_IDS: Partial<
     // models found it through discovery although the loader never offered it).
     THREAD_MEDIA_LIST_ALIAS,
   ],
-  [DefaultFolderId.PUBLIC]: [
-    // They find the person's private chats, and others read the answer.
-    CHAT_THREADS_ALIAS,
-    SEARCH_MESSAGES_ALIAS,
-    SEARCH_THREADS_ALIAS,
-    AGENT_SAY_ALIAS,
-    AGENT_STOP_ALIAS,
-    AGENT_LIST_ALIAS,
-    AGENT_FOLLOW_ALIAS,
-    // Everybody reads the answer: only tools offered by name, not every one of the writer.
-    EXECUTE_TOOL_ALIAS,
-    "await-task",
-    "complete-task",
-    "cron-create",
-    "execute-task",
-    "task-sync",
-  ],
 };
 
 /**
@@ -129,15 +111,17 @@ export const FOLDER_BLOCKED_CALLBACK_MODES: Partial<
 };
 
 /**
- * Whether remote tools (instanceId__toolName) are allowed for this folder type.
- * Explicit false = blocked. Absent = allowed (default).
+ * Whether the chat may call tools of connected instances (instanceId__tool).
+ * They hold the person's data too, and an incognito chat never leaves here.
  */
-export const FOLDER_ALLOWS_REMOTE_TOOLS: Partial<
-  Record<DefaultFolderId, false>
-> = {
-  [DefaultFolderId.INCOGNITO]: false,
-  [DefaultFolderId.PUBLIC]: false,
-};
+export function chatReachesInstances(
+  context: Pick<ToolExecutionContext, "rootFolderId" | "startedInPublic">,
+): boolean {
+  return (
+    !isReadInPublic(context) &&
+    context.rootFolderId !== DefaultFolderId.INCOGNITO
+  );
+}
 
 /**
  * Default folder configuration with all metadata

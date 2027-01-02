@@ -73,6 +73,7 @@ const { GET } = createEndpoint({
   allowedRoles: [UserRole.PUBLIC, UserRole.CUSTOMER, UserRole.ADMIN] as const,
 
   // CLI alias for better UX
+  allowedInPublicChat: true,
   aliases: [MOJEEK_SEARCH_ALIAS] as const,
   cli: {
     firstCliArgKey: "query",

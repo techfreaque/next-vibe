@@ -57,6 +57,10 @@ export const translations: typeof enTranslations = {
           title:
             "Nástroj {{toolName}} nie je v tomto vlákne dostupný. Dostupné nástroje zo svojho zoznamu volaj priamo.",
         },
+        toolPrivateChatOnly: {
+          title:
+            "Tento chat môže čítať ktokoľvek, preto tu {{toolName}} nebeží. Povedz používateľovi jednou vetou, že to funguje len v súkromnom chate.",
+        },
         toolNotInSkill: {
           title:
             "Nástroj {{toolName}} nepatrí medzi nástroje skillu {{skill}}, aj keď sa v tomto chate už použil. Tento skill môže používať: {{tools}}. Zmeniť to môže len používateľ: vybrať iný skill alebo upraviť tento, zapnúť nástroj v časti „Nástroje“ a stlačiť „Uložiť a použiť“. Povedz mu to a neskúšaj to obísť.",

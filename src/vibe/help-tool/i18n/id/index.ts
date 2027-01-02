@@ -462,6 +462,8 @@ export const translations: typeof enTranslations = {
       detailMode:
         "Di execute-tool, isi toolName dengan {{name}}{{aliases}}. Masukkan parameter yang tercantum beserta nilainya ke dalam satu objek input. CLI: vibe {{name}} [--field=value].",
       detailModeAliases: " (alias: {{aliases}})",
+      instancesPrivateChatOnly:
+        "Instans yang terhubung tidak tersedia di chat ini. Beri tahu pengguna dalam satu kalimat bahwa instans itu hanya berfungsi di chat pribadi.",
       switchedOffMatch: "Ada, tetapi dimatikan untuk skill ini: {{names}}.",
       switchedOffCount:
         "Ada {{count}} alat lain yang dimatikan untuk skill ini; pencarian dengan query juga menemukannya.",

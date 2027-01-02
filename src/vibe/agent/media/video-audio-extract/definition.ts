@@ -36,6 +36,7 @@ const { POST } = createEndpoint({
   scopedTranslation,
   method: Methods.POST,
   path: ["vibe", "agent", "video-audio-extract"],
+  allowedInPublicChat: true,
   aliases: [
     VIDEO_AUDIO_EXTRACT_ALIAS,
     "extract_audio",

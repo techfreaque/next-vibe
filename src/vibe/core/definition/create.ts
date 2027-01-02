@@ -449,6 +449,13 @@ export interface ApiEndpoint<
   readonly requiresConfirmation?: boolean;
 
   /**
+   * An AI may run this tool in a chat everybody can read. Only for a tool whose
+   * answer holds nothing about the caller: no account, company, payment, chat
+   * or file of theirs. Left out, the tool is closed there.
+   */
+  readonly allowedInPublicChat?: true;
+
+  /**
    * Roles for which this tool is AI-pinned (always in context) by default.
    * Users can override per-favorite. The generator reads this to produce
    * the generated default-pins.ts file, replacing manual alias arrays in constants.ts.
@@ -977,6 +984,7 @@ export function buildEndpoint<
     dynamicCredits: config.dynamicCredits,
     defaultExpanded: config.defaultExpanded,
     requiresConfirmation: config.requiresConfirmation,
+    allowedInPublicChat: config.allowedInPublicChat,
     streamTimeoutMs: config.streamTimeoutMs,
     timeoutMs: config.timeoutMs,
     outlivesClient: config.outlivesClient,

@@ -57,6 +57,10 @@ export const translations: typeof enTranslations = {
           title:
             "{{toolName}} tidak tersedia di utas ini. Panggil langsung alat yang ada di daftar alat Anda.",
         },
+        toolPrivateChatOnly: {
+          title:
+            "Semua orang bisa membaca chat ini, jadi {{toolName}} tidak dijalankan di sini. Beri tahu pengguna dalam satu kalimat bahwa ini hanya berfungsi di chat pribadi.",
+        },
         toolNotInSkill: {
           title:
             '{{toolName}} tidak termasuk alat skill {{skill}}, meskipun tadi sempat dipakai di chat ini. Skill ini bisa memakai: {{tools}}. Hanya pengguna yang bisa mengubahnya: pilih skill lain, atau edit skill ini, nyalakan alatnya di "Alat", lalu tekan "Simpan dan gunakan". Sampaikan itu kepadanya, jangan mencoba jalan lain.',

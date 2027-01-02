@@ -90,6 +90,8 @@ export type EndpointMeta = {
   credits?: number;
   /** Whether the tool requires user confirmation before execution */
   requiresConfirmation?: boolean;
+  /** An AI may run it in a chat everybody can read */
+  allowedInPublicChat?: true;
   /** Roles for which this tool is AI-pinned by default (overridable per-favorite) */
   defaultAiPinned?: string[];
   /** Roles for which this tool is web-sidebar-pinned by default (overridable per-user) */

@@ -53,6 +53,7 @@ const { POST } = createEndpoint({
   requestErrorMap: unknownModelErrorMap("model", musicGenModelOptions),
   method: Methods.POST,
   path: ["vibe", "agent", "music-generation"],
+  allowedInPublicChat: true,
   aliases: [MUSIC_GEN_ALIAS],
   allowedRoles: [UserRole.ADMIN, UserRole.CUSTOMER, UserRole.PUBLIC],
   defaultWebPinned: [UserRole.ADMIN, UserRole.CUSTOMER, UserRole.PUBLIC],

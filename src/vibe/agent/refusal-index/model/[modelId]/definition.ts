@@ -39,6 +39,7 @@ const ModelStatsWidget = lazyWidget(() =>
 const { GET } = createEndpoint({
   scopedTranslation,
   method: Methods.GET,
+  allowedInPublicChat: true,
   path: ["vibe", "agent", "refusal-index", "model", "[modelId]"],
   allowedRoles: [
     UserRole.PUBLIC,

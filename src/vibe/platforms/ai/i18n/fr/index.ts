@@ -57,6 +57,10 @@ export const translations: typeof enTranslations = {
           title:
             "{{toolName}} n'est pas disponible dans ce fil. Appelez directement les outils de votre liste d'outils.",
         },
+        toolPrivateChatOnly: {
+          title:
+            "Tout le monde peut lire ce chat, donc {{toolName}} ne s'exécute pas ici. Dites à l'utilisateur en une phrase que cela ne fonctionne que dans un chat privé.",
+        },
         toolNotInSkill: {
           title:
             "{{toolName}} ne fait pas partie des outils du skill {{skill}}, même s'il a déjà servi plus haut dans ce chat. Ce skill peut utiliser : {{tools}}. Seul l'utilisateur peut changer cela : choisir un autre skill, ou modifier celui-ci, activer l'outil sous « Outils », puis « Enregistrer et utiliser ». Dis-le-lui au lieu de chercher un détour.",

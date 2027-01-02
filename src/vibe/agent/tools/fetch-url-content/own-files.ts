@@ -3,6 +3,10 @@
 import "server-only";
 
 import { coreEnv } from "next-vibe/core/env";
+import {
+  isReadInPublic,
+  type ToolExecutionContext,
+} from "next-vibe/core/execution-context";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import {
   type ErrorResponseType,
@@ -157,6 +161,16 @@ export async function refusePrivateFileUrl(
   return null;
 }
 
+/** The Cortex file a link names, unless others read what the chat answers. */
+export function ownCortexPath(
+  url: string,
+  chat: ToolExecutionContext,
+): string | null {
+  return isReadInPublic(chat)
+    ? null
+    : cortexReadUrlPath(url, coreEnv.NEXT_PUBLIC_APP_URL);
+}
+
 /**
  * An own Cortex download link read in-process as the calling user (their
  * own files only, normal permissions). Never goes to the external scraper.
@@ -166,8 +180,9 @@ export async function readOwnCortexFile(
   user: JwtPayloadType | undefined,
   locale: CountryLanguage | undefined,
   logger: EndpointLogger,
+  chat: ToolExecutionContext,
 ): Promise<ResponseType<FetchUrlContentGetResponseOutput> | null> {
-  const path = cortexReadUrlPath(url, coreEnv.NEXT_PUBLIC_APP_URL);
+  const path = ownCortexPath(url, chat);
   if (!path || !user || user.isPublic || !locale) {
     return null;
   }

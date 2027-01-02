@@ -596,19 +596,12 @@ export async function threadMediaListCallable(params: {
   if (params.isIncognito) {
     return false;
   }
-  const tec = params.toolExecutionContext;
   const { ExecuteToolGuards } =
     await import("next-vibe/execute-tool/repository/guards");
-  const permissions = await ExecuteToolGuards.resolveToolPermissions({
-    favoriteId: tec.favoriteId,
-    skillId: tec.skillId,
-    availableToolsOverride: tec.availableToolsOverride,
-    pinnedToolsOverride: tec.pinnedToolsOverride,
-    user: params.user,
-    rootFolderId: tec.rootFolderId,
-    logger: params.logger,
-    applyAiPreferences: true,
-  });
+  const permissions = await ExecuteToolGuards.permissionsIn(
+    params.toolExecutionContext,
+    { user: params.user, logger: params.logger, applyAiPreferences: true },
+  );
   return (
     ExecuteToolGuards.checkToolPermission(
       THREAD_MEDIA_LIST_ALIAS,

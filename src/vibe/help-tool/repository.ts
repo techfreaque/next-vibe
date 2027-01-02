@@ -25,6 +25,7 @@ import {
 import { CATEGORY_REGISTRY } from "@/generated/categories/registry";
 
 import type { AgentEnvAvailability } from "../agent/availability/env-availability";
+import { chatReachesInstances } from "../agent/chat/config";
 import { readToolPreferences } from "../agent/chat/settings/ai-tool-policy";
 import {
   isToolDiscoverable,
@@ -517,6 +518,20 @@ export class HelpRepository {
         ? SelfRepo.deriveDefaultSelfInstanceId()
         : await SelfRepo.getLocalInstanceId(user.id);
       if (data.instanceId !== selfInstanceId) {
+        if (
+          platform === Platform.AI &&
+          toolExecutionContext &&
+          !chatReachesInstances(toolExecutionContext)
+        ) {
+          return success({
+            tools: [],
+            totalCount: 0,
+            matchedCount: 0,
+            hint: scopedTranslation
+              .scopedT(locale)
+              .t("get.hints.instancesPrivateChatOnly"),
+          });
+        }
         return getToolsFromRemoteInstance(
           data.instanceId,
           data,
@@ -630,6 +645,8 @@ export class HelpRepository {
         await import("../agent/skills/resolve/resolve-context");
       const context = await resolveAgentContext({
         favoriteId: toolExecutionContext.favoriteId,
+        memoryDisabled: toolExecutionContext.memoryDisabled,
+        startedInPublic: toolExecutionContext.startedInPublic,
         skillId: toolExecutionContext.skillId,
         availableToolsOverride: toolExecutionContext.availableToolsOverride,
         pinnedToolsOverride: toolExecutionContext.pinnedToolsOverride,

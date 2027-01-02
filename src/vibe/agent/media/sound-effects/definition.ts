@@ -40,6 +40,7 @@ const { POST } = createEndpoint({
   path: ["vibe", "agent", "sound-effects"],
   // One run per user action: a resend after a lost send replays the answer.
   idempotencyKey: true,
+  allowedInPublicChat: true,
   aliases: [SOUND_EFFECT_ALIAS],
   allowedRoles: [UserRole.ADMIN, UserRole.CUSTOMER, UserRole.PUBLIC],
 

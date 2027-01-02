@@ -39,6 +39,7 @@ const { POST } = createEndpoint({
   scopedTranslation,
   method: Methods.POST,
   path: ["vibe", "agent", "video-frame"],
+  allowedInPublicChat: true,
   aliases: [VIDEO_FRAME_ALIAS, "video-frame"],
   allowedRoles: [UserRole.ADMIN, UserRole.CUSTOMER, UserRole.PUBLIC],
 

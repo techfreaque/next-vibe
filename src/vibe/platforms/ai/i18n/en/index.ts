@@ -55,6 +55,10 @@ export const translations = {
           title:
             "{{toolName}} is not available in this thread. Call the tools in your tool list directly.",
         },
+        toolPrivateChatOnly: {
+          title:
+            "Everyone can read this chat, so {{toolName}} does not run here. Tell the user in one sentence that this works only in a private chat.",
+        },
         toolNotInSkill: {
           title:
             '{{toolName}} is not in the tool list of the {{skill}} skill, even if an earlier turn of this chat used it. This skill can use: {{tools}}. Only the user can change that: pick another skill, or edit this one, turn the tool on under "Tools" and press "Save & Use". Tell them that instead of trying another way.',

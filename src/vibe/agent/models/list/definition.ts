@@ -61,6 +61,7 @@ const { GET } = createEndpoint({
   category: "ai",
   subCategory: "Inference",
   tags: ["tags.models" as const],
+  allowedInPublicChat: true,
   aliases: [MODEL_LIST_ALIAS, "list-models"],
 
   cli: {

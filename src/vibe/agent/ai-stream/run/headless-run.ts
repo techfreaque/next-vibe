@@ -33,6 +33,7 @@ import { RunningTaskRegistry } from "next-vibe/tasks/watchdog/registry";
 import type { ToolExecutionContext } from "../../../core/execution-context";
 import {
   DefaultFolderId,
+  isReadInPublic,
   makeHeadlessContext,
 } from "../../../core/execution-context";
 import { chatHasCortex } from "../../chat/config";
@@ -488,6 +489,8 @@ export class HeadlessRun {
           favoriteId: effectiveFavoriteId,
           skillId: skill,
           memoryDisabled: !chatHasCortex(toolExecutionContext),
+          // The caller reads what they return, and so does everybody there.
+          startedInPublic: isReadInPublic(toolExecutionContext),
           projectFolder: projectFolderOf(runOptions.data),
           headless: undefined,
           subAgentDepth,

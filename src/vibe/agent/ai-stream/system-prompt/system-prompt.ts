@@ -69,6 +69,10 @@ import type {
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 
+/** What to say when somebody asks for a tool that is closed in public. */
+const PUBLIC_TOOLS_NOTE =
+  "Tools that open the person's own account, payments, files or other chats do not run here. Asked for one, say in one sentence that it works only in a private chat.";
+
 function getFolderDescription(folderId: DefaultFolderId): string {
   switch (folderId) {
     case DefaultFolderId.PRIVATE:
@@ -76,7 +80,7 @@ function getFolderDescription(folderId: DefaultFolderId): string {
     case DefaultFolderId.SHARED:
       return "Shared conversations - server-stored, visible to specific invited users via share links. Requires an account.";
     case DefaultFolderId.PUBLIC:
-      return "Public conversations - visible to everyone including guests. Forum-like space for open human-AI dialogue.";
+      return `Public conversations - visible to everyone including guests. Forum-like space for open human-AI dialogue. ${PUBLIC_TOOLS_NOTE}`;
     case DefaultFolderId.INCOGNITO:
       return "Incognito conversations - stored only in the browser's localStorage, never sent to the server. No account needed, but cleared when browser data is cleared.";
     case DefaultFolderId.BACKGROUND:
@@ -93,7 +97,7 @@ function buildHeadlessFolderNote(rootFolderId: DefaultFolderId): string {
     case DefaultFolderId.INCOGNITO:
       return "\nThis thread lives in the **incognito** folder - only the last message is preserved; the full chat history is discarded after this run.";
     case DefaultFolderId.PUBLIC:
-      return "\nThis thread lives in the **public** folder - your response will be visible to everyone, including unauthenticated users.";
+      return `\nThis thread lives in the **public** folder - your response will be visible to everyone, including unauthenticated users. ${PUBLIC_TOOLS_NOTE}`;
     case DefaultFolderId.SHARED:
       return "\nThis thread lives in the **shared** folder - your response will be visible to all invited users of this thread.";
     case DefaultFolderId.PRIVATE:

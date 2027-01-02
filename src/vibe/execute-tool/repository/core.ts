@@ -60,6 +60,7 @@ import {
 import type { EndpointLogger } from "../../logger/types";
 import { isCliPlatform, Platform } from "../../platforms/platforms";
 import { scopedTranslation as executeToolScopedTranslation } from "../i18n";
+import { calledNames, markupAliases } from "./called-names";
 import {
   auditInputKeys,
   isEveryKeyUnknown,
@@ -87,24 +88,6 @@ function registeredNamesInside(toolName: string): string[] {
   ].slice(0, 4);
 }
 
-/** Registered tool names that stand alone between markup in a tool name. */
-function markupAliases(toolName: string): string[] {
-  if (!/[<>]/.test(toolName)) {
-    return [];
-  }
-  return [
-    ...new Set(
-      toolName
-        .split(/[<>]/)
-        .filter(
-          (segment) =>
-            /^[a-z][a-z0-9_-]*$/i.test(segment) &&
-            typeof getFullPath(segment) === "string",
-        ),
-    ),
-  ];
-}
-
 export class RouteExecutionExecutor {
   /** Show callers registered alternatives allowed in their execution context. */
   private static async catalogMiss(params: {
@@ -120,14 +103,8 @@ export class RouteExecutionExecutor {
     return ExecuteToolGuards.unknownToolMessage({
       ...call,
       rootFolderId: context.rootFolderId,
-      permissions: await ExecuteToolGuards.resolveToolPermissions({
-        favoriteId: context.favoriteId,
-        memoryDisabled: context.memoryDisabled,
-        skillId: context.skillId,
-        availableToolsOverride: context.availableToolsOverride,
-        pinnedToolsOverride: context.pinnedToolsOverride,
+      permissions: await ExecuteToolGuards.permissionsIn(context, {
         user: params.user,
-        rootFolderId: context.rootFolderId,
         logger: params.logger,
         applyAiPreferences: params.platform === Platform.AI,
       }),
@@ -161,13 +138,8 @@ export class RouteExecutionExecutor {
     cronTaskId?: string;
   }): Promise<ResponseType<Record<string, WidgetData> | TResult>> {
     const { t } = systemScopedTranslation.scopedT(params.locale);
-    // Some AI providers mangle tool names: underscores instead of hyphens, or
-    // leading/trailing whitespace (e.g. " execute-tool", "execute_tool").
-    // Normalize before lookup so the model variant doesn't matter — but only
-    // as a fallback: canonical ids (`user_public_signup_POST`) ARE underscored.
     const trimmedToolName = getPreferredName(params.toolName.trim());
-    const hyphenatedToolName = trimmedToolName.replaceAll("_", "-");
-    const underscoredToolName = trimmedToolName.replaceAll("-", "_");
+    const names = calledNames(params.toolName);
     let effectiveToolName = trimmedToolName;
     try {
       let handlerResult = params.preloadedHandler ?? null;
@@ -182,12 +154,7 @@ export class RouteExecutionExecutor {
         // Bundle-ignored routes (WEB_OFF, fs-scanning tools) are not part of
         // the Next.js server build: importing them can only fail with a
         // module-resolution error. Answer as the platform gate would.
-        if (
-          isRouteExcludedFromBuild(trimmedToolName) ||
-          isRouteExcludedFromBuild(hyphenatedToolName) ||
-          isRouteExcludedFromBuild(underscoredToolName) ||
-          isRouteExcludedFromBuild(`vibe_${trimmedToolName}`)
-        ) {
+        if (names.some((name) => isRouteExcludedFromBuild(name))) {
           params.logger.warn(
             "[Route Execution Executor] Tool not part of this server build",
             { toolName: params.toolName, platform: params.platform },
@@ -218,61 +185,11 @@ export class RouteExecutionExecutor {
             });
           }
           try {
-            handlerResult = await getRouteHandler(trimmedToolName);
-            if (!handlerResult && hyphenatedToolName !== trimmedToolName) {
-              handlerResult = await getRouteHandler(hyphenatedToolName);
+            for (const name of names) {
+              handlerResult = await getRouteHandler(name);
               if (handlerResult) {
-                effectiveToolName = hyphenatedToolName;
-              }
-            }
-            if (!handlerResult && underscoredToolName !== trimmedToolName) {
-              handlerResult = await getRouteHandler(underscoredToolName);
-              if (handlerResult) {
-                effectiveToolName = underscoredToolName;
-              }
-            }
-            // Canonical ids stored before the framework moved under src/vibe/
-            // (graph nodes, skill tool lists) lack the "vibe_" segment, e.g.
-            // "agent_chat_data-sources_chat-downvotes-total_POST". Resolve
-            // them to the moved endpoint instead of failing the call.
-            const legacyVibeToolName = `vibe_${trimmedToolName}`;
-            if (!handlerResult && !trimmedToolName.startsWith("vibe_")) {
-              handlerResult = await getRouteHandler(legacyVibeToolName);
-              if (handlerResult) {
-                effectiveToolName = legacyVibeToolName;
-              }
-            }
-            // "<tool>-get" for a read tool registered as plain "<tool>" whose
-            // siblings carry suffixes ("support-ticket-admin" beside
-            // "-update" and "-reply"). The name is a guess the family's own
-            // naming invites: naming the tool in the refusal (826bfea4b0)
-            // did not stop new callers from making it (prod z1UjNyRkv3rR9BGD
-            // recurred 12-19 11:18). getReadAliasHint only answers when the
-            // base alias is the GET route of that same endpoint, so this
-            // reaches the one read the caller meant, never another tool or
-            // a write.
-            const readAlias = handlerResult
-              ? null
-              : getReadAliasHint(trimmedToolName);
-            if (readAlias) {
-              handlerResult = await getRouteHandler(readAlias);
-              if (handlerResult) {
-                effectiveToolName = readAlias;
-              }
-            }
-            // The name inside leftovers of the model's own call markup
-            // ("<tag>rename-thread", prod VCl3oMioZeQV-hOx 2026-12-27). With
-            // exactly one registered name and nothing but markup around it,
-            // that is the tool it named; its arguments came separately and
-            // are validated as always.
-            const markedUpAlias =
-              handlerResult || /[\s{}]/.test(trimmedToolName)
-                ? []
-                : markupAliases(trimmedToolName);
-            if (markedUpAlias.length === 1 && markedUpAlias[0]) {
-              handlerResult = await getRouteHandler(markedUpAlias[0]);
-              if (handlerResult) {
-                effectiveToolName = markedUpAlias[0];
+                effectiveToolName = name;
+                break;
               }
             }
             break;

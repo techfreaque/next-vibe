@@ -63,6 +63,7 @@ const { GET } = createEndpoint({
   allowedRoles: [UserRole.PUBLIC, UserRole.CUSTOMER, UserRole.ADMIN] as const,
 
   // CLI alias for better UX
+  allowedInPublicChat: true,
   aliases: [KAGI_ALIAS] as const,
   cli: {
     firstCliArgKey: "query",

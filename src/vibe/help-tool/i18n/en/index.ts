@@ -456,6 +456,8 @@ export const translations = {
       detailMode:
         "Use execute-tool with toolName set to {{name}}{{aliases}}. Put the listed parameter names and their values inside one input object. CLI: vibe {{name}} [--field=value].",
       detailModeAliases: " (aliases: {{aliases}})",
+      instancesPrivateChatOnly:
+        "Connected instances are not available in this chat. Tell the user in one sentence that they work only in a private chat.",
       switchedOffMatch:
         "Exists, but is switched off for this skill: {{names}}.",
       switchedOffCount:

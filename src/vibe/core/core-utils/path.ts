@@ -202,6 +202,11 @@ export function getPreferredName(nameOrAlias: string): string {
     : nameOrAlias;
 }
 
+/** The preferred name of every tool that can be called here. */
+export function allToolNames(): ReadonlySet<string> {
+  return new Set(Object.values(getAliasMap()));
+}
+
 /** Routes saved before the framework moved under this prefix. */
 const LEGACY_PATH_PREFIX = "vibe_";
 

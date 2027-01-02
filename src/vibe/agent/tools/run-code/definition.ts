@@ -39,6 +39,7 @@ export const { POST } = createEndpoint({
   scopedTranslation,
   method: Methods.POST,
   path: ["vibe", "agent", "run-code"],
+  allowedInPublicChat: true,
   aliases: [RUN_CODE_ALIAS, RUN_CODE_KEBAB_ALIAS, "python"] as const,
   allowedRoles: [UserRole.CUSTOMER, UserRole.ADMIN] as const,
   defaultAiPinned: [UserRole.CUSTOMER, UserRole.ADMIN] as const,

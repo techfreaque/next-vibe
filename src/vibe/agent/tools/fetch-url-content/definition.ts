@@ -56,6 +56,7 @@ const { GET } = createEndpoint({
   allowedRoles: [UserRole.PUBLIC, UserRole.CUSTOMER, UserRole.ADMIN] as const,
 
   // CLI alias for better UX
+  allowedInPublicChat: true,
   aliases: [FETCH_URL_ALIAS, "fetch", FETCH_URL_SHORT_ALIAS] as const,
   cli: {
     firstCliArgKey: "url",

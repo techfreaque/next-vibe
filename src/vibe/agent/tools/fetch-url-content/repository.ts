@@ -2,7 +2,6 @@
 
 import "server-only";
 
-import { coreEnv } from "next-vibe/core/env";
 import {
   DefaultFolderId,
   type ToolExecutionContext,
@@ -25,13 +24,13 @@ import { CLI_BYPASS_USER_ID } from "next-vibe/platforms/cli/auth/cli-bypass-user
 
 import { toolCallLogTag } from "../../ai-stream/repository/tools/tool-failure-log";
 import { createFixtureFetch } from "../../ai-stream/testing/fetch-cache";
-import { cortexReadUrlPath } from "../../cortex/_shared/document-download";
 import { callerStopSignal, stoppableFetch } from "./caller-stop";
 import type { FetchUrlContentGetResponseOutput } from "./definition";
 import { hostedFetchBlock } from "./hosted-policy";
 import type { FetchUrlContentT } from "./i18n";
 import {
   loadOwnStorageFile,
+  ownCortexPath,
   ownStorageFileAsPage,
   ownStorageFileUnreadable,
   readOwnCortexFile,
@@ -81,7 +80,7 @@ export class FetchUrlContentRepository {
         params.logger,
       )) ??
       (await readOwnCortexFileBytes({
-        path: cortexReadUrlPath(params.url, coreEnv.NEXT_PUBLIC_APP_URL),
+        path: ownCortexPath(params.url, params.toolExecutionContext),
         user: params.user,
         locale: params.locale,
         logger: params.logger,
@@ -109,6 +108,7 @@ export class FetchUrlContentRepository {
       params.user,
       params.locale,
       params.logger,
+      params.toolExecutionContext,
     );
     if (missing && !missing.success) {
       return missing;
@@ -145,7 +145,13 @@ export class FetchUrlContentRepository {
   ): Promise<ResponseType<FetchUrlContentGetResponseOutput>> {
     const localReadStartedAt = Date.now();
     const caller = user ? { user, toolExecutionContext, logger } : undefined;
-    const ownFile = await readOwnCortexFile(url, user, locale, logger);
+    const ownFile = await readOwnCortexFile(
+      url,
+      user,
+      locale,
+      logger,
+      toolExecutionContext,
+    );
     if (ownFile) {
       recordFetchLocalFileTiming(toolExecutionContext, localReadStartedAt, {
         operation: "cortex-read",

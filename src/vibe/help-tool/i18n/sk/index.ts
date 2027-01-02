@@ -460,6 +460,8 @@ export const translations: typeof enTranslations = {
       detailMode:
         "V execute-tool nastavte toolName na {{name}}{{aliases}}. Uvedené parametre aj ich hodnoty vložte do jedného objektu input. CLI: vibe {{name}} [--pole=hodnota].",
       detailModeAliases: " (aliasy: {{aliases}})",
+      instancesPrivateChatOnly:
+        "Pripojené inštancie nie sú v tomto chate dostupné. Povedz používateľovi jednou vetou, že fungujú len v súkromnom chate.",
       switchedOffMatch: "Existuje, ale v tomto skille je vypnutý: {{names}}.",
       switchedOffCount:
         "Ďalšie nástroje vypnuté v tomto skille: {{count}}. Nájde ich aj hľadanie cez query.",

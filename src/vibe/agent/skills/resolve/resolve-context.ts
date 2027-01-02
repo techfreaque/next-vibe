@@ -26,7 +26,10 @@
 import "server-only";
 
 import { getPreferredName } from "next-vibe/core/core-utils/path";
-import { DefaultFolderId } from "next-vibe/core/execution-context";
+import {
+  type DefaultFolderId,
+  isReadInPublic,
+} from "next-vibe/core/execution-context";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import type { EndpointLogger } from "next-vibe/logger/types";
@@ -266,12 +269,13 @@ export async function resolveAgentContext(
       deniedToolIds.add(name);
     }
   }
-  for (const toolId of [
-    ...(FOLDER_DENIED_TOOL_IDS[rootFolderId] ?? []),
-    ...(params.startedInPublic
-      ? (FOLDER_DENIED_TOOL_IDS[DefaultFolderId.PUBLIC] ?? [])
-      : []),
-  ]) {
+  if (isReadInPublic(params)) {
+    const { toolsClosedInPublicChat } = await import("../../chat/public-tools");
+    for (const name of await toolsClosedInPublicChat()) {
+      deniedToolIds.add(name);
+    }
+  }
+  for (const toolId of FOLDER_DENIED_TOOL_IDS[rootFolderId] ?? []) {
     deniedToolIds.add(getPreferredName(toolId));
   }
 

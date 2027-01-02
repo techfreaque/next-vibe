@@ -28,6 +28,7 @@ const { GET } = createEndpoint({
   scopedTranslation,
   method: Methods.GET,
   path: ["vibe", "agent", "refusal-index", "dataset"],
+  allowedInPublicChat: true,
   aliases: [REFUSAL_DATASET_ALIAS],
   allowedRoles: [
     UserRole.PUBLIC,

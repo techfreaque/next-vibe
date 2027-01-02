@@ -56,6 +56,7 @@ const { POST } = createEndpoint({
   requestErrorMap: unknownModelErrorMap("model", imageGenModelOptions),
   method: Methods.POST,
   path: ["vibe", "agent", "image-generation"],
+  allowedInPublicChat: true,
   aliases: [IMAGE_GEN_ALIAS],
   allowedRoles: [UserRole.ADMIN, UserRole.CUSTOMER, UserRole.PUBLIC],
   defaultWebPinned: [UserRole.ADMIN, UserRole.CUSTOMER, UserRole.PUBLIC],

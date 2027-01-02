@@ -8,6 +8,7 @@ import "server-only";
 import {
   DefaultFolderId,
   hasSomeoneToAsk,
+  isReadInPublic,
   type ToolExecutionContext,
 } from "next-vibe/core/execution-context";
 
@@ -55,6 +56,7 @@ import type {
 } from "../definition";
 import { scopedTranslation as executeToolScopedTranslation } from "../i18n";
 import { asksForApproval, needsApproval } from "../needs-approval";
+import { calledTool } from "./called-names";
 import {
   CLOSEST_NAMES_LIMIT,
   closestNames,
@@ -252,13 +254,10 @@ export class ExecuteToolGuards {
       );
     }
 
-    const { FOLDER_ALLOWS_REMOTE_TOOLS, FOLDER_BLOCKED_CALLBACK_MODES } =
+    const { chatReachesInstances, FOLDER_BLOCKED_CALLBACK_MODES } =
       await import("../../agent/chat/config");
 
-    if (
-      instanceId &&
-      FOLDER_ALLOWS_REMOTE_TOOLS[toolExecutionContext.rootFolderId] === false
-    ) {
+    if (instanceId && !chatReachesInstances(toolExecutionContext)) {
       logger.warn("[RouteExecute] Remote tool blocked for restricted folder", {
         toolName,
         instanceId,
@@ -352,6 +351,27 @@ export class ExecuteToolGuards {
       deniedToolIds: resolved.deniedToolIds,
       availableToolsSource,
     };
+  }
+
+  /** The permission set of the run this context belongs to. */
+  static permissionsIn(
+    context: ToolExecutionContext,
+    caller: {
+      user: JwtPayloadType;
+      logger: EndpointLogger;
+      applyAiPreferences: boolean;
+    },
+  ): Promise<ResolvedToolPermissions> {
+    return ExecuteToolGuards.resolveToolPermissions({
+      favoriteId: context.favoriteId,
+      memoryDisabled: context.memoryDisabled,
+      startedInPublic: context.startedInPublic,
+      skillId: context.skillId,
+      availableToolsOverride: context.availableToolsOverride,
+      pinnedToolsOverride: context.pinnedToolsOverride,
+      rootFolderId: context.rootFolderId,
+      ...caller,
+    });
   }
 
   /**
@@ -575,19 +595,10 @@ export class ExecuteToolGuards {
     ) {
       return false;
     }
-    const tec = params.toolExecutionContext;
-    const permissions = await ExecuteToolGuards.resolveToolPermissions({
-      favoriteId: tec.favoriteId,
-      memoryDisabled: tec.memoryDisabled,
-      startedInPublic: tec.startedInPublic,
-      skillId: tec.skillId,
-      availableToolsOverride: tec.availableToolsOverride,
-      pinnedToolsOverride: tec.pinnedToolsOverride,
-      user: params.user,
-      rootFolderId: tec.rootFolderId,
-      logger: params.logger,
-      applyAiPreferences: true,
-    });
+    const permissions = await ExecuteToolGuards.permissionsIn(
+      params.toolExecutionContext,
+      { user: params.user, logger: params.logger, applyAiPreferences: true },
+    );
     return (
       ExecuteToolGuards.checkToolPermission(params.toolName, permissions) ===
       null
@@ -608,6 +619,10 @@ export class ExecuteToolGuards {
     instanceId?: string,
   ): "denied" | "not_in_whitelist" | null {
     const names = listedNames(toolName, instanceId);
+    const called = calledTool(toolName);
+    if (called && !names.includes(called)) {
+      names.push(called);
+    }
 
     if (names.some((name) => permissions.deniedToolIds.has(name))) {
       return "denied";
@@ -975,18 +990,10 @@ export class ExecuteToolGuards {
     // Resolve the callable tool set (pinned ∪ available) + denied via THE central
     // cascade (favorite → skill → NO_SKILL/role defaults). Uses the toolExecutionContext's
     // favoriteId/skillId set by the AI loop that called us; folder blocks fold in.
-    const permissions = await ExecuteToolGuards.resolveToolPermissions({
-      favoriteId: toolExecutionContext.favoriteId,
-      memoryDisabled: toolExecutionContext.memoryDisabled,
-      startedInPublic: toolExecutionContext.startedInPublic,
-      skillId: toolExecutionContext.skillId,
-      availableToolsOverride: toolExecutionContext.availableToolsOverride,
-      pinnedToolsOverride: toolExecutionContext.pinnedToolsOverride,
-      user,
-      rootFolderId: toolExecutionContext.rootFolderId,
-      logger,
-      applyAiPreferences: ctx.platform === Platform.AI,
-    });
+    const permissions = await ExecuteToolGuards.permissionsIn(
+      toolExecutionContext,
+      { user, logger, applyAiPreferences: ctx.platform === Platform.AI },
+    );
 
     const permissionBlock = ExecuteToolGuards.checkToolPermission(
       toolName,
@@ -997,12 +1004,19 @@ export class ExecuteToolGuards {
       // Usually the model asking for a tool it is not allowed, but this is
       // also how a platform-instructed call blocked by a whitelist shows up
       // (the rename-thread bug) - keep it visible at warn.
-      const [{ FOLDER_DENIED_TOOL_IDS, folderHasCortex }, { cortexToolNames }] =
-        await Promise.all([
-          import("../../agent/chat/config"),
-          import("../../agent/cortex/_shared/tool-names"),
-        ]);
-      const canonicalToolName = getPreferredName(toolName);
+      const [
+        { FOLDER_DENIED_TOOL_IDS, folderHasCortex },
+        { cortexToolNames },
+        { toolsClosedInPublicChat },
+      ] = await Promise.all([
+        import("../../agent/chat/config"),
+        import("../../agent/cortex/_shared/tool-names"),
+        import("../../agent/chat/public-tools"),
+      ]);
+      const canonicalToolName = calledTool(toolName) ?? toolName;
+      const closedInPublic =
+        isReadInPublic(toolExecutionContext) &&
+        (await toolsClosedInPublicChat()).has(canonicalToolName);
       const { getEndpoint } = await import("@/generated/endpoints/endpoint");
       const target = await getEndpoint(canonicalToolName).catch(
         () => undefined,
@@ -1025,6 +1039,7 @@ export class ExecuteToolGuards {
         targetLookupFailed: target === undefined,
         callerPlatform: ctx.platform,
         folderDeniesTarget:
+          closedInPublic ||
           (
             FOLDER_DENIED_TOOL_IDS[toolExecutionContext.rootFolderId] ?? []
           ).some((id) => getPreferredName(id) === canonicalToolName) ||
@@ -1051,7 +1066,8 @@ export class ExecuteToolGuards {
         // tool the skill leaves out from a model guessing one (prod
         // 2026-12-18 RmQEpIvCykGcXWwQ: fetch-url asked 12 times in a minute).
         skillId: toolExecutionContext.skillId ?? null,
-        deniedToolIds: [...permissions.deniedToolIds],
+        deniedToolCount: permissions.deniedToolIds.size,
+        closedInPublic,
         // Who set the list (run-level availableTools from ai-run/cron, the
         // favorite, or the skill) and, when short, what it holds: a cron
         // whose list leaves out a tool its prompt names is then readable
@@ -1140,9 +1156,12 @@ export class ExecuteToolGuards {
                       : "executeTool.post.errors.toolNotInSkill.title",
                     { toolName, skill: refusedSkill, tools },
                   )
-                : t("executeTool.post.errors.toolDeniedHere.title", {
-                    toolName,
-                  }),
+                : t(
+                    closedInPublic
+                      ? "executeTool.post.errors.toolPrivateChatOnly.title"
+                      : "executeTool.post.errors.toolDeniedHere.title",
+                    { toolName },
+                  ),
           errorType: unknownTool
             ? ErrorResponseTypes.INVALID_REQUEST_ERROR
             : ErrorResponseTypes.FORBIDDEN,

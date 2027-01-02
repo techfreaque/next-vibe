@@ -59,6 +59,7 @@ const { POST } = createEndpoint({
       messageParams: { text: short },
     };
   },
+  allowedInPublicChat: true,
   aliases: [TEXT_TO_SPEECH_ALIAS],
   icon: "volume-2",
   category: "ai",

@@ -73,6 +73,7 @@ const { POST: runPost } = createEndpoint({
   requestErrorMap: publicThreadPlacementErrorMap,
   method: Methods.POST,
   path: ["vibe", "agent", "ai-stream", "run"],
+  allowedInPublicChat: true,
   aliases: [...AI_RUN_ALIASES],
   allowedRoles: [
     UserRole.ADMIN,

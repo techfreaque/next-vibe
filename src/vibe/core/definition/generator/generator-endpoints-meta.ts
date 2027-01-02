@@ -905,6 +905,9 @@ export const endpointsMeta: EndpointMeta[] = translateEndpointsMeta(english, ${j
         category: definition.category,
         ...(aiEnabled === undefined ? {} : { navigation: { aiEnabled } }),
         ...(configuredWhen === undefined ? {} : { admin: { configuredWhen } }),
+        ...(definition.allowedInPublicChat
+          ? { allowedInPublicChat: true as const }
+          : {}),
       };
     });
     const header = generateFileHeader(
@@ -919,7 +922,7 @@ import type { EndpointMeta } from "${getRelativeImportPath(ENDPOINTS_META_MODULE
 
 type AiToolPolicyEntry = Pick<
   EndpointMeta,
-  "toolName" | "category" | "navigation" | "admin"
+  "toolName" | "category" | "navigation" | "admin" | "allowedInPublicChat"
 >;
 
 export const aiToolPolicy: AiToolPolicyEntry[] = ${jsonToTs(entries)};

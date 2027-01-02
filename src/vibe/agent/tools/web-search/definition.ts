@@ -84,6 +84,7 @@ const { GET } = createEndpoint({
     UserRole.ADMIN,
   ] as const,
 
+  allowedInPublicChat: true,
   aliases: [WEB_SEARCH_ALIAS] as const,
   cli: {
     firstCliArgKey: "query",

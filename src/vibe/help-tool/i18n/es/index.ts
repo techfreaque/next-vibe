@@ -463,6 +463,8 @@ export const translations: typeof enTranslations = {
       detailMode:
         "En execute-tool, indica {{name}}{{aliases}} en toolName. Coloca los parámetros indicados y sus valores en un solo objeto input. CLI: vibe {{name}} [--campo=valor].",
       detailModeAliases: " (aliases: {{aliases}})",
+      instancesPrivateChatOnly:
+        "Las instancias conectadas no están disponibles en este chat. Dile al usuario en una frase que solo funcionan en un chat privado.",
       switchedOffMatch:
         "Existe, pero está desactivada en este skill: {{names}}.",
       switchedOffCount:

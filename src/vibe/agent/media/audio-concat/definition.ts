@@ -33,6 +33,7 @@ const { POST } = createEndpoint({
   scopedTranslation,
   method: Methods.POST,
   path: ["vibe", "agent", "audio-concat"],
+  allowedInPublicChat: true,
   aliases: [AUDIO_CONCAT_ALIAS, "audio-concat"],
   allowedRoles: [UserRole.ADMIN, UserRole.CUSTOMER, UserRole.PUBLIC],
 

@@ -35,6 +35,7 @@ const { PATCH } = createEndpoint({
   scopedTranslation,
   method: Methods.PATCH,
   path: ["vibe", "agent", "chat", "threads", "rename"],
+  allowedInPublicChat: true,
   aliases: [THREAD_RENAME_ALIAS] as const,
   allowedRoles: [UserRole.PUBLIC, UserRole.CUSTOMER, UserRole.ADMIN] as const,
 

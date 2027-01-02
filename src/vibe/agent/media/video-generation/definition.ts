@@ -51,6 +51,7 @@ const { POST } = createEndpoint({
   requestErrorMap: unknownModelErrorMap("model", videoGenModelOptions),
   method: Methods.POST,
   path: ["vibe", "agent", "video-generation"],
+  allowedInPublicChat: true,
   aliases: [VIDEO_GEN_ALIAS],
   allowedRoles: [UserRole.ADMIN, UserRole.CUSTOMER, UserRole.PUBLIC],
   defaultWebPinned: [UserRole.ADMIN, UserRole.CUSTOMER, UserRole.PUBLIC],

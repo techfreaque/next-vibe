@@ -78,12 +78,11 @@ export async function instancesOffering(params: {
   toolExecutionContext: RouteExecuteDispatchContext["toolExecutionContext"];
 }): Promise<string[]> {
   const { toolName, user, toolExecutionContext } = params;
-  const { FOLDER_ALLOWS_REMOTE_TOOLS } =
-    await import("../../agent/chat/config");
+  const { chatReachesInstances } = await import("../../agent/chat/config");
   if (
     user.isPublic ||
     toolExecutionContext.projectFolder ||
-    FOLDER_ALLOWS_REMOTE_TOOLS[toolExecutionContext.rootFolderId] === false
+    !chatReachesInstances(toolExecutionContext)
   ) {
     return [];
   }

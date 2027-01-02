@@ -31,6 +31,7 @@ const { POST } = createEndpoint({
   scopedTranslation,
   method: Methods.POST,
   path: ["vibe", "agent", "video-upscale"],
+  allowedInPublicChat: true,
   aliases: [VIDEO_UPSCALE_ALIAS, "video-upscale"],
   allowedRoles: [UserRole.ADMIN, UserRole.CUSTOMER, UserRole.PUBLIC],
   title: "title",

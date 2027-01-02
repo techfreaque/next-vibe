@@ -445,6 +445,8 @@ export const translations: typeof enTranslations = {
       detailMode:
         "execute-tool में toolName के लिए {{name}}{{aliases}} लिखें। दिए गए पैरामीटर और उनके मान एक ही input ऑब्जेक्ट में रखें। CLI: vibe {{name}} [--field=value]।",
       detailModeAliases: " (alias: {{aliases}})",
+      instancesPrivateChatOnly:
+        "कनेक्टेड इंस्टेंस इस चैट में उपलब्ध नहीं हैं। उपयोगकर्ता को एक वाक्य में बताएँ कि वे केवल निजी चैट में काम करते हैं।",
       switchedOffMatch: "मौजूद है, लेकिन इस स्किल के लिए बंद है: {{names}}।",
       switchedOffCount:
         "{{count}} और टूल मौजूद हैं, लेकिन इस स्किल के लिए बंद हैं; query से वे भी मिल जाते हैं।",

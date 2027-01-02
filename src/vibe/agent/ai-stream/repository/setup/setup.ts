@@ -657,7 +657,9 @@ async function prepareAiStream(
 
   const resolvedFavoriteConfig = await turnSlot;
   const startedInPublic =
-    data.rootFolderId === DefaultFolderId.BACKGROUND &&
+    // A chat in another folder answers to its parent only while that one waits.
+    (data.rootFolderId === DefaultFolderId.BACKGROUND ||
+      params.parentThreadId !== undefined) &&
     (await wasStartedInPublic([data.threadId, params.parentThreadId]));
   const memoryDisabled =
     startedInPublic ||

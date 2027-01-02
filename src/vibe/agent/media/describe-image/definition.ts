@@ -32,6 +32,7 @@ const { POST } = createEndpoint({
   scopedTranslation,
   method: Methods.POST,
   path: ["vibe", "agent", "describe-image"],
+  allowedInPublicChat: true,
   aliases: [DESCRIBE_IMAGE_ALIAS],
   allowedRoles: [UserRole.ADMIN, UserRole.CUSTOMER, UserRole.PUBLIC],
 
