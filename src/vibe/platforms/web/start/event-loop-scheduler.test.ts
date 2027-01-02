@@ -4,6 +4,8 @@ import {
   cgroupCpuUsageMs,
   cpuThrottleWindow,
   describeHostContainerCpu,
+  describeProcessCpu,
+  parseProcessCpu,
   describeHostCpuContention,
   describeHostCpuSteal,
   describeSchedulerEvidence,
@@ -709,6 +711,33 @@ describe("describeHostContainerCpu", () => {
     expect(describeHostContainerCpu("{", at, at)).toBe(undefined);
     expect(describeHostContainerCpu('{"samples":[{"at":"x"}]}', at, at)).toBe(
       undefined,
+    );
+  });
+});
+
+describe("process CPU of a lag window", () => {
+  it("reads name and CPU time from a stat line whose name holds spaces", () => {
+    const stat =
+      "42 (next-server (v1) R 1 42 42 0 -1 4194304 5 0 0 0 900 20 0 0 20 0 9 0 1";
+    expect(parseProcessCpu(stat)).toEqual({
+      name: "next-server (v1",
+      cpuMs: 9200,
+    });
+  });
+
+  it("names who used the CPU, this process marked, idle ones left out", () => {
+    const before = new Map([
+      ["7", { name: "bun", cpuMs: 1000 }],
+      ["42", { name: "next-server", cpuMs: 5000 }],
+      ["50", { name: "sleep", cpuMs: 10 }],
+    ]);
+    const after = new Map([
+      ["7", { name: "bun", cpuMs: 1560 }],
+      ["42", { name: "next-server", cpuMs: 14200 }],
+      ["50", { name: "sleep", cpuMs: 10 }],
+    ]);
+    expect(describeProcessCpu(before, after, 7)).toBe(
+      "next-server 9200 ms, bun (this process) 560 ms",
     );
   });
 });

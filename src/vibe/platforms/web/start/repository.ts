@@ -138,6 +138,7 @@ import {
   cpuThrottleWindow,
   describeHostCpuContention,
   describeHostCpuSteal,
+  describeProcessCpu,
   describeSchedulerEvidence,
   gcThreadCpuMs,
   hostCpuStealPercent,
@@ -146,10 +147,12 @@ import {
   isLagBeforeTraffic,
   peakVcpuStealMs,
   pressureWindow,
+  type ProcessCpuSample,
   readCgroupCpuSample,
   readHostContainerCpu,
   readHostCpuSample,
   readPressureSample,
+  readProcessCpuSample,
   readSchedulerAfterStall,
   readThreadSchedulerSample,
   schedulerReadBeforeStall,
@@ -1060,6 +1063,7 @@ export class ServerStartRepository {
       let lastCpuPressure = readPressureSample("cpu");
       let lastIoPressure = readPressureSample("io");
       let lastCgroupCpu = readCgroupCpuSample();
+      let lastProcessCpu: ProcessCpuSample = new Map();
       let lastHostCpu = readHostCpuSample(true);
       let lagWindowStartedAt = Date.now();
       let collectingLagWindow = false;
@@ -1130,6 +1134,11 @@ export class ServerStartRepository {
           );
           const windowCgroupCpuMs = cgroupCpuUsageMs(lastCgroupCpu, cgroupCpu);
           lastCgroupCpu = cgroupCpu;
+          const processCpu = await readProcessCpuSample();
+          const windowProcessCpu = lastProcessCpu.size
+            ? describeProcessCpu(lastProcessCpu, processCpu, process.pid)
+            : undefined;
+          lastProcessCpu = processCpu;
           const windowHostCpuStealPct = hostCpuStealPercent(
             lastHostCpu,
             hostCpu,
@@ -1338,6 +1347,7 @@ export class ServerStartRepository {
             // Compare total container CPU with the process's own counters.
             // This is window context, not a measurement of the stall itself.
             windowCgroupCpuMs,
+            windowProcessCpu,
             windowGcThreadCpuMs,
             windowHostCpuStealPct,
             windowHostCpu,

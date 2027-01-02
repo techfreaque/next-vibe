@@ -765,6 +765,71 @@ export function cgroupCpuUsageMs(
   return counterDeltaMs(before?.usageMicroseconds, after?.usageMicroseconds);
 }
 
+/** CPU time each process of the container has used since it started. */
+export type ProcessCpuSample = ReadonlyMap<
+  string,
+  { name: string; cpuMs: number }
+>;
+
+/** utime and stime are fields 14 and 15 of /proc/<pid>/stat, in USER_HZ. */
+export function parseProcessCpu(
+  stat: string,
+): { name: string; cpuMs: number } | undefined {
+  const nameEnd = stat.lastIndexOf(")");
+  const fields = stat.slice(nameEnd + 2).split(" ");
+  const ticks = Number(fields[11]) + Number(fields[12]);
+  const name = stat.slice(stat.indexOf("(") + 1, nameEnd);
+  return name && Number.isSafeInteger(ticks)
+    ? { name, cpuMs: ticks * 10 }
+    : undefined;
+}
+
+export async function readProcessCpuSample(): Promise<ProcessCpuSample> {
+  const sample = new Map<string, { name: string; cpuMs: number }>();
+  if (process.platform !== "linux") {
+    return sample;
+  }
+  const entries = await readdir("/proc").catch((): string[] => []);
+  await Promise.all(
+    entries
+      .filter((entry) => /^\d+$/.test(entry))
+      .map(async (pid) => {
+        // A process can exit between the listing and the read.
+        const stat = await readFile(`/proc/${pid}/stat`, "utf8").catch(
+          () => "",
+        );
+        const parsed = parseProcessCpu(stat);
+        if (parsed) {
+          sample.set(pid, parsed);
+        }
+      }),
+  );
+  return sample;
+}
+
+/**
+ * Who used the container's CPU in the lag window. The process's own counters
+ * miss its children, such as the Next.js server (vZfnyiEM: 10.3 s container
+ * CPU in 5 s, 0.57 s of it ours).
+ */
+export function describeProcessCpu(
+  before: ProcessCpuSample,
+  after: ProcessCpuSample,
+  ownPid: number,
+): string | undefined {
+  const used = [...after]
+    .map(([pid, { name, cpuMs }]) => ({
+      label: Number(pid) === ownPid ? `${name} (this process)` : name,
+      cpuMs: cpuMs - (before.get(pid)?.cpuMs ?? 0),
+    }))
+    .filter(({ cpuMs }) => cpuMs >= 100)
+    .toSorted((a, b) => b.cpuMs - a.cpuMs)
+    .slice(0, 5);
+  return used.length > 0
+    ? used.map(({ label, cpuMs }) => `${label} ${String(cpuMs)} ms`).join(", ")
+    : undefined;
+}
+
 export function cpuThrottleWindow(
   before: CpuThrottleSample | undefined,
   after: CpuThrottleSample | undefined,
