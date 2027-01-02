@@ -350,7 +350,7 @@ const DE_PROFILE: CountryProfile = {
   vatRates: [
     {
       code: "DE_VAT_19",
-      name: "MwSt 19%",
+      name: "USt 19 %",
       rate: 0.19,
       kind: "standard",
       validFrom: null,
@@ -359,7 +359,7 @@ const DE_PROFILE: CountryProfile = {
     },
     {
       code: "DE_VAT_7",
-      name: "MwSt 7%",
+      name: "USt 7 %",
       rate: 0.07,
       kind: "reduced",
       validFrom: null,
@@ -441,7 +441,7 @@ const AT_PROFILE: CountryProfile = {
   vatRates: [
     {
       code: "AT_VAT_20",
-      name: "MwSt 20%",
+      name: "USt 20 %",
       rate: 0.2,
       kind: "standard",
       validFrom: null,
@@ -450,7 +450,7 @@ const AT_PROFILE: CountryProfile = {
     },
     {
       code: "AT_VAT_10",
-      name: "MwSt 10%",
+      name: "USt 10 %",
       rate: 0.1,
       kind: "reduced",
       validFrom: null,
@@ -459,7 +459,7 @@ const AT_PROFILE: CountryProfile = {
     },
     {
       code: "AT_VAT_13",
-      name: "MwSt 13%",
+      name: "USt 13 %",
       rate: 0.13,
       kind: "reduced",
       validFrom: null,

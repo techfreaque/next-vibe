@@ -101,7 +101,7 @@ test("dev tax seeding recovers when the committed insert loses its reply", async
     expect(result.rows).toEqual([
       { code: "DE_VAT_0", name: "Steuerfrei", is_active: true },
       { code: "DE_VAT_19", name: "Custom tax rate", is_active: false },
-      { code: "DE_VAT_7", name: "MwSt 7%", is_active: true },
+      { code: "DE_VAT_7", name: "USt 7 %", is_active: true },
     ]);
     await pool.query("DROP TABLE tax_rates");
     await expect(dev(logger)).rejects.toMatchObject({

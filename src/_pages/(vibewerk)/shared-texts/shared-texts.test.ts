@@ -3,6 +3,7 @@ import type { NestedValue } from "next-vibe/core/i18n/core/shared-translation-ut
 
 import { translations as de } from "./i18n/de";
 import { translations as en } from "./i18n/en";
+import { translations as american } from "./i18n/en-us";
 
 const INFORMAL =
   /(?<!\p{L})(du|dir|dich|dein(e[rsmn]?)?|gib|prüfe?(?!\.\.\.)|schau|melde|öffne|versuche?|wähle?|klicke|klick (auf|den)|warte|schreib|schließ|setz|lege?|schick|nimm|lies)(?!\p{L})/iu;
@@ -52,7 +53,7 @@ test("German replaces every text that English replaces", () => {
   ).toEqual([]);
 });
 
-test.each(Object.keys(de))("the shared texts of %s carry that name", async (scope) => {
+test.each([...new Set([...Object.keys(de), ...Object.keys(american)])])("the shared texts of %s carry that name", async (scope) => {
   // Without the name on `createScopedTranslation` the own texts never show.
   const source = await Bun.file(
     `${import.meta.dir}/../../../${scope}/i18n/index.ts`,

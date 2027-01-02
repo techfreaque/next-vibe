@@ -1,3 +1,4 @@
+import type { translations as samples } from "@/_pages/(vibewerk)/_components/samples/i18n/en";
 import type { translations as siteApps } from "@/_pages/(vibewerk)/apps/i18n/en";
 import type { translations as sitePages } from "@/_pages/(vibewerk)/i18n/en";
 import type { translations as siteIndustries } from "@/_pages/(vibewerk)/industries/i18n/en";
@@ -22,6 +23,7 @@ import type { translations as mailFrame } from "@/messenger/providers/email/smtp
 import type { translations as notifications } from "@/notifications/i18n/en";
 import type { translations as billRecord } from "@/payment/bill/[billId]/get/i18n/en";
 import type { translations as billPay } from "@/payment/bill/[billId]/pay/i18n/en";
+import type { translations as billCreate } from "@/payment/bill/create/i18n/en";
 import type { translations as billList } from "@/payment/bill/list/i18n/en";
 import type { translations as documentMail } from "@/payment/document-delivery/i18n/en";
 import type { translations as quoteRecord } from "@/payment/estimate/[estimateId]/get/i18n/en";
@@ -30,14 +32,17 @@ import type { translations as invoiceRecord } from "@/payment/invoice/[invoiceId
 import type { translations as invoicePage } from "@/payment/invoice/[invoiceId]/public-view/i18n/en";
 import type { translations as recordPayment } from "@/payment/invoice/[invoiceId]/record-payment/i18n/en";
 import type { translations as invoiceMail } from "@/payment/invoice/[invoiceId]/send/i18n/en";
+import type { translations as invoiceCreate } from "@/payment/invoice/create/i18n/en";
 import type { translations as invoiceList } from "@/payment/invoice/list/i18n/en";
 import type { translations as invoiceReminder } from "@/payment/invoice/reminders/i18n/en";
 import type { translations as productUpdate } from "@/products/catalog/[productId]/update/i18n/en";
 import type { translations as productCreate } from "@/products/catalog/create/i18n/en";
 import type { translations as productList } from "@/products/catalog/list/i18n/en";
+import type { translations as products } from "@/products/i18n/en";
 import type { translations as projects } from "@/projects/i18n/en";
 import type { translations as purchasing } from "@/purchasing/i18n/en";
 import type { translations as sales } from "@/sales/i18n/en";
+import type { translations as tax } from "@/tax/i18n/en";
 import type { translations as vatReturn } from "@/tax/vat-return/i18n/en";
 import type { translations as password } from "@/user/private/me/password/i18n/en";
 import type { translations as login } from "@/user/public/login/i18n/en";
@@ -108,4 +113,9 @@ export interface SharedScopes {
   "payment/bill/list": typeof billList;
   "payment/invoice/list": typeof invoiceList;
   "vibe/unified-ui/templates/control-panel": typeof controlPanel;
+  "_pages/(vibewerk)/_components/samples": typeof samples;
+  tax: typeof tax;
+  products: typeof products;
+  "payment/invoice/create": typeof invoiceCreate;
+  "payment/bill/create": typeof billCreate;
 }

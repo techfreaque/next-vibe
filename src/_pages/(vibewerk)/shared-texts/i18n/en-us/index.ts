@@ -302,4 +302,545 @@ export const translations = {
       },
     },
   },
+  "_pages/(vibewerk)/_components/samples": {
+    filledIn: {
+      cancel: "We’re switching providers.",
+      call: "The visit is set. He wants to know ahead of time how long the power will be off.",
+    },
+    revenue: {
+      jobs: "Jobs and installation",
+    },
+    costs: {
+      vans: "Vans",
+    },
+    stages: {
+      new: "Inquiry",
+    },
+    requests: {
+      fourth: "Breaker panel, old building",
+    },
+    paper: {
+      tax: "Sales tax",
+    },
+    progress: "Good progress today. We’ll pick it up again tomorrow.",
+    tasks: {
+      hall: "Replace the shop lights",
+      cabinet: "Replace the breaker panel",
+      lights: "Install lights in the hallway",
+      rooms: "Outlets in the guest rooms",
+    },
+    departments: {
+      site: "Installation",
+    },
+    timeOff: {
+      holiday: "Vacation",
+    },
+    contracts: {
+      care: "Elevator maintenance",
+      check: "Yearly safety inspection",
+    },
+    expenses: {
+      diesel: "Diesel, paid out of pocket",
+    },
+    products: {
+      cable: "NM cable 14/2",
+      socket: "Outlet, white",
+      lamp: "LED light, 4 ft",
+      hour: "Installation, per hour",
+      visit: "Service call, up to 15 miles",
+      drill: "Drill bit set, 7 pieces",
+    },
+    units: {
+      metre: "foot",
+    },
+    places: {
+      store: "Stockroom",
+    },
+    news: {
+      check: {
+        title: "Safety inspection ends on {{date}}",
+      },
+    },
+    companies: {
+      townHall: {
+        requests: {
+          first: "A spot for the farm shop",
+          third: "Second stand at the farmers’ market",
+        },
+        tasks: {
+          signOff: "Sign-off of the new playground equipment",
+          wallbox: "Bleed the kindergarten radiators",
+          hall: "Fill the potholes on Station Road",
+          cabinet: "Install the light at the playground",
+          view: "Inspect the playground equipment",
+          rooms: "Clear snow from the parking lot",
+          oven: "Stand at the farmers’ market",
+        },
+        areas: {
+          streets: "Streets",
+          greens: "Parks",
+        },
+        jobs: {
+          electrician: "Public works",
+          electricianWoman: "Public works",
+          foreman: "Public works supervisor",
+          books: "Finance office",
+        },
+        departments: {
+          site: "Public works",
+        },
+        contracts: {
+          check: "Stand at the farmers’ market",
+          van: "Salt truck",
+        },
+        products: {
+          cable: "Road salt, 50 lb",
+          socket: "Snow stake",
+          hour: "Public works, per hour",
+          visit: "Service call",
+          drill: "Brush for the street sweeper",
+        },
+        places: {
+          store: "Public works yard",
+          van: "Salt truck",
+        },
+        news: {
+          van: {
+            title: "Salt truck: cancel by {{date}}",
+          },
+          check: {
+            title: "Market stand contract ends on {{date}}",
+          },
+        },
+      },
+      office: {
+        tasks: {
+          cabinet: "Building permit for the bakery",
+          hall: "Plan the shop conversion",
+        },
+        jobs: {
+          electrician: "Drafter",
+          electricianWoman: "Drafter",
+        },
+        contracts: {
+          check: "Survey instrument rental",
+        },
+        expenses: {
+          drill: "Permit fee, paid up front",
+        },
+        products: {
+          cable: "Copy paper, letter size",
+        },
+        news: {
+          check: {
+            title: "Instrument rental ends on {{date}}",
+          },
+        },
+      },
+      security: {
+        costs: {
+          material: "Devices and licenses",
+        },
+        requests: {
+          first: "Separate the cash register from the Wi-Fi",
+        },
+        tasks: {
+          oven: "Secure the cash registers",
+        },
+        products: {
+          socket: "Network jack",
+        },
+      },
+    },
+  },
+  tax: {
+    figures: {
+      vatDue: {
+        label: "Sales tax to pay",
+      },
+      description:
+        "Sales tax to pay, tax on sales and purchases and tax by rate.",
+    },
+    report: {
+      widget: {
+        openVatReturn: "Open the sales tax report",
+      },
+    },
+  },
+  "tax/vat-return": {
+    tags: {
+      vatReturn: "Sales tax",
+    },
+    title: "Sales tax report",
+    titleShort: "Sales tax report",
+    description:
+      "Add up your sales tax and export the figures for your return.",
+    formats: {
+      GENERIC_VAT: "Sales tax by rate",
+    },
+    smallBusiness: {
+      body: {
+        GENERIC_VAT: "No sales tax return is needed for this company.",
+      },
+    },
+    headline: {
+      outputVat: "Tax on sales",
+      inputVat: "Tax on purchases",
+      netDue: "Sales tax to pay",
+      refund: "Refund due",
+    },
+    reconciliation: {
+      scope:
+        "The tax on every invoice and bill is compared with what is booked.",
+    },
+    lines: {
+      form: {
+        outTotal: "Total tax on sales",
+        inputVat: "Tax on purchases",
+        netPayable: "Sales tax to pay",
+        netRefundable: "Tax to be refunded",
+      },
+    },
+    warnings: {
+      noRate: "no tax rate",
+      rowAmounts: "{{net}} before tax, {{tax}} tax",
+    },
+    actions: {
+      openLedgerVat: "Open the tax accounts",
+    },
+    loading: "Adding up your sales tax…",
+    pickCompany: "Choose a company to add up its sales tax.",
+    success: {
+      title: "Sales tax report ready",
+    },
+  },
+  expenses: {
+    enums: {
+      reportStatus: {
+        cancelled: "Canceled",
+      },
+    },
+    fields: {
+      amount: {
+        description: "Total on the receipt, tax included.",
+      },
+      taxRate: {
+        label: "Tax rate %",
+        description: "Tax rate on the receipt. 0 when there is none.",
+      },
+      dimensionId: {
+        label: "Cost center or project",
+      },
+    },
+    lineAdd: {
+      description:
+        "Add one receipt to the report: date, what it was, total, tax rate and who paid.",
+    },
+    cancel: {
+      success: {
+        title: "Report canceled",
+        description: "The report stays in the list as canceled.",
+      },
+    },
+    widget: {
+      colTax: "Tax",
+    },
+  },
+  purchasing: {
+    defaultTaxRate: {
+      label: "Tax the supplier charges",
+      description:
+        "Sales tax on the supplier’s invoices, already contained in what you pay. Leave empty if there is none.",
+      placeholder: "No tax charged",
+    },
+    enums: {
+      poStatus: {
+        cancelled: "Canceled",
+      },
+    },
+    vendorCreate: {
+      vatNumber: {
+        label: "Tax ID",
+        description: "The supplier’s tax ID",
+      },
+      postalCode: {
+        label: "ZIP code",
+      },
+    },
+    vendorList: {
+      get: {
+        widget: {
+          vatLabel: "Tax ID",
+          vatPrefix: "Tax ID:",
+          search: "Name, code, email, phone or tax ID",
+        },
+      },
+    },
+    vendorUpdate: {
+      patch: {
+        vatNumber: {
+          label: "Tax ID",
+          description: "The supplier’s tax ID",
+        },
+        postalCode: {
+          label: "ZIP code",
+        },
+      },
+    },
+    orderCancel: {
+      post: {
+        widget: {
+          blocked: "Only draft or sent orders can be canceled.",
+        },
+        success: {
+          title: "Purchase order canceled",
+          description: "Purchase order canceled",
+        },
+      },
+    },
+  },
+  contracts: {
+    enums: {
+      milestoneStatus: {
+        cancelled: "Canceled",
+      },
+      documentState: {
+        cancelled: "Canceled",
+      },
+    },
+    fields: {
+      taxRate: "Tax rate (%)",
+    },
+  },
+  contacts: {
+    fields: {
+      vatNumber: {
+        label: "Tax ID",
+        description:
+          "Enter the tax ID as it appears on the contact’s documents.",
+      },
+      taxId: {
+        description: "A second tax number, if there is one.",
+      },
+      region: {
+        description: "State",
+      },
+      postalCode: {
+        label: "ZIP code",
+      },
+      search: {
+        description: "Name, reference, email or tax ID.",
+      },
+    },
+    list: {
+      description:
+        "Customers and suppliers of your company in one address book. Search by name, reference, email or tax ID.",
+    },
+    widget: {
+      pickSearch: "Name, email or tax ID",
+      vatLabel: "Tax ID",
+    },
+  },
+  projects: {
+    enums: {
+      projectStatus: {
+        cancelled: "Canceled",
+      },
+      taskStatus: {
+        cancelled: "Canceled",
+      },
+    },
+    fields: {
+      closeStatus: {
+        description:
+          "Done when the work is delivered, canceled when it stopped.",
+      },
+      taxRate: {
+        label: "Tax rate",
+      },
+    },
+    projectArchive: {
+      description:
+        "Mark a project done or canceled. Hours still to invoice must be billed first.",
+    },
+  },
+  sales: {
+    enums: {
+      orderStatus: {
+        cancelled: "Canceled",
+      },
+    },
+    orderCreate: {
+      description:
+        "Enter what the customer ordered, with prices, discounts and tax. It stays a draft until you confirm it.",
+    },
+    orderCancel: {
+      success: {
+        title: "Order canceled",
+        description: "The order stays in the list as canceled.",
+      },
+      widget: {
+        blocked:
+          "Goods were delivered or invoiced already, so the order can’t be canceled.",
+      },
+    },
+  },
+  products: {
+    documentLine: {
+      taxRate: "Tax",
+      invalid: {
+        taxRate: "Check the tax rate.",
+      },
+    },
+  },
+  "products/catalog/[productId]/update": {
+    patch: {
+      basePrice: {
+        description: "Before tax, per unit",
+      },
+      defaultTaxRate: {
+        label: "Sales tax",
+      },
+    },
+  },
+  "products/catalog/create": {
+    post: {
+      basePrice: {
+        description: "Before tax, per unit",
+      },
+      defaultTaxRate: {
+        label: "Sales tax",
+      },
+    },
+  },
+  "products/catalog/list": {
+    get: {
+      widget: {
+        emptyMessage:
+          "Products and services you sell live here. Invoices, POS and purchasing pick them up with price, unit and tax.",
+      },
+    },
+  },
+  "payment/invoice/create": {
+    post: {
+      widget: {
+        taxHelp: "Enter prices before tax. Tax is added to the total.",
+      },
+    },
+    vatTreatment: {
+      label: "Tax treatment",
+    },
+  },
+  "payment/bill/create": {
+    post: {
+      widget: {
+        taxRate: "Tax %",
+        tax: "Tax",
+      },
+    },
+    supplierVatNumber: {
+      label: "Supplier’s tax ID",
+      description: "The supplier’s tax ID",
+    },
+  },
+  "payment/bill/[billId]/get": {
+    widget: {
+      inputVat: "Tax on purchases",
+      taxIncludedCost: "Tax included in cost",
+    },
+  },
+  "finance/bank": {
+    workList: {
+      confirmSummary:
+        "Each checked transaction is linked to the entry shown. What is already booked is not booked again. Uncheck what is wrong. You can undo this right afterwards.",
+    },
+  },
+  "finance/payroll-import": {
+    list: {
+      widget: {
+        emptyMessage:
+          "Upload the file from your payroll software or type in the pay stubs.",
+      },
+    },
+    import: {
+      manual: {
+        costCentre: "Cost center (optional)",
+      },
+      description:
+        "Upload the file from your payroll software or type in the amounts from the pay stubs. Nothing is booked yet.",
+    },
+  },
+  inventory: {
+    enums: {
+      transferStatus: {
+        cancelled: "Canceled",
+      },
+    },
+    transferList: {
+      get: {
+        widget: {
+          tabCancelled: "Canceled",
+        },
+      },
+    },
+    transferCancel: {
+      post: {
+        success: {
+          title: "Transfer canceled",
+        },
+      },
+    },
+  },
+  hr: {
+    enums: {
+      timeOffStatus: {
+        cancelled: "Canceled",
+      },
+    },
+    fields: {
+      name: {
+        description: "Full name as it appears on contracts and pay stubs.",
+      },
+      workPhone: {
+        description: "Direct line or work cell phone.",
+      },
+      reason: {
+        placeholder: "Summer vacation",
+      },
+      requestStatus: {
+        description: "Draft, waiting, approved, refused or canceled.",
+      },
+    },
+    departmentList: {
+      description: "How the company is organized, with heads and headcount.",
+    },
+    requestCancel: {
+      success: {
+        title: "Request canceled",
+      },
+    },
+  },
+  "chart-of-accounts": {
+    enums: {
+      accountSubtype: {
+        VAT_PAYABLE: "Sales tax payable",
+        VAT_RECEIVABLE: "Tax receivable",
+      },
+    },
+    reports: {
+      nav: {
+        ledgerTax: "Tax accounts",
+        vatReturn: "Sales tax report",
+      },
+    },
+    taxReport: {
+      widget: {
+        vatReturnHint:
+          "Use the sales tax report for the figures of your return.",
+        detailSection: "Entries on the tax accounts",
+        scopeHint: "See the tax you collected and paid in the selected period.",
+      },
+      description: "Booked entries on the tax accounts for the selected dates.",
+    },
+  },
 } satisfies OwnScopeTexts<SharedScopes>;

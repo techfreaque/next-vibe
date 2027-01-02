@@ -226,7 +226,7 @@ describe("ERP workspace controls", () => {
     ["purchasing-orders", /DEMO-PO-001/u],
     ["pos-terminals", /Main Register/u],
     ["pos-dashboard", /Main Register/u],
-    ["tax-rate-list", /MwSt 19%/u],
+    ["tax-rate-list", /(MwSt|USt) 19 ?%/u],
   ];
   for (const [name, group] of [
     ["ledger and catalog samples", examples.slice(0, 5)],
