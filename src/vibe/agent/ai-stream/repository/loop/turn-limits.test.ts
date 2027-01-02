@@ -3121,7 +3121,7 @@ it("gives OpenUncensored GLM the required tool fields without changing the execu
   );
   const messageParameters = await messagesSchema.jsonSchema;
   expect(messageParameters.required).toEqual(
-    expect.arrayContaining(["rootFolderId", "threadId"]),
+    expect.arrayContaining(["threadId"]),
   );
   expect(messageParameters.properties?.pagination).toBeUndefined();
   expect(

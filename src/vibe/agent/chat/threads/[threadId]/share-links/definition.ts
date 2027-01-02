@@ -220,7 +220,11 @@ const { POST } = createEndpoint({
   category: "ai",
   subCategory: "threadsSharing",
   tags: ["tags.sharing" as const],
-  allowedRoles: [UserRole.CUSTOMER, UserRole.ADMIN] as const,
+  allowedRoles: [
+    UserRole.CUSTOMER,
+    UserRole.ADMIN,
+    UserRole.AI_ASKS_FIRST,
+  ] as const,
   debug: true,
 
   fields: objectField(scopedTranslation, {

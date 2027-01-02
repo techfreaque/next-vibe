@@ -48,7 +48,11 @@ const { PATCH } = createEndpoint({
   aliases: [SKILL_PUBLISH_ALIAS],
   // It sends from the chat to other people: an AI call waits for the person.
   requiresConfirmation: true,
-  allowedRoles: [UserRole.CUSTOMER, UserRole.ADMIN] as const,
+  allowedRoles: [
+    UserRole.CUSTOMER,
+    UserRole.ADMIN,
+    UserRole.AI_ASKS_FIRST,
+  ] as const,
 
   title: "patch.title" as const,
   titleShort: "patch.titleShort" as const,

@@ -41,7 +41,11 @@ const { POST } = createEndpoint({
   aliases: [SKILL_REPORT_ALIAS],
   // It sends from the chat to other people: an AI call waits for the person.
   requiresConfirmation: true,
-  allowedRoles: [UserRole.CUSTOMER, UserRole.ADMIN] as const,
+  allowedRoles: [
+    UserRole.CUSTOMER,
+    UserRole.ADMIN,
+    UserRole.AI_ASKS_FIRST,
+  ] as const,
 
   title: "post.title" as const,
   titleShort: "post.titleShort" as const,

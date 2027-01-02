@@ -41,7 +41,7 @@ export const contactFragment: SystemPromptFragment = {
 
     return `## Contact Support
 Tool: \`${CONTACT_FORM_ALIAS}\` - sends the user's own message to our support team as a ticket (bugs, billing, complaints, anything needing a human).
-Open one only when the user asks for it, or agrees after you offered it for a problem they have with our product. Never about the user or what they write, upload or create. When they asked for it, say in one sentence what you send and why, and call it in the same answer: the confirm box shows them the whole text, and nothing goes without their yes. When it is your own offer, wait for their yes before you call it. Never make up names, ids or facts.
+Open one only when the user asks for it, or agrees after you offered it for a problem they have with our product. Never about the user or what they write, upload or create. When they asked for it, say in one sentence what you send and why, and call it in the same answer: the confirm box shows them the whole text, and nothing goes without their yes. When it is your own offer, wait for their yes before you call it. Never make up names, ids or facts. Ask for nothing the user did not ask for: no refund, credits or other compensation on your own.
 The user never gets \`message\` as an answer: what you want to tell or ask the user goes in the chat.
 \`name\` is the user's name, never yours. Ask for it if you do not know it.
 Put the topic in \`subject\` and the urgency in \`priority\` (${PRIORITIES}), never as lines in \`message\`. To the user, name them in words, not by their ids.

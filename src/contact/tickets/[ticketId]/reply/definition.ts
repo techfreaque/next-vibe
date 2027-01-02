@@ -11,6 +11,7 @@ import {
   Methods,
   WidgetType,
 } from "next-vibe/core/definition/enums";
+import { UserRole } from "next-vibe/identity/roles/enum";
 import { lazyWidget } from "next-vibe/unified-ui/_shared/lazy-widget";
 import { customWidgetObject } from "next-vibe/unified-ui/_shared/utils";
 import {
@@ -50,7 +51,7 @@ const { POST } = createEndpoint({
   subCategory: "appMenuTickets",
   icon: "send",
   tags: ["tags.supportTickets"],
-  allowedRoles: ticketOwnerRoles,
+  allowedRoles: [...ticketOwnerRoles, UserRole.AI_ASKS_FIRST] as const,
   requiresConfirmation: true,
 
   fields: customWidgetObject({

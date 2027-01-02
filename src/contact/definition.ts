@@ -67,6 +67,8 @@ const { POST: contactPost } = createEndpoint({
     UserRole.ADMIN,
     UserRole.PARTNER_ADMIN,
     UserRole.PARTNER_EMPLOYEE,
+    // A run with nobody to ask must not file a ticket in someone's name.
+    UserRole.AI_ASKS_FIRST,
   ],
 
   options: {
