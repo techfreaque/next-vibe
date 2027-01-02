@@ -13,7 +13,8 @@
  * whichever comes second sees the other one, with or without the page.
  *
  * Only a Stop counts (owner rule, 2026-12-27): a person who leaves or closes
- * the page keeps the answer running. ABORTING is written by the cancel request
+ * the page keeps the answer running. Incognito is the exception: the server
+ * sends that Stop itself (realtime/server/incognito-departure). ABORTING is written by the cancel request
  * alone, for the run it read. IDLE and WAITING are not a Stop: a task that
  * parks, detaches or revives the thread writes them too.
  */
