@@ -3881,4 +3881,45 @@ describe("renameToolFieldAliases against the tool's fields", () => {
     ).toEqual({ path: "/documents/a.md" });
   });
 
+  it("writes a pin sent as a field into the file's header (prod D7AK2gwE)", () => {
+    const write = (content: string): object =>
+      renameToolFieldAliases("cortex-write", null, {
+        path: "/memories/context/rule.md",
+        content,
+        pinned: true,
+      });
+    const path = "/memories/context/rule.md";
+    expect(write("Reply in German.")).toEqual({
+      path,
+      content: "---\npinned: true\n---\nReply in German.",
+    });
+    expect(write("---\ntags: a\n---\nText")).toEqual({
+      path,
+      content: "---\npinned: true\ntags: a\n---\nText",
+    });
+    // A header that says the opposite stays for validation.
+    expect(write("---\npinned: false\n---\nText")).toHaveProperty("pinned");
+    // Anything but a note has no header to write into.
+    expect(
+      renameToolFieldAliases("cortex-write", null, {
+        path: "/documents/a.json",
+        content: "{}",
+        pinned: true,
+      }),
+    ).toHaveProperty("pinned");
+  });
+
+  it("drops a caption next to a picture's prompt (prod efLshwn8)", () => {
+    expect(
+      renameToolFieldAliases("generate_image", null, {
+        prompt: "A cedar",
+        title: "Cedar",
+        description: "A tree",
+      }),
+    ).toEqual({ prompt: "A cedar" });
+    // Without a prompt the description may be the request.
+    expect(
+      renameToolFieldAliases("generate_image", null, { description: "A tree" }),
+    ).toEqual({ description: "A tree" });
+  });
 });

@@ -50,6 +50,7 @@ import {
   THREAD_PREVIEW_MAX_CHARS,
   THREAD_RENAME_ALIAS,
 } from "next-vibe/agent/chat/threads/rename/constants";
+import { noteHeader } from "next-vibe/agent/cortex/_shared/text-utils";
 import {
   CORTEX_DELETE_ALIAS,
   CORTEX_EDIT_ALIAS,
@@ -1987,6 +1988,19 @@ function unwrapQuotedReference(value: string): string {
   return inner.length > 0 && !/\s/.test(inner) ? inner : value;
 }
 
+/** The text with `pinned: true` in its header; null when it says otherwise. */
+function withPinnedLine(text: string): string | null {
+  const header = noteHeader(text)?.header;
+  if (header === undefined) {
+    return `---\npinned: true\n---\n${text}`;
+  }
+  const said = /^pinned:[ \t]*(\S*)[ \t]*$/m.exec(header)?.[1];
+  if (said !== undefined) {
+    return said === "true" ? text : null;
+  }
+  return text.replace(/^---[ \t]*\r?\n/, "$&pinned: true\n");
+}
+
 /**
  * `schemaFields` null: the target of an execute-tool envelope, whose schema
  * this module does not load. The aliases are curated per tool, so the rename
@@ -1999,6 +2013,13 @@ const RENAME_REMARK = /^(?:title|description|userRequested)_?note$/i;
  * has neither, and both say nothing about what it shows (prod efLshwn8).
  */
 const AGENT_RUN_LABELS = ["taskTitle", "skill"] as const;
+
+/**
+ * A heading for the picture next to its prompt, as rename-thread takes them.
+ * Without a prompt one of them may be all the request says, so it stays
+ * (kimi-k3, prod 2027-01-01 efLshwn8).
+ */
+const MEDIA_CAPTIONS = ["title", "description"] as const;
 
 export function renameToolFieldAliases(
   requestedToolName: string,
@@ -2107,6 +2128,22 @@ export function renameToolFieldAliases(
     (createParents === "true" || createParents === "false")
   ) {
     result = { ...result, createParents: createParents === "true" };
+  }
+  const pinnedText = result["content"];
+  if (
+    toolName === CORTEX_WRITE_ALIAS &&
+    (schemaFields === null || !schemaFields.includes("pinned")) &&
+    result["pinned"] === true &&
+    typeof result["path"] === "string" &&
+    result["path"].endsWith(".md") &&
+    typeof pinnedText === "string"
+  ) {
+    // A pin is a line of the file's header, and models send it as a field
+    // (prod 2027-01-01 D7AK2gwE).
+    const content = withPinnedLine(pinnedText);
+    if (content !== null) {
+      result = { ...without(result, "pinned"), content };
+    }
   }
   const documentTitle = result["title"];
   const documentText = result["content"];
@@ -2282,7 +2319,13 @@ export function renameToolFieldAliases(
     VIDEO_GEN_ALIAS,
     MUSIC_GEN_ALIAS,
   ].some((alias) => toolName === alias || toolName.endsWith(`__${alias}`));
-  for (const label of isMediaGeneration ? AGENT_RUN_LABELS : []) {
+  const described =
+    typeof result["prompt"] === "string" && result["prompt"].trim() !== "";
+  for (const label of isMediaGeneration
+    ? described
+      ? [...AGENT_RUN_LABELS, ...MEDIA_CAPTIONS]
+      : AGENT_RUN_LABELS
+    : []) {
     if (!schemaFields?.includes(label) && typeof result[label] === "string") {
       result = without(result, label);
     }
