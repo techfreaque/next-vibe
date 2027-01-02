@@ -138,6 +138,13 @@ function copiedLink(
   name: string,
   shown: ReadonlyMap<string, ReadonlySet<string>>,
 ): string | null {
+  // A random file id shown under one namespace names that file, whatever
+  // namespace stands before it (prod zZ-aqLjfiSL8TBE9: the chat's own id).
+  const sameName = shown.get(name);
+  if (sameName?.size === 1 && isStorageThreadUuid(name.split(".")[0] ?? "")) {
+    const [shownNamespace] = sameName;
+    return buildStorageFilePath(shownNamespace ?? namespace, name);
+  }
   const extension = name.slice(name.lastIndexOf("."));
   const fits: string[] = [];
   for (const [shownName, namespaces] of shown) {

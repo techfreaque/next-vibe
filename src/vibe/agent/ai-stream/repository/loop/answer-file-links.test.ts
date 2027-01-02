@@ -209,6 +209,15 @@ it("writes a miscopied link as the one the model was shown", async () => {
   );
 });
 
+it("writes a shown file put under another namespace as it was shown", async () => {
+  const moved = buildStorageFilePath(
+    "44444444-4444-4444-8444-444444444444",
+    "22222222-2222-4222-8222-222222222222.png",
+  );
+  expect(await repair(`![image](${moved})`)).toBe(`![image](${SHOWN})`);
+  expect(await repair(`![image](${moved})`, STORED)).toBe(`![image](${moved})`);
+});
+
 it("leaves an invented link and an existing file as written", async () => {
   expect(await repair(`![image](${OTHER})`)).toBe(`![image](${OTHER})`);
   const near = SHOWN.replace("22222222-2222-4222", "22222232-2222-4222");
