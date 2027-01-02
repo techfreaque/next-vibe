@@ -754,9 +754,19 @@ describe("normalizeExecuteToolArgs", () => {
       ),
     ).toEqual(expected);
 
-    const explicit = { ...input, frameReferences: [{ url, role: "first" }] };
+    // The same picture already named with its role (prod 2027-01-02 yD3TDtGR).
+    const { inputMediaUrl: sent, ...rest } = input;
+    const first = [{ url: sent, role: "first" }];
+    expect(
+      normalizeExecuteToolArgs({
+        toolName: "generate_video",
+        input: { ...input, frameReferences: first },
+      }),
+    ).toEqual({
+      toolName: "generate_video",
+      input: { ...rest, frameReferences: first },
+    });
     for (const original of [
-      explicit,
       { ...input, inputMediaUrl: [url] },
       {
         ...input,

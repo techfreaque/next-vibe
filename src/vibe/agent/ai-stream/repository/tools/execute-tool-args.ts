@@ -2843,13 +2843,11 @@ export function renameToolFieldAliases(
       schemaFields?.includes("inputMediaUrl") !== true &&
       aliasUrl.trim() !== "" &&
       normalizedFrames.some(
-        (frame) =>
-          isRecord(frame) &&
-          frame["url"] === aliasUrl &&
-          frame["role"] === "reference",
+        (frame) => isRecord(frame) && frame["url"] === aliasUrl,
       )
     ) {
-      // The legacy alias adds nothing when the canonical guide is identical.
+      // The same picture is in the list already, and the role there says more
+      // (uncensored-lm beside a "first" frame, prod 2027-01-02 yD3TDtGR).
       result = without(result, "inputMediaUrl");
     }
   }
