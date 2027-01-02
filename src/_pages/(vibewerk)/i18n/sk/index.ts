@@ -142,7 +142,7 @@ export const translations: typeof enTranslations = {
             done: "Objednávka je pripravená. Ráno ju už len odošlete.",
           },
           finding: {
-            text: "Staré administrátorské účty ešte nie sú zablokované.",
+            text: "Staré účty adminov ešte nie sú zablokované.",
             done: "Upomienka pre Emila Kalinu odoslaná.",
           },
         },
