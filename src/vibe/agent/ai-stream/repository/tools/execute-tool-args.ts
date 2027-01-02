@@ -2206,6 +2206,9 @@ const AGENT_RUN_LABELS = ["taskTitle", "skill"] as const;
  */
 const MEDIA_CAPTIONS = ["title", "description"] as const;
 
+/** A picture file type, as an extension or a MIME type. */
+const RASTER_FORMAT = /^(?:image\/)?(?:png|jpe?g|webp)$/i;
+
 /**
  * Sizes and filters a model carries over from a neighbouring tool. The tool
  * answers with all of it anyway, so the call means the same without them.
@@ -2567,6 +2570,17 @@ export function renameToolFieldAliases(
     // A remark on a field that is filled in itself, like the one on a rename
     // (aspectRatio_note: prod 2026-12-31 efLshwn8).
     result = without(result, key);
+  }
+  const pictureFormat = result["outputFormat"];
+  if (
+    isImageGeneration &&
+    !schemaFields?.includes("outputFormat") &&
+    typeof pictureFormat === "string" &&
+    RASTER_FORMAT.test(pictureFormat.trim())
+  ) {
+    // The model's provider picks the file type, so refusing only made the
+    // same call come again without it (deepseek-1214, prod 2027-01-02).
+    result = without(result, "outputFormat");
   }
   const musicSeconds = result["duration"];
   if (

@@ -4093,3 +4093,33 @@ describe("renameToolFieldAliases against the tool's fields", () => {
     ).toEqual({ description: "A tree" });
   });
 });
+
+describe("a file type asked of generate_image (prod 2027-01-02 efLshwn8)", () => {
+  it("runs the logged wrapped call without it", () => {
+    expect(
+      normalizeExecuteToolArgs({
+        toolName: "generate_image",
+        input: {
+          model: "seedream-5.5-uncensored",
+          prompt: "A cedar",
+          aspectRatio: "16:9",
+          outputFormat: "png",
+          inputMediaUrl: "cedar.png",
+        },
+      }),
+    ).toEqual({
+      toolName: "generate_image",
+      input: {
+        model: "seedream-5.5-uncensored",
+        prompt: "A cedar",
+        aspectRatio: "16:9",
+        inputMediaUrl: "cedar.png",
+      },
+    });
+  });
+
+  it("leaves what is no picture type for validation", () => {
+    const args = { prompt: "A cedar", outputFormat: "mp4" };
+    expect(renameToolFieldAliases("generate_image", null, args)).toEqual(args);
+  });
+});
