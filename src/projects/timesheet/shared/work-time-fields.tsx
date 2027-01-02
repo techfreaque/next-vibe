@@ -88,13 +88,13 @@ export function WorkingTimeNotes({
   title: string;
   notes: readonly string[] | undefined;
 }): JSX.Element | null {
+  // One line per note, in the browser as in the terminal.
   return notes && notes.length > 0 ? (
-    <ResultBanner variant="warning" title={title}>
-      {notes.map((note) => (
-        <Span key={note} className="block w-full text-xs">
-          {note}
-        </Span>
-      ))}
-    </ResultBanner>
+    <ResultBanner
+      variant="warning"
+      title={title}
+      message={notes.join("\n")}
+      className="whitespace-pre-line"
+    />
   ) : null;
 }
