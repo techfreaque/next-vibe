@@ -10,7 +10,10 @@ import { SubscriptionPlan } from "@/subscription/enum";
 
 import { CheckoutMode, PaymentProvider, PaymentStatus } from "../enum";
 import { PaymentRiskLevel } from "./enum";
-import { loadFirstPeriodSubscription } from "./repository";
+import {
+  loadCreditUsageBefore,
+  loadFirstPeriodSubscription,
+} from "./repository";
 import {
   type PaymentRiskFacts,
   scorePaymentRisk,
@@ -141,6 +144,34 @@ const base: PaymentRiskFacts = {
   priorDisputes: 0,
   priorLostFraudDisputes: 0,
 };
+
+describe("credit usage of an account", () => {
+  it("adds the account wallet and its linked device wallets, nobody else's", async () => {
+    const account = await buyer();
+    const stranger = await buyer();
+    const leadId = crypto.randomUUID();
+    const device = crypto.randomUUID();
+    await pg.query(
+      "INSERT INTO leads (id, business_name, country, language, source) VALUES ($1, 'Fixture', 'GLOBAL', 'en', 'fixture')",
+      [leadId],
+    );
+    await pg.query(
+      "INSERT INTO user_lead_links (user_id, lead_id, link_reason) VALUES ($1, $2, 'login')",
+      [account.userId, leadId],
+    );
+    await pg.query("INSERT INTO credit_wallets (id, lead_id) VALUES ($1, $2)", [
+      device,
+      leadId,
+    ]);
+    await use(account, 30, at(1));
+    await use({ userId: account.userId, wallet: device }, 12, at(2));
+    await use(account, 100, at(9));
+    await use(stranger, 500, at(1));
+
+    expect(await loadCreditUsageBefore(account.userId, at(5))).toBe(42);
+    expect(await loadCreditUsageBefore(crypto.randomUUID(), at(5))).toBe(0);
+  });
+});
 
 describe("credit pack on an unused first-period plan", () => {
   it("reads 3D Secure, address check and countries of the plan payment", async () => {

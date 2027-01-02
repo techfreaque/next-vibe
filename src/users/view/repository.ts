@@ -42,6 +42,7 @@ import { userRoles, users } from "next-vibe/identity/user/db";
 import { errorLogs } from "next-vibe/logger/error-monitor/db";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
+import { accountWalletIds } from "@/credits/account-wallets";
 import {
   creditPacks,
   creditPaymentGrants,
@@ -128,7 +129,7 @@ export class UserViewRepository {
 
       // Wallets whose spend belongs to this user: own wallet + directly linked
       // lead wallets (free-tier spend happens on lead wallets).
-      const walletIds = await UserViewRepository.getWalletIds(userId);
+      const walletIds = await accountWalletIds(userId);
 
       const [
         chatStats,
@@ -231,24 +232,6 @@ export class UserViewRepository {
         errorType: ErrorResponseTypes.INTERNAL_ERROR,
       });
     }
-  }
-
-  private static async getWalletIds(userId: string): Promise<string[]> {
-    const [own, leadWallets] = await Promise.all([
-      db
-        .select({ id: creditWallets.id })
-        .from(creditWallets)
-        .where(eq(creditWallets.userId, userId)),
-      db
-        .select({ id: creditWallets.id })
-        .from(userLeadLinks)
-        .innerJoin(
-          creditWallets,
-          eq(creditWallets.leadId, userLeadLinks.leadId),
-        )
-        .where(eq(userLeadLinks.userId, userId)),
-    ]);
-    return [...new Set([...own, ...leadWallets].map((w) => w.id))];
   }
 
   /** Stored chat statistics. Incognito usage is read from the ledger. */

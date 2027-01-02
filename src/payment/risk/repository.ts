@@ -18,6 +18,7 @@ import { leads, userLeadLinks } from "next-vibe/identity/lead/db";
 import type { EndpointLogger } from "next-vibe/logger/types";
 import { z } from "zod";
 
+import { accountWalletIds } from "@/credits/account-wallets";
 import { creditTransactions, creditWallets } from "@/credits/db";
 import { CreditTransactionType } from "@/credits/enum";
 import { notSignupCarryover } from "@/credits/usage-filter";
@@ -320,28 +321,19 @@ export async function loadCreditUsageBefore(
   userId: string,
   at: Date,
 ): Promise<number> {
+  const walletIds = await accountWalletIds(userId);
   const [row] = await db
     .select({
       spent: sql<number>`coalesce(sum(-${creditTransactions.amount}), 0)::float8`,
     })
     .from(creditTransactions)
-    .innerJoin(creditWallets, eq(creditTransactions.walletId, creditWallets.id))
     .where(
       and(
+        inArray(creditTransactions.walletId, walletIds),
         eq(creditTransactions.type, CreditTransactionType.USAGE),
         lt(creditTransactions.amount, 0),
         lte(creditTransactions.createdAt, at),
         notSignupCarryover,
-        or(
-          eq(creditWallets.userId, userId),
-          inArray(
-            creditWallets.leadId,
-            db
-              .select({ id: userLeadLinks.leadId })
-              .from(userLeadLinks)
-              .where(eq(userLeadLinks.userId, userId)),
-          ),
-        ),
       ),
     );
   return row?.spent ?? 0;
