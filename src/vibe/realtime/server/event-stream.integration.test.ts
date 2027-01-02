@@ -18,7 +18,7 @@ import { connect, createServer } from "node:net";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
-import { eq } from "drizzle-orm";
+import { eq, gte } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 
 import {
@@ -30,6 +30,7 @@ import {
 import messagesDefinitions from "../../agent/chat/threads/[threadId]/messages/definition";
 import { DefaultFolderId } from "../../core/execution-context";
 import { defaultLocale } from "../../core/i18n/core/config";
+import { drainBackgroundWork } from "../../core/utils/background-work";
 import { db } from "../../database";
 import { leads } from "../../identity/lead/db";
 import { LeadSource, LeadStatus } from "../../identity/lead/enum";
@@ -50,6 +51,7 @@ import {
   parseEventStreamOpen,
 } from "../core/event-stream";
 import { getLocalBroadcast } from "../core/local-broadcast";
+import { realtimeConnectionHourly } from "../db";
 import { EDGE_LAST_LANE_HEADER } from "../core/proxy-timing";
 import type { AnyEndpointEventEnvelope } from "../core/structured-events";
 import { parseWsFrame, WS_SUBSCRIBE_REFUSAL_PARAM } from "../core/types";
@@ -798,4 +800,23 @@ describe("HTTP event stream fallback (real client + real server)", () => {
       await stream.ended;
     }
   });
+
+  // Last: it stops the hub.
+  it("leaves one row of counts for this hour when it stops", async () => {
+    const stoppedFrom = new Date(Math.floor(Date.now() / 3_600_000) * 3_600_000);
+    server?.stop();
+    server = null;
+    expect(await drainBackgroundWork(5_000)).toBe(true);
+    const rows = await db
+      .select({ counts: realtimeConnectionHourly.counts })
+      .from(realtimeConnectionHourly)
+      .where(gte(realtimeConnectionHourly.hour, stoppedFrom));
+    const names = rows.flatMap(({ counts }) =>
+      Object.keys(counts).map((key) => key.split("/").slice(2).join("/")),
+    );
+    // SSE-2's page: on the stream first, then on the socket.
+    expect(names.some((n) => /^event-stream\.(first|steady)\.opened$/.test(n))).toBe(true);
+    expect(names.some((n) => /^websocket\.(first|steady)\.opened$/.test(n))).toBe(true);
+    expect(names.some((n) => /^(event-stream|long-poll)\.\w+\.moved/.test(n))).toBe(true);
+  }, 15_000);
 });

@@ -6,6 +6,7 @@
  * revocation all work on this surface, so both transports behave alike.
  */
 
+import type { LineMoment } from "../../logger/line-names";
 import type { LineCheckAnswer } from "../core/event-stream";
 import type { WsConnectionData } from "../core/types";
 import type { WaitingSubscribe } from "./pending-subscribes";
@@ -21,6 +22,8 @@ export interface WsConnectionDataWithProxy extends WsConnectionData {
   browserHandshake?: boolean;
   edgeLastLane?: boolean;
   transportPeerPort?: number;
+  /** When in the page's life it opened this connection, as the page says. */
+  lineMoment?: LineMoment;
   upgradeEvidence?: {
     documentBuildId: string | null;
     ingressRequestId: string | null;

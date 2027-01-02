@@ -93,6 +93,12 @@ import {
 } from "../../logger/document-lead-timing";
 import { CLIENT_LOG_PATH } from "../../logger/error-monitor/client-log/constants";
 import { KNOWN_BROWSER_EXTENSIONS } from "../../logger/error-source";
+import {
+  LINE_TALLY_HEADER,
+  type LineMoment,
+  type LineSend,
+} from "../../logger/line-names";
+import { countLineLoss, lineMoment, lineReport } from "../../logger/line-tally";
 import { OperationalOutcome } from "../../logger/operational-outcomes";
 import {
   PAGE_BUILD_HEADER_NAME,
@@ -523,6 +529,10 @@ function recordMalformedJsonResponse(
  * What happened on the wire, filled in by callApiInner so the central failure
  * report can say more than the ErrorResponseType carries.
  */
+function lineSend(method: Methods): LineSend {
+  return method === Methods.GET ? "read" : "write";
+}
+
 interface CallDiagnostics {
   startedAt: number;
   /**
@@ -534,6 +544,8 @@ interface CallDiagnostics {
   /** Sent as x-idempotency-key: the same on every attempt of one action. */
   idempotencyKey?: string;
   phase?: "prepare" | "fetch" | "response-body";
+  /** Own origin only: when in the page's life this request went out. */
+  lineMoment?: LineMoment;
   status?: number;
   transport?: "http" | "client-route";
   redirected?: boolean;
@@ -3090,6 +3102,9 @@ async function callApiTracked<TEndpoint extends CreateApiEndpointAny>(
       retryablePreRequestLoss;
     if (interruptedResponse && typeof document !== "undefined") {
       recordBrowserTransportFailure("http", requestId, failedAt);
+      if (diag.lineMoment) {
+        countLineLoss(`${lineSend(endpoint.method)}-lost`, diag.lineMoment);
+      }
     }
     const siblingDrops =
       (isIdempotentRead || retryableTelemetryFailure) && interruptedResponse
@@ -3712,6 +3727,15 @@ async function callApiInner<TEndpoint extends CreateApiEndpointAny>(
         }
         let response: Response;
         let responded = false;
+        const line = trackHttpPath
+          ? lineReport(lineSend(endpoint.method))
+          : undefined;
+        if (trackHttpPath) {
+          diag.lineMoment = lineMoment(diag.fetchStartedAt);
+        }
+        if (line) {
+          headers[LINE_TALLY_HEADER] = line.header;
+        }
         const send = (copySignal = options.signal): Promise<Response> =>
           // oxlint-disable-next-line restricted/no-raw-fetch
           fetch(url, { ...options, signal: copySignal });
@@ -3734,6 +3758,11 @@ async function callApiInner<TEndpoint extends CreateApiEndpointAny>(
                     signal: options.signal,
                   },
                   () => {
+                    // The hub never saw the first copy.
+                    countLineLoss(
+                      `${lineSend(endpoint.method)}-lost`,
+                      diag.lineMoment,
+                    );
                     const now = Date.now();
                     diag.unseenCopyAfterMs =
                       now - (diag.fetchStartedAt ?? diag.startedAt);
@@ -3745,6 +3774,7 @@ async function callApiInner<TEndpoint extends CreateApiEndpointAny>(
           responded = true;
         } finally {
           diag.fetchDispatchEvidence = finishDispatch?.();
+          line?.settle(responded);
           if (trackHttpPath) {
             recordBrowserHttpSettled(diag.requestId, Date.now(), responded);
           }

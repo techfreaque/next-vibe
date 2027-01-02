@@ -10,6 +10,7 @@ import { count, inArray, lt } from "drizzle-orm";
 import type { ResponseType } from "../../../core/route/response.schema";
 import { success } from "../../../core/route/response.schema";
 import { db } from "../../../database";
+import { realtimeConnectionHourly } from "../../../realtime/db";
 import type { EndpointLogger } from "../../types";
 import { errorLogs, operationalOutcomeHourly } from "../db";
 import type { CleanupPostResponseOutput } from "./definition";
@@ -44,6 +45,9 @@ export class ErrorLogsCleanupRepository {
     await db
       .delete(operationalOutcomeHourly)
       .where(lt(operationalOutcomeHourly.hour, cutoff));
+    await db
+      .delete(realtimeConnectionHourly)
+      .where(lt(realtimeConnectionHourly.hour, cutoff));
 
     // 2. Count-based: if total > 100K, delete oldest excess
     const [countResult] = await db.select({ count: count() }).from(errorLogs);

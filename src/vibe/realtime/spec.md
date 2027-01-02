@@ -379,6 +379,41 @@ an HTTP event stream (`core/event-stream.ts`):
   the switch loses and doubles nothing. Both switches log an info outcome
   (`WS_EVENT_STREAM_FALLBACK` with the reason, `WS_EVENT_STREAM_UPGRADED`).
 
+### An attempt past its deadline
+
+A deadline starts the next attempt over the other transport and closes nothing:
+on a slow line the first attempt is often about to open. Whichever opens first
+carries the page, the other is closed with 1000 `transport-race` before it
+subscribes, so every channel is subscribed once. One attempt per transport, each
+lives 30 s: browsers run a single WebSocket handshake per address at a time.
+
+### Line counts
+
+`realtime_connection_hourly` holds one row per UTC hour and node. Its `counts`
+are `<browser>[-mobile]/<build>/<what>` → number, where `<moment>` is `first`
+(10 s after the page began), `resume` (10 s after it came back) or `steady`:
+
+| `<what>`                                           | Counted by | Meaning                                                                                         |
+| -------------------------------------------------- | ---------- | ----------------------------------------------------------------------------------------------- |
+| `<transport>.<moment>.opened`                      | hub        | A page's connection that subscribed. `unsaid`: a page older than this count                     |
+| `<transport>.<moment>.<end>[-early]`               | hub        | How it ended: `left`, `moved`, `identity`, `cut`, `silent`, `given-up`, `other`. Early: in 60 s |
+| `read.<moment>.arrived`, `write.…`                 | hub        | Requests of pages that reached us                                                               |
+| `read-lost.<moment>`, `write-lost.…`               | page       | Requests the page lost, each attempt once                                                       |
+| `connect-late.<moment>`, `-late-opened`, `-failed` | page       | Attempts past their deadline, those that opened after it, those that ended unopened             |
+
+A page's losses travel in the `x-vibe-line` header of its next answered request
+(`logger/line-tally.ts`). A page that never comes back reports nothing: its
+losses are missing here. Connections still open are in `opened` only. The hub
+writes every 5 minutes and when it stops.
+
+```sql
+SELECT split_part(key, '/', 1) AS browser, split_part(key, '/', 2) AS build,
+       split_part(key, '/', 3) AS what, sum(value::bigint) AS n
+FROM realtime_connection_hourly, jsonb_each_text(counts)
+WHERE hour > now() - interval '1 day'
+GROUP BY 1, 2, 3 ORDER BY n DESC;
+```
+
 ---
 
 ## Cross-Instance Relay

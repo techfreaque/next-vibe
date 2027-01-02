@@ -61,6 +61,7 @@ import {
   verifyCrawler,
 } from "../../identity/middleware/lead-id/verified-crawler";
 import { UserPermissionRole } from "../../identity/roles/enum";
+import { LINE_MOMENT_PARAM, readLineMoment } from "../../logger/line-names";
 import { OperationalOutcome } from "../../logger/operational-outcomes";
 import { readPageBuildId } from "../../logger/page-build-header";
 import { userAgentFamily } from "../../logger/request-diagnostics";
@@ -138,7 +139,10 @@ import {
   acceptsCompactionRequest,
   COMPACTION_PROOF_HEADER,
 } from "./chat-compaction-auth";
-import { createConnectionHealth } from "./connection-health";
+import {
+  type ConnectionHealth,
+  createConnectionHealth,
+} from "./connection-health";
 import { flushEdgeServed } from "./edge-served";
 import { EventStreamPeer } from "./event-stream-peer";
 import { handleHttpProxy, HTTP_IDLE_TIMEOUT_SECONDS } from "./http-proxy";
@@ -914,6 +918,7 @@ async function handleClientFrame(
   ws: RealtimePeer,
   rawStr: string,
   logger: EndpointLogger,
+  health: ConnectionHealth,
 ): Promise<void> {
   let frameType: WsClientMessage["type"] | undefined;
   try {
@@ -952,6 +957,7 @@ async function handleClientFrame(
       return;
     }
 
+    health.used(ws.data);
     // A page that got no acknowledgement subscribes again. What still waits
     // here at that moment tells our delay from a line that lost the answer.
     const waiting = waitingSubscribes(ws.data, msg.channel);
@@ -1375,7 +1381,7 @@ async function openEventStream(
   logger: EndpointLogger,
   transportPeer: { address: string; port: number } | null,
   suspendIdleTimeout: () => void,
-  countOpened: (data: WsConnectionDataWithProxy) => void,
+  health: ConnectionHealth,
 ): Promise<Response> {
   if (isCrossSiteStreamRequest(req, url)) {
     return new Response("Forbidden", { status: 403 });
@@ -1504,6 +1510,8 @@ async function openEventStream(
       originRelation: eventStreamOriginRelation(req, url),
     },
     transportPeerPort: transportPeer?.port,
+    lineMoment:
+      readLineMoment(url.searchParams.get(LINE_MOMENT_PARAM)) ?? undefined,
     securityIp: securityClientIp(req.headers, transportPeer?.address),
     userAgent: req.headers.get("user-agent") ?? undefined,
   };
@@ -1521,6 +1529,7 @@ async function openEventStream(
       eventStreams.delete(closed.streamId);
     }
     wsClients.delete(closed);
+    health.closed(closed.data, code, Date.now());
     const channelCount = closed.data.channels.size;
     unsubscribeFromAll(closed, logger);
     logger.debug("[WS] Event stream closed", {
@@ -1546,7 +1555,7 @@ async function openEventStream(
     eventStreams.set(streamId, pollPeer);
     wsClients.add(pollPeer);
     recordWsOpen();
-    countOpened(peerData);
+    health.opened(peerData, "long-poll");
     recordWsBrowserHeartbeatWrite(
       pollPeer.data,
       pollPeer.send(WS_BROWSER_HEARTBEAT_FRAME),
@@ -1575,7 +1584,7 @@ async function openEventStream(
   eventStreams.set(streamId, peer);
   wsClients.add(peer);
   recordWsOpen();
-  countOpened(peerData);
+  health.opened(peerData, "event-stream");
   // The body cancel callback also ends the peer; the abort signal is the
   // earlier of the two on some runtimes.
   req.signal.addEventListener("abort", () => peer.terminate(), {
@@ -1608,6 +1617,7 @@ async function postEventStreamFrames(
   req: Request,
   url: URL,
   logger: EndpointLogger,
+  health: ConnectionHealth,
   onBodyRead?: (durationMs: number) => void,
 ): Promise<Response> {
   if (isCrossSiteStreamRequest(req, url)) {
@@ -1684,7 +1694,7 @@ async function postEventStreamFrames(
     if (peer.readyState !== 1) {
       break;
     }
-    await handleClientFrame(peer, frame, logger);
+    await handleClientFrame(peer, frame, logger, health);
   }
   return new Response(null, {
     status: 204,
@@ -1954,13 +1964,18 @@ export function startWebSocketServer(
           () => {
             bunServer.timeout(req, 0);
           },
-          connectionHealth.opened,
+          connectionHealth,
         );
       }
       if (url.pathname === EVENT_STREAM_PATH && req.method === "POST") {
         const requestId = url.searchParams.get("requestId");
         if (requestId === null || isCrossSiteStreamRequest(req, url)) {
-          return await postEventStreamFrames(req, url, logger);
+          return await postEventStreamFrames(
+            req,
+            url,
+            logger,
+            connectionHealth,
+          );
         }
         const startedAt = Date.now();
         const ingressRequestId = readWsIngressRequestId(req.headers);
@@ -1982,6 +1997,7 @@ export function startWebSocketServer(
           req,
           url,
           logger,
+          connectionHealth,
           (durationMs) => {
             bodyReadMs = durationMs;
             recordAdmitted();
@@ -2470,6 +2486,9 @@ export function startWebSocketServer(
             transportPeerPort: browserHandshake
               ? transportPeer?.port
               : undefined,
+            lineMoment:
+              readLineMoment(url.searchParams.get(LINE_MOMENT_PARAM)) ??
+              undefined,
             securityIp,
             userAgent: req.headers.get("user-agent") ?? undefined,
           } satisfies WsConnectionDataWithProxy,
@@ -2654,6 +2673,7 @@ export function startWebSocketServer(
         hostingAsnOf: (ip) => hostingAsnFromCache(ip, logger),
         isDevSsrPriming: options.isDevSsrPriming,
         isShuttingDown: () => shuttingDown,
+        countRequest: connectionHealth.request,
       });
     },
 
@@ -2736,7 +2756,7 @@ export function startWebSocketServer(
         }
         // Normal /ws connection - register initial channels from query param
         recordWsOpen();
-        connectionHealth.opened(ws.data);
+        connectionHealth.opened(ws.data, "websocket");
         wsClients.add(ws);
         if (
           isWebSocketDrainActive() &&
@@ -2799,6 +2819,7 @@ export function startWebSocketServer(
           ws,
           typeof raw === "string" ? raw : new TextDecoder().decode(raw),
           logger,
+          connectionHealth,
         );
       },
 
@@ -2814,6 +2835,7 @@ export function startWebSocketServer(
         }
         wsClients.delete(ws);
         retainBrowserSocketProgress(ws.data, "closed", code);
+        connectionHealth.closed(ws.data, code, Date.now());
         const { connectorInstanceId } = ws.data;
         // A peer that reconnected already holds a newer socket; this one is the
         // half-open leftover. Prod 12-05..12-07 (L-XnK2): connector idle cuts
@@ -3085,7 +3107,7 @@ export function startWebSocketServer(
       shuttingDown = true;
       clearInterval(replayTouchTimer);
       clearInterval(recheckTimer);
-      connectionHealth.flush();
+      connectionHealth.flush(true);
       clearInterval(keepaliveTimer);
       compaction.close();
       chatCompaction = undefined;

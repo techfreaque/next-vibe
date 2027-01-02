@@ -610,6 +610,8 @@ interface HttpProxyContext {
   logger: EndpointLogger;
   /** True once the server is stopping — suppresses retries and expected errors. */
   isShuttingDown: () => boolean;
+  /** Counts a page's request that arrived, and the lost ones it reports. */
+  countRequest?: (headers: Headers) => void;
   /**
    * Turn the listener's per-request idle timer off. Uploads restore it after
    * the body is read. Inference waits for its provider or the client closing.
@@ -663,6 +665,7 @@ export async function handleHttpProxy(
 ): Promise<Response> {
   const url = new URL(req.url);
   url.pathname = decodablePath(url.pathname);
+  ctx.countRequest?.(req.headers);
   const response = await answerHttpRequest(req, url, ctx);
   noteAnswer({
     req,

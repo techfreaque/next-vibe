@@ -53,6 +53,8 @@ import {
   recordBrowserTransportFailure,
 } from "../../logger/browser-transport-evidence";
 import { currentBuildId } from "../../logger/chunk-reload";
+import { LINE_MOMENT_PARAM } from "../../logger/line-names";
+import { countLineLoss, lineMoment } from "../../logger/line-tally";
 import { OperationalOutcome } from "../../logger/operational-outcomes";
 import { readPageBuildId } from "../../logger/page-build-header";
 import {
@@ -215,8 +217,8 @@ const FIRST_RESTART_HANDSHAKE_MS = 5_000;
  * First foreground retry after an established-socket drop (`1006` / `4002` /
  * `4004`). Reusing a wedged TCP/H2 flow used to burn 15 s of the 20 s outage
  * window, starving the second retry to ~2.8 s (prod `8YJqDpD3i5wDO2Mv`,
- * `PhBgxALrYEsYw4zo`). At 5 s a second attempt starts beside it, so that one
- * around ~7 s and gets the full 15 s budget inside the 20 s outage deadline.
+ * `PhBgxALrYEsYw4zo`). At 5 s a second attempt starts beside it
+ * and gets the full 15 s budget inside the 20 s outage deadline.
  */
 const FIRST_DROP_RETRY_HANDSHAKE_MS = 5_000;
 /** Retry early when a connection loss interrupted the background socket. */
@@ -4080,7 +4082,7 @@ function socketUrl(
   const frame = isFramePath(getCurrentPathname())
     ? `&${FRAME_SOCKET_PARAM}=1`
     : "";
-  return `${protocol}//${getCurrentHost()}${path}?requestId=${requestId}&rf=1&${WS_SUBSCRIBE_REFUSAL_PARAM}=1&${WS_BROWSER_HEARTBEAT_PARAM}=1${frame}${retry}${restart}${documentBuild}${ticket === null ? "" : `&ticket=${encodeURIComponent(ticket)}`}`;
+  return `${protocol}//${getCurrentHost()}${path}?requestId=${requestId}&${LINE_MOMENT_PARAM}=${lineMoment()}&rf=1&${WS_SUBSCRIBE_REFUSAL_PARAM}=1&${WS_BROWSER_HEARTBEAT_PARAM}=1${frame}${retry}${restart}${documentBuild}${ticket === null ? "" : `&ticket=${encodeURIComponent(ticket)}`}`;
 }
 
 function openSocket(
@@ -4111,6 +4113,7 @@ function openSocket(
   lastLogger = logger;
   ensureLivenessTimer();
   const connectStartedAt = upgraded?.startedAt ?? race?.startedAt ?? Date.now();
+  const moment = lineMoment(connectStartedAt);
   const resumedFromBackgroundPark =
     backgroundParkedAt !== null && pendingDrop === null;
   const parkedForMs =
@@ -4323,6 +4326,11 @@ function openSocket(
       markFirstAckDelayed();
     }
     if (socketOpenedAt === null && !pageUnloading) {
+      if (timedOut) {
+        countLineLoss("connect-late", moment);
+      } else if (event.code === WS_ABNORMAL_CLOSE_CODE) {
+        countLineLoss("connect-failed", moment);
+      }
       if (transport === "websocket") {
         const fallbackReason = noteFailedWsHandshake(
           requestId,
@@ -4748,6 +4756,7 @@ function openSocket(
       sharedWs !== ws && overdueAttempts.get(kind)?.socket === ws;
     if (openedOverdue) {
       // It was only slow. The attempt the page waits for now has lost.
+      countLineLoss("connect-late-opened", moment);
       overdueAttempts.delete(kind);
       const waiting = sharedWs;
       clearReconnectTimer();

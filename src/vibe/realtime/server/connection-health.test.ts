@@ -40,11 +40,11 @@ it("counts opened pages, and cuts only when they hit many visitors at once", () 
     vibe: () => undefined,
     error: () => undefined,
   };
-  const health = createConnectionHealth(logger);
-  health.opened(page("a"));
-  health.opened(page("b"));
-  health.opened(page("c", { selfHub: true }));
-  health.opened(page("d", { connectorInstanceId: "peer" }));
+  const health = createConnectionHealth(logger, () => Promise.resolve());
+  health.opened(page("a"), "websocket");
+  health.opened(page("b"), "long-poll");
+  health.opened(page("c", { selfHub: true }), "websocket");
+  health.opened(page("d", { connectorInstanceId: "peer" }), "websocket");
   // One visitor on a bad line, and five lines that broke at different times.
   for (let i = 0; i < 20; i++) {
     health.cut(page("a"), NOW + i * 10);
@@ -69,4 +69,47 @@ it("counts opened pages, and cuts only when they hit many visitors at once", () 
       sample: { outcomeCount: 7 },
     },
   ]);
+});
+
+it("counts a connection by its first subscribe and by its end", async () => {
+  const silent = (): undefined => undefined;
+  const logger: EndpointLogger = {
+    isDebugEnabled: false,
+    debug: silent,
+    info: silent,
+    warn: silent,
+    vibe: silent,
+    error: silent,
+  };
+  let written: Record<string, number> = {};
+  const health = createConnectionHealth(logger, (hour, counts) => {
+    written = counts;
+    return Promise.resolve();
+  });
+  const held = page("a", { lineMoment: "resume" });
+  const lostRace = page("a", { lineMoment: "resume" });
+  const old = page("b");
+  for (const data of [held, lostRace, old]) {
+    health.opened(data, "websocket");
+  }
+  health.used(held);
+  health.used(held);
+  health.used(old);
+  health.closed(lostRace, 1000, NOW + 10);
+  health.closed(held, 1001, NOW + 90_000);
+  health.closed(old, 1006, NOW + 1_000);
+  health.request(
+    new Headers({ "x-vibe-line": "write.steady;connect-late.resume=2" }),
+  );
+  health.request(new Headers());
+  health.flush(true);
+  await Bun.sleep(1);
+  expect(written).toEqual({
+    "none/unknown/websocket.resume.opened": 1,
+    "none/unknown/websocket.resume.left": 1,
+    "none/unknown/websocket.unsaid.opened": 1,
+    "none/unknown/websocket.unsaid.cut-early": 1,
+    "none/unknown/write.steady.arrived": 1,
+    "none/unknown/connect-late.resume": 2,
+  });
 });
