@@ -505,6 +505,7 @@ export async function runTurn(
       data.model,
       (streamLoop?.p.modelConfig ?? modelConfig).apiProvider,
       toolExecutionContext.streamRunId,
+      data.operation,
     );
     // Compaction, tool steps and finalization all charge this run's writer.
     // Capture even when the provider returned before an assistant row existed.

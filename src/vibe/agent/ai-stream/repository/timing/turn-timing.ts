@@ -1245,6 +1245,8 @@ export class TurnTiming {
     model: ChatModelId,
     provider: string,
     runId: string | undefined,
+    /** Send, retry or edit: tells a person's repeats from ours by run id. */
+    operation?: string,
   ): void {
     // The stream consumer and SDK step callbacks can observe the two halves
     // in either order. Decide once the provider and persistence work ends.
@@ -1279,7 +1281,13 @@ export class TurnTiming {
     this.toolValidationReports.length = 0;
     this.deliveredValidationReceipts.clear();
     const timing = this.snapshot();
-    logger.info("[AI Stream] Turn timing", { model, provider, runId, timing });
+    logger.info("[AI Stream] Turn timing", {
+      model,
+      provider,
+      runId,
+      operation,
+      timing,
+    });
     if (
       this.firstDeltaQueuedAtMs !== undefined &&
       this.firstDeltaPublishedAtMs === undefined
