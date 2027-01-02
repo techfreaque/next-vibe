@@ -10,7 +10,7 @@
  */
 
 import { listedTokenRateToCredits, type RetailPriceRoute } from "../models";
-import { getMeasuredAnswers } from "./answer-price";
+import type { PageAnswers } from "./answer-price";
 import { activeTokenRates, type TieredTokenRates } from "./token-tariffs";
 
 /** Credits per million tokens. */
@@ -46,13 +46,18 @@ export function listedTokenPrices(
 /** What people pay, where the listed price of the model does not say it. */
 export function paidPrices(
   id: string | undefined,
+  measured: PageAnswers,
 ): PaidTokenPrices | undefined {
-  return id === undefined ? undefined : getMeasuredAnswers()?.tokenPrices?.[id];
+  return id === undefined ? undefined : measured?.tokenPrices?.[id];
 }
 
 export function tokenPrices(
   route: TieredTokenRates & RetailPriceRoute & { id?: string },
+  measured: PageAnswers,
   promptTokens?: number,
 ): TokenPrices {
-  return { ...listedTokenPrices(route, promptTokens), ...paidPrices(route.id) };
+  return {
+    ...listedTokenPrices(route, promptTokens),
+    ...paidPrices(route.id, measured),
+  };
 }

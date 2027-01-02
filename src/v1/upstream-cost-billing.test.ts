@@ -526,7 +526,7 @@ describe("/v1 bills OpenRouter models at real upstream cost", () => {
     }
     // Exercise provider variants even when Atlas has no key for their route.
     for (const option of chatModelOptionsPool) {
-      verify(option, chatTokenPricing(option));
+      verify(option, chatTokenPricing(option, null));
     }
   });
 

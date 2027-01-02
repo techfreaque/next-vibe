@@ -220,6 +220,7 @@ export function ModelCreditDisplay({
   const shown = (value: number): string => formatCreditPrice(value, locale);
   const model = usePricedModel(modelId, modelOption);
   const sellsCredits = useCreditSalesOn();
+  const measured = useKnownProviderAvailability()?.measuredAnswers;
   const subscription =
     viewerIsOwner && model ? ownerSubscriptionName(model) : null;
   const inChat = chatPrice?.turns.length ? chatPrice : undefined;
@@ -283,6 +284,7 @@ export function ModelCreditDisplay({
     costCredits = estimateChatCredits(
       model,
       inChat ?? { turns: [], promptTokens: undefined },
+      measured,
     ).credits;
     costText = formatChatPriceLabel(
       costCredits,
@@ -380,9 +382,10 @@ export function ModelPriceHint({
   const { t } = scopedTranslation.scopedT(locale);
   const model = usePricedModel(modelId, modelOption);
   const sellsCredits = useCreditSalesOn();
+  const measured = useKnownProviderAvailability()?.measuredAnswers;
   const subscription =
     viewerIsOwner && model ? ownerSubscriptionName(model) : null;
-  const figures = model ? priceFigures(model, nextInChat) : null;
+  const figures = model ? priceFigures(model, measured, nextInChat) : null;
   return (
     <Popover hint openDelay={250} closeDelay={150}>
       <PopoverTrigger asChild>

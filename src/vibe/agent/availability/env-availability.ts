@@ -15,10 +15,8 @@ import {
 import { agentPublicFlags, resolveWalletProviderApiKey } from "../env";
 import { applyInstallationModels } from "../models/access/installation-store";
 import type { InstallationModels } from "../models/access/rules";
-import {
-  getMeasuredAnswers,
-  type MeasuredAnswers,
-} from "../models/pricing/answer-price";
+import type { MeasuredAnswers } from "../models/pricing/answer-price";
+import { getMeasuredAnswers } from "../models/pricing/measured-answers.server";
 import { agentAvailabilityStore } from "./env-availability-state";
 import type { EndedRoute, HeldRoute } from "./route-availability";
 

@@ -28,15 +28,17 @@ import {
   type JSX,
   type ReactNode,
   useContext,
+  useEffect,
   useLayoutEffect,
   useMemo,
+  useState,
 } from "react";
 import { useStore } from "zustand";
 
 import { applyInstallationModels } from "../models/access/installation-store";
-import { setMeasuredAnswers } from "../models/pricing/answer-price";
 import type { AgentEnvAvailability } from "./env-availability";
 import { agentAvailabilityStore } from "./env-availability-state";
+import { nextHoldEnd, withoutEndedHolds } from "./route-availability";
 
 declare global {
   var __vibeAgentAvailabilityContext:
@@ -47,6 +49,9 @@ declare global {
 // HMR and lazy SSR chunks can evaluate this module separately from the root.
 const AvailabilityContext = (globalThis.__vibeAgentAvailabilityContext ??=
   createContext<AgentEnvAvailability | null>(null));
+
+/** setTimeout fires at once above this. */
+const LONGEST_TIMER_MS = 2 ** 31 - 1;
 
 /**
  * Seeds the store with the value its surface computed. The root layout passes
@@ -64,16 +69,22 @@ export function AgentAvailabilityProvider({
   children: ReactNode;
 }): JSX.Element {
   const saved = useStore(agentAvailabilityStore, (state) => state.savedModels);
+  // Holds as the server listed them for the first render, which has to repeat
+  // the HTML of a page that may come from a cache. Ended ones leave afterwards.
+  const [readAt, setReadAt] = useState(0);
   const availability = useMemo(
-    () => (saved ? { ...rendered, installationModels: saved } : rendered),
-    [rendered, saved],
+    () =>
+      withoutEndedHolds(
+        saved ? { ...rendered, installationModels: saved } : rendered,
+        readAt,
+      ),
+    [rendered, saved, readAt],
   );
   // The model lists below are module data: they take the decisions first. On
   // the server getEnvAvailability() did it, and a draft made from the keys
   // alone would take the decisions back for everybody.
   if (typeof window !== "undefined") {
     applyInstallationModels(availability);
-    setMeasuredAnswers(availability.measuredAnswers ?? null);
   }
   if (agentAvailabilityStore.getState().availability === null) {
     agentAvailabilityStore.setState({ availability });
@@ -82,6 +93,17 @@ export function AgentAvailabilityProvider({
     if (agentAvailabilityStore.getState().availability !== availability) {
       agentAvailabilityStore.setState({ availability });
     }
+  }, [availability]);
+  useEffect(() => {
+    const until = nextHoldEnd(availability);
+    if (until === undefined) {
+      return undefined;
+    }
+    const timer = setTimeout(
+      () => setReadAt(Math.max(Date.now(), until)),
+      Math.min(Math.max(until - Date.now(), 0), LONGEST_TIMER_MS),
+    );
+    return (): void => clearTimeout(timer);
   }, [availability]);
   return (
     <AvailabilityContext.Provider value={availability}>

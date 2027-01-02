@@ -3,6 +3,7 @@ import {
   listedTokenRateToCredits,
   type PricedRoute,
 } from "next-vibe/agent/models/models";
+import type { PageAnswers } from "next-vibe/agent/models/pricing/answer-price";
 import { paidPrices } from "next-vibe/agent/models/pricing/token-prices";
 import {
   type TieredTokenRates,
@@ -47,13 +48,14 @@ export function chatTokenPricing(
     apiProvider: ApiProvider;
     providerModel?: string;
   },
+  measured: PageAnswers,
 ): CreditRates & { tiers?: CreditTier[] } {
   const tiers = tokenTariffs(model);
   const route = {
     apiProvider: model.apiProvider,
     providerModel: model.providerModel,
   };
-  const paid = paidPrices(model.id);
+  const paid = paidPrices(model.id, measured);
   return {
     ...creditRates(model, route),
     ...(paid && {

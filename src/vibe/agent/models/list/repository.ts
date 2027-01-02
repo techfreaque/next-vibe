@@ -50,7 +50,11 @@ import {
   getModelPriceBasis,
   modelProviders,
 } from "../models";
-import { answerPrice, roundAnswerPrice } from "../pricing/answer-price";
+import {
+  answerPrice,
+  type PageAnswers,
+  roundAnswerPrice,
+} from "../pricing/answer-price";
 import type { ModelListGetResponseOutput, ModelListItem } from "./definition";
 import { type ModelListT, scopedTranslation } from "./i18n";
 
@@ -173,6 +177,7 @@ function mapDefinitionToItem(
   def: ModelDefinition,
   /** What `price` and `id` stand for: the option a call of this model runs. */
   option: AnyModelOption,
+  measured: PageAnswers,
   t: ReturnType<typeof agentScopedTranslation.scopedT>["t"],
   listT: ModelListT,
   locale: CountryLanguage,
@@ -192,7 +197,7 @@ function mapDefinitionToItem(
     content: keyToLabel(def.content),
     price:
       getModelPriceBasis(option).unit === "message"
-        ? roundAnswerPrice(answerPrice(option))
+        ? roundAnswerPrice(answerPrice(option, measured))
         : getModelPrice(option),
     priceUnit: describePriceUnit(option, listT, locale),
     supportsTools: def.supportsTools,
@@ -454,7 +459,18 @@ export const ModelsListRepository = {
     const hint = [searchHint, pageHint].filter(Boolean).join(" ") || undefined;
     const models = (paged?.rows ?? filtered).flatMap((def) => {
       const option = optionByName.get(def.name);
-      return option ? [mapDefinitionToItem(def, option, t, listT, locale)] : [];
+      return option
+        ? [
+            mapDefinitionToItem(
+              def,
+              option,
+              availability.measuredAnswers,
+              t,
+              listT,
+              locale,
+            ),
+          ]
+        : [];
     });
 
     return success({

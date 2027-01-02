@@ -1896,7 +1896,10 @@ export function ModelSelector({
         if (aAvail !== bAvail) {
           return aAvail - bAvail;
         }
-        return shownModelPrice(a) - shownModelPrice(b);
+        return (
+          shownModelPrice(a, availability.measuredAnswers) -
+          shownModelPrice(b, availability.measuredAnswers)
+        );
       });
       const grouped: Record<string, AnyModelOptionWithVision[]> = {};
       for (const model of sorted) {
@@ -1931,7 +1934,7 @@ export function ModelSelector({
             // The owner pays no credits on their own subscription.
             return { value: 0, label: t("creditDisplay.subscription.badge") };
           }
-          const cost = shownModelPrice(priced);
+          const cost = shownModelPrice(priced, availability.measuredAnswers);
           // Transcription sorts by what its badge shows: credits per minute
           // (the 30 s reference price hits per-request floors and ties).
           const minute = sttMinuteCredits(priced);

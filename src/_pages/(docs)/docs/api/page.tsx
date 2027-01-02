@@ -67,7 +67,10 @@ import {
 } from "@/v1/reference/_components/docs-toc";
 import { PanelTabs } from "@/v1/reference/_components/panel-tabs";
 import { scopedTranslation } from "@/v1/reference/i18n";
-import { buildDocsSnippets } from "@/v1/reference/snippets";
+import {
+  buildDocsSnippets,
+  buildModelsResponse,
+} from "@/v1/reference/snippets";
 import {
   V1_MAX_AUDIO_BYTES,
   V1_MAX_EMBEDDING_INPUTS,
@@ -79,6 +82,7 @@ export interface ApiDocsPageData {
   locale: CountryLanguage;
   modelCount: number;
   baseUrl: string;
+  modelsResponse: string;
   platform: Platform;
 }
 
@@ -88,9 +92,11 @@ export async function tanstackLoader({
   params: Promise<{ locale: CountryLanguage }>;
 }): Promise<ApiDocsPageData> {
   const { locale } = await params;
+  const availability = await getEnvAvailability();
   return {
     locale,
-    modelCount: getPublicChatModelCount(await getEnvAvailability()),
+    modelCount: getPublicChatModelCount(availability),
+    modelsResponse: buildModelsResponse(availability.measuredAnswers),
     baseUrl: buildPublicApiBaseUrl(envClient.NEXT_PUBLIC_APP_URL, locale),
     platform: Platform.NEXT_PAGE,
   };
@@ -202,6 +208,7 @@ export function TanstackPage({
   locale,
   modelCount,
   baseUrl,
+  modelsResponse,
 }: ApiDocsPageData): JSX.Element {
   const { t } = scopedTranslation.scopedT(locale);
   const { t: configT } = configScopedTranslation.scopedT(locale);
@@ -1066,7 +1073,7 @@ export function TanstackPage({
               <ResponseExample
                 summary={t("code.showResponse")}
                 title="200"
-                tabs={[json("json", snippets.modelsResponse)]}
+                tabs={[json("json", modelsResponse)]}
                 {...copy}
               />
               <Prose>{t("models.note")}</Prose>

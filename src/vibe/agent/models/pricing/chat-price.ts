@@ -1,5 +1,10 @@
 import { calculateCreditCost, type CreditCostInput } from "../models";
-import { ANSWER_TOKENS, answerPrice, listedAnswerPrice } from "./answer-price";
+import {
+  ANSWER_TOKENS,
+  answerPrice,
+  listedAnswerPrice,
+  type PageAnswers,
+} from "./answer-price";
 
 /** What one finished turn of a chat used and cost, all its requests together. */
 export interface ChargedTurn {
@@ -53,6 +58,7 @@ function tokenCredits(route: CreditCostInput, turn: ChargedTurn): number {
 export function estimateChatCredits(
   route: CreditCostInput,
   { turns, promptTokens }: ChatPriceBasis,
+  measured: PageAnswers,
 ): ChatPriceEstimate {
   const read = turns
     .filter(({ credits, outputTokens }) => credits > 0 && outputTokens > 0)
@@ -83,7 +89,7 @@ export function estimateChatCredits(
   const growth = Math.max(1, (promptTokens ?? 0) / usual.inputTokens);
   return {
     credits:
-      answerPrice(route) *
+      answerPrice(route, measured) *
       (listedAnswerPrice(route, "usual", growth) /
         (listedAnswerPrice(route) || 1)),
     inputTokens: Math.round(usual.inputTokens * growth),

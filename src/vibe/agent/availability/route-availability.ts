@@ -56,6 +56,24 @@ export function withoutRouteHolds<
     : { ...availability, heldRoutes: undefined };
 }
 
+/** The same availability without the holds that ended before `now`. */
+export function withoutEndedHolds<
+  T extends { readonly heldRoutes?: readonly HeldRoute[] },
+>(availability: T, now: number): T {
+  const held = availability.heldRoutes?.filter(({ until }) => until > now);
+  return held?.length === availability.heldRoutes?.length
+    ? availability
+    : { ...availability, heldRoutes: held };
+}
+
+/** When the next hold ends; undefined without one. */
+export function nextHoldEnd(availability: {
+  readonly heldRoutes?: readonly HeldRoute[];
+}): number | undefined {
+  const ends = availability.heldRoutes?.map(({ until }) => until) ?? [];
+  return ends.length > 0 ? Math.min(...ends) : undefined;
+}
+
 /**
  * The model family of a provider model id: its vendor prefix
  * ("anthropic/claude-sonnet-5.5" -> "anthropic"). An id without a prefix is
@@ -71,12 +89,14 @@ export function providerModelFamily(providerModel: string): string {
 /**
  * The hold on this route when its provider reported it down, else undefined.
  * A model whose every route is paused is shown as temporarily unavailable,
- * never replaced by another model (Max 2026-12-18).
+ * never replaced by another model (Max 2026-12-18). A browser asks no clock:
+ * the provider takes ended holds out (env-availability-store.tsx), and a cached
+ * page would differ from its HTML.
  */
 export function isRouteProviderPaused(
   route: { readonly apiProvider: string; readonly providerModel: string },
   availability: { readonly heldRoutes?: readonly HeldRoute[] },
-  now: number = Date.now(),
+  now: number = typeof window === "undefined" ? Date.now() : 0,
 ): HeldRoute | undefined {
   const routeFamily = providerModelFamily(route.providerModel);
   let latest: HeldRoute | undefined;

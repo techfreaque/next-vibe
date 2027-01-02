@@ -13,6 +13,7 @@ import { ImageGenModelId } from "next-vibe/agent/media/image-generation/models";
 import { MusicGenModelId } from "next-vibe/agent/media/music-generation/models";
 import { TtsModelId } from "next-vibe/agent/media/text-to-speech/models";
 import { VideoGenModelId } from "next-vibe/agent/media/video-generation/models";
+import type { PageAnswers } from "next-vibe/agent/models/pricing/answer-price";
 
 import {
   API_KEY_PLACEHOLDER,
@@ -37,7 +38,6 @@ const ANTHROPIC_DEFAULT_ID = "claude-sonnet-4-5-20250929";
 
 export interface DocsSnippets {
   models: string;
-  modelsResponse: string;
   chat: string;
   chatResponse: string;
   stream: string;
@@ -93,14 +93,9 @@ export interface DocsSnippets {
   envSetup: string;
 }
 
-export function buildDocsSnippets(baseUrl: string): DocsSnippets {
-  const auth = `-H "Authorization: Bearer ${API_KEY_PLACEHOLDER}"`;
-  const anthropicBaseUrl = toAnthropicBaseUrl(baseUrl);
-  const apiOrigin = new URL(baseUrl).origin;
-  return {
-    models: `curl ${baseUrl}/models \\
-  ${auth}`,
-    modelsResponse: `{
+/** Names prices, so the page data carries it: a price may change later. */
+export function buildModelsResponse(measured: PageAnswers): string {
+  return `{
   "object": "list",
   "data": [
     {
@@ -113,10 +108,19 @@ export function buildDocsSnippets(baseUrl: string): DocsSnippets {
       "supports_tools": true,
       "input_modalities": ["text"],
       "output_modalities": ["text"],
-      "pricing": ${JSON.stringify(chatTokenPricing(chatModelOptionsIndex[DOCS_EXAMPLE_MODEL]), null, 2).replaceAll("\n", "\n      ")}
+      "pricing": ${JSON.stringify(chatTokenPricing(chatModelOptionsIndex[DOCS_EXAMPLE_MODEL], measured), null, 2).replaceAll("\n", "\n      ")}
     }
   ]
-}`,
+}`;
+}
+
+export function buildDocsSnippets(baseUrl: string): DocsSnippets {
+  const auth = `-H "Authorization: Bearer ${API_KEY_PLACEHOLDER}"`;
+  const anthropicBaseUrl = toAnthropicBaseUrl(baseUrl);
+  const apiOrigin = new URL(baseUrl).origin;
+  return {
+    models: `curl ${baseUrl}/models \\
+  ${auth}`,
     chat: `curl ${baseUrl}/chat/completions \\
   ${auth} \\
   -H "Content-Type: application/json" \\

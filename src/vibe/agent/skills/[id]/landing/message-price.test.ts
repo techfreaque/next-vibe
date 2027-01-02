@@ -26,13 +26,13 @@ describe("skill message price", () => {
     }
 
     const credits = calculateCreditCost(model, 0, 0);
-    expect(getSkillMessagePrice(model, "en-US")).toEqual({
+    expect(getSkillMessagePrice(model, "en-US", null)).toEqual({
       modelId: model.id,
       credits,
       creditLabel: formatAnswerCredits(credits, "en-US"),
       basis: null,
     });
-    expect(getSkillMessagePrice(model, "de-DE").creditLabel).toBe(
+    expect(getSkillMessagePrice(model, "de-DE", null).creditLabel).toBe(
       formatAnswerCredits(credits, "de-DE"),
     );
   });
@@ -46,8 +46,8 @@ describe("skill message price", () => {
         return;
       }
 
-      const price = getSkillMessagePrice(model, "en-US");
-      expect(price.credits).toBe(answerPrice(model));
+      const price = getSkillMessagePrice(model, "en-US", null);
+      expect(price.credits).toBe(answerPrice(model, null));
       expect(price.basis).toEqual({ includesImage: false });
     },
   );
@@ -59,7 +59,7 @@ describe("skill message price", () => {
       return;
     }
 
-    const price = getSkillMessagePrice(model, "en-US");
+    const price = getSkillMessagePrice(model, "en-US", null);
     const imageTokens = getEstimatedImageOutputTokens(model);
     expect(price.credits).toBeGreaterThan(
       calculateCreditCost(model, 0, imageTokens, 0, 0, imageTokens),
@@ -121,7 +121,7 @@ describe("owner subscription price", () => {
     }
     const subscription = ownerSubscriptionName(route);
     expect(subscription).toBe("Claude");
-    expect(getSkillMessagePrice(route, "en-US", subscription)).toEqual({
+    expect(getSkillMessagePrice(route, "en-US", null, subscription)).toEqual({
       modelId: route.id,
       credits: 0,
       creditLabel: "",
@@ -139,7 +139,7 @@ describe("owner subscription price", () => {
     if (!model) {
       return;
     }
-    const price = getSkillMessagePrice(model, "en-US");
+    const price = getSkillMessagePrice(model, "en-US", null);
     expect(Object.hasOwn(price, "ownerSubscription")).toBe(false);
     expect(price.credits).toBeGreaterThan(0);
   });

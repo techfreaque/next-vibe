@@ -91,7 +91,7 @@ export class V1ModelsRepository {
           supports_tools: m.supportsTools,
           input_modalities: m.inputs,
           output_modalities: m.outputs,
-          pricing: chatTokenPricing(m),
+          pricing: chatTokenPricing(m, availability.measuredAnswers),
         })),
         ...media.map((m) => ({
           id: m.id,

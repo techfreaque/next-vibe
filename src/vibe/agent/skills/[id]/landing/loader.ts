@@ -652,6 +652,7 @@ export async function loadSkillLandingPage(
         ? getSkillMessagePrice(
             priceRoute,
             locale,
+            availability.measuredAnswers,
             ownerRoute ? ownerSubscriptionName(ownerRoute) : null,
           )
         : null,

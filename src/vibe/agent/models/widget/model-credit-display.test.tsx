@@ -16,7 +16,6 @@ import { AgentAvailabilityProvider } from "../../availability/env-availability-s
 import { imageGenModelOptions } from "../../media/image-generation/models";
 import { SttModelId, sttModelOptions } from "../../media/speech-to-text/models";
 import { ApiProvider, getModelPrice, ownerSubscriptionName } from "../models";
-import { setMeasuredAnswers } from "../pricing/answer-price";
 import { formatAnswerPriceLabel } from "../pricing/price-label";
 import {
   ChatPriceComparisonNote,
@@ -261,6 +260,8 @@ test("a listed price is one this instance can charge", async () => {
           ...(await getEnvAvailability()),
           nanoGPT: true,
           computeCheap,
+          // Two digits hide a small difference between two routes.
+          measuredAnswers: { models: {}, scale: { usual: 1000 } },
         }}
       >
         <ModelCreditDisplay
@@ -270,10 +271,7 @@ test("a listed price is one this instance can charge", async () => {
         />
       </AgentAvailabilityProvider>,
     ).match(/~[\d.,]+/)?.[0];
-  // Two digits hide a small difference between two routes: count in thousands.
-  setMeasuredAnswers({ models: {}, scale: { usual: 1000 } });
   const [cheaper, served] = [await listed(true), await listed(false)];
-  setMeasuredAnswers(null);
   expect(cheaper).toBeDefined();
   expect(served).toBeDefined();
   expect(served).not.toBe(cheaper);

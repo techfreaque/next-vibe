@@ -301,12 +301,14 @@ function buildModelFacts(
     return null;
   }
 
-  const creditsPerMessage = roundAnswerPrice(answerPrice(serving));
+  const creditsPerMessage = roundAnswerPrice(
+    answerPrice(serving, availability.measuredAnswers),
+  );
   const prices =
     "inputTokenCost" in serving &&
     typeof serving.inputTokenCost === "number" &&
     typeof serving.outputTokenCost === "number"
-      ? tokenPrices(serving)
+      ? tokenPrices(serving, availability.measuredAnswers)
       : null;
   const tokenPrice = prices && {
     inputCredits: prices.read,

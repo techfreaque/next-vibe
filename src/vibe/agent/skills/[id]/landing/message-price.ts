@@ -1,6 +1,9 @@
 import type { ChatModelOption } from "next-vibe/agent/ai-stream/models";
 import { getEstimatedImageOutputTokens } from "next-vibe/agent/models/models";
-import { answerPrice } from "next-vibe/agent/models/pricing/answer-price";
+import {
+  answerPrice,
+  type PageAnswers,
+} from "next-vibe/agent/models/pricing/answer-price";
 import { formatAnswerCredits } from "next-vibe/agent/models/pricing/price-label";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 
@@ -26,6 +29,7 @@ export interface SkillMessagePrice {
 export function getSkillMessagePrice(
   model: ChatModelOption,
   locale: CountryLanguage,
+  measured: PageAnswers,
   ownerSubscription: string | null = null,
 ): SkillMessagePrice {
   if (ownerSubscription !== null) {
@@ -37,7 +41,7 @@ export function getSkillMessagePrice(
       ownerSubscription,
     };
   }
-  const credits = answerPrice(model);
+  const credits = answerPrice(model, measured);
   const creditLabel = formatAnswerCredits(credits, locale);
   if (typeof model.creditCost === "number") {
     return { modelId: model.id, credits, creditLabel, basis: null };

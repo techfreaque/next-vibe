@@ -12,7 +12,7 @@ describe("figures in the price box", () => {
   it("gives every paid chat model real numbers", () => {
     expect(paid.length).toBeGreaterThan(50);
     for (const option of paid) {
-      const figures = priceFigures(option);
+      const figures = priceFigures(option, null);
       if (!figures) {
         expect.unreachable(option.id);
       }
@@ -24,7 +24,7 @@ describe("figures in the price box", () => {
 
   it("has no token lines where nobody pays by the token", () => {
     const [anyModel] = paid;
-    const picture = priceFigures({ ...anyModel, creditCostPerImage: 3 });
+    const picture = priceFigures({ ...anyModel, creditCostPerImage: 3 }, null);
     expect(picture?.unit).toBe("picture");
     expect(picture?.rates).toEqual([]);
     const [one, ten] = picture?.examples ?? [];
@@ -38,7 +38,7 @@ describe("figures in the price box", () => {
       creditCostPerSecond: 3,
       defaultDurationSeconds: 5,
       pricingByResolution: { "1080p": 14, "480p": 2, "720p": 3 },
-    });
+    }, null);
     expect(figures?.examples.map(({ size }) => size)).toEqual([
       "480p",
       "720p",
@@ -50,7 +50,7 @@ describe("figures in the price box", () => {
 
   it("only promises a saving the rates show", () => {
     for (const option of paid) {
-      const figures = priceFigures(option);
+      const figures = priceFigures(option, null);
       const rate = (key: string): number | undefined =>
         figures?.rates.find((entry) => entry.key === key)?.credits;
       const read = rate("reads");

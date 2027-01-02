@@ -81,21 +81,8 @@ export const ANSWER_TOKENS: Readonly<Record<AnswerKind, AnswerTokens>> = {
 export const SHORT_PROMPT_TOKENS = 25_000;
 export const LONG_PROMPT_TOKENS = 40_000;
 
-declare global {
-  var __vibeMeasuredAnswers: { current: MeasuredAnswers | null } | undefined;
-}
-
-// Next.js evaluates this module once per bundle graph.
-const measured = (globalThis.__vibeMeasuredAnswers ??= { current: null });
-
-/** The server sets what it measured, a page what the server handed it. */
-export function setMeasuredAnswers(answers: MeasuredAnswers | null): void {
-  measured.current = answers;
-}
-
-export function getMeasuredAnswers(): MeasuredAnswers | null {
-  return measured.current;
-}
+/** The measurement the prices of one page or answer come from. */
+export type PageAnswers = MeasuredAnswers | null | undefined;
 
 /** From here on whole credits are shown. */
 export const WHOLE_CREDITS_FROM = 9.95;
@@ -135,6 +122,7 @@ export function listedAnswerPrice(
 /** Credits an answer on `route` costs; 0 for a free model. */
 export function answerPrice(
   route: CreditCostInput & { id?: string },
+  measured: PageAnswers,
   kind: AnswerKind = "usual",
 ): number {
   const listed = listedAnswerPrice(route, kind);
@@ -142,13 +130,12 @@ export function answerPrice(
   if (listed === 0 || hasFixedAnswerPrice(route)) {
     return listed;
   }
-  const model =
-    route.id === undefined ? undefined : measured.current?.models[route.id];
+  const model = route.id === undefined ? undefined : measured?.models[route.id];
   const own = model?.[kind];
   if (own !== undefined) {
     return own;
   }
-  const scale = (of: AnswerKind): number => measured.current?.scale[of] ?? 1;
+  const scale = (of: AnswerKind): number => measured?.scale[of] ?? 1;
   const estimate = listed * scale(kind);
   return model === undefined
     ? estimate
@@ -159,8 +146,9 @@ export function answerPrice(
 /** The number beside a model of any kind: an answer, a picture, a clip. */
 export function shownModelPrice(
   model: CreditCostInput & { id?: string },
+  measured: PageAnswers,
 ): number {
   return typeof model.creditCost === "function"
-    ? answerPrice(model)
+    ? answerPrice(model, measured)
     : getModelPrice(model);
 }

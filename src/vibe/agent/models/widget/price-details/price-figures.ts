@@ -15,6 +15,7 @@ import {
   ANSWER_TOKENS,
   answerPrice,
   hasFixedAnswerPrice,
+  type PageAnswers,
 } from "../../pricing/answer-price";
 import { tokenPrices } from "../../pricing/token-prices";
 
@@ -80,10 +81,12 @@ export interface PriceFigures {
 
 function tokenFigures(
   model: CreditCostInput & { id?: string },
+  measured: PageAnswers,
   nextInChat: number | undefined,
 ): PriceFigures {
   const { read, again, store, write } = tokenPrices(
     model,
+    measured,
     ANSWER_TOKENS.usual.inputTokens,
   );
   const cheaperAgain = again !== undefined && again < read;
@@ -93,9 +96,9 @@ function tokenFigures(
       ...(nextInChat === undefined
         ? []
         : [{ key: "chat" as const, credits: nextInChat }]),
-      { key: "short", credits: answerPrice(model, "short") },
-      { key: "long", credits: answerPrice(model, "long") },
-      { key: "tools", credits: answerPrice(model, "tools") },
+      { key: "short", credits: answerPrice(model, measured, "short") },
+      { key: "long", credits: answerPrice(model, measured, "long") },
+      { key: "tools", credits: answerPrice(model, measured, "tools") },
     ],
     cachedSaving: cheaperAgain ? 1 - again / read : null,
     fixed: false,
@@ -149,6 +152,7 @@ function pricedSizes(model: PricedModel): { size: string; rate: number }[] {
 /** Null for a model that costs nothing. */
 export function priceFigures(
   model: PricedModel,
+  measured: PageAnswers,
   /** Expected price of the next message of the open chat. */
   nextInChat?: number,
 ): PriceFigures | null {
@@ -245,10 +249,10 @@ export function priceFigures(
     return {
       ...plain("answer", [
         { key: "fixed", credits: price },
-        { key: "fixedTools", credits: answerPrice(model, "tools") },
+        { key: "fixedTools", credits: answerPrice(model, measured, "tools") },
       ]),
       fixed: true,
     };
   }
-  return tokenFigures(model, nextInChat);
+  return tokenFigures(model, measured, nextInChat);
 }

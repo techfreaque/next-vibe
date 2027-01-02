@@ -18,6 +18,7 @@ import {
   ANSWER_TOKENS,
   answerPrice,
   listedAnswerPrice,
+  type PageAnswers,
   roundAnswerPrice,
 } from "next-vibe/agent/models/pricing/answer-price";
 import {
@@ -162,7 +163,11 @@ async function readTokens(
 }
 
 /** An answer with these tokens, moved by what we measured on the route. */
-function priceOf(route: ChatModelOption, tokens: Tokens): number {
+function priceOf(
+  route: ChatModelOption,
+  tokens: Tokens,
+  measured: PageAnswers,
+): number {
   const listed = listedAnswerPrice(route);
   return (
     estimateTurnCredits(
@@ -170,7 +175,7 @@ function priceOf(route: ChatModelOption, tokens: Tokens): number {
       tokens.inputTokens,
       tokens.outputTokens,
       tokens.cachedInputTokens,
-    ) * (listed > 0 ? answerPrice(route) / listed : 1)
+    ) * (listed > 0 ? answerPrice(route, measured) / listed : 1)
   );
 }
 
@@ -197,12 +202,15 @@ export async function withCheaperModels(
     }
     // Incognito chats stay on the device: a usual answer stands for theirs.
     const held = tokens.get(model.id) ?? ANSWER_TOKENS.usual;
-    const scale = model.creditsPerAnswer / priceOf(own, held);
+    const scale =
+      model.creditsPerAnswer / priceOf(own, held, availability.measuredAnswers);
     const [cheaper = null] = cheaperModels(facts, catalog)
       .filter(({ id }) => !used.has(id))
       .flatMap(({ id, name }) => {
         const route = answeringRoute(id, availability);
-        const credits = route ? scale * priceOf(route, held) : Infinity;
+        const credits = route
+          ? scale * priceOf(route, held, availability.measuredAnswers)
+          : Infinity;
         return credits < model.creditsPerAnswer * CLEARLY_CHEAPER
           ? [{ name, credits: roundAnswerPrice(credits) }]
           : [];

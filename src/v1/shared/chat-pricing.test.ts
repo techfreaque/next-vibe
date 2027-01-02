@@ -30,7 +30,7 @@ describe("fee-adjusted chat rates", () => {
   it("redeems a USD credit pack at the same per-token price that v1 publishes and bills", () => {
     const pack = productsRepository.getProduct(ProductIds.CREDIT_PACK, "en-US", "one_time");
     const option = { apiProvider: ApiProvider.NANO_GPT, inputTokenCost: 1, outputTokenCost: 2 };
-    const rate = chatTokenPricing(option).input_credits_per_million_tokens;
+    const rate = chatTokenPricing(option, null).input_credits_per_million_tokens;
     expect(pack.price / pack.credits).toBe(CREDIT_VALUE_USD);
     expect((rate ?? 0) * (pack.price / pack.credits)).toBeCloseTo(
       1 + STANDARD_MARKUP_PERCENTAGE,
@@ -55,7 +55,7 @@ describe("fee-adjusted chat rates", () => {
       (getProviderFundingFactor(ApiProvider.OPENROUTER) *
         (1 + OPENROUTER_MARKUP_PERCENTAGE)) /
       CREDIT_VALUE_USD;
-    const pricing = chatTokenPricing(option);
+    const pricing = chatTokenPricing(option, null);
     expect(pricing.input_credits_per_million_tokens).toBeCloseTo(perUsd, 6);
     expect(pricing.cache_read_credits_per_million_tokens).toBeCloseTo(
       perUsd * 0.1,
@@ -81,7 +81,7 @@ describe("fee-adjusted chat rates", () => {
     };
     const settlement = getProviderSettlementFactor(ApiProvider.OPENUNCENSORED);
     expect(settlement).toBeGreaterThan(1);
-    const pricing = chatTokenPricing(option);
+    const pricing = chatTokenPricing(option, null);
     expect(pricing.input_credits_per_million_tokens).toBeCloseTo(
       STANDARD_CREDITS_PER_USD,
       6,
@@ -105,8 +105,8 @@ describe("fee-adjusted chat rates", () => {
     expect(servedFirst).toBeDefined();
     expect(nano).toBeDefined();
     if (servedFirst && nano) {
-      expect(chatTokenPricing(servedFirst)).not.toEqual(chatTokenPricing(nano));
-      expect(chatTokenPricing(servedFirst).input_credits_per_million_tokens).toBe(
+      expect(chatTokenPricing(servedFirst, null)).not.toEqual(chatTokenPricing(nano, null));
+      expect(chatTokenPricing(servedFirst, null).input_credits_per_million_tokens).toBe(
         listedTokenRateToCredits(servedFirst.inputTokenCost ?? 0, servedFirst),
       );
     }

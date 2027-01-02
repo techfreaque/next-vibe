@@ -48,9 +48,9 @@ import {
   LONG_PROMPT_TOKENS,
   type MeasuredAnswer,
   type MeasuredAnswers,
-  setMeasuredAnswers,
   SHORT_PROMPT_TOKENS,
 } from "next-vibe/agent/models/pricing/answer-price";
+import { setMeasuredAnswers } from "next-vibe/agent/models/pricing/measured-answers.server";
 import {
   listedTokenPrices,
   type PaidTokenPrices,

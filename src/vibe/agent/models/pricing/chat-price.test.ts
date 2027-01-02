@@ -38,13 +38,13 @@ describe("price of the next message in a chat", () => {
   it("follows what the last turns really cost, not one outlier", () => {
     const turns = [turn(9), turn(0.2), turn(5), turn(0.22)];
     expect(
-      estimateChatCredits(textOnly, { turns, promptTokens: 12_000 }).credits,
+      estimateChatCredits(textOnly, { turns, promptTokens: 12_000 }, null).credits,
     ).toBeCloseTo(0.22);
   });
 
   it("grows with the prompt", () => {
     expect(
-      estimateChatCredits(textOnly, { turns: [turn(1)], promptTokens: 18_000 })
+      estimateChatCredits(textOnly, { turns: [turn(1)], promptTokens: 18_000 }, null)
         .credits,
     ).toBeCloseTo(1.5);
   });
@@ -54,7 +54,7 @@ describe("price of the next message in a chat", () => {
     const price = (route: typeof textOnly): number =>
       calculateCreditCost(route, 12_000, 150, 9_000);
     expect(
-      estimateChatCredits(picture, { turns: [last], promptTokens: 12_000 })
+      estimateChatCredits(picture, { turns: [last], promptTokens: 12_000 }, null)
         .credits,
     ).toBeCloseTo(price(picture) / price(textOnly));
   });
@@ -64,7 +64,7 @@ describe("price of the next message in a chat", () => {
       estimateChatCredits(textOnly, {
         turns: [turn(0.3), turn(0)],
         promptTokens: undefined,
-      }).credits,
+      }, null).credits,
     ).toBeCloseTo(0.3);
   });
 
@@ -72,10 +72,10 @@ describe("price of the next message in a chat", () => {
     const first = estimateChatCredits(textOnly, {
       turns: [],
       promptTokens: undefined,
-    });
-    expect(first.credits).toBeCloseTo(answerPrice(textOnly));
+    }, null);
+    expect(first.credits).toBeCloseTo(answerPrice(textOnly, null));
     expect(
-      estimateChatCredits(textOnly, { turns: [], promptTokens: 60_000 })
+      estimateChatCredits(textOnly, { turns: [], promptTokens: 60_000 }, null)
         .credits,
     ).toBeGreaterThan(first.credits);
   });
