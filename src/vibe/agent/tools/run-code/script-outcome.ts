@@ -6,6 +6,8 @@
  * script needed, the call failed because of us and gets an error row.
  */
 
+import { createHash } from "node:crypto";
+
 import type { WidgetData } from "next-vibe/core/utils/json";
 import { OperationalOutcome } from "next-vibe/logger/operational-outcomes";
 import {
@@ -75,6 +77,18 @@ function missingModule(
       exceptionLine(error),
     );
   return match?.[1] ? { root: match[1], submodule: Boolean(match[2]) } : null;
+}
+
+/**
+ * One-way tag of a missing module that evidence may not name. Hashing public
+ * package names (pypi.org/simple) the same way finds the package to add, and a
+ * person's own module stays unreadable.
+ */
+export function missingModuleTag(error: string): string | null {
+  const root = missingModule(error)?.root;
+  return root === undefined
+    ? null
+    : createHash("sha256").update(root).digest("base64url").slice(0, 12);
 }
 
 /** The missing module is a Python file the sandbox did load for this run. */

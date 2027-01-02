@@ -1,3 +1,5 @@
+import { createHash } from "node:crypto";
+
 import { describe, expect, it, mock } from "bun:test";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import { createEndpointLogger } from "next-vibe/logger/server";
@@ -12,6 +14,7 @@ import {
   countScriptException,
   missesFile,
   missesLoadedFile,
+  missingModuleTag,
   sandboxGap,
   sandboxGapCaller,
   sandboxGapNote,
@@ -61,6 +64,19 @@ describe("run_code script outcome", () => {
         knownMissingModule: null,
         missingImportScope: "root",
       });
+  });
+
+  it("tags an unnamed module so a public package name can be matched", () => {
+    const tag = missingModuleTag(
+      trace("ModuleNotFoundError: No module named 'private_helper.tools'"),
+    );
+    expect(tag).toBe(
+      createHash("sha256")
+        .update("private_helper")
+        .digest("base64url")
+        .slice(0, 12),
+    );
+    expect(missingModuleTag(trace("KeyError: 'x'"))).toBeNull();
   });
 
   it("names a package Pyodide indexes although the sandbox does not hold it", () => {

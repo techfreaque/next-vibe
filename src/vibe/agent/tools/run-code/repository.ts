@@ -71,6 +71,7 @@ import { runInSandbox, type SandboxFailureKind } from "./sandbox/pool";
 import {
   missesFile,
   missesLoadedFile,
+  missingModuleTag,
   sandboxGap,
   sandboxGapCaller,
   sandboxGapNote,
@@ -514,6 +515,10 @@ export class RunCodeRepository {
             gap.kind === "module" ? gap.knownMissingModule : null,
           missingImportScope:
             gap.kind === "module" ? gap.missingImportScope : null,
+          unnamedModuleTag:
+            gap.kind === "module" && gap.knownMissingModule === null
+              ? missingModuleTag(result.error)
+              : null,
           loaderReportedRootName:
             gap.kind === "module" && gap.knownMissingModule !== null
               ? result.packages.includes(gap.knownMissingModule)
