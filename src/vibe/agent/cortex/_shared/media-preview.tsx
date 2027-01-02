@@ -48,6 +48,14 @@ export function CortexMediaPreview({
   if (failed) {
     return fileLink;
   }
+  // A browser without the codec gets the file link instead of a dead player,
+  // which the error listener learns from these. A generated file stays ours.
+  const codecFallback = path.startsWith("/gens/")
+    ? {}
+    : {
+        "data-format-fallback": "true",
+        "data-picked-file-size": media.size,
+      };
   switch (media.kind) {
     case "image":
       return (
@@ -70,6 +78,7 @@ export function CortexMediaPreview({
           aria-label={name}
           controls
           preload="metadata"
+          {...codecFallback}
           onError={onError}
           className="w-full"
         />
@@ -82,6 +91,7 @@ export function CortexMediaPreview({
           controls
           playsInline
           preload="metadata"
+          {...codecFallback}
           onError={onError}
           className="max-h-[65dvh] w-full rounded-lg bg-black object-contain"
         />
