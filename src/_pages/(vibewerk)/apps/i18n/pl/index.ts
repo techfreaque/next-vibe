@@ -2,7 +2,7 @@ import type { translations as enTranslations } from "../en";
 
 /** Each app: the question it answers, the answer in one line, three things. */
 export const translations: typeof enTranslations = {
-  title: "Gotowe aplikacje: {{count}}.\nI miejsce na własne.",
+  title: "Aplikacje: {{count}}.\nPlus własne.",
   text: "Wszystkie są od pierwszego dnia, bez dopłat. Niepotrzebne można po prostu wyłączyć.",
   metaTitle: "Wszystkie aplikacje {{name}}",
   metaDescription:

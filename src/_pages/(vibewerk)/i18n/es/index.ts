@@ -594,7 +594,7 @@ export const translations: typeof enTranslations = {
   prices: {
     metaTitle: "Precios de {{name}}",
     text: "Tres personas o treinta, una app o las {{count}}: el mismo precio.",
-    start: "{{price}} para empezar.\nEsto es lo que incluye:",
+    start: "{{price}} al inicio.\nEsto incluye:",
     terms:
       "Sin IVA, en nuestro servidor. Se cancela cuando quiera y termina con el mes.",
     perMonthNet: "al mes, sin IVA",

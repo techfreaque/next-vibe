@@ -551,7 +551,7 @@ export const translations: typeof enTranslations = {
     next: "Zobacz na stronie",
   },
   cost: {
-    amount: "miesięcznie.\nZa wszystkich razem.",
+    amount: "miesięcznie.\nZa cały zespół.",
     text: "Do tego jednorazowo {{setup}} za wdrożenie. Za AI płaci się według zużycia: {{people}}-osobowy zespół wyda na przykład od {{low}} do {{high}} miesięcznie, nigdy więcej niż ustalony limit. Ceny netto. Rezygnacja w każdej chwili, ze skutkiem na koniec miesiąca.",
     ai: "Do tego AI według zużycia, nigdy ponad ustalony limit. {{people}}-osobowy zespół wyda na przykład od {{low}} do {{high}} miesięcznie.",
     term: "Rezygnacja w każdej chwili, na koniec miesiąca",
