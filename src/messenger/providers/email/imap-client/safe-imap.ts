@@ -13,6 +13,10 @@
  * so the follow-up errors node-imap fires after a failed connect (its connect
  * timer, socket close) cannot become uncaught exceptions once the caller's
  * `once("error")` listener is spent. Callers still receive the first error.
+ *
+ * node-imap listens for the socket timeout on the TLS wrapper only, and under
+ * Bun it fires on our bare socket: a server that went silent after the login
+ * held its caller forever.
  */
 
 import "server-only";
@@ -20,6 +24,9 @@ import "server-only";
 import { Socket, type SocketConnectOpts } from "node:net";
 
 import Imap from "imap";
+
+/** How long a server may send nothing before the session counts as dead. */
+const SILENCE_LIMIT_MS = 60_000;
 
 export function createImap(config: Imap.Config): Imap {
   const socket = new Socket();
@@ -34,7 +41,14 @@ export function createImap(config: Imap.Config): Imap {
           connect: (options: SocketConnectOpts): Socket =>
             connect({ ...options, autoSelectFamily: false }),
         });
-  const options = { ...config, socket: imapSocket };
+  const options = {
+    socketTimeout: SILENCE_LIMIT_MS,
+    // A NOOP every 10 s, so an idle but healthy session is never silent. IDLE
+    // would leave the server quiet for minutes.
+    keepalive: { forceNoop: true },
+    ...config,
+    socket: imapSocket,
+  };
   const imap = new Imap(options);
   let forwarded = false;
   socket.on("error", (error: Error) => {
@@ -46,6 +60,19 @@ export function createImap(config: Imap.Config): Imap {
     }
     forwarded = true;
     imap.emit("error", error);
+  });
+  socket.on("timeout", () => {
+    // Without TLS node-imap hears the timeout itself.
+    if (!config.tls) {
+      return;
+    }
+    imap.emit(
+      "error",
+      Object.assign(new Error("Socket timed out while talking to server"), {
+        source: "socket-timeout",
+      }),
+    );
+    socket.destroy();
   });
   // Follow-up errors of an already failed or ended connection. The first
   // error always reaches the caller's own listener.
