@@ -21,6 +21,7 @@ import {
   filterRoleModels,
   getProviderPrice,
   isLegacyModel,
+  isModelOptionImageBased,
   isProviderSellable,
   type ModelDefinition,
   type ModelOptionImageBased,
@@ -2457,6 +2458,18 @@ export function getImageGenRoutes(
     return [];
   }
   return imageGenModelOptionsPool.filter((option) => option.id === primary.id);
+}
+
+/** Every route of the model takes a prompt only: it cannot change a picture. */
+export function isTextOnlyImageModel(modelId: ImageGenModelId): boolean {
+  const routes = getImageGenRoutes(modelId);
+  return (
+    routes.length > 0 &&
+    routes.every(
+      (route) =>
+        isModelOptionImageBased(route) && !route.inputs.includes("image"),
+    )
+  );
 }
 
 export function getImageGenModelById(

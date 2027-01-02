@@ -96,6 +96,7 @@ import {
 import { AGENT_VIEW_IMAGE_ALIAS } from "../../agent/media/view-image/constants";
 import { viewImageToolReferenceSchema } from "../../agent/media/view-image/reference";
 import { getUnavailableModelIds } from "../../agent/models/all-models";
+import { promptLimitInWords } from "../../agent/models/limits/prompt-limits";
 import {
   SKILL_CREATE_ALIAS,
   SKILL_UPDATE_ALIAS,
@@ -2520,7 +2521,7 @@ function buildToolCatalog(
       : "Tool calls run synchronously in this conversation. Omit callbackMode.",
     ...(selectedImageModelId && canDiscoverImageTool
       ? [
-          `The selected image model (${selectedImageModelId}) takes prompts up to ${getImagePromptLimit(selectedImageModelId, false)} characters${textOnlyImageModelId ? "" : ` for generation and ${getImagePromptLimit(selectedImageModelId, true)} characters with a reference image`}.`,
+          `The selected image model (${selectedImageModelId}) takes prompts up to ${promptLimitInWords(getImagePromptLimit(selectedImageModelId, false))}${textOnlyImageModelId ? "" : ` for generation and ${promptLimitInWords(getImagePromptLimit(selectedImageModelId, true))} with a reference image`}.`,
         ]
       : []),
     ...(shortImagePromptLimits ? [shortImagePromptLimits] : []),

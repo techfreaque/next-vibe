@@ -439,6 +439,7 @@ export const translations = {
       imageShortCaps:
         "Limits for models that accept shorter prompts ({{groups}}).",
       imageShortCapGroup: "{{limit}} characters: {{models}}",
+      imageShortCapTextOnly: "{{model}} (text only, cannot edit a picture)",
       imageShortCapEditModel: "{{model}} ({{limit}} when editing)",
       remoteCatalogRoleRestricted:
         "Open the local tool catalog. To browse a connected instance, sign in as an admin and exit role preview.",

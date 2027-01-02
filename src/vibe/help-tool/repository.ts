@@ -170,6 +170,8 @@ function imageGenDetailHint(
         : undefined));
   const { t } = scopedTranslation.scopedT(locale);
   const shortCaps = formatShortImagePromptLimits(unavailableModelIds, {
+    textOnly: (modelId) =>
+      t("get.hints.imageShortCapTextOnly", { model: modelId }),
     editModel: (modelId, limit) =>
       t("get.hints.imageShortCapEditModel", {
         model: modelId,

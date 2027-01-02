@@ -99,6 +99,45 @@ it.each([
   },
 );
 
+it.each([
+  ["chroma", "16:9", { width: 1280, height: 720 }, "1280x720"],
+  ["chroma", undefined, { width: 1024, height: 1024 }, "1024x1024"],
+  ["qwen-image-3-5", "4:3", { aspect_ratio: "3:2" }, "3:2"],
+])(
+  "sends a prompt above the OpenAI endpoint's limit to Venice's own one (%s, %s, prod p1H1gYvK)",
+  async (model, aspectRatio, shape, submittedSize) => {
+    const prompt = "sunset ".repeat(274);
+    const handler = async (
+      input: RequestInfo | URL,
+      init?: RequestInit,
+    ): Promise<Response> => {
+      expect(String(input)).toBe("https://api.venice.ai/api/v1/image/generate");
+      expect(JSON.parse(String(init?.body))).toEqual({
+        model,
+        prompt,
+        ...shape,
+        format: "webp",
+        safe_mode: false,
+        hide_watermark: true,
+      });
+      return Response.json({ id: "generate-image-1", images: ["AAAA"] });
+    };
+    const result = await generateWithVenice({
+      providerModel: model,
+      prompt,
+      size: ImageSize.SQUARE_1024,
+      aspectRatio,
+      fetchImpl: Object.assign(handler, { preconnect: fetch.preconnect }),
+      locale: "en-US",
+      logger: createEndpointLogger(false, "en-US"),
+    });
+    expect(result).toMatchObject({
+      success: true,
+      data: { imageUrl: "data:image/webp;base64,AAAA", submittedSize },
+    });
+  },
+);
+
 it("sends an explicitly requested edit ratio and leaves the source ratio automatic otherwise", async () => {
   const source = await sharp({
     create: { width: 128, height: 256, channels: 3, background: "#2b6ec6" },
@@ -297,8 +336,8 @@ it.each(["lustify-v8", "chroma"])(
   },
 );
 
-it.each([1500, 1501, 1716])(
-  "enforces the Venice generations contract for a %i-character prompt",
+it.each([7500, 7501])(
+  "enforces the longest prompt Venice takes for a %i-character prompt",
   async (promptLength) => {
     const logger = createEndpointLogger(false, "en-US");
     const logged = spyOn(logger, "error").mockImplementation(() => undefined);
@@ -308,11 +347,11 @@ it.each([1500, 1501, 1716])(
       init?: RequestInit,
     ): Promise<Response> => {
       expect(String(input)).toBe(
-        "https://api.venice.ai/api/v1/images/generations",
+        "https://api.venice.ai/api/v1/image/generate",
       );
       const body: { prompt: string } = JSON.parse(String(init?.body));
       expect(body.prompt).toBe(prompt);
-      return Response.json({ data: [{ b64_json: "AAAA" }] });
+      return Response.json({ images: ["AAAA"] });
     };
     const dispatch = spyOn({ handler }, "handler");
     const result = await generateWithVenice({
@@ -324,7 +363,7 @@ it.each([1500, 1501, 1716])(
       fetchImpl: Object.assign(dispatch, { preconnect: fetch.preconnect }),
     });
 
-    if (promptLength === 1500) {
+    if (promptLength === 7500) {
       expect(result.success).toBe(true);
       expect(dispatch).toHaveBeenCalledTimes(1);
       expect(logged).not.toHaveBeenCalled();
@@ -343,7 +382,7 @@ it.each([1500, 1501, 1716])(
         expect.objectContaining({
           model: "lustify-v8",
           promptLength,
-          promptLimit: 1500,
+          promptLimit: 7500,
           promptUtf8Bytes: Buffer.byteLength(prompt),
           requestedSize: ImageSize.SQUARE_1024,
           providerDispatched: false,

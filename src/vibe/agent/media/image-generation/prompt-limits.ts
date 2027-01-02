@@ -6,11 +6,10 @@
  *   GET https://api.venice.ai/api/v1/models?type=image|inpaint, the model
  *   maker's limit as Venice enforces it. Used for models routed elsewhere
  *   too when Venice lists the same model.
- * - Venice's OpenAI-compatible /images/generations endpoint (our create
- *   route for Venice models) caps every prompt at 1,500 characters, whatever
- *   the model takes on Venice's native endpoint (verified: a 2,025-character
- *   prompt was rejected with "at most 1500 character(s)"). Edits go to
- *   /image/edit, which enforces the per-model catalog limit.
+ * - Venice creates: our provider sends up to 1,500 characters through the
+ *   OpenAI-compatible endpoint and longer prompts through /image/generate,
+ *   which takes 7,500 at most. The lower of that and the catalog limit
+ *   applies. Edits go to /image/edit, which enforces the catalog limit.
  * - OpenRouter's /images and AI/ML API's /images/generations set no prompt
  *   cap of their own (a 40,000-character prompt passed request validation),
  *   so the model maker's limit applies.
@@ -23,10 +22,15 @@ import {
   DEFAULT_MEDIA_PROMPT_CHARS,
   highestPromptLimit,
   type MediaPromptLimit,
+  promptLimitInWords,
   resolvePromptLimit,
 } from "../../models/limits/prompt-limits";
-import { getImageGenRoutes, ImageGenModelId } from "./models";
-import { VENICE_GENERATION_PROMPT_LIMIT } from "./venice-limits";
+import {
+  getImageGenRoutes,
+  ImageGenModelId,
+  isTextOnlyImageModel,
+} from "./models";
+import { VENICE_NATIVE_PROMPT_LIMIT } from "./venice-limits";
 
 const DEFAULT: MediaPromptLimit = { maxChars: DEFAULT_MEDIA_PROMPT_CHARS };
 /** Runway API: promptText <= 1,000 characters. */
@@ -65,7 +69,10 @@ export const IMAGE_PROMPT_LIMITS: Readonly<
   // Venice catalog: nano-banana-3 32,768 (routed via AI/ML API).
   [ImageGenModelId.NANO_BANANA_3]: GEMINI_IMAGE,
   // Venice catalog: muse-image-2 / muse-image-2-edit (10,000 chars).
-  [ImageGenModelId.MUSE_IMAGE_2]: { maxChars: 10000 },
+  [ImageGenModelId.MUSE_IMAGE_2]: {
+    maxChars: VENICE_NATIVE_PROMPT_LIMIT,
+    maxEditChars: 10000,
+  },
   // Runway Gen-4 Image via ModelsLab.
   [ImageGenModelId.GEN4_T2I_TURBO]: RUNWAY,
   [ImageGenModelId.GEN4_IMAGE]: RUNWAY,
@@ -87,9 +94,9 @@ export const IMAGE_PROMPT_LIMITS: Readonly<
   // Venice catalog: qwen-image-3 / qwen-image-3-pro.
   [ImageGenModelId.QWEN_IMAGE_3]: { maxChars: 10000 },
   [ImageGenModelId.QWEN_IMAGE_3_PRO]: { maxChars: 10000 },
-  // Venice: the create endpoint caps at 1,500; qwen-image-3-5-edit takes 10,000.
+  // Venice catalog: qwen-image-3-5 / qwen-image-3-5-edit (10,000 chars).
   [ImageGenModelId.QWEN_IMAGE_3_5]: {
-    maxChars: VENICE_GENERATION_PROMPT_LIMIT,
+    maxChars: VENICE_NATIVE_PROMPT_LIMIT,
     maxEditChars: 10000,
   },
   [ImageGenModelId.FLUX_3_IMAGE]: FLUX_3,
@@ -103,17 +110,16 @@ export const IMAGE_PROMPT_LIMITS: Readonly<
   [ImageGenModelId.RECRAFT_V4_1]: { maxChars: 10000 },
   [ImageGenModelId.RECRAFT_V4_1_PRO]: { maxChars: 10000 },
   [ImageGenModelId.RECRAFT_V4_1_FLASH]: { maxChars: 10000 },
-  // Venice: the create endpoint caps at 1,500. We have no edit route for them:
-  // an edit limit here told chat models that they can edit.
-  [ImageGenModelId.MAI_IMAGE_2_7]: { maxChars: VENICE_GENERATION_PROMPT_LIMIT },
+  // Venice catalog: 32,000. We have no edit route for them: an edit limit here
+  // told chat models that they can edit.
+  [ImageGenModelId.MAI_IMAGE_2_7]: { maxChars: VENICE_NATIVE_PROMPT_LIMIT },
   [ImageGenModelId.MAI_IMAGE_2_7_FLASH]: {
-    maxChars: VENICE_GENERATION_PROMPT_LIMIT,
+    maxChars: VENICE_NATIVE_PROMPT_LIMIT,
   },
-  // Venice catalog: lustify-v8 1,500 (the endpoint cap is the same).
-  [ImageGenModelId.LUSTIFY_V8]: { maxChars: VENICE_GENERATION_PROMPT_LIMIT },
-  // Venice create endpoint: 1,500 (Chroma itself takes 7,500 on Venice's
-  // native endpoint, which our route does not use yet).
-  [ImageGenModelId.CHROMA]: { maxChars: VENICE_GENERATION_PROMPT_LIMIT },
+  // Venice catalog: lustify-v8.
+  [ImageGenModelId.LUSTIFY_V8]: { maxChars: 1500 },
+  // Venice catalog: chroma.
+  [ImageGenModelId.CHROMA]: { maxChars: 7500 },
   // Venice catalog (inpaint): qwen-edit-uncensored / firered-image-edit.
   [ImageGenModelId.QWEN_EDIT]: { maxChars: 1500 },
   [ImageGenModelId.FIRERED_IMAGE_EDIT]: { maxChars: 1500 },
@@ -147,14 +153,21 @@ export function getImagePromptLimit(
 
 const SHORT_IMAGE_PROMPT_LIMIT_THRESHOLD = 2048;
 
+/**
+ * The models whose limit a usual prompt can exceed. Each says whether it can
+ * edit: models picked flux-pro and lustify-v8 from this list for an edit
+ * (prod PrQTqw83, 2027-01-02).
+ */
 export function formatShortImagePromptLimits(
   unavailableModelIds: ReadonlySet<string>,
   labels = {
+    textOnly: (model: string): string => `${model} (text only)`,
     editModel: (model: string, limit: number): string =>
       `${model} (${limit} when editing)`,
     group: (limit: number, models: string): string =>
-      `${limit} chars: ${models}`,
-    summary: (groups: string): string => `Short prompt caps (${groups}).`,
+      `${promptLimitInWords(limit)}: ${models}`,
+    summary: (groups: string): string =>
+      `Image models that take short prompts only (${groups}). "Text only" cannot edit a picture: never send it inputMediaUrl.`,
   },
 ): string | null {
   const buckets = new Map<number, string[]>();
@@ -172,7 +185,9 @@ export function formatShortImagePromptLimits(
     const label =
       entry.maxEditChars !== undefined && entry.maxEditChars !== entry.maxChars
         ? labels.editModel(modelId, entry.maxEditChars)
-        : modelId;
+        : isTextOnlyImageModel(modelId)
+          ? labels.textOnly(modelId)
+          : modelId;
     const list = buckets.get(entry.maxChars);
     if (list) {
       list.push(label);

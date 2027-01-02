@@ -37,6 +37,7 @@ import {
   formatShortImagePromptLimits,
   getImagePromptLimit,
 } from "../../agent/media/image-generation/prompt-limits";
+import { promptLimitInWords } from "../../agent/models/limits/prompt-limits";
 import { DEFAULT_MUSIC_GEN_MODEL_SELECTION } from "../../agent/media/music-generation/constants";
 import { RUN_CODE_ALIAS } from "../../agent/tools/run-code/constants";
 import { ModelSelectionType, SkillCategory } from "../../agent/skills/enum";
@@ -1911,7 +1912,9 @@ describe("model tool arguments", () => {
     expect(guestTools.systemPrompt).toContain(
       "GET only: omit method, headers, and body. fetch-url only reads public web pages or files and cannot send custom HTTP/API requests.",
     );
-    expect(guestTools.systemPrompt).toContain("Short prompt caps (");
+    expect(guestTools.systemPrompt).toContain(
+      "Image models that take short prompts only (",
+    );
     // Generated from the catalog: the models prod calls were refused for.
     expect(guestTools.systemPrompt).toContain(
       "take text only, so never send them inputMediaUrl: flux-pro",
@@ -1926,7 +1929,15 @@ describe("model tool arguments", () => {
     );
     expect(imageOnlyVideoModelIds(new Set())).not.toContain("wan-2-7-t2v");
     expect(formatShortImagePromptLimits(new Set())).toContain("qwen-edit");
-    expect(formatShortImagePromptLimits(new Set())).toContain("1500 chars:");
+    expect(formatShortImagePromptLimits(new Set())).toContain(
+      "1500 characters (about 200 words):",
+    );
+    expect(formatShortImagePromptLimits(new Set())).toContain(
+      "lustify-v8 (text only)",
+    );
+    expect(formatShortImagePromptLimits(new Set())).not.toContain(
+      "qwen-edit (text only)",
+    );
     expect(
       formatShortImagePromptLimits(new Set([ImageGenModelId.QWEN_EDIT])),
     ).not.toContain("qwen-edit");
@@ -3323,7 +3334,7 @@ describe("model tool arguments", () => {
     const promptLimit = getImagePromptLimit(ImageGenModelId.CHROMA, false);
     for (const { systemPrompt } of [tools, discoveryTools, namedTools]) {
       expect(systemPrompt).toContain(
-        `The selected image model (${ImageGenModelId.CHROMA}) takes prompts up to ${promptLimit} characters.`,
+        `The selected image model (${ImageGenModelId.CHROMA}) takes prompts up to ${promptLimitInWords(promptLimit)}.`,
       );
     }
     const native = tools.tools?.[IMAGE_GEN_ALIAS];

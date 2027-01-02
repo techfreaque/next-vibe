@@ -36,7 +36,7 @@ import {
 } from "../../shared/remote-media-reference";
 import { parseRetryAfterMs } from "../../shared/retry-after";
 import { stoppedMediaCall } from "../../shared/stopped-media-call";
-import { parseAspectRatio } from "../aspect-ratio";
+import { parseAspectRatio, snapAspectRatio } from "../aspect-ratio";
 import { ImageSize } from "../enum";
 import { scopedTranslation } from "../i18n";
 import { readImageDimensions } from "../image-dimensions";
@@ -48,16 +48,19 @@ import { isHtmlReferenceContentType } from "../reference-probe";
 import {
   VENICE_EDIT_REFERENCE_MAX_PIXELS,
   VENICE_GENERATION_PROMPT_LIMIT,
+  VENICE_NATIVE_PROMPT_LIMIT,
 } from "../venice-limits";
 
 /**
- * Venice.ai image generation via its OpenAI-compatible endpoint.
- * `moderation: "low"` returns adult content unblurred — the model's content
- * tier (UNCENSORED) already gates who can pick it, so Venice must not
- * second-guess that with a blur.
+ * Venice.ai image generation via its OpenAI-compatible endpoint, which offers
+ * the larger sizes, and via Venice's own one for prompts longer than it takes.
+ * `moderation: "low"` and `safe_mode: false` return adult content unblurred:
+ * the model's content tier (UNCENSORED) already gates who can pick it, so
+ * Venice must not second-guess that with a blur.
  */
 
 const VENICE_IMAGES_URL = "https://api.venice.ai/api/v1/images/generations";
+const VENICE_NATIVE_IMAGES_URL = "https://api.venice.ai/api/v1/image/generate";
 const VENICE_IMAGE_EDIT_URL = "https://api.venice.ai/api/v1/image/edit";
 const VENICE_QWEN_EDIT_PROMPT_LIMIT = 1500;
 const VENICE_EDIT_REFERENCE_HEADER_CHARS = 128 * 1024;
@@ -70,6 +73,8 @@ const NON_IMAGE_MEDIA_TYPE = /^(audio|video)\//i;
 interface VeniceImageResponse {
   id?: string;
   data?: Array<{ b64_json?: string; url?: string }>;
+  /** Base64 files, from /image/generate. */
+  images?: string[];
   error?: string | { message?: string };
 }
 
@@ -83,6 +88,7 @@ const veniceImageResponseSchema: z.ZodType<VeniceImageResponse> = z.object({
       }),
     )
     .optional(),
+  images: z.array(z.string()).optional(),
   error: z
     .union([z.string(), z.object({ message: z.string().optional() })])
     .optional(),
@@ -192,6 +198,35 @@ function mapSizeToVenice(
     }
   }
   return best;
+}
+
+/** Ratios every Venice model that takes `aspect_ratio` lists. */
+const VENICE_NATIVE_RATIOS = ["1:1", "3:2", "2:3", "16:9", "9:16", "3:4"];
+/** Longest side /image/generate renders for a model that takes pixels. */
+const VENICE_NATIVE_MAX_SIDE = 1280;
+
+/**
+ * The shape of a request to /image/generate. Chroma takes pixels in steps of
+ * eight; the other models we send there take a ratio and refuse pixels.
+ */
+function nativeShape(
+  model: string,
+  apiSize: string,
+  aspectRatio: string | undefined,
+): { width: number; height: number } | { aspect_ratio: string } {
+  const requested = aspectRatio ?? apiSize.replace("x", ":");
+  if (model !== "chroma") {
+    return { aspect_ratio: snapAspectRatio(requested, VENICE_NATIVE_RATIOS) };
+  }
+  const ratio = parseAspectRatio(requested) ?? 1;
+  if (ratio === 1) {
+    return { width: 1024, height: 1024 };
+  }
+  const short =
+    Math.round((VENICE_NATIVE_MAX_SIDE * Math.min(ratio, 1 / ratio)) / 8) * 8;
+  return ratio > 1
+    ? { width: VENICE_NATIVE_MAX_SIDE, height: short }
+    : { width: short, height: VENICE_NATIVE_MAX_SIDE };
 }
 
 function errorMessageOf(data: VeniceImageResponse, status: number): string {
@@ -349,13 +384,13 @@ export async function generateWithVenice(params: {
     });
   }
 
-  // The generations endpoint has an endpoint-wide limit. Venice Edit
+  // /image/generate has an endpoint-wide limit. Venice Edit
   // validates each model separately; Qwen refused a 1540-character edit.
   const promptLimit = inputMediaUrl
     ? providerModel === "qwen-edit-uncensored"
       ? VENICE_QWEN_EDIT_PROMPT_LIMIT
       : undefined
-    : VENICE_GENERATION_PROMPT_LIMIT;
+    : VENICE_NATIVE_PROMPT_LIMIT;
   if (promptLimit !== undefined && prompt.length > promptLimit) {
     logger.error(
       inputMediaUrl
@@ -394,7 +429,16 @@ export async function generateWithVenice(params: {
     });
   }
 
-  const apiSize = mapSizeToVenice(providerModel, size, aspectRatio);
+  const presetSize = mapSizeToVenice(providerModel, size, aspectRatio);
+  const shape =
+    prompt.length > VENICE_GENERATION_PROMPT_LIMIT
+      ? nativeShape(providerModel, presetSize, aspectRatio)
+      : undefined;
+  const apiSize = !shape
+    ? presetSize
+    : "width" in shape
+      ? `${String(shape.width)}x${String(shape.height)}`
+      : shape.aspect_ratio;
   logger.debug("[Venice Images] Generating image", {
     model: providerModel,
     size: apiSize,
@@ -403,24 +447,38 @@ export async function generateWithVenice(params: {
 
   try {
     const send = (): Promise<Response> =>
-      sendMediaOrder(fetchImpl)(VENICE_IMAGES_URL, {
-        method: "POST",
-        headers: {
-          // eslint-disable-next-line i18next/no-literal-string
-          Authorization: `Bearer ${resolveWalletProviderApiKey("veniceAI")}`,
-          "Content-Type": "application/json",
+      sendMediaOrder(fetchImpl)(
+        shape ? VENICE_NATIVE_IMAGES_URL : VENICE_IMAGES_URL,
+        {
+          method: "POST",
+          headers: {
+            // eslint-disable-next-line i18next/no-literal-string
+            Authorization: `Bearer ${resolveWalletProviderApiKey("veniceAI")}`,
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify(
+            shape
+              ? {
+                  model: providerModel,
+                  prompt,
+                  ...shape,
+                  format: "webp",
+                  safe_mode: false,
+                  hide_watermark: true,
+                }
+              : {
+                  model: providerModel,
+                  prompt,
+                  n: 1,
+                  size: apiSize,
+                  response_format: "b64_json",
+                  output_format: "webp",
+                  moderation: "low",
+                },
+          ),
+          ...(abortSignal ? { signal: abortSignal } : {}),
         },
-        body: JSON.stringify({
-          model: providerModel,
-          prompt,
-          n: 1,
-          size: apiSize,
-          response_format: "b64_json",
-          output_format: "webp",
-          moderation: "low",
-        }),
-        ...(abortSignal ? { signal: abortSignal } : {}),
-      });
+      );
     const {
       response,
       attempts,
@@ -507,9 +565,8 @@ export async function generateWithVenice(params: {
     }
 
     const first = data.data?.[0];
-    const imageUrl = first?.b64_json
-      ? `data:image/webp;base64,${first.b64_json}`
-      : first?.url;
+    const base64 = first?.b64_json ?? data.images?.[0];
+    const imageUrl = base64 ? `data:image/webp;base64,${base64}` : first?.url;
     if (!imageUrl) {
       logger.error("[Venice Images] No image in response");
       return fail({

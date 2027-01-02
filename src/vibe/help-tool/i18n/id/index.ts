@@ -444,6 +444,8 @@ export const translations: typeof enTranslations = {
       imageShortCaps:
         "Batas untuk model yang menerima instruksi lebih pendek ({{groups}}).",
       imageShortCapGroup: "{{limit}} karakter: {{models}}",
+      imageShortCapTextOnly:
+        "{{model}} (hanya teks, tidak bisa mengedit gambar)",
       imageShortCapEditModel: "{{model}} ({{limit}} saat mengedit)",
       remoteCatalogRoleRestricted:
         "Buka katalog alat lokal. Untuk menelusuri instans yang terhubung, masuk sebagai admin dan keluar dari pratinjau peran.",

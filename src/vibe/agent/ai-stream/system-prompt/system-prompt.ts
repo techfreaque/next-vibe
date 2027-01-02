@@ -55,6 +55,7 @@ import { VIDEO_CONCAT_ALIAS } from "../../media/video-concat/constants";
 import { VIDEO_FRAME_ALIAS } from "../../media/video-frame/constants";
 import { VIDEO_TRIM_ALIAS } from "../../media/video-trim/constants";
 import { getAvailableChatModelCount } from "../../models/all-models";
+import { promptLimitInWords } from "../../models/limits/prompt-limits";
 import { PRICE_TIER_STANDARD_MAX_CREDITS } from "../../models/models";
 import { SkillCategory } from "../../skills/enum";
 import { selfHostPageUrl } from "../../tools/fetch-url-content/self-host-guidance";
@@ -200,7 +201,7 @@ function buildPromptLimitDetail(
       : "";
   // A sentence, not a "Prompt limit:" label: models sent that back as a
   // promptLimit argument (prod 2026-12-27 efLshwn8).
-  return `Write a prompt of at most ${String(maxChars)} characters${edit}.`;
+  return `Write a prompt of at most ${promptLimitInWords(maxChars)}${edit}.`;
 }
 
 /** Format a catalog credit estimate compactly for prompt guidance. */

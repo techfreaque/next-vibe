@@ -146,7 +146,7 @@ describe("system prompt tool availability", () => {
       "For a chat attachment, use the attachment in the conversation.",
     );
     expect(systemPrompt).toContain(
-      "Write a prompt of at most 1500 characters (32000 when editing with `inputMediaUrl`).",
+      "Write a prompt of at most 1500 characters (about 200 words) (32000 when editing with `inputMediaUrl`).",
     );
     expect(systemPrompt).toContain("For edits, set `inputMediaUrl`");
     expect(systemPrompt).toContain("Arrange existing images side by side");

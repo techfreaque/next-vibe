@@ -443,6 +443,7 @@ export const translations: typeof enTranslations = {
       imageShortCaps:
         "Limity modelov, ktoré prijímajú kratšie zadania ({{groups}}).",
       imageShortCapGroup: "{{limit}} znakov: {{models}}",
+      imageShortCapTextOnly: "{{model}} (iba text, obrázky neupravuje)",
       imageShortCapEditModel: "{{model}} ({{limit}} pri úprave)",
       remoteCatalogRoleRestricted:
         "Otvorte lokálny katalóg nástrojov. Ak chcete prehliadať pripojenú inštanciu, prihláste sa ako správca a ukončite náhľad roly.",

@@ -34,7 +34,7 @@ const note = (
 it("tells a text-only image model from one that edits a picture", () => {
   const chroma = note({ image: getImageGenModelById(ImageGenModelId.CHROMA) });
   expect(chroma).toContain("Do not send inputMediaUrl with it");
-  expect(chroma).toContain("at most 1500 characters");
+  expect(chroma).toContain("at most 7500 characters (about 1000 words)");
   const edit = note({ image: getImageGenModelById(ImageGenModelId.QWEN_EDIT) });
   expect(edit).toContain("changes one existing picture sent as inputMediaUrl");
   expect(edit).not.toContain("Do not send");

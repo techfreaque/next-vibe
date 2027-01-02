@@ -428,6 +428,7 @@ export const translations: typeof enTranslations = {
         "डिफ़ॉल्ट इमेज मॉडल ({{model}}) नई इमेज बनाने के लिए {{limit}} और संदर्भ इमेज के साथ {{editLimit}} वर्णों तक के निर्देश स्वीकार करता है।",
       imageShortCaps: "छोटे निर्देश स्वीकार करने वाले मॉडल की सीमाएँ ({{groups}})।",
       imageShortCapGroup: "{{limit}} वर्ण: {{models}}",
+      imageShortCapTextOnly: "{{model}} (केवल टेक्स्ट, इमेज संपादित नहीं कर सकता)",
       imageShortCapEditModel: "{{model}} (संपादन के लिए {{limit}})",
       remoteCatalogRoleRestricted:
         "स्थानीय टूल कैटलॉग खोलें। जुड़े हुए इंस्टेंस के टूल देखने के लिए एडमिन के रूप में साइन इन करें और भूमिका का पूर्वावलोकन बंद करें।",

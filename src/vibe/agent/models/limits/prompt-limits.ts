@@ -57,6 +57,19 @@ export function formatPromptChars(value: number, locale: string): string {
   return new Intl.NumberFormat(stableIntlLocale(locale)).format(value);
 }
 
+/** Of English prose with its spaces; other Latin scripts run a little longer. */
+const CHARS_PER_WORD = 7.5;
+
+/**
+ * A prompt limit as a chat model can keep it: it cannot count characters, but
+ * it does keep to a number of words (p1H1gYvK: 1,513 to 2,428 characters sent
+ * for a stated limit of 1,500).
+ */
+export function promptLimitInWords(maxChars: number): string {
+  const words = Math.floor(maxChars / CHARS_PER_WORD / 10) * 10;
+  return `${String(maxChars)} characters (about ${String(words)} words)`;
+}
+
 /**
  * How much a model must cut from its own over-long prompt, in words: it cannot
  * count characters (prod 2026-12-30 p1H1gYvK: ten refused prompts in a row).

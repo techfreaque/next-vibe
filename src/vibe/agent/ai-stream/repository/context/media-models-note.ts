@@ -20,6 +20,7 @@ import {
   videoGenModelRequiresImage,
 } from "../../../media/video-generation/models";
 import { getVideoPromptLimit } from "../../../media/video-generation/prompt-limits";
+import { promptLimitInWords } from "../../../models/limits/prompt-limits";
 import { getModelPrice } from "../../../models/models";
 import { ContentLevel } from "../../../skills/enum";
 import type { MediaChoice, MediaWish } from "./media-choices";
@@ -77,10 +78,10 @@ function imageLine(model: ImageGenModelOption, someoneToAsk: boolean): string {
     const edit = someoneToAsk
       ? IMAGE_EDIT_MODEL_CHOICE_GUIDANCE
       : "If asked for an edit, explain that this model cannot use an existing picture.";
-    return `- ${IMAGE_GEN_ALIAS}: ${model.name} (${model.id}) makes new pictures from text and cannot use an existing one. Do not send inputMediaUrl with it. ${edit} Prompt of at most ${String(created)} characters.`;
+    return `- ${IMAGE_GEN_ALIAS}: ${model.name} (${model.id}) makes new pictures from text and cannot use an existing one. Do not send inputMediaUrl with it. ${edit} Prompt of at most ${promptLimitInWords(created)}.`;
   }
   const edited = getImagePromptLimit(model.id, true);
-  return `- ${IMAGE_GEN_ALIAS}: ${model.name} (${model.id}) makes new pictures from text and changes one existing picture sent as inputMediaUrl. Prompt of at most ${String(created)} characters${edited === created ? "" : `, ${String(edited)} with a picture`}.`;
+  return `- ${IMAGE_GEN_ALIAS}: ${model.name} (${model.id}) makes new pictures from text and changes one existing picture sent as inputMediaUrl. Prompt of at most ${promptLimitInWords(created)}${edited === created ? "" : `, ${String(edited)} with a picture`}.`;
 }
 
 function offerPrice({ credits, resolution }: ClipOffer): string {
@@ -133,7 +134,7 @@ function videoLine(model: VideoGenModelOption, otherModel: string): string {
     : model.inputs.includes("image")
       ? `works from text alone and also takes pictures in frameReferences${roles.length > 0 ? ` (role ${roles.join(" or ")})` : ""}`
       : `works from text alone and cannot use a picture. Do not send frameReferences with it. To animate a picture, ${otherModel}`;
-  return `- ${VIDEO_GEN_ALIAS}: ${model.name} (${model.id}) ${input}. ${clipFacts(model)} Prompt of at most ${String(getVideoPromptLimit(model.id))} characters.`;
+  return `- ${VIDEO_GEN_ALIAS}: ${model.name} (${model.id}) ${input}. ${clipFacts(model)} Prompt of at most ${promptLimitInWords(getVideoPromptLimit(model.id))}.`;
 }
 
 function musicLine(model: MusicGenModelOption, otherModel: string): string {
@@ -141,7 +142,7 @@ function musicLine(model: MusicGenModelOption, otherModel: string): string {
     musicModelTakesReference(model)
       ? "works from text and can take one recording in inputMediaUrl"
       : `works from text alone and cannot use a recording. Do not send inputMediaUrl with it. To build on a recording, ${otherModel}`
-  }. Prompt of at most ${String(getMusicPromptLimit(model.id))} characters.`;
+  }. Prompt of at most ${promptLimitInWords(getMusicPromptLimit(model.id))}.`;
 }
 
 /**

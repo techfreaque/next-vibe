@@ -448,6 +448,7 @@ export const translations: typeof enTranslations = {
         "Das Standard-Bildmodell ({{model}}) akzeptiert bis zu {{limit}} Zeichen für neue Bilder und {{editLimit}} mit einem Referenzbild.",
       imageShortCaps: "Limits für Modelle mit kürzeren Prompts ({{groups}}).",
       imageShortCapGroup: "{{limit}} Zeichen: {{models}}",
+      imageShortCapTextOnly: "{{model}} (nur Text, kann kein Bild bearbeiten)",
       imageShortCapEditModel: "{{model}} ({{limit}} bei der Bearbeitung)",
       remoteCatalogRoleRestricted:
         "Öffne den lokalen Werkzeugkatalog. Um eine verbundene Instanz zu durchsuchen, melde dich als Admin an und verlasse die Rollenvorschau.",

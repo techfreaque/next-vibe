@@ -8,11 +8,11 @@ import {
   filterImageGenModels,
   getBestImageGenModel,
   getImageGenModelById,
-  getImageGenRoutes,
   IMAGE_ASPECT_RATIO_CHOICES,
   imageGenModelDefinitions,
   ImageGenModelId,
   imageGenModelsAcceptingReference,
+  isTextOnlyImageModel,
 } from "../../../agent/media/image-generation/models";
 import { getImagePromptLimit } from "../../../agent/media/image-generation/prompt-limits";
 import { imageReferenceRefusal } from "../../../agent/media/image-generation/reference-refusal";
@@ -219,22 +219,9 @@ export function textOnlyImageModel(
   context?: ToolExecutionContext,
 ): ImageGenModelId | undefined {
   const model = explicitImageModelId(requestedModel, context);
-  if (!model) {
-    return undefined;
-  }
-  const routes = getImageGenRoutes(model);
   // A viable alternate or a model handled by the headless runner keeps its
   // existing route-specific validation.
-  if (
-    routes.length === 0 ||
-    routes.some(
-      (route) =>
-        !isModelOptionImageBased(route) || route.inputs.includes("image"),
-    )
-  ) {
-    return undefined;
-  }
-  return model;
+  return model && isTextOnlyImageModel(model) ? model : undefined;
 }
 
 /** Check the same configured or explicit image model in both tool forms. */

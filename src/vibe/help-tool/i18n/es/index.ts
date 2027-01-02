@@ -446,6 +446,7 @@ export const translations: typeof enTranslations = {
       imageShortCaps:
         "Límites de los modelos que admiten instrucciones más cortas ({{groups}}).",
       imageShortCapGroup: "{{limit}} caracteres: {{models}}",
+      imageShortCapTextOnly: "{{model}} (solo texto, no edita imágenes)",
       imageShortCapEditModel: "{{model}} ({{limit}} al editar)",
       remoteCatalogRoleRestricted:
         "Abre el catálogo local de herramientas. Para explorar una instancia conectada, inicia sesión como administrador y sal de la vista previa de roles.",
