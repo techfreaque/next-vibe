@@ -6,6 +6,8 @@
 
 import { installPolyfills } from "next-vibe/ui/lib/polyfills";
 import { installDomMutationGuard } from "next-vibe/ui/lib/dom-mutation-guard";
+import { reloadWhenTraversedBeforeHydration } from "next-vibe/ui/lib/reload-missed-traversal";
 
 installPolyfills();
 installDomMutationGuard();
+reloadWhenTraversedBeforeHydration();
