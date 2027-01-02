@@ -494,8 +494,8 @@ export const translations: typeof enTranslations = {
     examples: {
       siteReport: {
         sentence:
-          "Chaque soir, je veux que mes gars notent [où ils étaient], [combien de temps] et [ce qu’ils ont posé].",
-        question: "Doivent-ils aussi noter ce qui reste à faire ?",
+          "Chaque soir, je veux que mon équipe note [où elle était], [combien de temps] et [ce qu’ils ont posé].",
+        question: "Faut-il aussi noter ce qui reste à faire ?",
       },
       snags: {
         sentence:
@@ -558,8 +558,8 @@ export const translations: typeof enTranslations = {
   },
   cost: {
     amount: "par mois.\nPour toute l’équipe.",
-    text: "Plus {{setup}}, une seule fois, pour la mise en route. L’IA se paie à l’usage : une équipe de {{people}} personnes peut dépenser de {{low}} à {{high}} par mois, jamais plus que votre budget. Prix hors TVA. Résiliable à tout moment, avec effet à la fin du mois.",
-    ai: "Plus l’IA à l’usage, jamais au-delà de votre budget. Une équipe de {{people}} personnes peut dépenser de {{low}} à {{high}} par mois.",
+    text: "En plus, {{setup}} une seule fois pour la mise en route. L’IA se paie à l’usage : une équipe de {{people}} personnes peut dépenser de {{low}} à {{high}} par mois, jamais plus que votre budget. Prix hors TVA. Résiliable à tout moment, avec effet à la fin du mois.",
+    ai: "En plus, l’IA à l’usage, jamais au-delà de votre budget. Une équipe de {{people}} personnes peut dépenser de {{low}} à {{high}} par mois.",
     term: "Résiliable à tout moment, pour la fin du mois",
     exit: {
       server: {
