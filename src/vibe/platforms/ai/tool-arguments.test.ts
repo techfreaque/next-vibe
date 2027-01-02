@@ -1055,6 +1055,7 @@ describe("model tool arguments", () => {
       expect.stringContaining(
         "input.id: required. Send every field in one call",
       ),
+      "input.id: take it from a favorites result.",
     ]);
     expect(
       (

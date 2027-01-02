@@ -14,6 +14,7 @@ import {
 } from "next-vibe/core/route/response.schema";
 import { parseError } from "next-vibe/core/utils/parse-error";
 import { db } from "next-vibe/database";
+import { withRouteFailureSource } from "next-vibe/logger/security-event";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
 import type { CompanyMember } from "./db";
@@ -111,10 +112,16 @@ export class CompanyAuthRepository {
           (!Object.hasOwn(this.roleOrder, minimumRole) ||
             this.roleOrder[member.role] < this.roleOrder[minimumRole]))
       ) {
-        return fail({
-          message: t("auth.errors.forbidden.title"),
-          errorType: ErrorResponseTypes.FORBIDDEN,
-        });
+        // "Access denied" left a model guessing on (prod vcLo1lGm).
+        return withRouteFailureSource(
+          fail({
+            message: t("auth.errors.noAccess.title"),
+            errorType: ErrorResponseTypes.FORBIDDEN,
+          }),
+          "handler-result",
+          "company-access-refused",
+          { member: Boolean(member) },
+        );
       }
 
       return success(member);

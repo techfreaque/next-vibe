@@ -580,6 +580,8 @@ export const translations: typeof enTranslations = {
     attachmentNotForTools:
       "Nástroje nevedia otvoriť súbory z tiketu. Otvorte tiket {{ticketId}} v prehliadači a stiahnite si ich tam.",
     attachmentNotFound: "Tiket {{ticketId}} taký súbor neobsahuje.",
+    ticketNotFoundOwnList:
+      "V tomto účte nie je tiket {{ticketId}}. Vaše tikety: {{tickets}}.",
     ticketNotFoundStaff:
       "Tiket {{ticketId}} nepatrí tomuto účtu. Tím otvára ľubovoľný tiket cez support-ticket-admin.",
     database: "Tiket sa nepodarilo načítať ani uložiť: {{error}}",

@@ -76,6 +76,17 @@ import { toAiToolResult } from "./result-ai-parts";
 const paidCalls =
   createPaidCallDedupe<Awaited<ReturnType<GenericHandlerBase>>>();
 
+/** Registered names a refused tool name holds, for the log; never run. */
+function registeredNamesInside(toolName: string): string[] {
+  return [
+    ...new Set(
+      toolName
+        .split(/[^a-z0-9_-]+/i)
+        .filter((segment) => typeof getFullPath(segment) === "string"),
+    ),
+  ].slice(0, 4);
+}
+
 /** Registered tool names that stand alone between markup in a tool name. */
 function markupAliases(toolName: string): string[] {
   if (!/[<>]/.test(toolName)) {
@@ -348,6 +359,10 @@ export class RouteExecutionExecutor {
               registeredNameBeforeArguments,
             }),
             requestedToolHasAngleBracket: hasAngleBracket,
+            ...((hasBrace || hasAngleBracket) && {
+              registeredNamesInName:
+                registeredNamesInside(trimmedToolName).join(", "),
+            }),
             ...(angleBracketAliases && {
               angleBracketAliasCandidates: angleBracketAliases,
               angleBracketAtStart: /^[<>]/.test(trimmedToolName),

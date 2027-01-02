@@ -369,6 +369,10 @@ export function catalogMissOccurrenceEvidence(
   ) {
     receipt.lookupSource = lookupSource;
   }
+  const namesInName = fields.get("registeredNamesInName");
+  if (typeof namesInName === "string" && namesInName) {
+    receipt.registeredNamesInName = namesInName;
+  }
   if (Array.isArray(closestTools)) {
     receipt.catalogCandidateCount = closestTools.length;
   }

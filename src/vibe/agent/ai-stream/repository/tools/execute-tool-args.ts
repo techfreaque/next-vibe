@@ -124,6 +124,7 @@ import {
   RUN_CODE_KEBAB_ALIAS,
 } from "next-vibe/agent/tools/run-code/constants";
 import { WEB_SEARCH_ALIAS } from "next-vibe/agent/tools/web-search/constants";
+import { getFullPath } from "next-vibe/core/core-utils/path";
 import { DefaultFolderId } from "next-vibe/core/execution-context";
 import { type WidgetData, WidgetDataSchema } from "next-vibe/core/utils/json";
 import { AWAIT_TASK_ALIAS } from "next-vibe/execute-tool/await-task/constants";
@@ -132,6 +133,7 @@ import {
   CallbackModeDB,
   EXECUTE_TOOL_ALIAS,
 } from "next-vibe/execute-tool/constants";
+import { nameWords } from "next-vibe/execute-tool/repository/closest-names";
 import { TOOL_HELP_ALIAS } from "next-vibe/help-tool/constants";
 import {
   CRON_DELETE_ALIAS,
@@ -992,8 +994,19 @@ function restoreFieldInsideToolName(envelope: ArgsRecord): ArgsRecord {
   return { ...envelope, toolName: match[1], [match[2]]: match[3].trim() };
 }
 
+/** The dispatcher's own name glued before a tool's; no tool is named that way. */
+const GLUED_DISPATCHER = /^\s*execute[-_]tool[-.:/](?=\S)/;
+
 function repairExecuteToolEnvelope(args: ArgsRecord): ArgsRecord {
   let out: ArgsRecord = restoreFieldInsideToolName(args);
+
+  // GLM named the target "execute-tool-fetch-url" (prod VCl3oMio).
+  if (typeof out["toolName"] === "string") {
+    const toolName = out["toolName"].replace(GLUED_DISPATCHER, "");
+    if (toolName !== out["toolName"]) {
+      out = { ...out, toolName };
+    }
+  }
 
   // MiniMax on ModelRun occasionally prefixes the envelope's `toolName` key
   // with `input` (`inputtoolName`, prod 2026-12-14 ReElg3wFozBEHsjo, 35 occ:
@@ -1625,6 +1638,21 @@ function repairExecuteToolEnvelope(args: ArgsRecord): ArgsRecord {
   return out;
 }
 
+function isMisnamedSelf(
+  target: WidgetData | undefined,
+  toolName: string,
+): boolean {
+  if (
+    typeof target !== "string" ||
+    target.includes("__") ||
+    typeof getFullPath(target) === "string"
+  ) {
+    return false;
+  }
+  const own = new Set(nameWords(toolName));
+  return nameWords(target).some((word) => own.has(word));
+}
+
 /**
  * A direct tool called with the execute-tool envelope for itself: glm-5.3
  * sent cortex-edit { toolName: "cortex-edit", input: { path, ... } } and
@@ -1657,7 +1685,12 @@ export function unwrapSelfToolEnvelope(
     typeof rawTarget === "string" &&
     (rawTarget === EXECUTE_TOOL_ALIAS ||
       rawTarget.endsWith(`__${EXECUTE_TOOL_ALIAS}`));
-  const target = viaDispatcher ? undefined : rawTarget;
+  // A name no tool has, made of this tool's own words, names this call again:
+  // { toolName: "music-generator", input } under generate_music (prod DutRB_Bp).
+  const target =
+    viaDispatcher || isMisnamedSelf(rawTarget, toolName)
+      ? undefined
+      : rawTarget;
   if (
     (rawTarget === toolName ||
       // A thread-naming hint read into another call: the arguments are all
@@ -2080,6 +2113,11 @@ const RENAME_KEPT = new Set([
   "threadId",
   "toolName",
   "callbackMode",
+  // A file write packed in: dropping it would lose the text without a word.
+  "path",
+  "content",
+  "find",
+  "replace",
 ]);
 
 /**

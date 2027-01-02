@@ -591,6 +591,8 @@ export const translations: typeof enTranslations = {
     attachmentNotForTools:
       "Gli strumenti non possono aprire i file di un ticket. Apri il ticket {{ticketId}} nel browser per scaricarli.",
     attachmentNotFound: "Il ticket {{ticketId}} non contiene questo file.",
+    ticketNotFoundOwnList:
+      "Nessun ticket {{ticketId}} per questo account. I tuoi ticket: {{tickets}}.",
     ticketNotFoundStaff:
       "Il ticket {{ticketId}} non appartiene a questo account. Lo staff apre qualsiasi ticket con support-ticket-admin.",
     database: "Impossibile leggere o salvare il ticket: {{error}}",

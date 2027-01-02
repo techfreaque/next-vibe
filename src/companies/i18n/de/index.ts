@@ -49,6 +49,10 @@ export const translations: typeof enTranslations = {
 
   auth: {
     errors: {
+      noAccess: {
+        title:
+          "Du hast keinen Zugriff auf dieses Unternehmen, oder deine Rolle darin erlaubt das nicht. Wähle eines deiner eigenen Unternehmen aus der Unternehmensliste.",
+      },
       forbidden: {
         title: "Zugriff verweigert",
         description: "Du hast keine Berechtigung für diese Aktion",

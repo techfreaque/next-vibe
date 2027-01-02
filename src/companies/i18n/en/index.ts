@@ -48,6 +48,10 @@ export const translations = {
   // Shared auth/repository error messages
   auth: {
     errors: {
+      noAccess: {
+        title:
+          "You have no access to this company, or your role in it does not allow this. Choose one of your own companies from the company list.",
+      },
       forbidden: {
         title: "Access denied",
         description: "You do not have permission to perform this action",

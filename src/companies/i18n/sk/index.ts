@@ -50,6 +50,10 @@ export const translations: typeof enTranslations = {
   // Shared auth/repository error messages
   auth: {
     errors: {
+      noAccess: {
+        title:
+          "K tejto firme nemáte prístup alebo to vaša rola v nej nedovoľuje. Vyberte si niektorú zo svojich firiem v zozname firiem.",
+      },
       forbidden: {
         title: "Prístup zamietnutý",
         description: "Nemáte oprávnenie na túto akciu",

@@ -50,6 +50,10 @@ export const translations: typeof enTranslations = {
   // Shared auth/repository error messages
   auth: {
     errors: {
+      noAccess: {
+        title:
+          "Não tens acesso a esta empresa, ou a tua função nela não o permite. Escolhe uma das tuas empresas na lista de empresas.",
+      },
       forbidden: {
         title: "Acesso negado",
         description: "Você precisa de permissão para fazer isso",

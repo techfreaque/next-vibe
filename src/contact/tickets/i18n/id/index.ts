@@ -589,6 +589,8 @@ export const translations: typeof enTranslations = {
     attachmentNotForTools:
       "Alat tidak bisa membuka file di tiket. Buka tiket {{ticketId}} di browser untuk mengunduhnya.",
     attachmentNotFound: "Tiket {{ticketId}} tidak memiliki file ini.",
+    ticketNotFoundOwnList:
+      "Tiket {{ticketId}} tidak ada di akun ini. Tiket Anda: {{tickets}}.",
     ticketNotFoundStaff:
       "Tiket {{ticketId}} bukan milik akun ini. Staf membuka tiket apa pun dengan support-ticket-admin.",
     database: "Tiket tidak bisa dibaca atau disimpan: {{error}}",

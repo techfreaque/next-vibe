@@ -161,6 +161,7 @@ import {
 } from "./chat-arguments";
 import { namedToolLine, toolsNamedInPrompt } from "./prompt-named-tools";
 import {
+  CORTEX_EDIT_FIND_HINT,
   cortexEditInputExample,
   cortexWriteInputExample,
   EXECUTE_TOOL_ENVELOPE_HINT,
@@ -1068,15 +1069,27 @@ export function createToolFromEndpoint(
       !(input instanceof Date)
     ) {
       const fitting = toolsTakingFields(offeredTargets, input, context.user);
+      // Search words beside saveTo or an invented field fit no schema, so no
+      // field check names the search tool (prod Zlvoe8ma, uAqet5Hk).
+      const searchByFetch =
+        (targetName === FETCH_URL_ALIAS ||
+          targetName === FETCH_URL_SHORT_ALIAS) &&
+        "query" in input &&
+        !("url" in input) &&
+        offeredTargets.some(
+          (offered) => getPreferredToolName(offered) === WEB_SEARCH_ALIAS,
+        );
       const message =
         fitting.length > 0 && !fitting.includes(getPreferredName(targetName))
           ? `These fields fit ${fitting.join(", ")}. To call one of those tools, keep the same input and put its name in the outer toolName of execute-tool.`
-          : mixedToolInputIssue(
-              offeredTargets,
-              targetName,
-              input,
-              context.user,
-            );
+          : searchByFetch
+            ? `To search the web, set the outer toolName to ${WEB_SEARCH_ALIAS} and send {"query":...} in input.`
+            : mixedToolInputIssue(
+                offeredTargets,
+                targetName,
+                input,
+                context.user,
+              );
       if (message) {
         ctx.addIssue({ code: "custom", path: ["input"], message });
       }
@@ -2310,6 +2323,13 @@ export async function modelTargetIssues(
               missingRequiredFields,
             ),
       );
+      if (
+        endpoint.aliases?.includes(CORTEX_EDIT_ALIAS) &&
+        missingRequiredFields.includes("find") &&
+        Object.hasOwn(suppliedFields, "replace")
+      ) {
+        issues.push(`input.find: ${CORTEX_EDIT_FIND_HINT}`);
+      }
     }
   } else if (source === "model") {
     // glm-5.3 sent { input: { toolName: "generate_image" } } 68 times (prod
@@ -2388,6 +2408,49 @@ export async function modelTargetIssues(
     );
     if (sessionIssue) {
       issues.push(sessionIssue);
+    }
+  }
+  if (source === "model" && issues.length > 0) {
+    issues.push(
+      ...(await pickerSourceIssues(endpoint, offeredSchema, modelInput)),
+    );
+  }
+  return issues;
+}
+
+const pickerFieldsSchema = z.record(
+  z.string(),
+  z.object({
+    listEndpoint: z
+      .custom<() => Promise<CreateApiEndpointAny>>(
+        (value) => typeof value === "function",
+      )
+      .optional(),
+  }),
+);
+
+/**
+ * A missing id a person picks from a list comes from that list's tool: name it
+ * (deepseek asked projects-project for { count: 10 }, prod fUVedd4z).
+ */
+async function pickerSourceIssues(
+  endpoint: CreateApiEndpointAny,
+  schema: JSONSchema7,
+  input: WidgetData,
+): Promise<string[]> {
+  const { missingRequiredFields } = toolFieldEvidence(schema, input);
+  const fields =
+    "children" in endpoint.fields
+      ? pickerFieldsSchema.safeParse(endpoint.fields.children).data
+      : undefined;
+  const issues: string[] = [];
+  for (const name of missingRequiredFields) {
+    const listEndpoint = fields?.[name]?.listEndpoint;
+    if (listEndpoint) {
+      const list = await listEndpoint();
+      issues.push(
+        `input.${name}: take it from a ${getPreferredToolName(list)} result.`,
+      );
     }
   }
   return issues;

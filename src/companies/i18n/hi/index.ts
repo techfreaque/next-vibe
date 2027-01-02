@@ -48,6 +48,10 @@ export const translations: typeof enTranslations = {
   },
   auth: {
     errors: {
+      noAccess: {
+        title:
+          "इस कंपनी तक आपकी पहुँच नहीं है, या इसमें आपकी भूमिका यह करने नहीं देती। कंपनी सूची से अपनी कोई कंपनी चुनें।",
+      },
       forbidden: {
         title: "एक्सेस नहीं मिला",
         description: "आपके पास यह कार्रवाई करने की अनुमति नहीं है",

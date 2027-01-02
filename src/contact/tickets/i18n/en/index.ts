@@ -576,6 +576,8 @@ export const translations = {
     attachmentNotForTools:
       "Tools cannot open files attached to a ticket. Open ticket {{ticketId}} in the browser to download them.",
     attachmentNotFound: "Ticket {{ticketId}} has no such file.",
+    ticketNotFoundOwnList:
+      "No ticket {{ticketId}} for this account. Your tickets: {{tickets}}.",
     ticketNotFoundStaff:
       "No ticket {{ticketId}} belongs to this account. Staff open any ticket with support-ticket-admin.",
     database: "The ticket could not be read or saved: {{error}}",

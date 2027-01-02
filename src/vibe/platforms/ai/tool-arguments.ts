@@ -37,6 +37,8 @@ export function runCodeInputExample(toolName?: string): string {
   return JSON.stringify(toolName ? { toolName, input } : input);
 }
 
+export const CORTEX_EDIT_FIND_HINT = `find is the text that is in the file now. To replace the whole file, call ${CORTEX_WRITE_ALIAS} with path and content.`;
+
 /** One complete cortex-edit call, inside execute-tool or on its own. */
 export function cortexEditInputExample(wrapped: boolean): string {
   const input = {
@@ -581,8 +583,14 @@ export function unknownToolFields(
     }
     // Two targets may imply different reads or writes. Ask the model to
     // choose, leaving both tools unexecuted (prod 05:22 cortex-list/read).
+    const named = loggedToolName(innerTarget);
+    if (named === UNRECOGNIZED_TOOL_NAME) {
+      return [
+        "input: toolName inside input names no tool. Send this tool's own fields directly in input and leave toolName out.",
+      ];
+    }
     return [
-      `input: A second tool call to ${loggedToolName(innerTarget)} was placed inside input. Choose one target in the outer toolName and put its argument fields directly in input. Use a separate execute-tool call for the other tool.`,
+      `input: A second tool call to ${named} was placed inside input. Choose one target in the outer toolName and put its argument fields directly in input. Use a separate execute-tool call for the other tool.`,
     ];
   }
   if (
@@ -1323,6 +1331,17 @@ export function rawToolArgumentSchema(
             issue.origin === "string" &&
             typeof field === "string" &&
             blankAt(args, issue.path);
+          // glm-5.3 sent cortex-edit { path, replace } (prod 5QnET1bp).
+          if (
+            !hint &&
+            field === "find" &&
+            typeof args["replace"] === "string" &&
+            args["find"] === undefined &&
+            schema.properties &&
+            Object.hasOwn(schema.properties, "replaceAll")
+          ) {
+            hint = ` ${CORTEX_EDIT_FIND_HINT}`;
+          }
           // glm-5.3 sent cortex-read { path, maxLines: 0 } (prod 2026-12-23
           // 3ve3X3yWmGZx6KkF) expecting 0 to mean "whole file".
           if (
@@ -1366,9 +1385,11 @@ function blankAt(
 }
 
 /** Only catalog identifiers can appear verbatim in argument telemetry. */
+const UNRECOGNIZED_TOOL_NAME = "[unrecognized]";
+
 export function loggedToolName(name: string): string {
   const local = name.includes("__") ? name.slice(name.indexOf("__") + 2) : name;
-  return getFullPath(local) ? local : "[unrecognized]";
+  return getFullPath(local) ? local : UNRECOGNIZED_TOOL_NAME;
 }
 
 const secretField =

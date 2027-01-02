@@ -574,6 +574,8 @@ export const translations: typeof enTranslations = {
     attachmentNotForTools:
       "टूल टिकट से जुड़ी फ़ाइलें नहीं खोल सकते। उन्हें डाउनलोड करने के लिए टिकट {{ticketId}} ब्राउज़र में खोलें।",
     attachmentNotFound: "टिकट {{ticketId}} में ऐसी कोई फ़ाइल नहीं है।",
+    ticketNotFoundOwnList:
+      "इस अकाउंट में टिकट {{ticketId}} नहीं है। आपके टिकट: {{tickets}}।",
     ticketNotFoundStaff:
       "टिकट {{ticketId}} इस अकाउंट का नहीं है। स्टाफ किसी भी टिकट को support-ticket-admin से खोलता है।",
     database: "टिकट पढ़ा या सेव नहीं हो सका: {{error}}",

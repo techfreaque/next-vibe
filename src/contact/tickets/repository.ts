@@ -357,11 +357,14 @@ function attachmentFailure(
   );
 }
 
-function notFound(
+/** How many of the caller's own tickets a miss names. */
+const OWN_TICKETS_NAMED = 5;
+
+async function notFound(
   t: SupportTicketsT,
   ticketId: string,
   customerToolCaller?: JwtPayloadType,
-): ResponseType<never> {
+): Promise<ResponseType<never>> {
   // Staff asking the customer-side tool for a ticket that is not theirs:
   // point at the staff tool (prod 2026-12: a signed-in admin agent asked
   // support-ticket for T-115, which belongs to a customer).
@@ -369,14 +372,31 @@ function notFound(
     customerToolCaller !== undefined &&
     !customerToolCaller.isPublic &&
     customerToolCaller.roles.includes(UserRole.ADMIN);
+  // A model made up a number: name the ones there are (prod FOiudzpZ).
+  const own =
+    customerToolCaller && !customerToolCaller.isPublic && !staffCaller
+      ? await db
+          .select({ number: contacts.ticketNumber })
+          .from(contacts)
+          .where(ownerMatch(customerToolCaller))
+          .orderBy(desc(contacts.ticketNumber))
+          .limit(OWN_TICKETS_NAMED)
+      : [];
   return withRouteFailureSource(
     fail({
-      message: t(
-        staffCaller ? "errors.ticketNotFoundStaff" : "errors.ticketNotFound",
-        {
-          ticketId,
-        },
-      ),
+      message: own.length
+        ? t("errors.ticketNotFoundOwnList", {
+            ticketId,
+            tickets: own
+              .map(({ number }) => formatTicketRef(number))
+              .join(", "),
+          })
+        : t(
+            staffCaller
+              ? "errors.ticketNotFoundStaff"
+              : "errors.ticketNotFound",
+            { ticketId },
+          ),
       errorType: ErrorResponseTypes.NOT_FOUND,
     }),
     "handler-result",
@@ -690,7 +710,7 @@ export class SupportTicketRepository {
           ? await SupportTicketRepository.findTicket(urlPathParams.ticketId)
           : undefined);
       if (!contact) {
-        return notFound(
+        return await notFound(
           t,
           urlPathParams.ticketId,
           staffCaller ? undefined : user,
@@ -744,7 +764,7 @@ export class SupportTicketRepository {
         ? await SupportTicketRepository.findTicket(ticketId)
         : (await findAccessibleTicket(ticketId, user, data.token))?.contact;
       if (!contact) {
-        return notFound(t, ticketId);
+        return await notFound(t, ticketId);
       }
       const [file] = await db
         .select({
@@ -795,7 +815,7 @@ export class SupportTicketRepository {
         data.token,
       );
       if (!access) {
-        return notFound(t, urlPathParams.ticketId, user);
+        return await notFound(t, urlPathParams.ticketId, user);
       }
       const { contact } = access;
       const files = await resolveMailAttachments(data.attachments, {
@@ -892,7 +912,7 @@ export class SupportTicketRepository {
         data.token,
       );
       if (!access) {
-        return notFound(t, urlPathParams.ticketId, user);
+        return await notFound(t, urlPathParams.ticketId, user);
       }
       const { contact } = access;
       const ticketRef = formatTicketRef(contact.ticketNumber);

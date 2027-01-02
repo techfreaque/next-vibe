@@ -51,6 +51,10 @@ export const translations: typeof enTranslations = {
   // Shared auth/repository error messages
   auth: {
     errors: {
+      noAccess: {
+        title:
+          "Anda tidak punya akses ke perusahaan ini, atau peran Anda di dalamnya tidak mengizinkannya. Pilih salah satu perusahaan Anda dari daftar perusahaan.",
+      },
       forbidden: {
         title: "Akses ditolak",
         description: "Anda tidak punya izin untuk melakukan tindakan ini",

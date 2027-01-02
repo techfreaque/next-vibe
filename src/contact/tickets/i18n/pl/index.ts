@@ -587,6 +587,8 @@ export const translations: typeof enTranslations = {
     attachmentNotForTools:
       "Narzędzia nie otwierają plików dołączonych do zgłoszeń. Otwórz zgłoszenie {{ticketId}} w przeglądarce i pobierz je tam.",
     attachmentNotFound: "W zgłoszeniu {{ticketId}} nie ma takiego pliku.",
+    ticketNotFoundOwnList:
+      "Brak zgłoszenia {{ticketId}} na tym koncie. Twoje zgłoszenia: {{tickets}}.",
     ticketNotFoundStaff:
       "Zgłoszenie {{ticketId}} nie należy do tego konta. Zespół otwiera każde zgłoszenie przez support-ticket-admin.",
     database: "Nie udało się odczytać ani zapisać zgłoszenia: {{error}}",
