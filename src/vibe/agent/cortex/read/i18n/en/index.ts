@@ -37,6 +37,10 @@ export const translations = {
         description:
           "Stop after this line, inclusive. Use it instead of maxLines.",
       },
+      query: {
+        label: "Search in file",
+        description: "Show only the sections that match this text or regex.",
+      },
       download: {
         label: "Download",
         description: "Return the file itself instead of showing it",
@@ -57,6 +61,12 @@ export const translations = {
       openCortex: "Open Cortex",
     },
     emptyFile: "This file is empty.",
+    query: {
+      matched:
+        'Only the sections that match "{{query}}", best first. Leave query out to read the file.',
+      noMatch:
+        'Nothing matches "{{query}}". This is the file without the search.',
+    },
     resolvedByName:
       "There is no file at {{requested}}. The only file with that name is {{path}}, shown here. Use this full path from now on.",
     partial: {

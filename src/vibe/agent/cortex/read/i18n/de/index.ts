@@ -38,6 +38,11 @@ export const translations: typeof enTranslations = {
         description:
           "Bis einschließlich dieser Zeile lesen. Alternative zu maxLines.",
       },
+      query: {
+        label: "In der Datei suchen",
+        description:
+          "Zeigt nur die Abschnitte, die zu diesem Text oder Regex passen.",
+      },
       download: {
         label: "Herunterladen",
         description: "Liefert die Datei selbst, statt sie anzuzeigen",
@@ -58,6 +63,11 @@ export const translations: typeof enTranslations = {
       openCortex: "Cortex öffnen",
     },
     emptyFile: "Diese Datei ist leer.",
+    query: {
+      matched:
+        'Nur die Abschnitte, die zu "{{query}}" passen, die besten zuerst. Ohne query liest du die Datei.',
+      noMatch: 'Nichts passt zu "{{query}}". Das ist die Datei ohne Suche.',
+    },
     resolvedByName:
       "Unter {{requested}} liegt keine Datei. Die einzige Datei mit diesem Namen ist {{path}}, sie wird hier gezeigt. Nutze ab jetzt diesen vollen Pfad.",
     partial: {

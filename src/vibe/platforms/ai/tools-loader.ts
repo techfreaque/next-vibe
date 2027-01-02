@@ -2868,7 +2868,7 @@ function buildToolCatalog(
         )
       ) {
         lines.push(
-          "For a keyword search, call cortex-search with query and optional path. Omit query from cortex-read.",
+          "To find something inside one file, send query to cortex-read. To search across files, call cortex-search with query and optional path.",
         );
       }
     } else if (e.preferredName === CORTEX_SAVE_MEDIA_ALIAS) {

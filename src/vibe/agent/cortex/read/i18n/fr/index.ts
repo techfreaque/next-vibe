@@ -40,6 +40,11 @@ export const translations: typeof enTranslations = {
         description:
           "Lire jusqu'à cette ligne incluse. À utiliser à la place de maxLines.",
       },
+      query: {
+        label: "Chercher dans le fichier",
+        description:
+          "N'affiche que les passages qui correspondent à ce texte ou à cette regex.",
+      },
       download: {
         label: "Télécharger",
         description: "Renvoie le fichier lui-même au lieu de l'afficher",
@@ -60,6 +65,12 @@ export const translations: typeof enTranslations = {
       openCortex: "Ouvrir Cortex",
     },
     emptyFile: "Ce fichier est vide.",
+    query: {
+      matched:
+        'Uniquement les passages qui correspondent à "{{query}}", les meilleurs d\'abord. Retirez query pour lire le fichier.',
+      noMatch:
+        'Rien ne correspond à "{{query}}". Voici le fichier sans la recherche.',
+    },
     resolvedByName:
       "Aucun fichier à {{requested}}. Le seul fichier de ce nom est {{path}}, affiché ici. Utilise désormais ce chemin complet.",
     partial: {

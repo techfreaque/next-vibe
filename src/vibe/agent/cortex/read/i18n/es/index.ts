@@ -39,6 +39,11 @@ export const translations: typeof enTranslations = {
         description:
           "Lee hasta esta línea, incluida. Úsala en lugar de maxLines.",
       },
+      query: {
+        label: "Buscar en el archivo",
+        description:
+          "Muestra solo las secciones que coinciden con este texto o regex.",
+      },
       download: {
         label: "Descargar",
         description: "Devuelve el archivo en sí en lugar de mostrarlo",
@@ -59,6 +64,12 @@ export const translations: typeof enTranslations = {
       openCortex: "Abrir Cortex",
     },
     emptyFile: "Este archivo está vacío.",
+    query: {
+      matched:
+        'Solo las secciones que coinciden con "{{query}}", las mejores primero. Quita query para leer el archivo.',
+      noMatch:
+        'Nada coincide con "{{query}}". Este es el archivo sin la búsqueda.',
+    },
     resolvedByName:
       "No hay ningún archivo en {{requested}}. El único archivo con ese nombre es {{path}} y es el que se muestra. Usa esta ruta completa a partir de ahora.",
     partial: {

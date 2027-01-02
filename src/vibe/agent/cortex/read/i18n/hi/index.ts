@@ -39,6 +39,10 @@ export const translations: typeof enTranslations = {
         description:
           "इस लाइन तक पढ़ें, यह लाइन भी शामिल। maxLines की जगह इस्तेमाल करें।",
       },
+      query: {
+        label: "फ़ाइल में खोजें",
+        description: "सिर्फ़ वे हिस्से दिखाता है जो इस टेक्स्ट या regex से मेल खाते हैं।",
+      },
       download: {
         label: "डाउनलोड",
         description: "फ़ाइल दिखाने के बजाय सीधे फ़ाइल देता है",
@@ -59,6 +63,11 @@ export const translations: typeof enTranslations = {
       openCortex: "Cortex खोलें",
     },
     emptyFile: "यह फ़ाइल खाली है।",
+    query: {
+      matched:
+        'सिर्फ़ "{{query}}" से मेल खाने वाले हिस्से, सबसे सटीक पहले। पूरी फ़ाइल पढ़ने के लिए query हटाएँ।',
+      noMatch: '"{{query}}" से कुछ मेल नहीं खाता। यह बिना खोज वाली फ़ाइल है।',
+    },
     resolvedByName:
       "{{requested}} पर कोई फ़ाइल नहीं है। इस नाम की अकेली फ़ाइल {{path}} है, वही यहाँ दिख रही है। आगे से यही पूरा पाथ इस्तेमाल करें।",
     partial: {

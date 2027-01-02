@@ -137,6 +137,17 @@ const { GET } = createEndpoint({
         schema: z.coerce.number().int().min(1).optional(),
         includeInCacheKey: true,
       }),
+      // fetch-url filters a page with `query`, and models send it for a file
+      // too (prod 2026-12-30 to 2027-01-02). Same field, same meaning.
+      query: requestField(scopedTranslation, {
+        type: WidgetType.FORM_FIELD,
+        fieldType: FieldDataType.TEXT,
+        label: "get.fields.query.label" as const,
+        description: "get.fields.query.description" as const,
+        columns: 12,
+        schema: z.string().optional(),
+        includeInCacheKey: true,
+      }),
       // `?download=true` answers with the file itself, a folder as
       // a zip (see _shared/document-download.ts). A link, not a tool argument.
       download: requestField(scopedTranslation, {

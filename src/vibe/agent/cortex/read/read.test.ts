@@ -244,6 +244,40 @@ describe("Cortex Read E2E", () => {
     expect(res.data.totalLines).toBe(30);
   });
 
+  // The logged shape { path, query } (prod 2027-01-02), which was refused.
+  it("filters a file by query, as fetch-url filters a page", async () => {
+    const path = `${TEST_PREFIX}/query.md`;
+    await sendTestRequest({
+      toolExecutionContext: undefined,
+      endpoint: writeEndpoint.POST,
+      data: {
+        path,
+        content: "alpha section\n\nneedle section\n\nomega section",
+        createParents: true,
+      },
+      user,
+    });
+
+    const matched = await sendTestRequest({
+      toolExecutionContext: undefined,
+      endpoint: readEndpoint.GET,
+      data: { path, query: "needle" },
+      user,
+    });
+    expect(matched.success && matched.data.content).toBe("needle section");
+    expect(matched.success && matched.data.truncated).toBe(true);
+    expect(matched.success && matched.data.page).toBeUndefined();
+
+    const absent = await sendTestRequest({
+      toolExecutionContext: undefined,
+      endpoint: readEndpoint.GET,
+      data: { path, query: "absent" },
+      user,
+    });
+    expect(absent.success && absent.data.content).toContain("omega section");
+    expect(absent.success && absent.data.note).toContain("absent");
+  });
+
   it("reads an inclusive startLine..endLine range, as cortex-edit takes it", async () => {
     const path = `${TEST_PREFIX}/range.md`;
     const lines = [...Array(20).keys()].map((i) => `line ${i + 1}`);

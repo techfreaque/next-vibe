@@ -38,6 +38,11 @@ export const translations: typeof enTranslations = {
         label: "Ostatnia linia",
         description: "Czytaj do tej linii włącznie. Zamiast maxLines.",
       },
+      query: {
+        label: "Szukaj w pliku",
+        description:
+          "Pokazuje tylko fragmenty pasujące do tego tekstu lub regex.",
+      },
       download: {
         label: "Pobierz",
         description: "Zwraca sam plik zamiast go wyświetlać",
@@ -58,6 +63,11 @@ export const translations: typeof enTranslations = {
       openCortex: "Otwórz Cortex",
     },
     emptyFile: "Ten plik jest pusty.",
+    query: {
+      matched:
+        'Tylko fragmenty pasujące do "{{query}}", najlepsze na początku. Pomiń query, żeby przeczytać plik.',
+      noMatch: 'Nic nie pasuje do "{{query}}". Oto plik bez wyszukiwania.',
+    },
     resolvedByName:
       "Pod {{requested}} nie ma pliku. Jedyny plik o tej nazwie to {{path}} i to on jest tutaj. Od teraz używaj tej pełnej ścieżki.",
     partial: {

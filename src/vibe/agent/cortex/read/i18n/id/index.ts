@@ -39,6 +39,11 @@ export const translations: typeof enTranslations = {
         description:
           "Baca sampai baris ini, termasuk baris ini. Pakai sebagai pengganti maxLines.",
       },
+      query: {
+        label: "Cari di berkas",
+        description:
+          "Hanya menampilkan bagian yang cocok dengan teks atau regex ini.",
+      },
       download: {
         label: "Unduh",
         description: "Mengirim file itu sendiri, bukan menampilkannya",
@@ -59,6 +64,12 @@ export const translations: typeof enTranslations = {
       openCortex: "Buka Cortex",
     },
     emptyFile: "File ini kosong.",
+    query: {
+      matched:
+        'Hanya bagian yang cocok dengan "{{query}}", yang paling cocok lebih dulu. Hapus query untuk membaca berkasnya.',
+      noMatch:
+        'Tidak ada yang cocok dengan "{{query}}". Ini berkasnya tanpa pencarian.',
+    },
     resolvedByName:
       "Tidak ada file di {{requested}}. Satu-satunya file dengan nama itu adalah {{path}}, yang ditampilkan di sini. Mulai sekarang gunakan jalur lengkap ini.",
     partial: {

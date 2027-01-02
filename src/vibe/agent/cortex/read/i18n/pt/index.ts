@@ -38,6 +38,11 @@ export const translations: typeof enTranslations = {
         label: "Linha final",
         description: "Ler até esta linha, inclusive. Use no lugar de maxLines.",
       },
+      query: {
+        label: "Buscar no arquivo",
+        description:
+          "Mostra só os trechos que combinam com este texto ou regex.",
+      },
       download: {
         label: "Baixar",
         description: "Entrega o próprio arquivo em vez de exibi-lo",
@@ -58,6 +63,11 @@ export const translations: typeof enTranslations = {
       openCortex: "Abrir o Cortex",
     },
     emptyFile: "Este arquivo está vazio.",
+    query: {
+      matched:
+        'Só os trechos que combinam com "{{query}}", os melhores primeiro. Tire o query para ler o arquivo.',
+      noMatch: 'Nada combina com "{{query}}". Este é o arquivo sem a busca.',
+    },
     resolvedByName:
       "Não há arquivo em {{requested}}. O único arquivo com esse nome é {{path}}, mostrado aqui. Use este caminho completo daqui em diante.",
     partial: {

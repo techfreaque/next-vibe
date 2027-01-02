@@ -39,6 +39,11 @@ export const translations: typeof enTranslations = {
         label: "Posledný riadok",
         description: "Čítať po tento riadok vrátane. Použi namiesto maxLines.",
       },
+      query: {
+        label: "Hľadať v súbore",
+        description:
+          "Zobrazí len časti, ktoré zodpovedajú tomuto textu alebo regexu.",
+      },
       download: {
         label: "Stiahnuť",
         description: "Vráti samotný súbor namiesto zobrazenia",
@@ -59,6 +64,11 @@ export const translations: typeof enTranslations = {
       openCortex: "Otvoriť Cortex",
     },
     emptyFile: "Tento súbor je prázdny.",
+    query: {
+      matched:
+        'Len časti, ktoré zodpovedajú "{{query}}", najlepšie ako prvé. Bez query si prečítaš súbor.',
+      noMatch: '"{{query}}" nič nezodpovedá. Toto je súbor bez vyhľadávania.',
+    },
     resolvedByName:
       "Na ceste {{requested}} nie je žiadny súbor. Jediný súbor s týmto názvom je {{path}} a zobrazuje sa tu. Odteraz používaj túto celú cestu.",
     partial: {

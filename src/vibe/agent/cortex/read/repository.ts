@@ -31,6 +31,7 @@ import type { EndpointLogger } from "next-vibe/logger/types";
 import type { Platform } from "next-vibe/platforms/platforms";
 
 import { fileDisposition } from "../../chat/storage/download-name";
+import { selectMatchingSections } from "../../tools/fetch-url-content/content-preview";
 import {
   cortexDocumentFilename,
   cortexDocumentMimeType,
@@ -86,11 +87,17 @@ import { listFolder } from "../store/workspace-index";
 import type { CortexReadResponseOutput } from "./definition";
 import { downloadFolder } from "./folder-archive";
 import type { CortexReadT } from "./i18n";
-import type { ReadLineRange } from "./line-range";
+import { type ReadLineRange, readLineRange } from "./line-range";
 import {
   buildMissingDownloadPage,
   isDirectDownloadNavigation,
 } from "./missing-download-page";
+
+/** Which part of a file a read asks for. */
+type ReadSelection = ReadLineRange & {
+  /** Only the sections of those lines that match. */
+  query?: string;
+};
 
 export class CortexReadRepository {
   private static notFound(
@@ -155,6 +162,7 @@ export class CortexReadRepository {
     startByte,
     maxLines: maxLinesInput,
     endLine,
+    query,
     locale,
     request,
     platform,
@@ -179,7 +187,7 @@ export class CortexReadRepository {
     platform?: Platform;
     logger: EndpointLogger;
     t: CortexReadT;
-  } & ReadLineRange): Promise<HandlerResponse<CortexReadResponseOutput>> {
+  } & ReadSelection): Promise<HandlerResponse<CortexReadResponseOutput>> {
     const firstLine = startLine ?? 1;
     if (
       maxLinesInput === undefined &&
@@ -224,6 +232,7 @@ export class CortexReadRepository {
       startLine: download ? undefined : startLine,
       startByte: download ? undefined : startByte,
       maxLines: download ? undefined : maxLines,
+      query: download ? undefined : query,
       maxBytes: download ? Number.POSITIVE_INFINITY : undefined,
       includeMediaPreview: !download,
       workspaceLink: workspaceReferrer
@@ -394,13 +403,37 @@ export class CortexReadRepository {
 
   private static preview(
     content: string,
-    range: ReadLineRange,
+    range: ReadSelection,
     fileProbe: boolean,
     toolExecutionContext: ToolExecutionContext | undefined,
-  ): ReturnType<typeof readPageForModel> {
-    return fileProbe
-      ? { content: "", truncated: content.length > 0, totalLines: 0 }
-      : readPageForModel(content, range, toolExecutionContext?.cortexLedger);
+    t: CortexReadT,
+  ): ReturnType<typeof readPageForModel> & { note?: string } {
+    if (fileProbe) {
+      return { content: "", truncated: content.length > 0, totalLines: 0 };
+    }
+    const { query } = range;
+    if (query) {
+      const wanted = readLineRange(content, {
+        ...range,
+        maxBytes: Number.POSITIVE_INFINITY,
+      });
+      const matched = selectMatchingSections(wanted.content, query);
+      if (matched) {
+        // No page: the read ledger must not count these sections as read.
+        return {
+          content: matched.content,
+          truncated: matched.truncated || wanted.truncated,
+          totalLines: wanted.totalLines,
+          note: t("get.query.matched", { query }),
+        };
+      }
+    }
+    const page = readPageForModel(
+      content,
+      range,
+      toolExecutionContext?.cortexLedger,
+    );
+    return query ? { ...page, note: t("get.query.noMatch", { query }) } : page;
   }
 
   static async readFile({
@@ -412,6 +445,7 @@ export class CortexReadRepository {
     startByte,
     maxLines,
     maxBytes,
+    query,
     logger,
     t,
     resolveByName = true,
@@ -436,13 +470,13 @@ export class CortexReadRepository {
     includeMediaPreview?: boolean;
     platform?: Platform;
     workspaceLink?: "matches" | "differs" | "absent";
-  } & ReadLineRange): Promise<ResponseType<CortexReadResponseOutput>> {
+  } & ReadSelection): Promise<ResponseType<CortexReadResponseOutput>> {
     // A link names a file by its id, wherever it is today.
     const path = CortexReadRepository.normalizeReadPath(
       await linkedFilePath(userId, rawPath),
       locale,
     );
-    const range = { startLine, startByte, maxLines, maxBytes };
+    const range = { startLine, startByte, maxLines, maxBytes, query };
 
     const pathError = getPathValidationError(path);
     if (pathError !== null) {
@@ -519,6 +553,7 @@ export class CortexReadRepository {
             range,
             fileProbe,
             toolExecutionContext,
+            t,
           ),
           size: Buffer.byteLength(content, "utf8"),
           readonly: false,
@@ -540,6 +575,7 @@ export class CortexReadRepository {
           startByte,
           maxLines,
           maxBytes,
+          query,
           fileProbe,
           includeMediaPreview,
           toolExecutionContext,
@@ -622,6 +658,7 @@ export class CortexReadRepository {
         range,
         fileProbe,
         toolExecutionContext,
+        t,
       ),
       ...(mediaPreview && { mediaPreview }),
       ...pin,
@@ -652,6 +689,7 @@ export class CortexReadRepository {
     startByte,
     maxLines,
     maxBytes,
+    query,
     fileProbe,
     includeMediaPreview,
     toolExecutionContext,
@@ -670,7 +708,7 @@ export class CortexReadRepository {
     logger: EndpointLogger;
     t: CortexReadT;
     workspaceLink?: "matches" | "differs" | "absent";
-  } & ReadLineRange): Promise<ResponseType<CortexReadResponseOutput>> {
+  } & ReadSelection): Promise<ResponseType<CortexReadResponseOutput>> {
     const roots =
       mountPrefix === null
         ? [MEMORIES_PREFIX, DOCUMENTS_PREFIX]
@@ -722,6 +760,7 @@ export class CortexReadRepository {
         startByte,
         maxLines,
         maxBytes,
+        query,
         logger,
         t,
         resolveByName: false,
@@ -806,7 +845,7 @@ export class CortexReadRepository {
     user: JwtPrivatePayloadType,
     path: string,
     mountPrefix: NonNullable<ReturnType<typeof getMountPrefix>>,
-    range: ReadLineRange,
+    range: ReadSelection,
     logger: EndpointLogger,
     t: CortexReadT,
     isAdmin: boolean,
@@ -886,6 +925,7 @@ export class CortexReadRepository {
           range,
           fileProbe,
           toolExecutionContext,
+          t,
         ),
         size: partial?.size ?? Buffer.byteLength(result.content, "utf8"),
         ...(partial && {

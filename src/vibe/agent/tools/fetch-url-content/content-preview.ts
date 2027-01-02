@@ -13,9 +13,13 @@ function previewSlice(text: string, start: number, length: number): string {
 }
 
 /**
- * Filter content paragraphs by regex query, returning top matches up to MAX_CHARS.
+ * The paragraphs that match a regex query, best first, up to MAX_CHARS, or null
+ * when none matches. cortex-read filters a file with it the same way.
  */
-function filterByQuery(content: string, query: string): TruncateResult {
+export function selectMatchingSections(
+  content: string,
+  query: string,
+): TruncateResult | null {
   const paragraphs = content.split(/\n\n+/).filter(Boolean);
 
   let regex: RegExp;
@@ -38,13 +42,7 @@ function filterByQuery(content: string, query: string): TruncateResult {
     .toSorted((a, b) => b.score - a.score);
 
   if (scored.length === 0) {
-    const preview = truncateFetchUrlContent(content);
-    return {
-      ...preview,
-      truncatedNote: preview.truncatedNote
-        ? `No sections matched query "${query}". ${preview.truncatedNote}`
-        : `No sections matched query "${query}". Returning full content.`,
-    };
+    return null;
   }
 
   // Collect top paragraphs up to MAX_CHARS
@@ -104,7 +102,18 @@ export function selectFetchUrlContent(
   content: string,
   query?: string,
 ): TruncateResult {
-  return query
-    ? filterByQuery(content, query)
-    : truncateFetchUrlContent(content);
+  if (!query) {
+    return truncateFetchUrlContent(content);
+  }
+  const matched = selectMatchingSections(content, query);
+  if (matched) {
+    return matched;
+  }
+  const preview = truncateFetchUrlContent(content);
+  return {
+    ...preview,
+    truncatedNote: preview.truncatedNote
+      ? `No sections matched query "${query}". ${preview.truncatedNote}`
+      : `No sections matched query "${query}". Returning full content.`,
+  };
 }

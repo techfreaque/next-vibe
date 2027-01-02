@@ -2042,7 +2042,7 @@ describe("model tool arguments", () => {
       "If you only have a folder path, call cortex-list for that folder first. Copy the file path returned by cortex-list into the read call.",
     );
     expect(accountTools.systemPrompt).toContain(
-      "For a keyword search, call cortex-search with query and optional path. Omit query from cortex-read.",
+      "To find something inside one file, send query to cortex-read. To search across files, call cortex-search with query and optional path.",
     );
     expect(privateTools.systemPrompt).toContain(
       "Set source to the exact name beside the chat attachment. To use the saved image, pass the result's mediaUrl to the next media tool.",
