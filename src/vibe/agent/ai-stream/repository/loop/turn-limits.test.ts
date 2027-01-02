@@ -5993,6 +5993,8 @@ it.each([
             providerRequestId: "fixture-1",
             finishReason: "stop",
             reasoningTokens,
+            outputTokens: expect.any(Number),
+            streamedOutputChars: expect.any(Number),
             recovered: true,
             answerApiProvider: ApiProvider.NANO_GPT,
             answerProviderModel: "obliteratus/kimi-k3.1-pro-obliterated",

@@ -264,6 +264,8 @@ export function onStepFinish(
     toolCallCount: stepResult.toolCallCount,
     fileCount: stepResult.files?.length ?? 0,
     reasoningTokens: stepResult.usage.outputTokenDetails?.reasoningTokens ?? 0,
+    outputTokens,
+    streamedOutputChars: ctx.stepStreamedOutputChars,
     metered,
     failedOver: upstream.nanoGptRouteFailover !== undefined,
   };

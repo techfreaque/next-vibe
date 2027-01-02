@@ -216,6 +216,9 @@ export async function retryEmptyAnswer({
         providerRequestId: primaryLastStep.requestId,
         finishReason: primaryLastStep.finishReason,
         reasoningTokens: primaryLastStep.reasoningTokens,
+        // Far more tokens than characters: the host billed output it kept.
+        outputTokens: primaryLastStep.outputTokens,
+        streamedOutputChars: primaryLastStep.streamedOutputChars,
         recovered: true,
         answerApiProvider: answerRoute.apiProvider,
         answerProviderModel: answerRoute.providerModel,

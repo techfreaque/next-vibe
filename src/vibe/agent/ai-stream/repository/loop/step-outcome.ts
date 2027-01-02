@@ -78,6 +78,9 @@ export interface FinishedStep {
   toolCallCount: number;
   fileCount: number;
   reasoningTokens: number;
+  /** Output the provider counted, and the characters of it that reached us. */
+  outputTokens: number;
+  streamedOutputChars: number;
   /** The provider reported tokens or a cost for it. */
   metered: boolean;
   /** The model's next route served it mid-stream: billed as its own row. */
