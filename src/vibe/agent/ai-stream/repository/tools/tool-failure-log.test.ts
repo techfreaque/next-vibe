@@ -304,6 +304,27 @@ describe("logToolCallFailure", () => {
     expect(JSON.stringify(report)).not.toContain(toolCallId);
   });
 
+  it("describes the whole envelope of a wrapper call that names no tool", () => {
+    const { logger, error } = recordingLogger();
+    logToolCallFailure({
+      ...base,
+      logger,
+      toolName: "execute-tool",
+      targetToolName: undefined,
+      toolCallId: `call-${crypto.randomUUID()}`,
+      args: { query: "secret words", maxResults: 5 },
+      error: fail({
+        message: t("errors.toolExecutionError"),
+        errorType: ErrorResponseTypes.VALIDATION_ERROR,
+      }),
+    });
+    expect(error.mock.calls[0]?.[1]).toMatchObject({
+      toolName: "execute-tool",
+      targetToolName: null,
+      argumentStructure: "record(2)[number,string]",
+    });
+  });
+
   it("retains a failed wrapped call's argument types without keys or values", () => {
     const { logger, error } = recordingLogger();
     logToolCallFailure({

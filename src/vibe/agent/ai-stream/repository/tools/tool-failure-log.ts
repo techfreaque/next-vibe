@@ -335,10 +335,14 @@ export function logToolCallFailure(params: {
   // Only the format of a media reference (markdown link, bare name, Cortex
   // path, ...), never its text: prod ppGRcW_HcEjOCyNW / Z9E2f4hgQ4pRn3rM
   // showed "not found" with no sign of what the model had passed.
-  const input =
+  const wrapped =
     params.toolName === EXECUTE_TOOL_ALIAS && isToolInputRecord(params.args)
-      ? normalizeExecuteToolArgs(params.args)["input"]
-      : params.args;
+      ? normalizeExecuteToolArgs(params.args)
+      : undefined;
+  // A wrapper call that names no tool has no target input: its envelope is
+  // what went wrong (3xIRSPq7: the row told neither).
+  const input =
+    typeof wrapped?.["toolName"] === "string" ? wrapped["input"] : params.args;
   const field =
     failureClass === "model-input"
       ? toolFailureField(error.message)

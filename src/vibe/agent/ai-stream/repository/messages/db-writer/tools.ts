@@ -268,6 +268,7 @@ export async function settleInterruptedToolMessages(params: {
           ),
           model,
           callbackMode: updated.callbackMode,
+          args: updated.args,
         });
       }
       ctx.wsEmit("tool-result", {
