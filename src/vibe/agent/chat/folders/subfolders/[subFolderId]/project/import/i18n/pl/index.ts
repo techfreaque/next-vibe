@@ -18,7 +18,9 @@ export const translations: typeof enTranslations = {
   },
   errors: {
     invalid:
-      "Wybierz niepusty plik UTF-8 .md, .markdown lub .txt do 1 MiB i podaj prawidłową nazwę.",
+      "W pliku nie ma czytelnego tekstu. Wybierz plik UTF-8 z tekstem, do 1 MiB.",
+    invalidName:
+      "Nazwa pliku musi kończyć się na .md, .markdown lub .txt. Nie może zaczynać się od kropki ani zawierać cudzysłowów, ukośników czy dwóch kropek pod rząd.",
     denied: "Potrzebujesz uprawnień do zarządzania tym projektem.",
     missing: "Projekt lub zaimportowane źródło jest niedostępne.",
     changed:

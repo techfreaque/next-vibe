@@ -16,7 +16,9 @@ export const translations = {
   },
   errors: {
     invalid:
-      "Choose a nonempty UTF-8 .md, .markdown, or .txt file up to 1 MiB and enter a valid file name.",
+      "The file has no readable text. Choose a UTF-8 file with text in it, up to 1 MiB.",
+    invalidName:
+      "End the file name in .md, .markdown or .txt. It cannot start with a dot or contain quotes, slashes or two dots in a row.",
     denied: "You need permission to manage this project.",
     missing: "This project or imported source is unavailable.",
     changed:

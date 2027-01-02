@@ -58,13 +58,20 @@ import type { ImportContext, ImportTransaction } from "./types";
 export class ProjectStoryImportRepository {
   private static problem(
     locale: CountryLanguage,
-    key: "missing" | "denied" | "invalid" | "changed" | "failed",
+    key:
+      | "missing"
+      | "denied"
+      | "invalid"
+      | "invalidName"
+      | "changed"
+      | "failed",
   ): ErrorResponseType {
     const { t } = scopedTranslation.scopedT(locale);
     const types = {
       missing: ErrorResponseTypes.NOT_FOUND,
       denied: ErrorResponseTypes.FORBIDDEN,
       invalid: ErrorResponseTypes.VALIDATION_ERROR,
+      invalidName: ErrorResponseTypes.VALIDATION_ERROR,
       changed: ErrorResponseTypes.CONFLICT,
       failed: ErrorResponseTypes.INTERNAL_ERROR,
     };
@@ -180,11 +187,11 @@ export class ProjectStoryImportRepository {
     const { name, attachment } = data;
     const bytes = Buffer.from(attachment, "base64");
     const text = decodeStoryBytes(bytes);
-    if (
-      !validStoryFilename(name) ||
-      text === null ||
-      bytes.toString("base64") !== attachment
-    ) {
+    // Apart, so the sender and the log learn which of the two to correct.
+    if (!validStoryFilename(name)) {
+      return this.problem(locale, "invalidName");
+    }
+    if (text === null || bytes.toString("base64") !== attachment) {
       return this.problem(locale, "invalid");
     }
     const digest = createHash("sha256").update(bytes).digest("hex");

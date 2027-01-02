@@ -344,6 +344,12 @@ export function StoryImportUpload({
             <FileFieldWidget
               field={children.attachment}
               fieldName="attachment"
+              onFileName={(name) =>
+                form.setValue("name", name, {
+                  shouldDirty: true,
+                  shouldValidate: true,
+                })
+              }
             />
             <TextFieldWidget field={children.name} fieldName="name" />
             <SubmitButtonWidget<Post> field={children.submit} />

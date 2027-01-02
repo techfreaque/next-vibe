@@ -18,7 +18,9 @@ export const translations: typeof enTranslations = {
   },
   errors: {
     invalid:
-      "Choisissez un fichier UTF-8 .md, .markdown ou .txt non vide de 1 Mio maximum et saisissez un nom valide.",
+      "Le fichier ne contient aucun texte lisible. Choisissez un fichier UTF-8 avec du texte, de 1 Mio au maximum.",
+    invalidName:
+      "Le nom doit se terminer par .md, .markdown ou .txt. Il ne peut pas commencer par un point ni contenir de guillemets, de barres obliques ou deux points de suite.",
     denied: "Vous devez avoir l’autorisation de gérer ce projet.",
     missing: "Ce projet ou cette source importée est indisponible.",
     changed:

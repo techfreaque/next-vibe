@@ -18,7 +18,9 @@ export const translations: typeof enTranslations = {
   },
   errors: {
     invalid:
-      "Vyberte neprázdny súbor UTF-8 .md, .markdown alebo .txt do 1 MiB a zadajte platný názov.",
+      "V súbore nie je čitateľný text. Vyberte súbor UTF-8 s textom, najviac 1 MiB.",
+    invalidName:
+      "Názov súboru musí končiť na .md, .markdown alebo .txt. Nesmie začínať bodkou ani obsahovať úvodzovky, lomky alebo dve bodky za sebou.",
     denied: "Na správu tohto projektu potrebujete oprávnenie.",
     missing: "Projekt alebo importovaný zdroj nie je dostupný.",
     changed:

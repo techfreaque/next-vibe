@@ -18,7 +18,9 @@ export const translations: typeof enTranslations = {
   },
   errors: {
     invalid:
-      "Pilih berkas UTF-8 .md, .markdown, atau .txt yang tidak kosong hingga 1 MiB dan masukkan nama yang valid.",
+      "File ini tidak berisi teks yang bisa dibaca. Pilih file UTF-8 yang berisi teks, maksimal 1 MiB.",
+    invalidName:
+      "Nama file harus berakhiran .md, .markdown, atau .txt. Nama tidak boleh diawali titik atau memuat tanda kutip, garis miring, atau dua titik berurutan.",
     denied: "Anda memerlukan izin untuk mengelola proyek ini.",
     missing: "Proyek atau sumber yang diimpor tidak tersedia.",
     changed:

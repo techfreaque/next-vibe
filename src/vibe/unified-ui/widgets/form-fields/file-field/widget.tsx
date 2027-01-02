@@ -48,11 +48,15 @@ export function FileFieldWidget<
 >({
   field,
   fieldName,
+  onFileName,
 }: ReactFormFieldProps<
   TEndpoint,
   TUsage,
   FileFieldWidgetConfig<TKey, TSchema, TUsage>
->): JSX.Element {
+> & {
+  /** The value holds only the bytes: a form that sends the name too takes it here. */
+  onFileName?: (name: string) => void;
+}): JSX.Element {
   const { t: tField } = useWidgetContext();
   const locale = useWidgetLocale();
   const form = useWidgetForm();
@@ -144,6 +148,7 @@ export function FileFieldWidget<
                       formField.onChange(null);
                       return;
                     }
+                    onFileName?.(file.name);
                     const reader = new FileReader();
                     reader.addEventListener("load", (): void => {
                       const base64 =
