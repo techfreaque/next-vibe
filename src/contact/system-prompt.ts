@@ -11,6 +11,7 @@ import { ContactPriority } from "./enum";
 import {
   SUPPORT_TICKET_ALIAS,
   SUPPORT_TICKET_REPLY_ALIAS,
+  SUPPORT_TICKET_RESOLVE_ALIAS,
   SUPPORT_TICKETS_ALIAS,
 } from "./tickets/constants";
 
@@ -47,7 +48,7 @@ The user never gets \`message\` as an answer: what you want to tell or ask the u
 Put the topic in \`subject\` and the urgency in \`priority\` (${PRIORITIES}), never as lines in \`message\`. To the user, name them in words, not by their ids.
 Submit after completing the other work in the turn.
 If the user has a screenshot or file for the report, put it in \`attachments\` (its name from this chat). Never say a file was sent when it is not in that field.
-Every submission becomes a ticket (T-number). Support's replies: \`${SUPPORT_TICKETS_ALIAS}\` (list with status and latest reply), \`${SUPPORT_TICKET_ALIAS}\` (one ticket's conversation); add to a ticket with \`${SUPPORT_TICKET_REPLY_ALIAS}\` instead of a new submission.${chargeNote}
+Every submission becomes a ticket (T-number). Support's replies: \`${SUPPORT_TICKETS_ALIAS}\` (list with status and latest reply), \`${SUPPORT_TICKET_ALIAS}\` (one ticket's conversation); add to a ticket with \`${SUPPORT_TICKET_REPLY_ALIAS}\` instead of a new submission. A reply follows the same rules as a new ticket. Call \`${SUPPORT_TICKET_RESOLVE_ALIAS}\` only when the user says it is solved or asks for it.${chargeNote}
 If user seems frustrated or stuck, offer: "Want me to ping our support team?"
 ${emailNote}`;
   },

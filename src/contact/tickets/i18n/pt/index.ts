@@ -147,7 +147,7 @@ export const translations: typeof enTranslations = {
     title: "Responder a um chamado de suporte",
     titleShort: "Responder",
     description:
-      "Adicione uma mensagem a um dos seus chamados. Se ele estiver resolvido ou encerrado, ele é reaberto e o suporte recebe sua mensagem. Uma IA só envia se a pessoa pedir ou concordar, nunca sobre ela nem sobre o conteúdo dela e sem inventar nada. Antes, a pessoa lê o texto inteiro e confirma.",
+      "Adicione uma mensagem a um dos seus chamados. Se ele estiver resolvido ou encerrado, ele é reaberto e o suporte recebe sua mensagem.",
     message: {
       label: "Mensagem",
       description: "O que você quer dizer ao suporte.",
@@ -167,7 +167,7 @@ export const translations: typeof enTranslations = {
     title: "Marcar chamado de suporte como resolvido",
     titleShort: "Marcar como resolvido",
     description:
-      "Confirme que um dos seus chamados de suporte foi resolvido. Ele passa para resolvido; uma nova mensagem reabre o chamado. Uma IA só faz isso se a pessoa disser que foi resolvido ou pedir.",
+      "Confirme que um dos seus chamados de suporte foi resolvido. Ele passa para resolvido; uma nova mensagem reabre o chamado.",
     response: {
       success:
         "O chamado {{ticketRef}} está resolvido. Escreva nele quando quiser para reabrir.",

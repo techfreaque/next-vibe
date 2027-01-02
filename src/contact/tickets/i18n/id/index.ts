@@ -147,7 +147,7 @@ export const translations: typeof enTranslations = {
     title: "Balas tiket dukungan",
     titleShort: "Balas",
     description:
-      "Tambahkan pesan ke salah satu tiket dukungan Anda. Tiket yang sudah selesai atau ditutup akan terbuka lagi, dan tim dukungan menerima pesan Anda. AI hanya mengirimnya jika orangnya meminta atau setuju, tidak pernah tentang dirinya atau kontennya, tanpa mengarang. Orangnya membaca seluruh teks dan mengonfirmasinya dulu.",
+      "Tambahkan pesan ke salah satu tiket dukungan Anda. Tiket yang sudah selesai atau ditutup akan terbuka lagi, dan tim dukungan menerima pesan Anda.",
     message: {
       label: "Pesan",
       description: "Hal yang ingin Anda sampaikan ke tim dukungan.",
@@ -167,7 +167,7 @@ export const translations: typeof enTranslations = {
     title: "Tandai tiket dukungan sudah beres",
     titleShort: "Tandai beres",
     description:
-      "Konfirmasi bahwa salah satu tiket dukungan Anda sudah beres. Statusnya jadi selesai; kirim pesan lagi untuk membukanya kembali. AI hanya melakukannya jika orangnya bilang sudah beres atau memintanya.",
+      "Konfirmasi bahwa salah satu tiket dukungan Anda sudah beres. Statusnya jadi selesai; kirim pesan lagi untuk membukanya kembali.",
     response: {
       success:
         "Tiket {{ticketRef}} sudah selesai. Tulis lagi kapan saja untuk membukanya kembali.",

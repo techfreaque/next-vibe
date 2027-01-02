@@ -147,7 +147,7 @@ export const translations: typeof enTranslations = {
     title: "Odpovedať na tiket podpory",
     titleShort: "Odpovedať",
     description:
-      "Pridajte správu k svojmu tiketu. Vyriešený alebo uzatvorený tiket sa znova otvorí a podpora vašu správu dostane. AI ju odošle, len keď o to človek požiada alebo s tým súhlasí, nikdy nie o ňom ani o jeho obsahu a bez vymýšľania. Najprv si človek prečíta celý text a potvrdí ho.",
+      "Pridajte správu k svojmu tiketu. Vyriešený alebo uzatvorený tiket sa znova otvorí a podpora vašu správu dostane.",
     message: {
       label: "Správa",
       description: "Čo chcete podpore povedať.",
@@ -166,7 +166,7 @@ export const translations: typeof enTranslations = {
     title: "Označiť tiket podpory ako vyriešený",
     titleShort: "Označiť ako vyriešený",
     description:
-      "Potvrďte, že váš tiket podpory je vyriešený. Prejde do stavu vyriešený; nová správa ho znova otvorí. AI to urobí, len keď človek povie, že je to vyriešené, alebo o to požiada.",
+      "Potvrďte, že váš tiket podpory je vyriešený. Prejde do stavu vyriešený; nová správa ho znova otvorí.",
     response: {
       success:
         "Tiket {{ticketRef}} je vyriešený. Kedykoľvek doň napíšte a znova sa otvorí.",

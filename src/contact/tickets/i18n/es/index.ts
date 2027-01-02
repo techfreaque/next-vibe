@@ -147,7 +147,7 @@ export const translations: typeof enTranslations = {
     title: "Responder a un ticket de soporte",
     titleShort: "Responder",
     description:
-      "Añade un mensaje a uno de tus tickets. Si estaba resuelto o cerrado, se vuelve a abrir y soporte recibe tu mensaje. Una IA solo lo envía si la persona lo pide o acepta, nunca sobre ella ni sobre sus contenidos y sin inventar nada. Antes, la persona lee el texto completo y lo confirma.",
+      "Añade un mensaje a uno de tus tickets. Si estaba resuelto o cerrado, se vuelve a abrir y soporte recibe tu mensaje.",
     message: {
       label: "Mensaje",
       description: "Lo que quieres decirle a soporte.",
@@ -167,7 +167,7 @@ export const translations: typeof enTranslations = {
     title: "Marcar un ticket de soporte como resuelto",
     titleShort: "Marcar como resuelto",
     description:
-      "Confirma que uno de tus tickets de soporte está resuelto. Pasa a resuelto; si vuelves a escribir, se abre de nuevo. Una IA solo lo hace si la persona dice que está resuelto o lo pide.",
+      "Confirma que uno de tus tickets de soporte está resuelto. Pasa a resuelto; si vuelves a escribir, se abre de nuevo.",
     response: {
       success:
         "El ticket {{ticketRef}} está resuelto. Escribe en él cuando quieras y se vuelve a abrir.",

@@ -147,7 +147,7 @@ export const translations: typeof enTranslations = {
     title: "Odpowiedz w zgłoszeniu",
     titleShort: "Odpowiedz",
     description:
-      "Dopisz wiadomość do swojego zgłoszenia. Rozwiązane lub zamknięte zgłoszenie otworzy się ponownie, a support dostanie twoją wiadomość. AI wysyła ją tylko na prośbę lub za zgodą tej osoby, nigdy o niej ani o jej treściach i bez zmyślania. Najpierw ta osoba czyta cały tekst i go potwierdza.",
+      "Dopisz wiadomość do swojego zgłoszenia. Rozwiązane lub zamknięte zgłoszenie otworzy się ponownie, a support dostanie twoją wiadomość.",
     message: {
       label: "Wiadomość",
       description: "Co chcesz przekazać supportowi.",
@@ -167,7 +167,7 @@ export const translations: typeof enTranslations = {
     title: "Oznacz zgłoszenie jako rozwiązane",
     titleShort: "Oznacz jako rozwiązane",
     description:
-      "Potwierdź, że Twoje zgłoszenie do supportu jest rozwiązane. Dostaje status rozwiązane; nowa wiadomość otworzy je ponownie. AI robi to tylko wtedy, gdy ta osoba mówi, że sprawa jest rozwiązana, albo o to prosi.",
+      "Potwierdź, że Twoje zgłoszenie do supportu jest rozwiązane. Dostaje status rozwiązane; nowa wiadomość otworzy je ponownie.",
     response: {
       success:
         "Zgłoszenie {{ticketRef}} jest rozwiązane. Napisz w nim w dowolnej chwili, a otworzy się ponownie.",
