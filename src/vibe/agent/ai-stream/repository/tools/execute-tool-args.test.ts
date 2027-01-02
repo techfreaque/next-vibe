@@ -4057,6 +4057,28 @@ describe("renameToolFieldAliases against the tool's fields", () => {
     ).toHaveProperty("sourceFilter");
   });
 
+  it("reads a regexp field sent to fetch-url as its query filter (prod LMnxsNR_)", () => {
+    const url = "https://example.com/a";
+    const read = (extra: Record<string, string>): WidgetData =>
+      renameToolFieldAliases("fetch-url", null, { url, ...extra });
+    expect(read({ regexp: "price|cost" })).toEqual({
+      url,
+      query: "price|cost",
+    });
+    expect(read({ query: "price", regexp: "true" })).toEqual({
+      url,
+      query: "price",
+    });
+    expect(read({ query: "price", regexp: "price" })).toEqual({
+      url,
+      query: "price",
+    });
+    expect(read({ query: "price", regex: "cost" })).toEqual({
+      url,
+      query: "price|cost",
+    });
+  });
+
   it("drops a caption next to a picture's prompt (prod efLshwn8)", () => {
     expect(
       renameToolFieldAliases("generate_image", null, {
