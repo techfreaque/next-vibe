@@ -39,7 +39,7 @@ export const category: CategoryDefinition = {
     id: "Catat tagihan pemasok dan lihat apa yang jatuh tempo.",
   }),
   group: "business",
-  icon: "receipt",
+  icon: "inbox",
   order: 2,
   launcher: { group: "money", order: 2 },
   appHome: ["payment-bill-list"],
@@ -50,7 +50,7 @@ export const category: CategoryDefinition = {
   },
   subcategories: {
     appMenuBills: {
-      icon: "receipt",
+      icon: "file-text",
       order: 0,
       label: menuLabel({
         en: "Bills",
