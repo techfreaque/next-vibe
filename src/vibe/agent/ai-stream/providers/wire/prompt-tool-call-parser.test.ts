@@ -1040,3 +1040,80 @@ describe("echoed stored call rows (prod 2026-11-30, thread 117f0875)", () => {
     ).toEqual(["tool_use[name]", "param[name,kind]", "b"]);
   });
 });
+
+describe("namespaced calls behind a recipient header (prod 2027-01-02, Arya)", () => {
+  const INPUT = '{"code": "p = 1\\nprint(p < 2)"}';
+  const DISPATCH = {
+    name: "execute-tool",
+    arguments: { toolName: "run_code", input: JSON.parse(INPUT) },
+  };
+  const tagged = (parameters: string): string =>
+    `to=execute-tool<|message|><atem:function_calls>\n<atem:invoke name="execute-tool">\n${parameters}\n</atem:invoke>\n</atem:function_calls>`;
+  const shapes: Array<[string, string]> = [
+    [
+      "one parameter per field",
+      tagged(
+        `<atem:parameter name="toolName">run_code</atem:parameter>\n<atem:parameter name="input">${INPUT}\n</atem:parameter>`,
+      ),
+    ],
+    [
+      "one arguments parameter for the whole call",
+      tagged(
+        `<atem:parameter name="arguments">{"toolName": "run_code", "input": ${INPUT}}\n</atem:parameter>`,
+      ),
+    ],
+  ];
+
+  for (const [label, content] of shapes) {
+    it(`runs ${label} and shows none of the markup`, () => {
+      expect(parse(content)).toEqual({
+        textContent: "",
+        toolCalls: [DISPATCH],
+      });
+    });
+
+    it(`streams ${label} at every boundary`, async () => {
+      for (let cut = 1; cut < content.length; cut++) {
+        const result = await stream([
+          content.slice(0, cut),
+          content.slice(cut),
+        ]);
+        expect(result.text).toBe("");
+        expect(result.calls).toHaveLength(1);
+        expect(JSON.parse(result.calls[0].arguments)).toEqual(
+          DISPATCH.arguments,
+        );
+      }
+    });
+
+    it(`streams ${label} without the header`, async () => {
+      const bare = content.slice(content.indexOf("<atem:"));
+      for (const size of [1, 3, 7]) {
+        const result = await stream(chunks(bare, size));
+        expect(result.text).toBe("");
+        expect(result.calls).toHaveLength(1);
+      }
+    });
+  }
+
+  it("runs a namespaced invoke without a wrapper", () => {
+    expect(
+      parse(
+        '<atem:invoke name="web-search"><atem:parameter name="query">x</atem:parameter></atem:invoke>',
+      ).toolCalls,
+    ).toEqual([{ name: "web-search", arguments: { query: "x" } }]);
+  });
+
+  it("leaves the header as text without a call of an offered tool", async () => {
+    for (const content of [
+      "to=execute-tool<|message|>is how some models start a call.",
+      "to=not-a-tool<|message|><atem:function_calls></atem:function_calls>",
+      "Send it to=the team, or a <b",
+    ]) {
+      expect(parse(content).toolCalls).toBeNull();
+      const result = await stream(chunks(content, 4));
+      expect(result.text).toBe(content);
+      expect(result.calls).toEqual([]);
+    }
+  });
+});

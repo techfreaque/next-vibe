@@ -11,13 +11,15 @@
  *   <execute-tool toolName="rename-thread" input={...} callbackMode="endLoop"/>
  *   <tool_call>{"toolName": "rename-thread", "input": {...}}</tool_call>
  *   <tool_call>execute-tool><![CDATA[{...}]]></tool_call>   (GLM)
+ *   to=execute-tool<|message|><atem:function_calls><atem:invoke ...>  (Arya)
  *
  * Covered formats: canonical `<tool_calls>`; `<tool_call>`, `<function_call>`,
  * `<function_calls>`, `<tool_use>`, `<|tool_call|>`-style tags (JSON body,
  * Qwen3-Coder `<function=..><parameter=..>`, Anthropic `<invoke>`, GLM
  * `name<arg_key>..</arg_key><arg_value>..</arg_value>`); Llama
  * `<function=name>{...}</function>`; `<invoke name=..><parameter name=..>`;
- * DeepSeek DSML calls and their typed parameters;
+ * DeepSeek DSML calls and their typed parameters; all XML tags with or
+ * without a namespace prefix; a `to=name<|message|>` lead-in before a tag;
  * `<tool-name attr=.. />` tags; ```json / ```tool_call fences; "Tool calls:",
  * "[Tool Calls]", "### Tool Call:", "[TOOL_CALLS]" headers; bare JSON call
  * objects/arrays at the start of a line. Entry shapes: {name, arguments},
@@ -68,6 +70,12 @@ export type PromptToolIndex = ReadonlyMap<
 export const MAX_PENDING_TOOL_CALL_CHARS = 80_000;
 
 const CANONICAL_TAG = "<tool_calls>";
+/** Models put their own namespace before the tags: `<atem:invoke>`. */
+const NS = "(?:[a-z][\\w-]{0,15}:)?";
+/** A tag still arriving, its namespace possibly not yet at the colon. */
+const PARTIAL_TAG = /^<[a-z]{1,10}(?::[a-z_]{0,20})?$/;
+/** Harmony-style lead-in naming the tool, written before the call markup. */
+const RECIPIENT_HEADER = /to=(?:functions\.)?([\w.:-]+)[ \t]*<\|message\|>\s*/y;
 const DSML_OPENERS = ["<｜DSML｜ calls>", "<｜DSML｜ tool_calls>"];
 
 const parameterSchema = z.looseObject({
@@ -919,10 +927,15 @@ const WRAPPER_TAGS = [
   "tool_use",
   "tool_code",
 ];
-const WRAPPER_OPEN =
-  /<\|?(tool_calls?|function_calls?|functioncall|toolcall|tool_use|tool_code)(?:_start|_begin|_section_begin)?\|?>/iy;
-const WRAPPER_CLOSE =
-  /<\/(?:tool_calls?|function_calls?|functioncall|toolcall|tool_use|tool_code)\s*>|<\|\/(?:tool_calls?|function_calls?|toolcall)\|>|<\|(?:tool_calls?|function_calls?)_(?:end|section_end)\|>|<\|end_tool_calls?\|>/i;
+const WRAPPER_OPEN = new RegExp(
+  `<${NS}\\|?(tool_calls?|function_calls?|functioncall|toolcall|tool_use|tool_code)(?:_start|_begin|_section_begin)?\\|?>`,
+  "iy",
+);
+const WRAPPER_CLOSE = new RegExp(
+  `</${NS}(?:tool_calls?|function_calls?|functioncall|toolcall|tool_use|tool_code)\\s*>|<\\|/(?:tool_calls?|function_calls?|toolcall)\\|>|<\\|(?:tool_calls?|function_calls?)_(?:end|section_end)\\|>|<\\|end_tool_calls?\\|>`,
+  "i",
+);
+const INVOKE_OPEN = /<([a-z][\w-]{0,15}:)?invoke\s/iy;
 const HEADER_LITERALS = [
   "tool call",
   "tool calls",
@@ -1041,8 +1054,10 @@ function nextCandidate(ctx: ScanContext, pos: number): number | null {
   if (!tools) {
     return best < 0 ? null : best;
   }
-  const tagRegex =
-    /<(?:\|?(?:tool_calls?|function_calls?|functioncall|toolcall|tool_use|tool_code)(?:_start|_begin|_section_begin)?\|?>|function=|invoke\s|｜DSML｜ (?:tool_)?calls>)/gi;
+  const tagRegex = new RegExp(
+    `<(?:${NS}(?:\\|?(?:tool_calls?|function_calls?|functioncall|toolcall|tool_use|tool_code)(?:_start|_begin|_section_begin)?\\|?>|invoke\\s)|function=|｜DSML｜ (?:tool_)?calls>)`,
+    "gi",
+  );
   tagRegex.lastIndex = pos;
   consider(tagRegex.exec(content)?.index ?? -1);
   const named = cachedToolTagRegex(tools);
@@ -1051,7 +1066,7 @@ function nextCandidate(ctx: ScanContext, pos: number): number | null {
     consider(named.exec(content)?.index ?? -1);
   }
   const lineRegex =
-    /(?<=^|\n)[ \t]*(?=```|~~~|[{[#*>]|(?:example\s+)?(?:tool|function)[ _-]?calls?\b)/gi;
+    /(?<=^|\n)[ \t]*(?=```|~~~|[{[#*>]|to=|(?:example\s+)?(?:tool|function)[ _-]?calls?\b)/gi;
   lineRegex.lastIndex = pos;
   const line = lineRegex.exec(content);
   if (line) {
@@ -1083,7 +1098,27 @@ function classifyAt(ctx: ScanContext, start: number): Classified {
   if (ch === "{") {
     return classifyBareJson(ctx, start);
   }
-  return classifyHeader(ctx, start);
+  return content.startsWith("to=", start)
+    ? classifyRecipient(ctx, start)
+    : classifyHeader(ctx, start);
+}
+
+/** `to=name<|message|>` and the tagged call behind it are one block. */
+function classifyRecipient(ctx: ScanContext, start: number): Classified {
+  const { content } = ctx;
+  RECIPIENT_HEADER.lastIndex = start;
+  const header = RECIPIENT_HEADER.exec(content);
+  if (!header || !ctx.tools?.has(header[1])) {
+    return TEXT;
+  }
+  const bodyStart = start + header[0].length;
+  if (
+    !ctx.final &&
+    /^(?:<[\w:|｜-]{0,40}[ \t]?)?$/.test(content.slice(bodyStart))
+  ) {
+    return PENDING;
+  }
+  return content[bodyStart] === "<" ? classifyAt(ctx, bodyStart) : TEXT;
 }
 
 // --- canonical -------------------------------------------------------------
@@ -1172,8 +1207,10 @@ function classifyTag(ctx: ScanContext, start: number): Classified {
   if (content.startsWith("<function=", start)) {
     return classifyFunctionEquals(ctx, start);
   }
-  if (/^<invoke\s/i.test(content.slice(start, start + 8))) {
-    return classifyInvoke(ctx, start);
+  INVOKE_OPEN.lastIndex = start;
+  const invoke = INVOKE_OPEN.exec(content);
+  if (invoke) {
+    return classifyInvoke(ctx, start, invoke[1] ?? "");
   }
   return classifyToolNameTag(ctx, start);
 }
@@ -1257,13 +1294,18 @@ function classifyFunctionEquals(ctx: ScanContext, start: number): Classified {
 }
 
 /** Anthropic-style `<invoke name="x"><parameter name="k">v</parameter></invoke>`. */
-function classifyInvoke(ctx: ScanContext, start: number): Classified {
+function classifyInvoke(
+  ctx: ScanContext,
+  start: number,
+  namespace: string,
+): Classified {
   const { content } = ctx;
-  const closeAt = content.indexOf("</invoke>", start);
+  const closeTag = `</${namespace}invoke>`;
+  const closeAt = content.indexOf(closeTag, start);
   if (closeAt < 0 && !ctx.final) {
     return PENDING;
   }
-  const end = closeAt >= 0 ? closeAt + "</invoke>".length : content.length;
+  const end = closeAt >= 0 ? closeAt + closeTag.length : content.length;
   const calls = parseInvokes(ctx, content.slice(start, end));
   return calls ? { kind: "call", end, calls } : TEXT;
 }
@@ -1637,6 +1679,21 @@ export function balancedJsonEnd(text: string, start: number): number | null {
  */
 function partialTail(ctx: ScanContext, from: number): number | null {
   const { content, tools } = ctx;
+  const lineStart = content.lastIndexOf("\n") + 1;
+  const recipient = content.slice(lineStart).trimStart();
+  // Before the `<` check: the header ends in one of its own (`<|message|>`).
+  if (
+    tools &&
+    lineStart >= from &&
+    recipient.startsWith("to=") &&
+    [...tools.keys()].some((name) =>
+      [`to=${name}<|message|>`, `to=functions.${name}<|message|>`].some(
+        (header) => header.startsWith(recipient),
+      ),
+    )
+  ) {
+    return content.length - recipient.length;
+  }
   const lastLt = content.lastIndexOf("<");
   if (lastLt >= from) {
     const tail = content.slice(lastLt);
@@ -1652,14 +1709,16 @@ function partialTail(ctx: ScanContext, from: number): number | null {
         ...[...tools.keys()].map((name) => `<${name} `),
       );
     }
-    if (openers.some((opener) => opener.startsWith(tail))) {
+    if (
+      openers.some((opener) => opener.startsWith(tail)) ||
+      (tools && PARTIAL_TAG.test(tail))
+    ) {
       return lastLt;
     }
   }
   if (!tools) {
     return null;
   }
-  const lineStart = content.lastIndexOf("\n") + 1;
   if (lineStart < from) {
     return null;
   }
@@ -1800,7 +1859,11 @@ function parseNamedElements(
     while (values !== "") {
       parameter.lastIndex = 0;
       const field = parameter.exec(values);
-      if (!field || !fields.has(field[2]) || args.has(field[2])) {
+      if (
+        !field ||
+        !(fields.has(field[2]) || field[2] === "arguments") ||
+        args.has(field[2])
+      ) {
         return null;
       }
       args.set(
@@ -1809,7 +1872,11 @@ function parseNamedElements(
       );
       values = values.slice(parameter.lastIndex).trimStart();
     }
-    calls.push({ name, arguments: Object.fromEntries(args) });
+    const unwrapped = unwrapArguments(Object.fromEntries(args), fields);
+    if (!Object.keys(unwrapped).every((key) => fields.has(key))) {
+      return null;
+    }
+    calls.push({ name, arguments: unwrapped });
     rest = rest.slice(invoke.lastIndex).trimStart();
   }
   return calls.length > 0 ? calls : null;
@@ -1949,6 +2016,26 @@ function namedCalls(
     : null;
 }
 
+/**
+ * One undeclared `arguments` parameter that holds the whole call
+ * (`{"toolName": ..., "input": ...}`) stands for its own fields.
+ */
+function unwrapArguments(
+  args: JSONRecord,
+  fields: ReadonlyMap<string, string | undefined> | undefined,
+): JSONRecord {
+  if (!fields || fields.has("arguments") || Object.keys(args).length !== 1) {
+    return args;
+  }
+  const value = args["arguments"];
+  const inner = asRecord(
+    typeof value === "string" ? parseJson(value.trim()) : value,
+  );
+  return inner && Object.keys(inner).every((key) => fields.has(key))
+    ? inner
+    : args;
+}
+
 /** Arguments from a JSON object or from `<parameter>` / `<arg_key>` pairs. */
 function bodyArguments(
   body: string,
@@ -1964,8 +2051,10 @@ function bodyArguments(
     return asRecord(value) ?? null;
   }
   const pairs: Array<[string, string]> = [];
-  const paramRegex =
-    /<parameter(?:=([\w.:-]+)|\s+name\s*=\s*["']([^"']+)["'])\s*>([\s\S]*?)(?:<\/parameter>|(?=<parameter[=\s])|$)/g;
+  const paramRegex = new RegExp(
+    `<${NS}parameter(?:=([\\w.:-]+)|\\s+name\\s*=\\s*["']([^"']+)["'])\\s*>([\\s\\S]*?)(?:</${NS}parameter>|(?=<${NS}parameter[=\\s])|$)`,
+    "g",
+  );
   for (const m of body.matchAll(paramRegex)) {
     pairs.push([m[1] ?? m[2], m[3]]);
   }
@@ -1981,13 +2070,15 @@ function bodyArguments(
   for (const [key, value] of pairs) {
     args[key] = coerceValue(stripCdata(value).trim(), params?.get(key));
   }
-  return args;
+  return unwrapArguments(args, params);
 }
 
 function parseInvokes(ctx: ScanContext, body: string): ParsedToolCall[] | null {
   const calls: ParsedToolCall[] = [];
-  const invokeRegex =
-    /<invoke\s+name\s*=\s*["']([^"']+)["']\s*>([\s\S]*?)(?:<\/invoke>|$)/gi;
+  const invokeRegex = new RegExp(
+    `<${NS}invoke\\s+name\\s*=\\s*["']([^"']+)["']\\s*>([\\s\\S]*?)(?:</${NS}invoke>|$)`,
+    "gi",
+  );
   for (const m of body.matchAll(invokeRegex)) {
     const parsed = namedCalls(ctx, m[1], m[2]);
     if (!parsed) {
