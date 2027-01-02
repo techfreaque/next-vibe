@@ -21,7 +21,7 @@ export const translations: typeof enTranslations = {
         },
         missing: {
           title: "Das geht noch nicht",
-          text: "Kataloge im Format DATANORM 4 und 5 liest das Programm ein, GAEB-Dateien nicht. Ein Aufmaß und eine Plantafel für die Woche gibt es auch nicht. Brauchen Sie etwas davon, schreiben Sie es in die Anfrage.",
+          text: "Kataloge im Format DATANORM 4 und 5 liest das Programm ein, GAEB-Dateien noch nicht. Auch ein Aufmaß gibt es noch nicht. Brauchen Sie eins davon, schreiben Sie es in die Anfrage.",
         },
       },
       townHall: {
@@ -77,7 +77,7 @@ export const translations: typeof enTranslations = {
         },
         missing: {
           title: "Das geht noch nicht",
-          text: "Ausschreibungsdateien liest das Programm nicht ein. Ein Aufmaß und eine Plantafel für die Woche gibt es auch nicht. Brauchen Sie etwas davon, schreiben Sie es in die Anfrage.",
+          text: "Ausschreibungsdateien liest das Programm noch nicht ein. Auch ein Aufmaß gibt es noch nicht. Brauchen Sie eins davon, schreiben Sie es in die Anfrage.",
         },
       },
     },

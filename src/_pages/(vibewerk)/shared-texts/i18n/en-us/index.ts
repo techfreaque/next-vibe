@@ -280,7 +280,7 @@ export const translations = {
             text: "Every PDF invoice carries its own data, so your customer’s software can read it and nobody has to type it in.",
           },
           missing: {
-            text: "It can’t import bid files. There’s no site measuring and no weekly planning board either. If you need any of these, tell us in your inquiry.",
+            text: "It can’t import bid files. There’s no site measuring yet either. If you need one of these, tell us in your inquiry.",
           },
         },
       },

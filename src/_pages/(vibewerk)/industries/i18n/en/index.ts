@@ -19,7 +19,7 @@ export const translations = {
         },
         missing: {
           title: "What it cannot do yet",
-          text: "It imports DATANORM 4 and 5 catalogues, but not GAEB files. There’s no site measuring and no weekly planning board either. If you need any of these, tell us in your enquiry.",
+          text: "It imports DATANORM 4 and 5 catalogues, but not GAEB files. There’s no site measuring yet either. If you need one of these, tell us in your enquiry.",
         },
       },
       townHall: {
@@ -75,7 +75,7 @@ export const translations = {
         },
         missing: {
           title: "What it cannot do yet",
-          text: "It can’t import tender files. There’s no site measuring and no weekly planning board either. If you need any of these, tell us in your enquiry.",
+          text: "It can’t import tender files. There’s no site measuring yet either. If you need one of these, tell us in your enquiry.",
         },
       },
     },
