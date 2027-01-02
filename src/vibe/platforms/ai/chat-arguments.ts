@@ -792,27 +792,31 @@ export function withoutBlankFieldAnnotations(
 }
 
 /**
- * A field the tool does not have, sent empty, says nothing: glm-5.3 looked a
- * tool up with an empty `input` next to its name, kimi-k3 closed an edit with
- * a stray `"replace>": null` (prod 63yZ97QX, 60jeNC5m, kgIhoHIb, nmGe8XGs).
+ * A field the tool does not have, sent empty or as "auto", asks for nothing:
+ * glm-5.3 looked a tool up with an empty `input` next to its name, kimi-k3
+ * closed an edit with a stray `"replace>": null`, and deepseek carried
+ * web-search's `provider: "auto"` into a thread search (prod 63yZ97QX,
+ * 60jeNC5m, kgIhoHIb, nmGe8XGs, MZER3y0C).
  * An empty list or text stays and is refused: "no tools" can be a limit the
  * model set, and silently ignoring it would do more than it asked for.
  */
-export function withoutEmptyUnknownFields(
+export function withoutUnsetUnknownFields(
   knownFields: () => readonly string[] | undefined,
   input: WidgetData,
 ): WidgetData {
   if (!isFields(input)) {
     return input;
   }
-  const empty = Object.entries(input).filter(
+  const unset = Object.entries(input).filter(
     ([, value]) =>
-      value === null || (isFields(value) && Object.keys(value).length === 0),
+      value === null ||
+      value === "auto" ||
+      (isFields(value) && Object.keys(value).length === 0),
   );
-  const known = empty.length > 0 ? knownFields() : undefined;
+  const known = unset.length > 0 ? knownFields() : undefined;
   const dropped = new Set(
     known
-      ? empty.map(([key]) => key).filter((key) => !known.includes(key))
+      ? unset.map(([key]) => key).filter((key) => !known.includes(key))
       : [],
   );
   return dropped.size === 0

@@ -14,7 +14,7 @@ import {
   withChatMediaExamples,
   withoutAbsentFiles,
   withCurrentChat,
-  withoutEmptyUnknownFields,
+  withoutUnsetUnknownFields,
 } from "./chat-arguments";
 
 const THREAD = "3f0c1b52-7f0e-4a52-9b8e-0d6f5a3c2b11";
@@ -468,7 +468,7 @@ describe("fields with one reading", () => {
     expect(normalizeExecuteToolArgs(conflict)).toEqual(conflict);
   });
 
-  it("drops a field the tool does not have only when it is empty", () => {
+  it('drops a field the tool does not have only when it is empty or "auto"', () => {
     const known = (): string[] => ["toolName", "query", "category"];
     for (const [sent, kept] of [
       [
@@ -476,8 +476,9 @@ describe("fields with one reading", () => {
         { toolName: "generate_image" },
       ],
       [{ query: "image", "query>": null }, { query: "image" }],
+      [{ query: "image", provider: "auto" }, { query: "image" }],
     ]) {
-      expect(withoutEmptyUnknownFields(known, sent ?? null)).toEqual(
+      expect(withoutUnsetUnknownFields(known, sent ?? null)).toEqual(
         kept ?? null,
       );
     }
@@ -486,9 +487,11 @@ describe("fields with one reading", () => {
       { query: null, category: {} },
       { query: "image", availableTools: [] },
       { query: "image", note: "" },
+      { query: "image", provider: "brave" },
+      { query: "auto" },
       { toolName: "describe_image", input: { fileUrl: "a.png" } },
     ]) {
-      expect(withoutEmptyUnknownFields(known, sent)).toBe(sent);
+      expect(withoutUnsetUnknownFields(known, sent)).toBe(sent);
     }
   });
 });

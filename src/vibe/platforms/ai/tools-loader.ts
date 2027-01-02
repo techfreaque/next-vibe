@@ -157,7 +157,7 @@ import {
   withCurrentChat,
   withoutAbsentFiles,
   withoutBlankFieldAnnotations,
-  withoutEmptyUnknownFields,
+  withoutUnsetUnknownFields,
 } from "./chat-arguments";
 import { namedToolLine, toolsNamedInPrompt } from "./prompt-named-tools";
 import {
@@ -1985,7 +1985,7 @@ async function completeTargetInput(
     name,
     await withChatFolder(
       () => schema().required ?? [],
-      withoutEmptyUnknownFields(
+      withoutUnsetUnknownFields(
         () => {
           const { properties } = schema();
           return properties && Object.keys(properties);

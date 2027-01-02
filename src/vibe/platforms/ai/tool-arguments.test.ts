@@ -322,6 +322,27 @@ describe("model tool arguments", () => {
     ).toEqual({ input: { query: "fixture" }, issues: [] });
   });
 
+  it('drops web-search\'s provider "auto" from a thread search (prod MZER3y0C)', async () => {
+    const context = {
+      user: {
+        isPublic: false as const,
+        id: crypto.randomUUID(),
+        leadId: crypto.randomUUID(),
+        roles: [UserRole.CUSTOMER],
+      },
+      logger: createEndpointLogger(false, defaultLocale),
+      toolExecutionContext: rootlessToolExecutionContext(),
+    };
+
+    expect(
+      await completeNamedTargetInput(
+        "agent-search-threads",
+        { query: "fixture", provider: "auto" },
+        context,
+      ),
+    ).toEqual({ input: { query: "fixture" }, issues: [] });
+  });
+
   it("takes a short enum name for a target's field", async () => {
     const user: JwtPrivatePayloadType = {
       isPublic: false,
