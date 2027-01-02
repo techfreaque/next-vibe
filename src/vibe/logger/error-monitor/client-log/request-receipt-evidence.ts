@@ -339,8 +339,11 @@ export async function websocketReceiptEvidence(
       ),
     ];
     const postIds = streamFramePostIds(entry["streamSend"]);
+    // A plain request that failed beside the new connection: its receipt tells
+    // whether anything of this page still reached us.
+    const failedHttp = receiptId(entry["httpFailedAfterReopenRequestId"]);
     if (ids.length > 0 || postIds.length > 0) {
-      const [receipts, framePosts] = await Promise.all([
+      const [receipts, framePosts, failedHttpReceipt] = await Promise.all([
         Promise.all(
           ids.map(async (id): Promise<Record<string, LoggerMetadata>> => {
             const [receipt, progress] = await Promise.all([
@@ -369,6 +372,7 @@ export async function websocketReceiptEvidence(
             };
           }),
         ),
+        failedHttp === null ? null : attemptReceipt(failedHttp, store),
       ]);
       const pendingReceipt = receipts.find(
         (receipt) => receipt["serverReceiptRequestId"] === pending,
@@ -380,6 +384,12 @@ export async function websocketReceiptEvidence(
       );
       return {
         websocketServerReceipts: receipts,
+        ...(failedHttpReceipt && {
+          httpFailedAfterReopenReceipt: {
+            ...failedHttpReceipt,
+            serverReceiptRequestId: failedHttp,
+          },
+        }),
         ...(framePosts.length > 0 && {
           eventStreamFramePostReceipts: framePosts,
         }),

@@ -1160,6 +1160,7 @@ function probeWebSocket(logger: EndpointLogger): void {
         clearVisibilityResumeTimer();
         clearSubscriptionRecovery();
         const old = sharedWs;
+        reopenedBy = "transport-switch";
         // Install the new owner before the old close callback can run.
         openSocket(logger, null, undefined, { socket, requestId, startedAt });
         try {
@@ -2352,6 +2353,13 @@ let subscriptionRecoveryContext: {
   evidence: SubscriptionRecovery["evidence"];
 } | null = null;
 let hasOpenedSocket = false;
+/** Why we gave up the last socket ourselves: no drop describes its successor. */
+let reopenedBy:
+  | "identity-changed"
+  | "pagehide"
+  | "background-park"
+  | "transport-switch"
+  | null = null;
 
 function clearSubscriptionRecovery(): void {
   if (subscriptionRecovery) {
@@ -3061,10 +3069,14 @@ function handleOpen(
           evidence: {
             reconnectRequestId: requestId,
             realtimeTransport: transportMode,
+            reconnectHandshakeMs: openedAt - connectStartedAt,
+            reopenedBy,
+            handshakeContext: readHandshakeContext(),
           },
         }
       : null;
   hasOpenedSocket = true;
+  reopenedBy = null;
   if (disconnectedAt !== null) {
     // At OPEN only the transport has recovered. The subscribe frames below
     // verify whether the client also received its missed application events.
@@ -3478,6 +3490,7 @@ function scheduleBackgroundPark(): void {
   lastFrameAt = null;
   lastApplicationEventAt = null;
   backgroundParkedAt = now;
+  reopenedBy = "background-park";
   reconnectAttempts = 0;
   reconnectPaused = false;
   try {
@@ -5404,6 +5417,7 @@ if (typeof document !== "undefined") {
     openedAt = null;
     lastFrameAt = null;
     lastApplicationEventAt = null;
+    reopenedBy = "pagehide";
     socket?.close(1000, "pagehide");
   });
   addWindowListener("pageshow", (event) => {
@@ -5846,6 +5860,7 @@ export function reconnectForIdentityChange(logger: EndpointLogger): void {
     return;
   }
   reconnectHeldForCookieLoss = false;
+  reopenedBy = "identity-changed";
   sharedWs = null;
   checkSocketHeartbeat = null;
   pendingHandshake = null;

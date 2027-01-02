@@ -262,6 +262,23 @@ describe("requestReceiptEvidence", () => {
 });
 
 describe("websocketReceiptEvidence", () => {
+  test("joins the request that failed beside a mute new connection", async () => {
+    const evidence = await websocketReceiptEvidence(
+      [{ reconnectRequestId: RETRY_ID, httpFailedAfterReopenRequestId: ID }],
+      storeWith({
+        [ID]: JSON.stringify({
+          outcome: "client-left-before-response",
+          elapsedMs: 13_000,
+          at: Date.now(),
+        }),
+      }),
+    );
+    expect(evidence?.["httpFailedAfterReopenReceipt"]).toMatchObject({
+      serverReceiptRequestId: ID,
+      serverReceiptOutcome: "client-left-before-response",
+    });
+  });
+
   test("joins a repeated frame POST after the stream has already received a response", async () => {
     const evidence = await websocketReceiptEvidence(
       [{ streamSend: { latestRetryPostRequestId: RETRY_ID } }],
