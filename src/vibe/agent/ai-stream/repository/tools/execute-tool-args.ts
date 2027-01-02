@@ -2438,6 +2438,19 @@ export function renameToolFieldAliases(
   ) {
     result = without(result, "files");
   }
+  if (
+    (toolName === RUN_CODE_ALIAS || toolName === RUN_CODE_KEBAB_ALIAS) &&
+    typeof result["code"] === "string" &&
+    result["code"].trim()
+  ) {
+    // run_code takes no number and its limits are fixed, so one beside the
+    // script (b: 1, prod 7EKdNcoh 2027-01-02) cannot change the run.
+    for (const [key, value] of Object.entries(result)) {
+      if (typeof value === "number" && !schemaFields?.includes(key)) {
+        result = without(result, key);
+      }
+    }
+  }
   const nestedScript = result["input"];
   if (
     (toolName === RUN_CODE_ALIAS || toolName === RUN_CODE_KEBAB_ALIAS) &&

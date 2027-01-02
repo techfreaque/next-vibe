@@ -263,6 +263,22 @@ describe("normalizeExecuteToolArgs", () => {
     ).toEqual({ toolName: "rename-thread", input: "a title" });
   });
 
+  it("drops a number beside a run_code script (prod 7EKdNcoh)", () => {
+    const input = { code: "print(1)", files: ["/documents/a.csv"], b: 1 };
+    expect(
+      normalizeExecuteToolArgs({ toolName: "run_code", input }),
+    ).toEqual({
+      toolName: "run_code",
+      input: { code: "print(1)", files: ["/documents/a.csv"] },
+    });
+    // Without a script, or with a value that says something, it is refused.
+    for (const kept of [{ b: 1 }, { code: "print(1)", path: "/documents" }]) {
+      expect(
+        normalizeExecuteToolArgs({ toolName: "run_code", input: kept }),
+      ).toEqual({ toolName: "run_code", input: kept });
+    }
+  });
+
   it("unwraps a complete local call sent inside dispatcher arguments", () => {
     const inner = {
       toolName: "generate_image",
