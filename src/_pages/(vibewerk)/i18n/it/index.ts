@@ -21,7 +21,7 @@ export const translations: typeof enTranslations = {
     account: "Account",
   },
   hero: {
-    title: "A casa\ncon la scrivania libera.",
+    title: "Si va a casa\ncon la scrivania libera.",
     text: "Vibewerk è un solo programma per tutta l’azienda: fatture, ore, magazzino, personale. Prenda pure un foglietto.",
     action: "Chiedi un preventivo",
     price: "Un prezzo unico per tutti, non a persona",
@@ -332,7 +332,7 @@ export const translations: typeof enTranslations = {
       },
       rights: {
         title: "Permessi",
-        text: "Decide Lei chi può fare cosa. L’IA non può mai più della persona che glielo chiede.",
+        text: "Decide Lei chi può fare cosa. L’IA non può mai fare più di chi la interroga.",
       },
       ask: {
         title: "Approvazioni",
@@ -404,7 +404,7 @@ export const translations: typeof enTranslations = {
       books: {
         DE_HGB: {
           title: "DATEV",
-          text: "Il Suo commercialista riceve registrazioni e documenti in formato DATEV, con SKR03 o SKR04. Le sue scritture di chiusura tornano indietro come file.",
+          text: "Il Suo commercialista riceve registrazioni e documenti in formato DATEV, con SKR03 o SKR04. Le scritture di chiusura che fa lui tornano indietro come file.",
         },
         AT_UGB: {
           title: "Contabilità",

@@ -226,7 +226,7 @@ export const translations: typeof enTranslations = {
         },
         third: {
           title: "Segnare il prossimo passo",
-          text: "Chi si fa sentire, e entro quando? Diventa un’attività con nome e data.",
+          text: "Chi si fa sentire, ed entro quando? Diventa un’attività con nome e data.",
         },
       },
     },

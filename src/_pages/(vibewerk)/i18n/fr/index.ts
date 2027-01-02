@@ -494,7 +494,7 @@ export const translations: typeof enTranslations = {
     examples: {
       siteReport: {
         sentence:
-          "Chaque soir, je veux que mon équipe note [où elle était], [combien de temps] et [ce qu’ils ont posé].",
+          "Chaque soir, je veux que chacun note [où il était], [combien de temps] et [ce qu’il a posé].",
         question: "Faut-il aussi noter ce qui reste à faire ?",
       },
       snags: {
