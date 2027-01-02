@@ -46,6 +46,20 @@ export interface LocalBroadcastTarget {
 }
 
 let registered: LocalBroadcastTarget | null = null;
+let expected = false;
+
+/**
+ * Called by a process that will boot the WS server itself. Until it listens
+ * there is no socket an emit could reach, and no loopback sink to post to.
+ */
+export function expectLocalBroadcast(): void {
+  expected = true;
+}
+
+/** True from expectLocalBroadcast() until the WS server registers. */
+export function isLocalBroadcastPending(): boolean {
+  return expected && registered === null;
+}
 
 /**
  * Called by the WS server when it boots in-process. Subsequent emits in this
@@ -53,6 +67,7 @@ let registered: LocalBroadcastTarget | null = null;
  */
 export function registerLocalBroadcast(target: LocalBroadcastTarget): void {
   registered = target;
+  expected = false;
 }
 
 /** Clear the registration (server shutdown). */

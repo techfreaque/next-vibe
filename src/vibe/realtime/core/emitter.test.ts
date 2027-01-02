@@ -7,7 +7,11 @@ import { DefaultFolderId } from "../../core/execution-context";
 import type { JwtPayloadType } from "../../identity/auth/types";
 import type { EndpointLogger } from "../../logger/types";
 import { createEndpointEmitter } from "./emitter";
-import { clearLocalBroadcast, registerLocalBroadcast } from "./local-broadcast";
+import {
+  clearLocalBroadcast,
+  expectLocalBroadcast,
+  registerLocalBroadcast,
+} from "./local-broadcast";
 import { clearRemoteRelay, registerRemoteRelay } from "./relay-hook";
 import { parseWsClientFrame, parseWsFrame, type WsWireMessage } from "./types";
 
@@ -247,5 +251,53 @@ it("coalesces queued cross-process /ws/broadcast bursts into ordered batch POSTs
     expect(bodies[1]).toContain('"content":"d"');
   } finally {
     mock.restore();
+  }
+});
+
+it("posts nothing while this process has yet to open its own proxy", () => {
+  const { GET } = messagesDefinition;
+  const user: JwtPayloadType = {
+    isPublic: true,
+    leadId: "fixture-lead",
+    roles: [],
+  };
+  const logger: EndpointLogger = {
+    isDebugEnabled: false,
+    debug: () => undefined,
+    info: () => undefined,
+    warn: () => undefined,
+    error: () => undefined,
+    vibe: () => undefined,
+  };
+  const fetchSpy = spyOn(globalThis, "fetch");
+  const frames: string[] = [];
+  expectLocalBroadcast();
+  try {
+    const emit = createEndpointEmitter(GET, logger, user, {
+      urlPathParams: { threadId: "11111111-1111-4111-8111-111111111111" },
+      requestData: { rootFolderId: DefaultFolderId.INCOGNITO },
+    });
+    emit("content-delta", {
+      responseData: { messages: [] },
+      payload: { offset: 0 },
+    });
+    expect(fetchSpy).not.toHaveBeenCalled();
+
+    registerLocalBroadcast({
+      broadcastToAll: (channel) => {
+        frames.push(channel);
+      },
+      broadcastBatch: () => undefined,
+      isChannelLive: () => true,
+      closeConnectorSocket: () => undefined,
+    });
+    emit("content-delta", {
+      responseData: { messages: [] },
+      payload: { offset: 0 },
+    });
+    expect(frames).toHaveLength(1);
+  } finally {
+    clearLocalBroadcast();
+    fetchSpy.mockRestore();
   }
 });

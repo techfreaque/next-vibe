@@ -319,6 +319,11 @@ export class DevRepository {
       process.exit(1);
     }
 
+    // The web proxy binds in this process, after the database and the renderer.
+    const { expectLocalBroadcast } =
+      await import("../../../realtime/core/local-broadcast");
+    expectLocalBroadcast();
+
     // Setup database if not skipped. The import is conditional on purpose —
     // this is the DB seam: a build without a database ships no ./db-setup
     // module and defaults skipDbSetup on, so the import never evaluates.

@@ -32,7 +32,7 @@ import type {
 import { buildUserWsChannel, buildWsChannel } from "./channel";
 import { notifyEventObservers } from "./event-observers";
 import { classifyHubWsFailure } from "./hub-ws-failure";
-import { getLocalBroadcast } from "./local-broadcast";
+import { getLocalBroadcast, isLocalBroadcastPending } from "./local-broadcast";
 import type { ResolvedRelayContext } from "./relay-context";
 import type { RemoteEventRelayPayload } from "./relay-hook";
 import { hasRemoteRelay, pushRemote } from "./relay-hook";
@@ -199,7 +199,8 @@ export function publishWsEvent<T extends AnyEndpointEventEnvelope>(
   // No proxy in this process AND none reachable over loopback — a standalone CLI
   // install has no WS server at all. Give up after the first connection failure
   // instead of paying a failed fetch (and logging a warning) on every emit.
-  if (broadcastSinkUnreachable) {
+  // A starting server has no sink yet either: its own proxy is not listening.
+  if (broadcastSinkUnreachable || isLocalBroadcastPending()) {
     return;
   }
   pendingBroadcasts.push({ msg, user, logger, onPublished });

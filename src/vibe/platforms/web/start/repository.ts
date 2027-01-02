@@ -2007,6 +2007,13 @@ export class ServerStartRepository {
     process.on("SIGINT", earlyExitOnInt);
     process.on("SIGTERM", earlyExitOnTerm);
 
+    // The web proxy binds in this process, after the database and the renderer.
+    if (runNext) {
+      const { expectLocalBroadcast } =
+        await import("../../../realtime/core/local-broadcast");
+      expectLocalBroadcast();
+    }
+
     // Setup database if enabled
     if (runDb) {
       const databaseSetup = await ServerStartRepository.setupDatabase(
