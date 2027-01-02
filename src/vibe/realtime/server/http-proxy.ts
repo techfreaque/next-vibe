@@ -2113,6 +2113,9 @@ async function forwardHttpRequest(
         );
         logger.warn("[Proxy] Request body stopped arriving, upload closed", {
           requestId,
+          // The edge's id of this copy. Its access log line names the edge
+          // and lane; copies of one request share only the request id.
+          ingressRequestId,
           path: sanitizeRoutePath(url.pathname),
           method: req.method,
           contentLength: req.headers.get("content-length"),

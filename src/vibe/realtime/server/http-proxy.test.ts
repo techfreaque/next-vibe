@@ -852,7 +852,10 @@ it("closes an upload that stops arriving, but not a slow one", async () => {
           headers: {
             "content-type": "application/json",
             "content-length": "20",
-            ...(requestId && { "x-request-id": requestId }),
+            ...(requestId && {
+              "x-request-id": requestId,
+              "x-vibe-edge-request-id": requestId,
+            }),
           },
         },
         (response) => {
@@ -896,7 +899,10 @@ it("closes an upload that stops arriving, but not a slow one", async () => {
     expect(await send(["aaaa"], false, resent)).toBe(408);
     expect(bodyUploadCount()).toBe(before);
     expect(warn).toHaveBeenCalledTimes(1);
-    expect(warn.mock.calls[0]?.[1]).toMatchObject({ otherCopyStatus: 200 });
+    expect(warn.mock.calls[0]?.[1]).toMatchObject({
+      otherCopyStatus: 200,
+      ingressRequestId: resent,
+    });
   } finally {
     await proxy.stop(true);
   }
