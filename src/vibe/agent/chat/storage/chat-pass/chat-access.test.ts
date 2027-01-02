@@ -279,6 +279,67 @@ describe("chat kept in the browser", () => {
     }
   });
 
+  it("counts an account's picture refused while its browser signs out", async () => {
+    const threadId = crypto.randomUUID();
+    const storage = getStorageAdapter();
+    // A Studio picture is stored under the account, with no guest id.
+    const stored = await storage.uploadFile(TINY_PNG, {
+      filename: "generated.png",
+      mimeType: "image/png",
+      threadId,
+      userId: account.user.id,
+    });
+    cleanups.push(async () => {
+      await storage.deleteFile(stored.fileId, threadId);
+    });
+    // The session is gone, the browser still holds the account's visitor.
+    const ownVisitor: JwtPayloadType = {
+      isPublic: true,
+      leadId: account.user.leadId,
+      roles: [UserPermissionRole.PUBLIC],
+    };
+    const next = await visitorAfterSignOut(
+      {
+        userId: account.user.id,
+        heldLeadIds: [],
+        client: { userAgent: "chat-access-test" },
+        locale: defaultLocale,
+      },
+      logger,
+    );
+    expect(next).not.toBeNull();
+    if (!next) {
+      return;
+    }
+    guestLeads.push(next.leadId);
+    const error = spyOn(logger, "error");
+    const warn = spyOn(logger, "warn");
+    try {
+      for (const leadId of [ownVisitor.leadId, next.leadId]) {
+        const signed = await SignedChatFileUrlsRepository.sign(
+          { paths: [stored.url] },
+          { ...ownVisitor, leadId },
+          logger,
+          defaultLocale,
+          new NextRequest("https://example.test/api/files", {
+            headers: {
+              referer: "https://example.test/en-GLOBAL/media-studio/image",
+              "sec-fetch-site": "same-origin",
+            },
+          }),
+        );
+        expect(signed.success && signed.data.refusedPaths).toEqual([
+          stored.url,
+        ]);
+      }
+      expect(error).not.toHaveBeenCalled();
+      expect(warn).not.toHaveBeenCalled();
+    } finally {
+      error.mockRestore();
+      warn.mockRestore();
+    }
+  });
+
   it("counts another visitor's file address opened by hand", async () => {
     const file = await storeGuestFile(await newGuest());
     const guest = await newGuest();

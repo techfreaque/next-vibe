@@ -181,7 +181,7 @@ export const OperationalOutcome = {
   DELETED_THREAD_MEDIA_LOAD_REFUSED:
     "App media of a deleted thread's file answered not found",
   SIGNED_OUT_ACCOUNT_FILE_REFUSED:
-    "File of an incognito chat refused to the visitor who had signed out of its account",
+    "File of an account refused to the browser that had signed out of it",
   STUDIO_REFERENCE_OF_ACCOUNT_REFUSED:
     "Picture of an account named by a Studio link refused to a guest, the page says so",
   FOREIGN_FILE_ADDRESS_OPENED:

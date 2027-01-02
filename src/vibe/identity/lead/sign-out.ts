@@ -6,7 +6,7 @@
 
 import "server-only";
 
-import { aliasedTable, and, eq, inArray, sql } from "drizzle-orm";
+import { aliasedTable, and, eq, inArray, or, sql } from "drizzle-orm";
 
 import type { CountryLanguage } from "../../core/i18n/core/config";
 import { db } from "../../database";
@@ -86,24 +86,37 @@ export async function visitorAfterSignOut(
   });
 }
 
-/** Whether `visitorId` is who a browser became by signing out of the account `leadId` belongs to. */
-export async function isSignedOutOfAccountOf(
+/**
+ * Whether the guest `visitorId` is a browser signed out of the account that
+ * `owner` names: the account's own visitor without a session (a sign-out ends
+ * the session before the browser has its new visitor), or who it became.
+ */
+export async function isSignedOutOfAccount(
   visitorId: string,
-  leadId: string,
+  owner: { userId: string } | { leadId: string },
 ): Promise<boolean> {
-  const continued = aliasedTable(userLeadLinks, "continued_lead_link");
+  const own = aliasedTable(userLeadLinks, "own_lead_link");
   const [account] = await db
-    .select({ userId: userLeadLinks.userId })
+    .select({ userId: own.userId })
     .from(leads)
-    .innerJoin(continued, eq(continued.leadId, leads.continuesLeadId))
     .innerJoin(
-      userLeadLinks,
+      own,
+      or(eq(own.leadId, leads.id), eq(own.leadId, leads.continuesLeadId)),
+    )
+    .where(
       and(
-        eq(userLeadLinks.userId, continued.userId),
-        eq(userLeadLinks.leadId, leadId),
+        eq(leads.id, visitorId),
+        "userId" in owner
+          ? eq(own.userId, owner.userId)
+          : inArray(
+              own.userId,
+              db
+                .select({ userId: userLeadLinks.userId })
+                .from(userLeadLinks)
+                .where(eq(userLeadLinks.leadId, owner.leadId)),
+            ),
       ),
     )
-    .where(eq(leads.id, visitorId))
     .limit(1);
   return account !== undefined;
 }

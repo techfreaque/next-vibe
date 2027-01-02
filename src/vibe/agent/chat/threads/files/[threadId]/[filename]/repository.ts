@@ -28,7 +28,7 @@ import {
   leads,
   userLeadLinks,
 } from "next-vibe/identity/lead/db";
-import { isSignedOutOfAccountOf } from "next-vibe/identity/lead/sign-out";
+import { isSignedOutOfAccount } from "next-vibe/identity/lead/sign-out";
 import { attachmentTargetTag } from "next-vibe/logger/attachment-target";
 import { OperationalOutcome } from "next-vibe/logger/operational-outcomes";
 import { userAgentFamily } from "next-vibe/logger/request-diagnostics";
@@ -464,7 +464,7 @@ export class ChatFileRepository {
       return null;
     }
     try {
-      if (await isSignedOutOfAccountOf(callerLeadId, fileLeadId)) {
+      if (await isSignedOutOfAccount(callerLeadId, { leadId: fileLeadId })) {
         return "signed-out";
       }
       const [link] = await db
@@ -507,14 +507,16 @@ export class ChatFileRepository {
       return null;
     }
     try {
+      if (
+        await isSignedOutOfAccount(callerLeadId, { userId: fileUploadedBy })
+      ) {
+        return "signed-out";
+      }
       const links = await db
         .select({ userId: userLeadLinks.userId })
         .from(userLeadLinks)
         .where(eq(userLeadLinks.leadId, callerLeadId))
         .limit(5);
-      if (links.some(({ userId }) => userId === fileUploadedBy)) {
-        return "linked-to-owner";
-      }
       if (links.length > 0) {
         return "linked-to-other";
       }
@@ -1134,15 +1136,6 @@ export class ChatFileRepository {
                 user.leadId,
               )
             : null;
-          // Signing out closes the account's incognito chats in this browser.
-          // A tab that still showed one asks for its file (prod
-          // zXmYOrh3uwB3sn3K 2026-12-30: 16 s after the sign-out).
-          if (guestFileLeadRelation === "signed-out") {
-            logger.info(OperationalOutcome.SIGNED_OUT_ACCOUNT_FILE_REFUSED, {
-              storage: agentEnv.CHAT_STORAGE_TYPE,
-            });
-            return { source: null, denialCode: "attachment-signed-out" };
-          }
           const guestCallerAccountRelation =
             user.isPublic && !fileMetadata.leadId && fileMetadata.uploadedBy
               ? await ChatFileRepository.describeGuestCallerAccountRelation(
@@ -1150,6 +1143,19 @@ export class ChatFileRepository {
                   user.leadId,
                 )
               : null;
+          // Signing out closes the account's files in this browser. A tab
+          // that still showed one asks for it (prod zXmYOrh3uwB3sn3K
+          // 2026-12-30: 16 s after the sign-out; N4BrfHEV: Studio pictures
+          // asked for while the sign-out was still answering).
+          if (
+            guestFileLeadRelation === "signed-out" ||
+            guestCallerAccountRelation === "signed-out"
+          ) {
+            logger.info(OperationalOutcome.SIGNED_OUT_ACCOUNT_FILE_REFUSED, {
+              storage: agentEnv.CHAT_STORAGE_TYPE,
+            });
+            return { source: null, denialCode: "attachment-signed-out" };
+          }
           // A "Run again" link of the Studio names the picture of the account
           // that made it. Opened without that account, the page asks whether
           // it may use the picture and says that it may not.
