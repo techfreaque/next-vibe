@@ -2,6 +2,7 @@
 
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import { Div } from "next-vibe/ui/components/div";
+import { LoadingBlock } from "next-vibe/ui/components/loading-block";
 import { cn } from "next-vibe/unified-ui/_shared/cn";
 import type { JSX } from "react";
 import { lazy, Suspense } from "react";
@@ -45,7 +46,7 @@ export function SampleStage({
         className,
       )}
     >
-      <Suspense fallback={<Div aria-hidden={true} className="h-full" />}>
+      <Suspense fallback={<LoadingBlock className="h-full" />}>
         <SampleStageContent company={company} {...props} />
       </Suspense>
     </Div>
