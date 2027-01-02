@@ -21,10 +21,10 @@ export const translations: typeof enTranslations = {
     foundedYear: 2024,
     address: {
       title: "Alamat",
-      street: "Bachstrasse 1",
+      street: "Bachstraße 1",
       city: "84359 Simbach am Inn",
       country: "Jerman",
-      addressIn1Line: "Bachstrasse 1, 84359 Simbach am Inn, Jerman",
+      addressIn1Line: "Bachstraße 1, 84359 Simbach am Inn, Jerman",
     },
     responsiblePerson: {
       name: "Marcus Brandstätter",
