@@ -148,7 +148,7 @@ export const translations: typeof enTranslations = {
     title: "Rispondere a un ticket di assistenza",
     titleShort: "Rispondi",
     description:
-      "Aggiungi un messaggio a uno dei tuoi ticket. Se era risolto o chiuso, il ticket si riapre e l’assistenza riceve il messaggio.",
+      "Aggiungi un messaggio a uno dei tuoi ticket. Se era risolto o chiuso, il ticket si riapre e l’assistenza riceve il messaggio. Un'IA lo invia solo se la persona lo chiede o accetta, mai su di lei o sui suoi contenuti e senza inventare nulla. Prima la persona legge tutto il testo e lo conferma.",
     message: {
       label: "Messaggio",
       description: "Quello che vuoi dire all’assistenza.",
@@ -168,7 +168,7 @@ export const translations: typeof enTranslations = {
     title: "Segnare un ticket di assistenza come risolto",
     titleShort: "Segna come risolto",
     description:
-      "Conferma che il tuo ticket di assistenza è risolto. Puoi riaprirlo con un nuovo messaggio.",
+      "Conferma che il tuo ticket di assistenza è risolto. Puoi riaprirlo con un nuovo messaggio. Un'IA lo fa solo se la persona dice che è risolto o lo chiede.",
     response: {
       success:
         "Il ticket {{ticketRef}} è risolto. Scrivi un nuovo messaggio quando vuoi riaprirlo.",

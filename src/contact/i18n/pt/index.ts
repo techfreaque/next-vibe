@@ -13,7 +13,7 @@ export const translations: typeof enTranslations = {
   title: "Fale com alguém do suporte",
   titleShort: "Fale com a gente",
   description:
-    "Algo deu errado ou você só quer falar com alguém? Conte o que aconteceu à nossa equipe de suporte.",
+    "Algo deu errado ou você só quer falar com alguém? Conte o que aconteceu à nossa equipe de suporte. Uma IA só abre um chamado se a pessoa pedir ou concordar, nunca sobre ela nem sobre o que ela escreve, envia ou cria, e não inventa nada. Antes, a pessoa lê o texto inteiro e confirma.",
   category: "Sistema",
   summary: "Processar mensagens do formulário de contato e acompanhar os leads",
   tags: {

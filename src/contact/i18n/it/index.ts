@@ -13,7 +13,7 @@ export const translations: typeof enTranslations = {
   title: "Parla con una persona",
   titleShort: "Contattaci",
   description:
-    "Qualcosa non funziona o vuoi parlare con una persona? Scrivi al nostro team di assistenza.",
+    "Qualcosa non funziona o vuoi parlare con una persona? Scrivi al nostro team di assistenza. Un'IA apre un ticket solo se la persona lo chiede o accetta, mai su di lei o su ciò che scrive, carica o crea, e non inventa nulla. Prima la persona legge tutto il testo e lo conferma.",
   category: "Sistema",
   summary:
     "Invia i moduli di contatto di processo con il tracciamento del piombo",

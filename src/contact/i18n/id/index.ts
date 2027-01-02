@@ -13,7 +13,7 @@ export const translations: typeof enTranslations = {
   title: "Bicara langsung dengan tim bantuan",
   titleShort: "Hubungi kami",
   description:
-    "Ada kendala atau sekadar ingin bicara langsung? Ceritakan apa yang terjadi kepada tim bantuan kami.",
+    "Ada kendala atau sekadar ingin bicara langsung? Ceritakan apa yang terjadi kepada tim bantuan kami. AI hanya membuka tiket jika orangnya meminta atau setuju, tidak pernah tentang dirinya atau apa yang ia tulis, unggah, atau buat, dan tidak mengarang apa pun. Orangnya membaca seluruh teks dan mengonfirmasinya dulu.",
   category: "Sistem",
   summary: "Proses kiriman formulir kontak dan lacak calon pelanggan",
   tags: {

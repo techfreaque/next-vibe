@@ -148,7 +148,7 @@ export const translations: typeof enTranslations = {
     title: "Auf ein Support-Ticket antworten",
     titleShort: "Antworten",
     description:
-      "Antworte dem Support in deinem Ticket. Ist es bereits gelöst oder geschlossen, öffnet deine Nachricht es wieder.",
+      "Antworte dem Support in deinem Ticket. Ist es bereits gelöst oder geschlossen, öffnet deine Nachricht es wieder. Eine KI sendet sie nur, wenn die Person darum bittet oder zustimmt, nie über die Person oder ihre Inhalte und ohne etwas zu erfinden. Vorher liest die Person den ganzen Text und bestätigt ihn.",
     message: {
       label: "Nachricht",
       description: "Was möchtest du dem Support mitteilen?",
@@ -168,7 +168,7 @@ export const translations: typeof enTranslations = {
     title: "Support-Ticket als gelöst markieren",
     titleShort: "Als gelöst markieren",
     description:
-      "Markiere dein Ticket als gelöst. Mit einer neuen Nachricht kannst du es wieder öffnen.",
+      "Markiere dein Ticket als gelöst. Mit einer neuen Nachricht kannst du es wieder öffnen. Eine KI tut das nur, wenn die Person sagt, dass es gelöst ist, oder darum bittet.",
     response: {
       success:
         "Ticket {{ticketRef}} ist gelöst. Mit einer neuen Nachricht kannst du es jederzeit wieder öffnen.",

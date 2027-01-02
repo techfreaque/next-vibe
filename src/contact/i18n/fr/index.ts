@@ -9,7 +9,7 @@ export const translations: typeof enTranslations = {
   title: "Parler à un humain",
   titleShort: "Nous contacter",
   description:
-    "Un problème ou besoin de parler à quelqu’un ? Écrivez à notre équipe d’assistance.",
+    "Un problème ou besoin de parler à quelqu’un ? Écrivez à notre équipe d’assistance. Une IA n'ouvre un ticket que si la personne le demande ou l'accepte, jamais à propos d'elle ni de ce qu'elle écrit, importe ou crée, et n'invente rien. La personne lit d'abord tout le texte et le confirme.",
   category: "Système",
   summary: "Traite les envois du formulaire de contact avec suivi des leads",
   tags: {

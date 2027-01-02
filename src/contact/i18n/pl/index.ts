@@ -9,7 +9,7 @@ export const translations: typeof enTranslations = {
   title: "Porozmawiaj z człowiekiem",
   titleShort: "Kontakt",
   description:
-    "Coś nie działa lub chcesz porozmawiać z człowiekiem? Napisz do naszego zespołu pomocy.",
+    "Coś nie działa lub chcesz porozmawiać z człowiekiem? Napisz do naszego zespołu pomocy. AI zakłada zgłoszenie tylko na prośbę lub za zgodą tej osoby, nigdy o niej ani o tym, co pisze, przesyła czy tworzy, i niczego nie zmyśla. Najpierw ta osoba czyta cały tekst i go potwierdza.",
   category: "System",
   summary: "Przetwarzaj przesłania formularzy kontaktowych z śledzeniem leadów",
   tags: {

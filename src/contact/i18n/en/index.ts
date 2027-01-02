@@ -11,7 +11,7 @@ export const translations = {
   title: "Talk to a Human",
   titleShort: "Contact Us",
   description:
-    "Something isn't working, or you just want to talk to a real person. Tell our support team what happened.",
+    "Something isn't working, or you just want to talk to a real person. Tell our support team what happened. An AI opens a ticket only when the person asks or agrees, never about them or what they write, upload or create, and makes nothing up. The person reads the whole text and confirms it first.",
   category: "System",
   summary: "Process contact form submissions with lead tracking",
   tags: {

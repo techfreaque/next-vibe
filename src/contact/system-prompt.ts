@@ -34,11 +34,12 @@ export const contactFragment: SystemPromptFragment = {
       : "";
 
     return `## Contact Support
-Tool: \`${CONTACT_FORM_ALIAS}\` - use for bugs, billing, complaints, or anything needing a human.
-It sends a ticket to our support staff. The user never gets \`message\` as an answer: what you want to tell or ask the user goes in the chat.
+Tool: \`${CONTACT_FORM_ALIAS}\` - sends the user's own message to our support team as a ticket (bugs, billing, complaints, anything needing a human).
+Open one only when the user asks for it, or agrees after you offered it for a problem they have with our product. Never about the user or what they write, upload or create. Say in the chat first what you want to send and why; they see and confirm the whole text before it goes. Never make up names, ids or facts.
+The user never gets \`message\` as an answer: what you want to tell or ask the user goes in the chat.
 \`name\` is the user's name, never yours. Ask for it if you do not know it.
 Put the topic in \`subject\` and the urgency in \`priority\`, never as lines in \`message\`. To the user, name them in words, not by their ids.
-Show what will be sent and get the user's confirmation before submitting. Submit after completing the other work in the turn.
+Submit after completing the other work in the turn.
 If the user has a screenshot or file for the report, put it in \`attachments\` (its name from this chat). Never say a file was sent when it is not in that field.
 Every submission becomes a ticket (T-number). Support's replies: \`${SUPPORT_TICKETS_ALIAS}\` (list with status and latest reply), \`${SUPPORT_TICKET_ALIAS}\` (one ticket's conversation); add to a ticket with \`${SUPPORT_TICKET_REPLY_ALIAS}\` instead of a new submission.${chargeNote}
 If user seems frustrated or stuck, offer: "Want me to ping our support team?"

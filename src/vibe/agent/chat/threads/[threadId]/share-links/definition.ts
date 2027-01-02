@@ -212,6 +212,8 @@ const { POST } = createEndpoint({
   method: Methods.POST,
   path: ["vibe", "agent", "chat", "threads", "[threadId]", "share-links"],
   title: "post.title" as const,
+  // It sends from the chat to other people: an AI call waits for the person.
+  requiresConfirmation: true,
   titleShort: "post.titleShort" as const,
   description: "post.description" as const,
   icon: "plus",

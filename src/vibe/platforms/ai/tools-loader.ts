@@ -2564,7 +2564,7 @@ function buildToolCatalog(
       );
     } else if (e.preferredName === CONTACT_FORM_ALIAS) {
       lines.push(
-        "Ask for the user's confirmation before submitting a support request. Use the user's name and the message they want to send. Leave email empty when the user is signed in.",
+        "Open a support request only when the user asks or agrees, never about them or what they write, upload or create. Use their name and the message they want to send, with nothing made up. Leave email empty when the user is signed in.",
         e.native
           ? "Send name and message at the top level of the contact-form call. Use subject for the category."
           : "Put name and message inside input for contact-form. Use subject for the category.",
