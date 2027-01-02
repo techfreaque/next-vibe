@@ -55,7 +55,7 @@ import {
 } from "../../../../permissions/permissions";
 import { requirePublicFolderConsent } from "../../../../permissions/public-access";
 import { scopedTranslation as threadTranslation } from "../../i18n";
-import { canReadThread } from "../../read-access";
+import { hidesThread, threadReadAccess } from "../../read-access";
 import { withAttachmentRemovalText } from "../attachment-moderation";
 import { withCompactVerdicts } from "../compact-verdicts";
 import type { MessageListResponseOutput } from "../definition";
@@ -282,20 +282,32 @@ export async function listMessages(
       );
     }
 
-    if (!(await canReadThread(thread, user, logger, locale, "list-messages"))) {
+    const access = await threadReadAccess(
+      thread,
+      user,
+      logger,
+      locale,
+      "list-messages",
+    );
+    if (!access) {
       const failure = withRouteFailureSource(
-        fail({
-          message: threadTranslation
-            .scopedT(locale)
-            .t("get.errors.forbidden.accessRecovery"),
-          errorType: ErrorResponseTypes.FORBIDDEN,
-        }),
+        hidesThread(thread, user)
+          ? fail({
+              message: t("get.errors.notFound.title"),
+              errorType: ErrorResponseTypes.NOT_FOUND,
+            })
+          : fail({
+              message: threadTranslation
+                .scopedT(locale)
+                .t("get.errors.forbidden.accessRecovery"),
+              errorType: ErrorResponseTypes.FORBIDDEN,
+            }),
         "handler-result",
         "chat-thread-read-access",
         { rootFolder: thread.rootFolderId, hasOwner: thread.userId !== null },
       );
       if (isOtherAccountsPrivateThread(user, thread)) {
-        // canReadThread already recorded PRIVATE_THREAD_OTHER_ACCOUNT_REFUSED
+        // threadReadAccess already recorded PRIVATE_THREAD_OTHER_ACCOUNT_REFUSED
         // at info; mark reported so the HTTP wrapper does not emit a duplicate
         // 403 warning (prod mb0GDk-wd3MfnW9w).
         markHttpRefusalReported(failure);
@@ -385,17 +397,21 @@ export async function listMessages(
 
     // Get pending/running background tasks for this thread.
     // Revival context lives in the parked resume-stream task's taskInput (not typed columns).
-    const rawBackgroundTasks = await db
-      .select({
-        id: cronTasks.id,
-        displayName: cronTasks.displayName,
-        taskInput: cronTasks.taskInput,
-      })
-      .from(cronTasks)
-      .where(
-        sql`${cronTasks.taskInput}->>'threadId' = ${data.threadId}
+    // Their names are the owner's, so a reader by share link gets none.
+    const rawBackgroundTasks =
+      access === "link"
+        ? []
+        : await db
+            .select({
+              id: cronTasks.id,
+              displayName: cronTasks.displayName,
+              taskInput: cronTasks.taskInput,
+            })
+            .from(cronTasks)
+            .where(
+              sql`${cronTasks.taskInput}->>'threadId' = ${data.threadId}
           AND ${cronTasks.lastExecutionStatus} IN (${CronTaskStatus.PENDING}, ${CronTaskStatus.RUNNING}, ${CronTaskStatus.SCHEDULED})`,
-      );
+            );
 
     const backgroundTasks = rawBackgroundTasks.map((task) => {
       const toolMsgId =

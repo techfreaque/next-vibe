@@ -17,7 +17,8 @@ export const translations: typeof enTranslations = {
   },
   allowPosting: {
     label: "Permitir la publicación",
-    description: "Permitir a los destinatarios publicar mensajes en este hilo",
+    description:
+      "No disponible: un enlace para compartir es solo de lectura. Déjalo desactivado.",
   },
   requireAuth: {
     label: "Requerir autenticación",
@@ -99,11 +100,6 @@ export const translations: typeof enTranslations = {
         title: "Acceso denegado",
         description: "No tienes permiso para ver estos enlaces compartidos",
       },
-      removed: {
-        title: "Retirada o sometida a examen",
-        description:
-          "Este hilo compartido fue reportado y ya no está disponible.",
-      },
       notFound: {
         title: "No encontrado",
         description: "Enlace de lectura o compartir no encontrado",
@@ -154,7 +150,7 @@ export const translations: typeof enTranslations = {
     allowPosting: {
       label: "Permitir la publicación",
       description:
-        "Permitir a los destinatarios publicar mensajes en este hilo",
+        "No disponible: un enlace para compartir es solo de lectura. Déjalo desactivado.",
     },
     requireAuth: {
       label: "Requerir autenticación",
@@ -186,6 +182,8 @@ export const translations: typeof enTranslations = {
           "Los enlaces para compartir solo existen para chats de la carpeta compartida. Este chat no está allí.",
         ownerOnly:
           "Solo el propietario de este chat puede crear un enlace para compartir.",
+        readOnly:
+          "Un enlace para compartir es solo de lectura. Quien lo abre no puede escribir en el chat.",
       },
       notFound: {
         title: "No encontrado",
@@ -245,7 +243,7 @@ export const translations: typeof enTranslations = {
     allowPosting: {
       label: "Permitir la publicación",
       description:
-        "Permitir a los destinatarios publicar mensajes en este hilo",
+        "No disponible: un enlace para compartir es solo de lectura. Déjalo desactivado.",
     },
     requireAuth: {
       label: "Requerir autenticación",

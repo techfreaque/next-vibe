@@ -18,7 +18,7 @@ export const translations: typeof enTranslations = {
   allowPosting: {
     label: "Autoriser les messages",
     description:
-      "Autoriser les destinataires à publier des messages dans ce fil",
+      "Non disponible : un lien de partage est en lecture seule. Laissez cette option désactivée.",
   },
   requireAuth: {
     label: "Exiger une connexion",
@@ -101,10 +101,6 @@ export const translations: typeof enTranslations = {
         description:
           "Vous n'avez pas l'autorisation de voir ces liens de partage",
       },
-      removed: {
-        title: "Retiré ou en cours d'examen",
-        description: "Ce fil partagé a été signalé et n'est plus disponible.",
-      },
       notFound: {
         title: "Introuvable",
         description: "Fil ou lien de partage introuvable",
@@ -155,7 +151,7 @@ export const translations: typeof enTranslations = {
     allowPosting: {
       label: "Autoriser les messages",
       description:
-        "Autoriser les destinataires à publier des messages dans ce fil",
+        "Non disponible : un lien de partage est en lecture seule. Laissez cette option désactivée.",
     },
     requireAuth: {
       label: "Exiger une connexion",
@@ -187,6 +183,8 @@ export const translations: typeof enTranslations = {
           "Un lien de partage n’existe que pour les discussions du dossier partagé. Celle-ci n’y est pas.",
         ownerOnly:
           "Seul le propriétaire de cette discussion peut créer un lien de partage.",
+        readOnly:
+          "Un lien de partage est en lecture seule. Les personnes qui l’ouvrent ne peuvent pas écrire dans la discussion.",
       },
       notFound: {
         title: "Introuvable",
@@ -246,7 +244,7 @@ export const translations: typeof enTranslations = {
     allowPosting: {
       label: "Autoriser les messages",
       description:
-        "Autoriser les destinataires à publier des messages dans ce fil",
+        "Non disponible : un lien de partage est en lecture seule. Laissez cette option désactivée.",
     },
     requireAuth: {
       label: "Exiger une connexion",

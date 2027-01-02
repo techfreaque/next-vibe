@@ -17,7 +17,8 @@ export const translations: typeof enTranslations = {
   },
   allowPosting: {
     label: "Posten erlauben",
-    description: "Empfängern erlauben, Nachrichten in diesem Thread zu posten",
+    description:
+      "Nicht verfügbar: Über einen Teilen-Link kann man nur lesen. Lass das aus.",
   },
   requireAuth: {
     label: "Authentifizierung erforderlich",
@@ -101,11 +102,6 @@ export const translations: typeof enTranslations = {
         description:
           "Sie haben keine Berechtigung, diese Teilen-Links anzuzeigen",
       },
-      removed: {
-        title: "Entfernt oder in Prüfung",
-        description:
-          "Dieser geteilte Thread wurde gemeldet und ist nicht mehr verfügbar.",
-      },
       notFound: {
         title: "Nicht gefunden",
         description: "Thread oder Teilen-Link nicht gefunden",
@@ -156,7 +152,7 @@ export const translations: typeof enTranslations = {
     allowPosting: {
       label: "Posten erlauben",
       description:
-        "Empfängern erlauben, Nachrichten in diesem Thread zu posten",
+        "Nicht verfügbar: Über einen Teilen-Link kann man nur lesen. Lass das aus.",
     },
     requireAuth: {
       label: "Authentifizierung erforderlich",
@@ -188,6 +184,8 @@ export const translations: typeof enTranslations = {
           "Teilen-Links gibt es nur für Chats im Ordner „Geteilt“. Dieser Chat liegt nicht dort.",
         ownerOnly:
           "Nur wem dieser Chat gehört, kann einen Teilen-Link erstellen.",
+        readOnly:
+          "Über einen Teilen-Link kann man nur lesen. Wer ihn öffnet, kann im Chat nichts schreiben.",
       },
       notFound: {
         title: "Nicht gefunden",
@@ -247,7 +245,7 @@ export const translations: typeof enTranslations = {
     allowPosting: {
       label: "Posten erlauben",
       description:
-        "Empfängern erlauben, Nachrichten in diesem Thread zu posten",
+        "Nicht verfügbar: Über einen Teilen-Link kann man nur lesen. Lass das aus.",
     },
     requireAuth: {
       label: "Authentifizierung erforderlich",

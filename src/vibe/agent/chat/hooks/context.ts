@@ -14,6 +14,7 @@ import { createContext, useContext, useEffect } from "react";
 
 import type { CreditsGetResponseOutput } from "@/credits/definition";
 
+import type { UncensoredConsentStatus } from "../../models/uncensored-consent/definition";
 import type { SkillGetResponseOutput } from "../../skills/[id]/definition";
 import type { FolderContentsResponseOutput } from "../folder-contents/[rootFolderId]/definition";
 import type { FolderListResponseOutput } from "../folders/[rootFolderId]/definition";
@@ -54,8 +55,12 @@ export interface ChatBootValue {
   initialSkillData: SkillGetResponseOutput | null;
   /** Thread ID at page load - initialMessagesData only applies to this thread */
   initialThreadId: string | null;
+  /** The chat this guest reads by share link. Other shared chats ask them to sign in. */
+  sharedLinkThreadId: string | null;
   /** Initial public feed data fetched server-side - used when rootFolderId=public and no thread selected */
   initialPublicFeedData: PublicFeedGetResponseOutput | null;
+  /** What this visitor agreed to, read server-side for the public folder: its gate lets the server draw the chat */
+  initialPublicConsent: UncensoredConsentStatus | null;
   /** Initial folder contents data fetched server-side - used as initialData for the sidebar folder list */
   initialFolderContentsData: FolderContentsResponseOutput | null;
   /** Initial subfolder contents when URL lands inside a subfolder on SSR - seeds the expanded folder's child EndpointsPage */
@@ -89,7 +94,9 @@ const NULL_BOOT_VALUE: ChatBootValue = {
   initialSettingsData: null,
   initialSkillData: null,
   initialThreadId: null,
+  sharedLinkThreadId: null,
   initialPublicFeedData: null,
+  initialPublicConsent: null,
   initialFolderContentsData: null,
   initialSubFolderContentsData: null,
   initialSubFolderId: null,

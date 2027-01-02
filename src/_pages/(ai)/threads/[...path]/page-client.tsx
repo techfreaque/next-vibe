@@ -27,6 +27,7 @@ export function ThreadsPageClient({
   initialRootFolderId,
   initialSubFolderId,
   initialThreadId,
+  sharedLinkThreadId,
   rootFolderPermissions,
   leafMessageId,
   initialFoldersData,
@@ -36,6 +37,7 @@ export function ThreadsPageClient({
   initialSettingsData,
   initialSkillData,
   initialPublicFeedData,
+  initialPublicConsent,
   initialFolderContentsData,
   initialSubFolderContentsData,
 }: ThreadsPathPageData & { user: JwtPayloadType }): JSX.Element {
@@ -70,6 +72,7 @@ export function ThreadsPageClient({
         activeThreadId={initialThreadId}
         currentRootFolderId={initialRootFolderId}
         currentSubFolderId={initialSubFolderId}
+        sharedLinkThreadId={sharedLinkThreadId}
         initialCredits={creditsToUse}
         rootFolderPermissions={rootFolderPermissions}
         initialFoldersData={initialFoldersData}
@@ -79,6 +82,7 @@ export function ThreadsPageClient({
         initialSettingsData={initialSettingsData}
         initialSkillData={initialSkillData}
         initialPublicFeedData={initialPublicFeedData}
+        initialPublicConsent={initialPublicConsent}
         initialFolderContentsData={initialFolderContentsData}
         initialSubFolderContentsData={initialSubFolderContentsData}
         initialSubFolderId={initialSubFolderId}

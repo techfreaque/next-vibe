@@ -31,19 +31,12 @@ import type { EndpointLogger } from "next-vibe/logger/types";
 import { isAgentPlatform, type Platform } from "next-vibe/platforms/platforms";
 
 import { TOOL_RESULT_MAX_CHARS } from "../../../../ai-stream/repository/context/tool-result-bound";
-import {
-  CHAT_MESSAGE_COLUMNS,
-  chatFolders,
-  chatMessages,
-  chatThreads,
-} from "../../../db";
-import {
-  canViewThread,
-  isForeignOwnerOnlyResource,
-} from "../../../permissions/permissions";
+import { CHAT_MESSAGE_COLUMNS, chatMessages, chatThreads } from "../../../db";
+import { isForeignOwnerOnlyResource } from "../../../permissions/permissions";
 import { requirePublicFolderConsent } from "../../../permissions/public-access";
 import { toolCallForReaders } from "../messages/tool-calls-for-readers";
 import { redactMessageForViewer } from "../messages/usage-visibility";
+import { hidesThread, threadReadAccess } from "../read-access";
 import type {
   ThreadExportRequestOutput,
   ThreadExportResponseOutput,
@@ -172,19 +165,18 @@ export class ThreadExportRepository {
       });
     }
 
-    let folder = null;
-    if (thread.folderId) {
-      [folder] = await db
-        .select()
-        .from(chatFolders)
-        .where(eq(chatFolders.id, thread.folderId))
-        .limit(1);
-    }
-    if (!(await canViewThread(user, thread, folder ?? null, logger, locale))) {
-      return fail({
-        message: t("get.errors.forbidden.title"),
-        errorType: ErrorResponseTypes.FORBIDDEN,
-      });
+    const access = await threadReadAccess(thread, user, logger, locale);
+    // A reader by share link keeps a copy, but hands nobody the owner's chat.
+    if (!access || (params.forSupport && access === "link")) {
+      return hidesThread(thread, user)
+        ? fail({
+            message: t("get.errors.notFound.title"),
+            errorType: ErrorResponseTypes.NOT_FOUND,
+          })
+        : fail({
+            message: t("get.errors.forbidden.title"),
+            errorType: ErrorResponseTypes.FORBIDDEN,
+          });
     }
 
     return success(thread);

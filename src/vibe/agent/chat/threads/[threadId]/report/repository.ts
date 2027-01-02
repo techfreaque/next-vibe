@@ -31,12 +31,7 @@ import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import type { EndpointLogger } from "next-vibe/logger/types";
 import type { NextRequest } from "next-vibe/ui/lib/request";
 
-import {
-  chatFolders,
-  chatMessages,
-  chatThreads,
-  threadReports,
-} from "../../../db";
+import { chatMessages, chatThreads, threadReports } from "../../../db";
 import {
   ChatMessageRole,
   ThreadModerationStatus,
@@ -55,8 +50,8 @@ import {
   isCsamReport,
   SEVERE_REPORT_REASONS,
 } from "../../../moderation/report-reason";
-import { canViewThread } from "../../../permissions/permissions";
 import { requirePublicFolderConsent } from "../../../permissions/public-access";
+import { canReadThread } from "../read-access";
 import type {
   ThreadReportPostRequestOutput,
   ThreadReportPostResponseOutput,
@@ -97,14 +92,6 @@ export class ThreadReportRepository {
       }
 
       // Only content the reporter can actually see can be reported
-      let folder = null;
-      if (thread.folderId) {
-        [folder] = await db
-          .select()
-          .from(chatFolders)
-          .where(eq(chatFolders.id, thread.folderId))
-          .limit(1);
-      }
       const publicAccess = await requirePublicFolderConsent(
         thread.rootFolderId,
         user,
@@ -116,7 +103,7 @@ export class ThreadReportRepository {
         return publicAccess;
       }
 
-      if (!(await canViewThread(user, thread, folder, logger, locale))) {
+      if (!(await canReadThread(thread, user, logger, locale))) {
         return fail({
           message: t("post.errors.notFound.title"),
           errorType: ErrorResponseTypes.NOT_FOUND,

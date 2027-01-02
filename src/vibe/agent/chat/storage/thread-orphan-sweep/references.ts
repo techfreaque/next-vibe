@@ -240,3 +240,25 @@ export async function findChatFileMention(
     ? `tool-result:${found.resultTool}`
     : (mention ?? "nowhere");
 }
+
+/** Whether any message of a chat shows the stored file with this path. */
+export async function chatNamesFile(
+  threadId: string,
+  path: string,
+): Promise<boolean> {
+  const { metadata, content } = chatMessages;
+  const [found] = await db
+    .select({ id: chatMessages.id })
+    .from(chatMessages)
+    .where(
+      and(
+        eq(chatMessages.threadId, threadId),
+        or(
+          sql`position(${path} in ${content}) > 0`,
+          sql`position(${path} in ${metadata}::text) > 0`,
+        ),
+      ),
+    )
+    .limit(1);
+  return found !== undefined;
+}

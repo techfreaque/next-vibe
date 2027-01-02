@@ -15,18 +15,15 @@ import { db } from "next-vibe/database";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
-import { chatFolders, chatThreads } from "../../../../db";
+import { chatThreads } from "../../../../db";
 import { ThreadModerationStatus } from "../../../../enum";
-import {
-  canViewThread,
-  isForeignOwnerOnlyResource,
-} from "../../../../permissions/permissions";
+import { isForeignOwnerOnlyResource } from "../../../../permissions/permissions";
 import { requirePublicFolderConsent } from "../../../../permissions/public-access";
+import { threadReadAccess } from "../../read-access";
 
 /**
  * resolveChannel for the message stream (`threads/[threadId]/messages`). Loads
- * the thread and applies real per-thread visibility (canViewThread, with folder
- * inheritance), then maps to a channel kind: owner → their own user channel;
+ * the thread and applies real per-thread visibility (threadReadAccess), then maps to a channel kind: owner → their own user channel;
  * viewable PUBLIC/SHARED → the shared resource channel; else deny. Same
  * folder-trust the messages emitter uses to pick delivery, so subscribe and
  * emit land on the same channel.
@@ -90,26 +87,15 @@ export async function resolveSubscriptionChannel(ctx: {
     };
   }
 
-  const folder = thread.folderId
-    ? await db
-        .select()
-        .from(chatFolders)
-        .where(eq(chatFolders.id, thread.folderId))
-        .limit(1)
-        .then(([f]) => f ?? null)
-    : null;
-
   // Non-owner: viewable shared/public thread → shared channel; else deny.
-  const canView = await canViewThread(
-    ctx.user,
+  const access = await threadReadAccess(
     thread,
-    folder,
+    ctx.user,
     ctx.logger,
     ctx.locale,
-    undefined,
     "subscribe-messages",
   );
-  if (canView) {
+  if (access) {
     return {
       kind: "resource",
       ...((thread.rootFolderId === DefaultFolderId.PUBLIC ||

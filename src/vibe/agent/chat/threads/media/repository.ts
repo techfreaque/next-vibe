@@ -19,7 +19,7 @@ import { chatMessages, chatThreads } from "../../db";
 import { ChatMessageRole } from "../../enum";
 import { requirePublicFolderConsent } from "../../permissions/public-access";
 import { messagePageBoundary } from "../[threadId]/messages/page-cursor";
-import { canReadThread } from "../[threadId]/read-access";
+import { canReadThread, hidesThread } from "../[threadId]/read-access";
 import { THREAD_MEDIA_MAX_LIMIT, THREAD_MEDIA_PAGE_SIZE } from "./constants";
 import type {
   ThreadMediaItem,
@@ -82,10 +82,15 @@ export class ThreadMediaRepository {
       const isIncognito = thread.rootFolderId === DefaultFolderId.INCOGNITO;
       if (isIncognito || !(await canReadThread(thread, user, logger, locale))) {
         return withRouteFailureSource(
-          fail({
-            message: t("forbidden"),
-            errorType: ErrorResponseTypes.FORBIDDEN,
-          }),
+          hidesThread(thread, user)
+            ? fail({
+                message: t("notFound"),
+                errorType: ErrorResponseTypes.NOT_FOUND,
+              })
+            : fail({
+                message: t("forbidden"),
+                errorType: ErrorResponseTypes.FORBIDDEN,
+              }),
           "handler-result",
           isIncognito ? "thread-media-incognito" : "thread-media-access-denied",
         );

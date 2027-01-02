@@ -28,7 +28,7 @@ import {
   refererThreadRootFolder,
   threadGoneFlag,
 } from "../messages/thread-deletion";
-import { canReadThread } from "../read-access";
+import { threadReadAccess } from "../read-access";
 import type { ThreadVote, ThreadVoteDirection } from "./definition";
 import type { ThreadVoteT } from "./i18n";
 
@@ -113,7 +113,8 @@ export class ThreadVoteRepository {
           "thread-vote-incognito-forbidden",
         );
       }
-      if (!(await canReadThread(thread, user, logger, locale))) {
+      const access = await threadReadAccess(thread, user, logger, locale);
+      if (!access || (access === "link" && direction !== undefined)) {
         const failure = makeNotFound("thread-vote-thread-read-access", {
           rootFolder: thread.rootFolderId,
           hasOwner: thread.userId !== null,

@@ -130,15 +130,21 @@ async function refreshBlocks(
 
 /** Leave OpenAI/Anthropic clients on their existing authenticated rate limits. */
 export function refusalGuardIp(request: NextRequest): string | null {
+  return V1_API_PATH_REGEX.test(request.nextUrl.pathname)
+    ? null
+    : refusalGuardPageIp(request.headers);
+}
+
+/** The same address for a page, which knows only its headers. */
+export function refusalGuardPageIp(headers: Headers): string | null {
   if (
     (!serverSystemEnv.HA_DB_ADMISSION &&
       coreEnv.NODE_ENV !== Environment.TEST) ||
-    serverSystemEnv.VIBE_DISABLE_PROXY ||
-    V1_API_PATH_REGEX.test(request.nextUrl.pathname)
+    serverSystemEnv.VIBE_DISABLE_PROXY
   ) {
     return null;
   }
-  const { ip, ipSource } = readProxyCallerAddress(request.headers);
+  const { ip, ipSource } = readProxyCallerAddress(headers);
   return ipSource === "ha-edge" ? ip : null;
 }
 

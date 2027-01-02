@@ -13,13 +13,19 @@ export const publicBanRevocationSchema = z.object({
   accountIds: z.array(z.uuid()),
 });
 
-export function revokePublicFolderSubscriptions(
-  accountIds: string[],
+/** One chat changed who may read it: everybody listening asks again. */
+export const READER_CHANNEL_CLOSED_EVENT = "reader-channel-closed";
+export const readerChannelClosedSchema = z.object({
+  readerChannel: z.string(),
+});
+
+function publishRevocation(
+  event: string,
+  payload: { accountIds: string[] } | { readerChannel: string },
   actor: JwtPrivatePayloadType,
   logger: EndpointLogger,
 ): void {
   const channel = PUBLIC_BAN_REVOCATION_CHANNEL;
-  const event = PUBLIC_BAN_REVOCATION_EVENT;
   publishWsEvent(
     {
       channel,
@@ -32,10 +38,31 @@ export function revokePublicFolderSubscriptions(
         requestData: {},
         responseData: {},
         urlPathParams: {},
-        payload: { accountIds },
+        payload,
       },
     },
     logger,
     actor,
+  );
+}
+
+export function revokePublicFolderSubscriptions(
+  accountIds: string[],
+  actor: JwtPrivatePayloadType,
+  logger: EndpointLogger,
+): void {
+  publishRevocation(PUBLIC_BAN_REVOCATION_EVENT, { accountIds }, actor, logger);
+}
+
+export function closeReaderSubscriptions(
+  readerChannel: string,
+  actor: JwtPrivatePayloadType,
+  logger: EndpointLogger,
+): void {
+  publishRevocation(
+    READER_CHANNEL_CLOSED_EVENT,
+    { readerChannel },
+    actor,
+    logger,
   );
 }

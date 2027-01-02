@@ -47,6 +47,8 @@ import {
   PUBLIC_BAN_REVOCATION_CHANNEL,
   PUBLIC_BAN_REVOCATION_EVENT,
   publicBanRevocationSchema,
+  READER_CHANNEL_CLOSED_EVENT,
+  readerChannelClosedSchema,
 } from "../../agent/chat/moderation/public-ban/revocation";
 import { coreEnv } from "../../core/env";
 import { DefaultFolderId } from "../../core/execution-context";
@@ -2940,6 +2942,29 @@ export function startWebSocketServer(
   const unsubscribePublicBan = adapter.subscribe(
     PUBLIC_BAN_REVOCATION_CHANNEL,
     (event, data) => {
+      if (event === READER_CHANNEL_CLOSED_EVENT) {
+        const closed = readerChannelClosedSchema.safeParse(data.payload);
+        if (!closed.success) {
+          logger.error(
+            "Invalid reader channel event",
+            parseError(closed.error),
+          );
+          return;
+        }
+        const { readerChannel } = closed.data;
+        for (const ws of wsClients) {
+          // A subscribe still being authorized may have read the old state.
+          publicFolderRevocations.set(
+            ws.data,
+            (publicFolderRevocations.get(ws.data) ?? 0) + 1,
+          );
+          if (publicFolderChannels.get(ws.data)?.has(readerChannel)) {
+            unsubscribeFromChannel(ws, readerChannel);
+            ws.close(1012, "Chat access changed");
+          }
+        }
+        return;
+      }
       if (event !== PUBLIC_BAN_REVOCATION_EVENT) {
         return;
       }

@@ -40,7 +40,6 @@ import {
   canPostInThread,
   canRenameThread,
   canUpdateThread,
-  canViewThread,
   isOtherAccountsPrivateThread,
 } from "../../permissions/permissions";
 import { requirePublicFolderConsent } from "../../permissions/public-access";
@@ -63,6 +62,8 @@ import {
   refererThreadRootFolder,
   threadGoneFlag,
 } from "./messages/thread-deletion";
+import { hidesThread, threadFolder, threadReadAccess } from "./read-access";
+import { switchOffShareLinks } from "./share-links/reader";
 
 export interface StreamingDeleteCancellationEvidence {
   delivery: "dispatched" | "failed";
@@ -178,16 +179,6 @@ export class ThreadByIdRepository {
         return failure;
       }
 
-      // Get folder for permission check
-      let folder = null;
-      if (thread.folderId) {
-        [folder] = await db
-          .select()
-          .from(chatFolders)
-          .where(eq(chatFolders.id, thread.folderId))
-          .limit(1);
-      }
-
       // Use permission system to check read access
       const publicAccess = await requirePublicFolderConsent(
         thread.rootFolderId,
@@ -200,12 +191,26 @@ export class ThreadByIdRepository {
         return publicAccess;
       }
 
-      if (!(await canViewThread(user, thread, folder, logger, locale))) {
+      const folder = await threadFolder(thread);
+      const access = await threadReadAccess(
+        thread,
+        user,
+        logger,
+        locale,
+        undefined,
+        folder,
+      );
+      if (!access) {
         const failure = withRouteFailureSource(
-          fail({
-            message: t("get.errors.forbidden.accessRecovery"),
-            errorType: ErrorResponseTypes.FORBIDDEN,
-          }),
+          hidesThread(thread, user)
+            ? fail({
+                message: t("get.errors.notFound.title"),
+                errorType: ErrorResponseTypes.NOT_FOUND,
+              })
+            : fail({
+                message: t("get.errors.forbidden.accessRecovery"),
+                errorType: ErrorResponseTypes.FORBIDDEN,
+              }),
           "handler-result",
           "chat-thread-read-access",
           {
@@ -229,21 +234,23 @@ export class ThreadByIdRepository {
       const ownsThread = user.isPublic
         ? thread.userId === null && thread.leadId === user.leadId
         : thread.userId === user.id;
+      // How the owner set the chat up and filed it is not part of the chat.
+      const byLink = access === "link";
 
       return success({
         userId: thread.userId,
         title: thread.title,
-        folderId: thread.folderId,
+        folderId: byLink ? null : thread.folderId,
         status: thread.status,
         defaultModel: thread.defaultModel,
         defaultSkill: thread.defaultSkill,
         defaultFavoriteId: ownsThread
           ? await shownSlotId(thread.defaultFavoriteId, user)
           : null,
-        systemPrompt: thread.systemPrompt,
+        systemPrompt: byLink ? null : thread.systemPrompt,
         pinned: thread.pinned,
         archived: thread.archived,
-        tags: thread.tags ?? [],
+        tags: byLink ? [] : (thread.tags ?? []),
         description: thread.description,
         // No durable per-thread stream state to expose here.
         metadata: {},
@@ -260,7 +267,9 @@ export class ThreadByIdRepository {
         rolesAdmin: thread.rolesAdmin,
         published: thread.published,
         streamingState: thread.streamingState ?? null,
-        canPost: await canPostInThread(user, thread, folder, logger, locale),
+        canPost:
+          !byLink &&
+          (await canPostInThread(user, thread, folder, logger, locale)),
       });
     } catch (error) {
       logger.error("Error getting thread by ID", parseError(error));
@@ -508,6 +517,13 @@ export class ThreadByIdRepository {
           message: t("patch.errors.conflict.description"),
           errorType: ErrorResponseTypes.CONFLICT,
         });
+      }
+
+      if (
+        existingThread.rootFolderId === DefaultFolderId.SHARED &&
+        updatedThread.rootFolderId !== DefaultFolderId.SHARED
+      ) {
+        await switchOffShareLinks(updatedThread.id);
       }
 
       logger.debug("Thread updated successfully", {

@@ -17,7 +17,8 @@ export const translations: typeof enTranslations = {
   },
   allowPosting: {
     label: "Zezwalaj na publikowanie",
-    description: "Zezwalaj odbiorcom na publikowanie wiadomości w tym wątku",
+    description:
+      "Niedostępne: link udostępniania pozwala tylko czytać. Zostaw wyłączone.",
   },
   requireAuth: {
     label: "Wymagaj uwierzytelnienia",
@@ -101,11 +102,6 @@ export const translations: typeof enTranslations = {
         title: "Zabronione",
         description: "Nie masz uprawnień do wyświetlenia tych linków",
       },
-      removed: {
-        title: "Usunięty lub w weryfikacji",
-        description:
-          "Ten udostępniony wątek został zgłoszony i nie jest już dostępny.",
-      },
       notFound: {
         title: "Nie znaleziono",
         description: "Wątek lub link udostępniania nie został znaleziony",
@@ -155,7 +151,8 @@ export const translations: typeof enTranslations = {
     },
     allowPosting: {
       label: "Zezwalaj na publikowanie",
-      description: "Zezwalaj odbiorcom na publikowanie wiadomości w tym wątku",
+      description:
+        "Niedostępne: link udostępniania pozwala tylko czytać. Zostaw wyłączone.",
     },
     requireAuth: {
       label: "Wymagaj uwierzytelnienia",
@@ -187,6 +184,8 @@ export const translations: typeof enTranslations = {
           "Link udostępniania działa tylko dla czatów w folderze udostępnionych. Ten czat tam nie jest.",
         ownerOnly:
           "Link udostępniania może utworzyć tylko właściciel tego czatu.",
+        readOnly:
+          "Link udostępniania pozwala tylko czytać. Kto go otworzy, nie może pisać na czacie.",
       },
       notFound: {
         title: "Nie znaleziono",
@@ -245,7 +244,8 @@ export const translations: typeof enTranslations = {
     },
     allowPosting: {
       label: "Zezwalaj na publikowanie",
-      description: "Zezwalaj odbiorcom na publikowanie wiadomości w tym wątku",
+      description:
+        "Niedostępne: link udostępniania pozwala tylko czytać. Zostaw wyłączone.",
     },
     requireAuth: {
       label: "Wymagaj uwierzytelnienia",

@@ -3,7 +3,10 @@
 import { DefaultFolderId } from "next-vibe/core/execution-context";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import { publicLink } from "next-vibe/core/i18n/core/public-link";
-import { success } from "next-vibe/core/route/response.schema";
+import {
+  type ResponseType,
+  success,
+} from "next-vibe/core/route/response.schema";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import type { EndpointLogger } from "next-vibe/logger/types";
 import { Button } from "next-vibe/ui/components/button";
@@ -29,8 +32,9 @@ import { getCurrentUrl, openInNewTab } from "next-vibe/ui/lib/location";
 import { cn } from "next-vibe/unified-ui/_shared/cn";
 import { apiClient } from "next-vibe/unified-ui/hooks/store";
 import type { JSX } from "react";
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
+import definitions from "./definition";
 import { scopedTranslation } from "./i18n";
 
 interface ThreadShareDialogProps {
@@ -43,6 +47,41 @@ interface ThreadShareDialogProps {
   user: JwtPayloadType;
   logger: EndpointLogger;
   onThreadMoved?: () => void;
+}
+
+/** The token of the link that opens the chat for everybody, made if missing. */
+async function openLinkOf(
+  threadId: string,
+  user: JwtPayloadType,
+  locale: CountryLanguage,
+  logger: EndpointLogger,
+): Promise<ResponseType<string>> {
+  const links = await apiClient.fetch(
+    definitions.GET,
+    logger,
+    user,
+    undefined,
+    { threadId },
+    locale,
+  );
+  if (!links.success) {
+    return links;
+  }
+  const open = links.data.shareLinks?.find(
+    (link) => link.active && !link.requireAuth,
+  );
+  if (open) {
+    return success(open.token);
+  }
+  const created = await apiClient.mutate(
+    definitions.POST,
+    logger,
+    user,
+    { allowPosting: false, requireAuth: false },
+    { threadId },
+    locale,
+  );
+  return created.success ? success(created.data.token) : created;
 }
 
 export function ThreadShareDialog({
@@ -67,18 +106,37 @@ export function ThreadShareDialog({
   const [copied, setCopied] = useState(false);
   const [emailInput, setEmailInput] = useState("");
 
-  /* eslint-disable i18next/no-literal-string */
-  const threadUrl = useMemo(() => {
+  const [shareToken, setShareToken] = useState<string | null>(null);
+  const requestedRef = useRef(false);
+  const shareUrl = useMemo(() => {
+    if (!shareToken) {
+      return "";
+    }
     const currentHref = getCurrentUrl();
     const origin = currentHref ? new URL(currentHref).origin : "";
-    return origin
-      ? publicLink(`/threads/shared/${threadId}`, { origin })
-      : `/threads/shared/${threadId}`;
-  }, [threadId]);
-  /* eslint-enable i18next/no-literal-string */
+    const path = `/shared/${shareToken}`;
+    return origin ? publicLink(path, { origin }) : path;
+  }, [shareToken]);
+
+  // A shared chat opens only through its link, so it always has one here.
+  useEffect(() => {
+    if (!open || !isPublic || shareToken || requestedRef.current) {
+      return;
+    }
+    requestedRef.current = true;
+    void openLinkOf(threadId, user, locale, logger).then((link) => {
+      if (link.success) {
+        setShareToken(link.data);
+      } else {
+        setToggleError(link.message);
+      }
+      requestedRef.current = false;
+      return undefined;
+    });
+  }, [open, isPublic, shareToken, threadId, user, locale, logger]);
 
   const handleCopy = useCallback((): void => {
-    void copyToClipboard(threadUrl, logger, {
+    void copyToClipboard(shareUrl, logger, {
       component: "ShareLinksWidget",
       operation: "copyThreadUrl",
     }).then((copiedOk) => {
@@ -88,20 +146,20 @@ export function ThreadShareDialog({
       }
       return undefined;
     });
-  }, [threadUrl, logger]);
+  }, [shareUrl, logger]);
 
   const handleSendEmail = useCallback((): void => {
     const emails = emailInput.trim();
-    if (!emails) {
+    if (!emails || !shareUrl) {
       return;
     }
     /* eslint-disable i18next/no-literal-string */
     const subject = encodeURIComponent(threadTitle);
-    const body = encodeURIComponent(threadUrl);
+    const body = encodeURIComponent(shareUrl);
     openInNewTab(`mailto:${emails}?subject=${subject}&body=${body}`, logger);
     /* eslint-enable i18next/no-literal-string */
     setEmailInput("");
-  }, [emailInput, threadTitle, threadUrl, logger]);
+  }, [emailInput, threadTitle, shareUrl, logger]);
 
   const handleTogglePublic = useCallback(async (): Promise<void> => {
     if (isToggling) {
@@ -192,6 +250,8 @@ export function ThreadShareDialog({
         return;
       }
 
+      // Leaving the shared folder switched the old link off.
+      setShareToken(null);
       setOverridePublic(targetPublic);
       onThreadMoved?.();
     } finally {
@@ -294,12 +354,13 @@ export function ThreadShareDialog({
               <Div className="flex gap-2">
                 <Div className="flex-1 min-w-0 flex items-center rounded-md border bg-muted/40 px-3 py-2 text-sm font-mono text-muted-foreground overflow-hidden">
                   {/* eslint-disable-next-line i18next/no-literal-string */}
-                  <Span className="truncate">{threadUrl}</Span>
+                  <Span className="truncate">{shareUrl}</Span>
                 </Div>
                 <Button
                   variant={copied ? "default" : "outline"}
                   size="icon"
                   onClick={handleCopy}
+                  disabled={!shareUrl}
                   className={cn(
                     "shrink-0 transition-colors",
                     copied &&
@@ -335,7 +396,7 @@ export function ThreadShareDialog({
                 <Button
                   variant="outline"
                   size="icon"
-                  disabled={!emailInput.trim()}
+                  disabled={!emailInput.trim() || !shareUrl}
                   onClick={handleSendEmail}
                   title={t("widget.emailShare.send")}
                 >

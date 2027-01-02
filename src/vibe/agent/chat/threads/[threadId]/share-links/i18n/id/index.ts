@@ -17,7 +17,8 @@ export const translations: typeof enTranslations = {
   },
   allowPosting: {
     label: "Izinkan kirim pesan",
-    description: "Izinkan penerima mengirim pesan di utas ini",
+    description:
+      "Tidak tersedia: tautan berbagi hanya untuk membaca. Biarkan nonaktif.",
   },
   requireAuth: {
     label: "Wajibkan masuk",
@@ -100,11 +101,6 @@ export const translations: typeof enTranslations = {
         description:
           "Anda tidak memiliki izin untuk melihat tautan berbagi ini",
       },
-      removed: {
-        title: "Dihapus atau sedang ditinjau",
-        description:
-          "Utas bersama ini telah dilaporkan dan tidak lagi tersedia.",
-      },
       notFound: {
         title: "Tidak ditemukan",
         description: "Utas atau tautan berbagi tidak ditemukan",
@@ -154,7 +150,8 @@ export const translations: typeof enTranslations = {
     },
     allowPosting: {
       label: "Izinkan kirim pesan",
-      description: "Izinkan penerima mengirim pesan di utas ini",
+      description:
+        "Tidak tersedia: tautan berbagi hanya untuk membaca. Biarkan nonaktif.",
     },
     requireAuth: {
       label: "Wajibkan masuk",
@@ -185,6 +182,8 @@ export const translations: typeof enTranslations = {
           "Tautan berbagi hanya untuk obrolan di folder bersama. Obrolan ini tidak ada di sana.",
         ownerOnly:
           "Hanya pemilik obrolan ini yang bisa membuat tautan berbagi.",
+        readOnly:
+          "Tautan berbagi hanya untuk membaca. Orang yang membukanya tidak bisa menulis di obrolan.",
       },
       notFound: {
         title: "Tidak ditemukan",
@@ -243,7 +242,8 @@ export const translations: typeof enTranslations = {
     },
     allowPosting: {
       label: "Izinkan kirim pesan",
-      description: "Izinkan penerima mengirim pesan di utas ini",
+      description:
+        "Tidak tersedia: tautan berbagi hanya untuk membaca. Biarkan nonaktif.",
     },
     requireAuth: {
       label: "Wajibkan masuk",

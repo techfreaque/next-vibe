@@ -216,6 +216,13 @@ function ranTurn(
   );
 }
 
+/** The settings a person ran a turn with (their spending limit) are theirs. */
+function redactTurnRecord(message: ChatMessage, visible: boolean): ChatMessage {
+  return visible || !message.metadata?.turnRun
+    ? message
+    : { ...message, metadata: { ...message.metadata, turnRun: undefined } };
+}
+
 /** Leave readers only what they may see of another person's tool call. */
 function redactToolCall(
   message: ChatMessage,
@@ -242,12 +249,16 @@ export function redactMessageForViewer(
   user: JwtPayloadType,
   toolCallForReaders: (call: ToolCall) => ToolCall,
 ): ChatMessage {
+  const ranIt = ranTurn(message, thread, user);
   const visible = redactProviderNames(
     redactTurnCost(
       redactTurnBilling(
         redactToolCall(
-          redactCreditRefusal(message, thread.rootFolderId, user),
-          ranTurn(message, thread, user),
+          redactTurnRecord(
+            redactCreditRefusal(message, thread.rootFolderId, user),
+            ranIt,
+          ),
+          ranIt,
           toolCallForReaders,
         ),
         canSeeTurnBilling(thread, user),

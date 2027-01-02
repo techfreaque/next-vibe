@@ -17,7 +17,8 @@ export const translations: typeof enTranslations = {
   },
   allowPosting: {
     label: "Povoliť pridávanie správ",
-    description: "Príjemcovia môžu pridávať správy v tomto vlákne",
+    description:
+      "Nedostupné: odkaz na zdieľanie je len na čítanie. Nechajte to vypnuté.",
   },
   requireAuth: {
     label: "Vyžadovať prihlásenie",
@@ -98,11 +99,6 @@ export const translations: typeof enTranslations = {
         title: "Prístup zamietnutý",
         description: "Nemáte oprávnenie zobraziť tieto odkazy na zdieľanie",
       },
-      removed: {
-        title: "Odstránené alebo v kontrole",
-        description:
-          "Toto zdieľané vlákno bolo nahlásené a už nie je dostupné.",
-      },
       notFound: {
         title: "Nenájdené",
         description: "Vlákno alebo odkaz na zdieľanie sa nenašiel",
@@ -152,7 +148,8 @@ export const translations: typeof enTranslations = {
     },
     allowPosting: {
       label: "Povoliť pridávanie správ",
-      description: "Príjemcovia môžu pridávať správy v tomto vlákne",
+      description:
+        "Nedostupné: odkaz na zdieľanie je len na čítanie. Nechajte to vypnuté.",
     },
     requireAuth: {
       label: "Vyžadovať prihlásenie",
@@ -181,6 +178,8 @@ export const translations: typeof enTranslations = {
         sharedFolderOnly:
           "Odkaz na zdieľanie funguje len pre chaty v zdieľanom priečinku. Tento chat tam nie je.",
         ownerOnly: "Odkaz na zdieľanie môže vytvoriť len vlastník tohto chatu.",
+        readOnly:
+          "Odkaz na zdieľanie je len na čítanie. Kto ho otvorí, nemôže do chatu písať.",
       },
       notFound: {
         title: "Nenájdené",
@@ -239,7 +238,8 @@ export const translations: typeof enTranslations = {
     },
     allowPosting: {
       label: "Povoliť pridávanie správ",
-      description: "Príjemcovia môžu pridávať správy v tomto vlákne",
+      description:
+        "Nedostupné: odkaz na zdieľanie je len na čítanie. Nechajte to vypnuté.",
     },
     requireAuth: {
       label: "Vyžadovať prihlásenie",

@@ -41,13 +41,17 @@ import {
   text,
   timestamp,
   unique,
+  uniqueIndex,
   uuid,
 } from "drizzle-orm/pg-core";
 
 import type { CreditUsageChannelValue } from "@/credits/usage-channel";
 
 import type { NativeRunOptions } from "../ai-stream/providers/native-agent/options/schema";
-import type { AnswerRun } from "../ai-stream/repository/run-state/turn-record";
+import type {
+  AnswerRun,
+  TurnRecord,
+} from "../ai-stream/repository/run-state/turn-record";
 import type {
   ProviderFailureDetail,
   TurnTimingMetadata,
@@ -278,6 +282,8 @@ export type MessageMetadata = {
   usageMeter?: UsageMeterMetadata;
   /** The run that writes this row and its route (run-state/turn-record.ts). */
   answerRun?: AnswerRun;
+  /** What another server needs to go on with the turn (same file). */
+  turnRun?: Pick<TurnRecord, "runId" | "creditLimit">;
   /** Cost estimate for an individual model step during streaming. */
   stepCreditCost?: number;
   finishReason?: string;
@@ -1037,6 +1043,42 @@ export const threadShareLinks = pgTable(
     ),
     activeIdx: index("thread_share_links_active_idx").on(table.active),
   }),
+);
+
+/**
+ * Who opened which share link: a signed-in reader by account, a guest by
+ * browser. The link itself decides at every read (share-links/reader.ts).
+ */
+export const threadShareLinkReaders = pgTable(
+  "thread_share_link_readers",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    shareLinkId: uuid("share_link_id")
+      .notNull()
+      .references(() => threadShareLinks.id, { onDelete: "cascade" }),
+    userId: uuid("user_id").references(() => users.id, {
+      onDelete: "cascade",
+    }),
+    leadId: uuid("lead_id").references(() => leads.id, {
+      onDelete: "cascade",
+    }),
+    openedAt: timestamp("opened_at").defaultNow().notNull(),
+  },
+  (table) => [
+    uniqueIndex("thread_share_link_readers_user_idx").on(
+      table.userId,
+      table.shareLinkId,
+    ),
+    uniqueIndex("thread_share_link_readers_lead_idx").on(
+      table.leadId,
+      table.shareLinkId,
+    ),
+    index("thread_share_link_readers_link_idx").on(table.shareLinkId),
+    check(
+      "thread_share_link_readers_one_reader",
+      sql`num_nonnulls(${table.userId}, ${table.leadId}) = 1`,
+    ),
+  ],
 );
 
 /**

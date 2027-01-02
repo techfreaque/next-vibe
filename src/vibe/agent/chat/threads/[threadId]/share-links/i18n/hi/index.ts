@@ -17,7 +17,7 @@ export const translations: typeof enTranslations = {
   },
   allowPosting: {
     label: "पोस्ट करने दें",
-    description: "लिंक वालों को इस थ्रेड में मैसेज पोस्ट करने दें",
+    description: "उपलब्ध नहीं: शेयर लिंक सिर्फ़ पढ़ने के लिए है। इसे बंद रहने दें।",
   },
   requireAuth: {
     label: "साइन इन ज़रूरी करें",
@@ -98,10 +98,6 @@ export const translations: typeof enTranslations = {
         title: "एक्सेस नहीं है",
         description: "आपको ये शेयर लिंक देखने की अनुमति नहीं है",
       },
-      removed: {
-        title: "हटाया गया या रिव्यू में",
-        description: "इस शेयर्ड थ्रेड की रिपोर्ट हुई थी और अब यह उपलब्ध नहीं है।",
-      },
       notFound: {
         title: "नहीं मिला",
         description: "थ्रेड या शेयर लिंक नहीं मिला",
@@ -151,7 +147,7 @@ export const translations: typeof enTranslations = {
     },
     allowPosting: {
       label: "पोस्ट करने दें",
-      description: "लिंक वालों को इस थ्रेड में मैसेज पोस्ट करने दें",
+      description: "उपलब्ध नहीं: शेयर लिंक सिर्फ़ पढ़ने के लिए है। इसे बंद रहने दें।",
     },
     requireAuth: {
       label: "साइन इन ज़रूरी करें",
@@ -180,6 +176,7 @@ export const translations: typeof enTranslations = {
         sharedFolderOnly:
           "शेयर लिंक केवल साझा फ़ोल्डर की चैट के लिए बनता है। यह चैट वहाँ नहीं है।",
         ownerOnly: "शेयर लिंक केवल इस चैट का मालिक बना सकता है।",
+        readOnly: "शेयर लिंक सिर्फ़ पढ़ने के लिए है। इसे खोलने वाले चैट में लिख नहीं सकते।",
       },
       notFound: {
         title: "नहीं मिला",
@@ -238,7 +235,7 @@ export const translations: typeof enTranslations = {
     },
     allowPosting: {
       label: "पोस्ट करने दें",
-      description: "लिंक वालों को इस थ्रेड में मैसेज पोस्ट करने दें",
+      description: "उपलब्ध नहीं: शेयर लिंक सिर्फ़ पढ़ने के लिए है। इसे बंद रहने दें।",
     },
     requireAuth: {
       label: "साइन इन ज़रूरी करें",

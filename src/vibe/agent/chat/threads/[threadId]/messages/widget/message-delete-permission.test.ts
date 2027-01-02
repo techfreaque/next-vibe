@@ -40,6 +40,10 @@ it("keeps delete for the author, thread deleters and local messages", () => {
   expect(
     canDeleteChatMessage({ authorId, user: reader, rootFolderId: DefaultFolderId.PUBLIC }),
   ).toBe(false);
+  const shared = { authorId, rootFolderId: DefaultFolderId.SHARED };
+  expect(canDeleteChatMessage({ ...shared, user: guest })).toBe(false);
+  expect(canDeleteChatMessage({ ...shared, user: reader })).toBe(false);
+  expect(canDeleteChatMessage({ ...shared, user: author })).toBe(true);
   expect(
     canDeleteChatMessage({ authorId, user: reader, rootFolderId: DefaultFolderId.PUBLIC, clientOnly: true }),
   ).toBe(true);

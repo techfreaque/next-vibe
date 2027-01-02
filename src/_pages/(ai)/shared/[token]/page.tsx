@@ -6,10 +6,13 @@
 
 export const dynamic = "force-dynamic";
 
+import type { Metadata } from "next";
 import { requirePublicFolderConsent } from "next-vibe/agent/chat/permissions/public-access";
 import { scopedTranslation as shareLinksScopedTranslation } from "next-vibe/agent/chat/threads/[threadId]/share-links/i18n";
 import { ShareLinksRepository } from "next-vibe/agent/chat/threads/[threadId]/share-links/repository";
+import { DefaultFolderId } from "next-vibe/core/execution-context";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
+import { NOINDEX_FOLLOW_ROBOTS } from "next-vibe/core/i18n/core/metadata";
 import { scopedTranslation } from "next-vibe/core/i18n/shared";
 import { ErrorResponseTypes } from "next-vibe/core/route/response.schema";
 import { UserRole } from "next-vibe/identity/roles/enum";
@@ -18,6 +21,7 @@ import { UserRepository } from "next-vibe/identity/user/repository";
 import { createEndpointLogger } from "next-vibe/logger/server";
 import { Div } from "next-vibe/ui/components/div";
 import { P } from "next-vibe/ui/components/typography";
+import { headers } from "next-vibe/ui/lib/headers";
 import { notFound } from "next-vibe/ui/lib/not-found";
 import { redirect } from "next-vibe/ui/lib/redirect";
 import type { JSX } from "react";
@@ -36,6 +40,11 @@ type SharedTokenPageState =
 export interface SharedTokenPageData {
   locale: CountryLanguage;
   state: SharedTokenPageState;
+}
+
+/** A share link is for the people who got it, never for a search engine. */
+export function generateMetadata(): Metadata {
+  return { robots: NOINDEX_FOLLOW_ROBOTS };
 }
 
 export async function tanstackLoader({
@@ -68,39 +77,35 @@ export async function tanstackLoader({
     };
   }
 
-  // Get share link by token
-  const shareLinkResponse = await ShareLinksRepository.getByToken(
+  const opened = await ShareLinksRepository.open(
     token,
+    user,
+    // The dev server hands out its own read-only type.
+    new Headers([...(await headers()).entries()]),
     shareLinksT,
     logger,
   );
-
-  if (
-    !shareLinkResponse.success &&
-    shareLinkResponse.errorType === ErrorResponseTypes.NOT_FOUND
-  ) {
-    notFound();
-  }
-
-  if (!shareLinkResponse.success || !shareLinkResponse.data) {
+  if (!opened.success) {
+    if (opened.errorType === ErrorResponseTypes.NOT_FOUND) {
+      notFound();
+    }
     return {
       locale,
       state: {
         kind: "shareLinkError",
         errorTitle: t("error.title"),
-        errorMessage: shareLinkResponse.message ?? t("error.message"),
+        errorMessage: opened.message,
       },
     };
   }
-
-  const { thread, shareLink } = shareLinkResponse.data;
+  const { threadId, ownerId, needsSignIn } = opened.data;
 
   const access = await requirePublicFolderConsent(
-    thread.rootFolderId,
+    DefaultFolderId.SHARED,
     user,
     logger,
     locale,
-    thread.userId,
+    ownerId,
   );
   if (!access.success) {
     return {
@@ -113,13 +118,12 @@ export async function tanstackLoader({
     };
   }
 
-  // Check if authentication is required but user is not authenticated
-  if (shareLink.requireAuth && user.isPublic) {
+  if (needsSignIn) {
     const returnUrl = encodeURIComponent(`/${locale}/shared/${token}`);
     redirect(`/${locale}/user/login?callbackUrl=${returnUrl}`);
   }
 
-  return redirect(`/${locale}/threads/shared/${thread.id}`);
+  return redirect(`/${locale}/threads/${DefaultFolderId.SHARED}/${threadId}`);
 }
 
 export function TanstackPage({ state }: SharedTokenPageData): JSX.Element {

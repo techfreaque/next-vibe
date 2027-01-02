@@ -42,15 +42,19 @@ import type {
 } from "./definition";
 import { scopedTranslation } from "./i18n";
 
+const SHARE_LINK_READER = "attachment-share-link-reader";
+
 /**
  * The refusal is the right answer, and the page shows the file as unavailable:
  * the owner deleted the chat, this browser signed out of the account, or a
- * Studio link names the picture of another account.
+ * Studio link names the picture of another account. A reader by share link
+ * does see the file, only without a signed link.
  */
 const ANSWERING_DENIALS: ReadonlySet<string> = new Set([
   "attachment-thread-deleted",
   "attachment-signed-out",
   "attachment-studio-reference",
+  SHARE_LINK_READER,
 ]);
 
 /** Enough to trace a row, without listing a whole page of links. */
@@ -201,6 +205,12 @@ export class SignedChatFileUrlsRepository {
           ),
           lookup.denialCode,
         );
+        continue;
+      }
+      if (lookup.byShareLink) {
+        // A signed link outlives the share link; the page loads the file by
+        // its cookie instead, which asks at every read.
+        recordMissing("cookie-only", SHARE_LINK_READER);
         continue;
       }
       // The ownership lookup can find the file under a different thread ID.

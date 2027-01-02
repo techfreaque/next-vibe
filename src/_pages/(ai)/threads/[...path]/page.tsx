@@ -36,6 +36,8 @@ import {
   getThreadIdForServerPrefetch,
   parseChatUrl,
 } from "next-vibe/agent/chat/threads/url-parser";
+import type { UncensoredConsentStatus } from "next-vibe/agent/models/uncensored-consent/definition";
+import { scopedTranslation as consentScopedTranslation } from "next-vibe/agent/models/uncensored-consent/i18n";
 import type { SkillGetResponseOutput } from "next-vibe/agent/skills/[id]/definition";
 import { SkillOwnershipType } from "next-vibe/agent/skills/enum";
 import { coreEnv } from "next-vibe/core/env";
@@ -113,6 +115,7 @@ export interface ThreadsPathPageData {
   initialRootFolderId: DefaultFolderId;
   initialSubFolderId: string | null;
   initialThreadId: string | null;
+  sharedLinkThreadId: string | null;
   rootFolderPermissions: RootFolderPermissions;
   leafMessageId: string | null;
   initialFoldersData: FolderListResponseOutput | null;
@@ -122,6 +125,7 @@ export interface ThreadsPathPageData {
   initialSettingsData: ChatSettingsGetResponseOutput | null;
   initialSkillData: SkillGetResponseOutput | null;
   initialPublicFeedData: PublicFeedGetResponseOutput | null;
+  initialPublicConsent: UncensoredConsentStatus | null;
   initialFolderContentsData: FolderContentsResponseOutput | null;
   initialSubFolderContentsData: FolderContentsResponseOutput | null;
 }
@@ -214,6 +218,7 @@ export async function tanstackLoader({
       initialRootFolderId: DefaultFolderId.PRIVATE,
       initialSubFolderId: null,
       initialThreadId: null,
+      sharedLinkThreadId: null,
       rootFolderPermissions: { canCreateThread: false, canCreateFolder: false },
       leafMessageId: null,
       initialFoldersData: null,
@@ -223,6 +228,7 @@ export async function tanstackLoader({
       initialSettingsData: null,
       initialSkillData: null,
       initialPublicFeedData: null,
+      initialPublicConsent: null,
       initialFolderContentsData: null,
       initialSubFolderContentsData: null,
     };
@@ -276,6 +282,22 @@ export async function tanstackLoader({
     if (!(await isPublicLinkOpenToGuests(lastSegment))) {
       notFound();
     }
+  }
+
+  let sharedLinkThreadId: string | null = null;
+  if (
+    user.isPublic &&
+    initialRootFolderId === DefaultFolderId.SHARED &&
+    initialThreadId &&
+    isUuid(initialThreadId)
+  ) {
+    const { guestViewOfSharedAddress } =
+      await import("next-vibe/agent/chat/threads/[threadId]/read-access");
+    const view = await guestViewOfSharedAddress(initialThreadId, user);
+    if (view === "missing") {
+      notFound();
+    }
+    sharedLinkThreadId = view === "open" ? initialThreadId : null;
   }
 
   const folderLink = initialSubFolderId ?? initialThreadId;
@@ -349,6 +371,7 @@ export async function tanstackLoader({
           initialRootFolderId,
           initialThreadId,
           user.isPublic,
+          sharedLinkThreadId,
         )
       ) {
         // A UUID can name either resource here. Once both lookups confirm it
@@ -408,6 +431,7 @@ export async function tanstackLoader({
   let initialSettingsData: ChatSettingsGetResponseOutput | null = null;
   let initialSkillData: SkillGetResponseOutput | null = null;
   let initialPublicFeedData: PublicFeedGetResponseOutput | null = null;
+  let initialPublicConsent: UncensoredConsentStatus | null = null;
   let initialFolderContentsData: FolderContentsResponseOutput | null = null;
   let initialSubFolderContentsData: FolderContentsResponseOutput | null = null;
 
@@ -434,53 +458,71 @@ export async function tanstackLoader({
       initialRootFolderId,
       initialThreadId,
       user.isPublic,
+      sharedLinkThreadId,
     );
 
     // Fetch folders, threads, messages, settings in parallel (settings needed to know the character)
-    const [foldersResult, threadsResult, messagesResult, settingsResult] =
-      await Promise.all([
-        ChatFoldersRepository.getFolders(
-          { rootFolderId: initialRootFolderId },
-          user,
-          foldersT,
-          logger,
-          locale,
-        ),
-        ThreadsRepository.listThreads(
-          {
-            rootFolderId: initialRootFolderId,
-            subFolderId: initialSubFolderId ?? null,
-            page: 1,
-            limit: 50,
-          },
-          user,
-          threadsT,
-          logger,
-          locale,
-        ),
-        activeThreadIdForFetch
-          ? import("next-vibe/agent/chat/threads/[threadId]/messages/repository").then(
-              ({ MessagesRepository }) =>
-                MessagesRepository.listMessages(
-                  {
-                    threadId: activeThreadIdForFetch,
-                    rootFolderId: initialRootFolderId,
-                  },
-                  user,
-                  messagesT,
-                  logger,
-                  locale,
-                  { platform: Platform.NEXT_PAGE },
-                ),
-            )
-          : Promise.resolve(null),
-        user.isPublic
-          ? Promise.resolve(null)
-          : import("next-vibe/agent/chat/settings/repository").then(
-              ({ ChatSettingsRepository }) =>
-                ChatSettingsRepository.getSettings(user, logger, settingsT),
-            ),
-      ]);
+    const [
+      foldersResult,
+      threadsResult,
+      messagesResult,
+      settingsResult,
+      publicConsentResult,
+    ] = await Promise.all([
+      ChatFoldersRepository.getFolders(
+        { rootFolderId: initialRootFolderId },
+        user,
+        foldersT,
+        logger,
+        locale,
+      ),
+      ThreadsRepository.listThreads(
+        {
+          rootFolderId: initialRootFolderId,
+          subFolderId: initialSubFolderId ?? null,
+          page: 1,
+          limit: 50,
+        },
+        user,
+        threadsT,
+        logger,
+        locale,
+      ),
+      activeThreadIdForFetch
+        ? import("next-vibe/agent/chat/threads/[threadId]/messages/repository").then(
+            ({ MessagesRepository }) =>
+              MessagesRepository.listMessages(
+                {
+                  threadId: activeThreadIdForFetch,
+                  rootFolderId: initialRootFolderId,
+                },
+                user,
+                messagesT,
+                logger,
+                locale,
+                { platform: Platform.NEXT_PAGE },
+              ),
+          )
+        : Promise.resolve(null),
+      user.isPublic
+        ? Promise.resolve(null)
+        : import("next-vibe/agent/chat/settings/repository").then(
+            ({ ChatSettingsRepository }) =>
+              ChatSettingsRepository.getSettings(user, logger, settingsT),
+          ),
+      // The gate of the public folder draws the chat only for an answer.
+      initialRootFolderId === DefaultFolderId.PUBLIC
+        ? import("next-vibe/agent/models/uncensored-consent/repository").then(
+            ({ UncensoredConsentRepository }) =>
+              UncensoredConsentRepository.getPublicFolderStatus(
+                user,
+                logger,
+                consentScopedTranslation.scopedT(locale).t,
+                locale,
+              ),
+          )
+        : Promise.resolve(null),
+    ]);
 
     if (foldersResult.success) {
       initialFoldersData = foldersResult.data;
@@ -513,6 +555,9 @@ export async function tanstackLoader({
     }
     if (settingsResult && settingsResult.success) {
       initialSettingsData = settingsResult.data;
+    }
+    if (publicConsentResult?.success) {
+      initialPublicConsent = publicConsentResult.data;
     }
 
     // Fetch path + character in parallel (character depends on settings, path depends on thread)
@@ -641,6 +686,7 @@ export async function tanstackLoader({
     initialRootFolderId,
     initialSubFolderId,
     initialThreadId,
+    sharedLinkThreadId,
     rootFolderPermissions,
     leafMessageId,
     initialFoldersData,
@@ -650,6 +696,7 @@ export async function tanstackLoader({
     initialSettingsData,
     initialSkillData,
     initialPublicFeedData,
+    initialPublicConsent,
     initialFolderContentsData,
     initialSubFolderContentsData,
   };

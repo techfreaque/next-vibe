@@ -17,7 +17,8 @@ export const translations: typeof enTranslations = {
   },
   allowPosting: {
     label: "Consentire la pubblicazione",
-    description: "Consenti ai destinatari di inviare messaggi in questo thread",
+    description:
+      "Non disponibile: un link di condivisione è di sola lettura. Lascialo disattivato.",
   },
   requireAuth: {
     label: "Autenticazione richiesta",
@@ -101,11 +102,6 @@ export const translations: typeof enTranslations = {
         description:
           "Non hai il permesso di visualizzare questi link condivisi",
       },
-      removed: {
-        title: "Rimossa o in fase di revisione",
-        description:
-          "Questo thread condiviso è stato segnalato e non è più disponibile.",
-      },
       notFound: {
         title: "Non trovato",
         description: "Filettatura o condivisione link non trovato",
@@ -156,7 +152,7 @@ export const translations: typeof enTranslations = {
     allowPosting: {
       label: "Consentire la pubblicazione",
       description:
-        "Consenti ai destinatari di inviare messaggi in questo thread",
+        "Non disponibile: un link di condivisione è di sola lettura. Lascialo disattivato.",
     },
     requireAuth: {
       label: "Autenticazione richiesta",
@@ -187,6 +183,8 @@ export const translations: typeof enTranslations = {
           "Il link di condivisione esiste solo per le chat nella cartella condivisa. Questa chat non è lì.",
         ownerOnly:
           "Solo il proprietario di questa chat può creare un link di condivisione.",
+        readOnly:
+          "Un link di condivisione è di sola lettura. Chi lo apre non può scrivere nella chat.",
       },
       notFound: {
         title: "Non trovato",
@@ -246,7 +244,7 @@ export const translations: typeof enTranslations = {
     allowPosting: {
       label: "Consentire la pubblicazione",
       description:
-        "Consenti ai destinatari di inviare messaggi in questo thread",
+        "Non disponibile: un link di condivisione è di sola lettura. Lascialo disattivato.",
     },
     requireAuth: {
       label: "Autenticazione richiesta",

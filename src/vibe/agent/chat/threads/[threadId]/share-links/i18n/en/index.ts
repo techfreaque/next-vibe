@@ -15,7 +15,7 @@ export const translations = {
   },
   allowPosting: {
     label: "Allow Posting",
-    description: "Allow recipients to post messages in this thread",
+    description: "Not available: a share link is read only. Leave this off.",
   },
   requireAuth: {
     label: "Require Authentication",
@@ -96,11 +96,6 @@ export const translations = {
         title: "Forbidden",
         description: "You don't have permission to view these share links",
       },
-      removed: {
-        title: "Removed or under review",
-        description:
-          "This shared thread was reported and is no longer available.",
-      },
       notFound: {
         title: "Not Found",
         description: "Thread or share link not found",
@@ -150,7 +145,7 @@ export const translations = {
     },
     allowPosting: {
       label: "Allow Posting",
-      description: "Allow recipients to post messages in this thread",
+      description: "Not available: a share link is read only. Leave this off.",
     },
     requireAuth: {
       label: "Require Authentication",
@@ -180,6 +175,8 @@ export const translations = {
         sharedFolderOnly:
           "A share link works only for chats in the Shared folder. This chat is not there.",
         ownerOnly: "Only the owner of this chat can create a share link.",
+        readOnly:
+          "A share link is read only. People who open it cannot write in the chat.",
       },
       notFound: {
         title: "Not Found",
@@ -238,7 +235,7 @@ export const translations = {
     },
     allowPosting: {
       label: "Allow Posting",
-      description: "Allow recipients to post messages in this thread",
+      description: "Not available: a share link is read only. Leave this off.",
     },
     requireAuth: {
       label: "Require Authentication",

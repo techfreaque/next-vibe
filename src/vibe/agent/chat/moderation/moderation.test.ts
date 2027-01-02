@@ -251,13 +251,13 @@ describe("Chat moderation", () => {
     const logger = createEndpointLogger(false, defaultLocale);
     const { t } = shareLinksTranslation.scopedT(defaultLocale);
 
-    const before = await ShareLinksRepository.getByToken(token, t, logger);
+    const before = await ShareLinksRepository.open(token, author.user, new Headers(), t, logger);
     expect(before.success).toBe(true);
 
     for (let i = 0; i < THREAD_AUTO_HIDE_REPORT_THRESHOLD; i++) {
       await report(id, ThreadReportReason.SPAM);
     }
-    const after = await ShareLinksRepository.getByToken(token, t, logger);
+    const after = await ShareLinksRepository.open(token, author.user, new Headers(), t, logger);
     expect(after.success).toBe(false);
 
     // Admin removal keeps it dark; dismiss brings it back
@@ -270,7 +270,7 @@ describe("Chat moderation", () => {
     expect(removed.success).toBe(true);
     expect((await statusOf(id)).status).toBe(ThreadModerationStatus.REMOVED);
     expect(
-      (await ShareLinksRepository.getByToken(token, t, logger)).success,
+      (await ShareLinksRepository.open(token, author.user, new Headers(), t, logger)).success,
     ).toBe(false);
 
     await sendTestRequest({
@@ -280,7 +280,7 @@ describe("Chat moderation", () => {
       user: admin,
     });
     expect(
-      (await ShareLinksRepository.getByToken(token, t, logger)).success,
+      (await ShareLinksRepository.open(token, author.user, new Headers(), t, logger)).success,
     ).toBe(true);
   });
 

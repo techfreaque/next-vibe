@@ -14,6 +14,8 @@ interface ChatBootProviderProps extends Omit<
   ChatBootValue,
   | "initialRootFolderId"
   | "initialThreadId"
+  | "sharedLinkThreadId"
+  | "initialPublicConsent"
   | "initialSubFolderContentsData"
   | "initialSubFolderId"
 > {
@@ -26,6 +28,8 @@ interface ChatBootProviderProps extends Omit<
   currentRootFolderId: DefaultFolderId;
   /** Current subfolder ID from URL (null if none) */
   currentSubFolderId: string | null;
+  sharedLinkThreadId?: ChatBootValue["sharedLinkThreadId"];
+  initialPublicConsent?: ChatBootValue["initialPublicConsent"];
   initialSubFolderContentsData?: ChatBootValue["initialSubFolderContentsData"];
   initialSubFolderId?: ChatBootValue["initialSubFolderId"];
 }
@@ -49,6 +53,8 @@ export function ChatBootProvider({
   initialSkillData,
   initialPublicFeedData,
   initialFolderContentsData,
+  sharedLinkThreadId = null,
+  initialPublicConsent = null,
   initialSubFolderContentsData = null,
   initialSubFolderId = null,
 }: ChatBootProviderProps): JSX.Element {
@@ -64,7 +70,9 @@ export function ChatBootProvider({
       initialSettingsData,
       initialSkillData,
       initialThreadId: activeThreadId,
+      sharedLinkThreadId,
       initialPublicFeedData,
+      initialPublicConsent,
       initialFolderContentsData,
       initialSubFolderContentsData,
       initialSubFolderId,
@@ -80,7 +88,9 @@ export function ChatBootProvider({
       initialSettingsData,
       initialSkillData,
       activeThreadId,
+      sharedLinkThreadId,
       initialPublicFeedData,
+      initialPublicConsent,
       initialFolderContentsData,
       initialSubFolderContentsData,
       initialSubFolderId,

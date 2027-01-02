@@ -34,16 +34,13 @@ import type { QueryResult, QueryResultRow } from "pg";
 import { SkillsRepository } from "../../../../../skills/repository";
 import {
   CHAT_MESSAGE_COLUMNS,
-  chatFolders,
   type ChatMessage,
   chatMessages,
   chatThreads,
 } from "../../../../db";
-import {
-  canViewThread,
-  isOtherAccountsPrivateThread,
-} from "../../../../permissions/permissions";
+import { isOtherAccountsPrivateThread } from "../../../../permissions/permissions";
 import { requirePublicFolderConsent } from "../../../../permissions/public-access";
+import { canReadThread, hidesThread } from "../../read-access";
 import {
   isOwnDeletedPrivateThread,
   lookupThreadDeletion,
@@ -333,21 +330,16 @@ export class pathRepository {
         return publicAccess;
       }
 
-      // Permission check
-      let folder = null;
-      if (thread.folderId) {
-        [folder] = await db
-          .select()
-          .from(chatFolders)
-          .where(eq(chatFolders.id, thread.folderId))
-          .limit(1);
-      }
-
-      if (!(await canViewThread(user, thread, folder, logger, locale))) {
-        const failure = fail({
-          message: t("get.errors.forbidden.title"),
-          errorType: ErrorResponseTypes.FORBIDDEN,
-        });
+      if (!(await canReadThread(thread, user, logger, locale))) {
+        const failure = hidesThread(thread, user)
+          ? fail({
+              message: t("get.errors.notFound.title"),
+              errorType: ErrorResponseTypes.NOT_FOUND,
+            })
+          : fail({
+              message: t("get.errors.forbidden.title"),
+              errorType: ErrorResponseTypes.FORBIDDEN,
+            });
         if (isOtherAccountsPrivateThread(user, thread)) {
           logger.info(OperationalOutcome.PRIVATE_THREAD_OTHER_ACCOUNT_REFUSED, {
             operation: "get-path",

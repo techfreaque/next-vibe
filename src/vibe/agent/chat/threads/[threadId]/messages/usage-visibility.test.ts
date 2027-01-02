@@ -191,6 +191,19 @@ it("shows what a turn cost to the person who paid for it only", () => {
   expect(showsTurnCost(DefaultFolderId.INCOGNITO, null, guest)).toBe(true);
 });
 
+it("keeps the settings of a turn from readers of a shared chat", () => {
+  const row = assistantRow();
+  const message: ChatMessage = {
+    ...row,
+    metadata: { ...row.metadata, turnRun: { runId: "run", creditLimit: 50 } },
+  };
+  const thread = { rootFolderId: DefaultFolderId.SHARED, userId: owner.id };
+  const shown = (user: JwtPayloadType): boolean =>
+    redactMessageForViewer(message, thread, user, toolCallForReaders).metadata
+      ?.turnRun !== undefined;
+  expect([owner, reader, guest].map(shown)).toEqual([true, false, false]);
+});
+
 it("strips the receipt from live events on a shared channel", () => {
   const stripped = stripPrivateMetadataFromWire({
     messages: [

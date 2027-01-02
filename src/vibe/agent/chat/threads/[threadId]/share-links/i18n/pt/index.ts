@@ -18,7 +18,7 @@ export const translations: typeof enTranslations = {
   allowPosting: {
     label: "Permitir mensagens",
     description:
-      "Permitir que quem receber o link envie mensagens nesta conversa",
+      "Indisponível: um link de partilha é só de leitura. Deixe desativado.",
   },
   requireAuth: {
     label: "Exigir login",
@@ -101,11 +101,6 @@ export const translations: typeof enTranslations = {
         title: "Acesso negado",
         description: "Você não tem permissão para ver esses links",
       },
-      removed: {
-        title: "Removida ou em análise",
-        description:
-          "Esta conversa compartilhada foi denunciada e não está mais disponível.",
-      },
       notFound: {
         title: "Não encontrado",
         description: "Conversa ou link de compartilhamento não encontrado",
@@ -156,7 +151,7 @@ export const translations: typeof enTranslations = {
     allowPosting: {
       label: "Permitir mensagens",
       description:
-        "Permitir que quem receber o link envie mensagens nesta conversa",
+        "Indisponível: um link de partilha é só de leitura. Deixe desativado.",
     },
     requireAuth: {
       label: "Exigir login",
@@ -186,6 +181,8 @@ export const translations: typeof enTranslations = {
         sharedFolderOnly:
           "O link de partilha só existe para conversas na pasta partilhada. Esta conversa não está lá.",
         ownerOnly: "Só o dono desta conversa pode criar um link de partilha.",
+        readOnly:
+          "Um link de partilha é só de leitura. Quem o abre não pode escrever na conversa.",
       },
       notFound: {
         title: "Não encontrado",
@@ -245,7 +242,7 @@ export const translations: typeof enTranslations = {
     allowPosting: {
       label: "Permitir mensagens",
       description:
-        "Permitir que quem receber o link envie mensagens nesta conversa",
+        "Indisponível: um link de partilha é só de leitura. Deixe desativado.",
     },
     requireAuth: {
       label: "Exigir login",

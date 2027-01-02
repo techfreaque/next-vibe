@@ -22,11 +22,15 @@ export function getThreadIdForServerPrefetch(
   rootFolderId: DefaultFolderId,
   threadId: string | null,
   isGuest: boolean,
+  /** The chat this guest opened by share link. */
+  sharedLinkThreadId: string | null = null,
 ): string | null {
   if (
     threadId === NEW_MESSAGE_ID ||
     rootFolderId === DefaultFolderId.INCOGNITO ||
-    (isGuest && rootFolderId !== DefaultFolderId.PUBLIC)
+    (isGuest &&
+      rootFolderId !== DefaultFolderId.PUBLIC &&
+      threadId !== sharedLinkThreadId)
   ) {
     // Incognito is local-only. Guests on restricted links see the sign-in gate.
     return null;

@@ -49,7 +49,21 @@ const limit = mock(
   > => Promise.resolve([thread]),
 );
 const where = mock((): { limit: typeof limit } => ({ limit }));
-const from = mock((): { where: typeof where } => ({ where }));
+// Nobody here opened a share link.
+interface OpenedLinks {
+  innerJoin: () => OpenedLinks;
+  where: () => { limit: () => Promise<never[]> };
+}
+const openedLinks: OpenedLinks = {
+  innerJoin: () => openedLinks,
+  where: () => ({ limit: () => Promise.resolve([]) }),
+};
+const from = mock(
+  (): { where: typeof where; innerJoin: () => OpenedLinks } => ({
+    where,
+    innerJoin: openedLinks.innerJoin,
+  }),
+);
 const select = mock((): { from: typeof from } => ({ from }));
 void mock.module("next-vibe/database", () => ({ db: { select } }));
 
@@ -801,7 +815,7 @@ it("counts another account's read of a shared-root thread created in another bro
     );
     expect(result).toMatchObject({
       success: false,
-      errorType: ErrorResponseTypes.FORBIDDEN,
+      errorType: ErrorResponseTypes.NOT_FOUND,
     });
     const { hasReportedHttpRefusal } =
       await import("next-vibe/logger/security-event");

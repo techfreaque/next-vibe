@@ -45,11 +45,8 @@ import { cortexDownloadUrl } from "../../../../../cortex/_shared/document-downlo
 import { linkedFilePath } from "../../../../../cortex/_shared/file-links";
 import { agentEnv } from "../../../../../env";
 import { SKILL_AVATAR_STORAGE_NAMESPACE } from "../../../../../skills/constants";
-import { chatFolders, type ChatThread, chatThreads } from "../../../../db";
-import {
-  canViewThread,
-  isOtherAccountsPrivateThread,
-} from "../../../../permissions/permissions";
+import { type ChatThread, chatThreads } from "../../../../db";
+import { isOtherAccountsPrivateThread } from "../../../../permissions/permissions";
 import { requirePublicFolderConsent } from "../../../../permissions/public-access";
 import {
   PCM_PLAYBACK_FORMAT,
@@ -90,6 +87,7 @@ import {
 } from "../../../../storage/storage-url";
 import { THREAD_TOMBSTONES_LIVE_AT } from "../../../../storage/thread-orphan-sweep/constants";
 import {
+  chatNamesFile,
   findReferencedNamespaces,
   findStoredNamespaceReferences,
 } from "../../../../storage/thread-orphan-sweep/references";
@@ -98,6 +96,7 @@ import {
   isSinglePathSegment,
   isStorageFileOwner,
 } from "../../../../storage/url-utils";
+import { threadReadAccess } from "../../../[threadId]/read-access";
 import type { ChatFileResponseOutput } from "./definition";
 import type { ChatFileUrlVariablesOutput } from "./definition";
 import type { ChatFileT } from "./i18n";
@@ -716,7 +715,8 @@ export class ChatFileRepository {
     request?: Request,
     refusalCaller?: string,
   ): Promise<
-    { source: StoredFileSource } | { source: null; denialCode: string }
+    | { source: StoredFileSource; byShareLink?: boolean }
+    | { source: null; denialCode: string }
   > {
     await pendingUploadSettled(data.filename);
     const lookup = await ChatFileRepository.lookupFileSource(
@@ -730,7 +730,7 @@ export class ChatFileRepository {
       refusalCaller,
     );
     return lookup.source
-      ? { source: lookup.source }
+      ? { source: lookup.source, byShareLink: lookup.byShareLink }
       : { source: null, denialCode: lookup.denialCode };
   }
 
@@ -746,7 +746,7 @@ export class ChatFileRepository {
     // `inProcessCaller` it never changes how a refusal is classified.
     refusalCaller?: string,
   ): Promise<
-    | { source: StoredFileSource }
+    | { source: StoredFileSource; byShareLink?: boolean }
     | {
         source: null;
         denialCode: string;
@@ -756,6 +756,7 @@ export class ChatFileRepository {
   > {
     let fileMetadata: FileMetadata | null | undefined = null;
     let authorizedThread = false;
+    let byShareLink = false;
     // Check thread access permissions
     try {
       // Get thread — skip the PostgreSQL uuid lookup for non-UUID namespaces
@@ -1241,6 +1242,7 @@ export class ChatFileRepository {
       } else {
         const access = await ChatFileRepository.readerAccess(
           thread,
+          data.filename,
           user,
           logger,
           locale,
@@ -1310,6 +1312,7 @@ export class ChatFileRepository {
           };
         }
         authorizedThread = true;
+        byShareLink = access.byLink === true;
       }
 
       logger.debug("File access granted", {
@@ -1347,7 +1350,7 @@ export class ChatFileRepository {
         return { source: ownFile };
       }
     }
-    return lookup;
+    return lookup.source && byShareLink ? { ...lookup, byShareLink } : lookup;
   }
 
   /**
@@ -1356,10 +1359,15 @@ export class ChatFileRepository {
    */
   private static async readerAccess(
     thread: ChatThread,
+    filename: string,
     user: JwtPayloadType,
     logger: EndpointLogger,
     locale: CountryLanguage,
-  ): Promise<{ allowed: boolean; refusal?: ErrorResponseType }> {
+  ): Promise<{
+    allowed: boolean;
+    byLink?: boolean;
+    refusal?: ErrorResponseType;
+  }> {
     const publicAccess = await requirePublicFolderConsent(
       thread.rootFolderId,
       user,
@@ -1370,15 +1378,9 @@ export class ChatFileRepository {
     if (!publicAccess.success) {
       return { allowed: false, refusal: publicAccess };
     }
-    const [folder] = thread.folderId
-      ? await db
-          .select()
-          .from(chatFolders)
-          .where(eq(chatFolders.id, thread.folderId))
-          .limit(1)
-      : [];
-    if (await canViewThread(user, thread, folder ?? null, logger, locale)) {
-      return { allowed: true };
+    const access = await threadReadAccess(thread, user, logger, locale);
+    if (access) {
+      return { allowed: true, byLink: access === "link" };
     }
     if (
       thread.rootFolderId !== DefaultFolderId.BACKGROUND ||
@@ -1391,9 +1393,24 @@ export class ChatFileRepository {
       .from(chatThreads)
       .where(eq(chatThreads.id, thread.parentThreadId))
       .limit(1);
-    return starter
-      ? ChatFileRepository.readerAccess(starter, user, logger, locale)
-      : { allowed: false };
+    if (!starter) {
+      return { allowed: false };
+    }
+    const atStarter = await ChatFileRepository.readerAccess(
+      starter,
+      filename,
+      user,
+      logger,
+      locale,
+    );
+    // A share link shows one chat: of a helper's files only those it names.
+    return atStarter.byLink &&
+      !(await chatNamesFile(
+        starter.id,
+        buildStorageFilePath(thread.id, filename),
+      ))
+      ? { allowed: false }
+      : atStarter;
   }
 
   /**
@@ -1743,7 +1760,10 @@ export class ChatFileRepository {
     locale: CountryLanguage,
     request?: Request,
   ): Promise<HandlerResponse<ChatFileResponseOutput>> {
-    const headers = { "Cache-Control": "private, no-cache" };
+    const headers = {
+      "Cache-Control": "private, no-cache",
+      "X-Robots-Tag": "noindex",
+    };
     const notFound = (): ErrorResponseType =>
       fail({
         message: t("get.errors.notFound.title"),

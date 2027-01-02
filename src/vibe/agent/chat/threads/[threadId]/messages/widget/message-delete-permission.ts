@@ -32,8 +32,8 @@ function canModeratePublicMessage(
 }
 
 /**
- * Public threads can open directly before the sidebar has loaded their
- * permissions. Only show Delete there with a known allowance or authorship.
+ * Public and shared threads can open directly before the sidebar has loaded
+ * their permissions. Only show Delete there with a known allowance or authorship.
  */
 export function canDeleteChatMessage(params: {
   canDeleteThread?: boolean;
@@ -48,7 +48,9 @@ export function canDeleteChatMessage(params: {
     canModeratePublicMessage(rootFolderId, user, params.canModerateMessages) ||
     clientOnly === true ||
     rootFolderId === DefaultFolderId.INCOGNITO ||
-    (canDeleteThread ?? rootFolderId !== DefaultFolderId.PUBLIC) ||
+    (canDeleteThread ??
+      (rootFolderId !== DefaultFolderId.PUBLIC &&
+        rootFolderId !== DefaultFolderId.SHARED)) ||
     (!user.isPublic && authorId === user.id)
   );
 }

@@ -498,14 +498,14 @@ const { PATCH } = createEndpoint({
       default: {
         linkId: "123e4567-e89b-12d3-a456-426614174001",
         label: "Updated Label",
-        allowPosting: true,
+        allowPosting: false,
         requireAuth: true,
       } as const,
     },
     responses: {
       default: {
         label: "Updated Label",
-        allowPosting: true,
+        allowPosting: false,
         requireAuth: true,
         id: "123e4567-e89b-12d3-a456-426614174001",
       } as const,

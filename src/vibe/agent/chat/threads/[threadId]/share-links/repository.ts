@@ -1,9 +1,16 @@
 import "server-only";
 
-import { and, eq } from "drizzle-orm";
+import { createHash } from "node:crypto";
+
+import { and, eq, sql } from "drizzle-orm";
 import { nanoid } from "nanoid";
 import { coreEnv } from "next-vibe/core/env";
 import { DefaultFolderId } from "next-vibe/core/execution-context";
+import {
+  recordHttpRefusal,
+  refusalGuardPageIp,
+  refusalGuardRetryAfter,
+} from "next-vibe/core/route/refusal-guard";
 import type { ResponseType } from "next-vibe/core/route/response.schema";
 import {
   ErrorResponseTypes,
@@ -12,11 +19,13 @@ import {
 } from "next-vibe/core/route/response.schema";
 import { parseError } from "next-vibe/core/utils/parse-error";
 import { db } from "next-vibe/database";
+import { databaseFailureDiagnostics } from "next-vibe/database/error-diagnostics";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
+import { describeHttpCaller } from "next-vibe/logger/http-refusal";
 import type { EndpointLogger } from "next-vibe/logger/types";
+import { NextRequest } from "next-vibe/ui/lib/request";
 
 import { chatThreads, threadShareLinks } from "../../../db";
-import { ThreadModerationStatus } from "../../../enum";
 import type {
   ShareLinkCreateRequestOutput,
   ShareLinkCreateResponseOutput,
@@ -29,6 +38,11 @@ import type {
   ShareLinkUpdateResponseOutput,
 } from "./definition";
 import type { ThreadShareLinksT } from "./i18n";
+import {
+  closeShareLinkSubscriptions,
+  rememberShareLinkReader,
+  shareLinkIsOpen,
+} from "./reader";
 
 /**
  * Thread Share Links Repository
@@ -127,6 +141,13 @@ export class ShareLinksRepository {
       });
     }
 
+    if (data.allowPosting) {
+      return fail({
+        message: t("post.errors.forbidden.readOnly"),
+        errorType: ErrorResponseTypes.FORBIDDEN,
+      });
+    }
+
     try {
       logger.debug("Creating share link", { threadId: urlPathParams.threadId });
 
@@ -173,7 +194,7 @@ export class ShareLinksRepository {
           createdBy: user.id,
           token,
           label: data.label ?? null,
-          allowPosting: data.allowPosting ?? false,
+          allowPosting: false,
           requireAuth: data.requireAuth ?? false,
           active: true,
           accessCount: 0,
@@ -218,6 +239,13 @@ export class ShareLinksRepository {
       });
     }
 
+    if (data.allowPosting) {
+      return fail({
+        message: t("post.errors.forbidden.readOnly"),
+        errorType: ErrorResponseTypes.FORBIDDEN,
+      });
+    }
+
     try {
       logger.debug("Updating share link", { linkId: data.linkId });
 
@@ -248,10 +276,7 @@ export class ShareLinksRepository {
         .update(threadShareLinks)
         .set({
           label: data.label !== undefined ? data.label : link.label,
-          allowPosting:
-            data.allowPosting !== undefined
-              ? data.allowPosting
-              : link.allowPosting,
+          allowPosting: false,
           requireAuth:
             data.requireAuth !== undefined
               ? data.requireAuth
@@ -260,6 +285,10 @@ export class ShareLinksRepository {
         })
         .where(eq(threadShareLinks.id, data.linkId))
         .returning();
+
+      if (updatedLink.requireAuth && !link.requireAuth) {
+        closeShareLinkSubscriptions(link.threadId, user, logger);
+      }
 
       logger.info("Share link updated", {
         shareLinkId: data.linkId,
@@ -332,6 +361,8 @@ export class ShareLinksRepository {
         .where(eq(threadShareLinks.id, data.linkId))
         .returning();
 
+      closeShareLinkSubscriptions(link.threadId, user, logger);
+
       logger.info("Share link revoked", {
         shareLinkId: data.linkId,
         userId: user.id,
@@ -355,100 +386,78 @@ export class ShareLinksRepository {
   }
 
   /**
-   * Get thread by share token (for public access)
-   * Also updates access count and last accessed time
+   * Open the chat behind a token and remember who opened it. Every token that
+   * opens nothing gets the same answer, whatever the reason. Wrong tokens
+   * count towards the limit for refused requests of one address.
    */
-  static async getByToken(
+  static async open(
     token: string,
+    user: JwtPayloadType,
+    headers: Headers,
     t: ThreadShareLinksT,
     logger: EndpointLogger,
   ): Promise<
     ResponseType<{
-      thread: typeof chatThreads.$inferSelect;
-      shareLink: typeof threadShareLinks.$inferSelect;
+      threadId: string;
+      ownerId: string | null;
+      needsSignIn: boolean;
     }>
   > {
+    const wrongToken = (): ResponseType<never> =>
+      fail({
+        message: t("get.errors.notFound.title"),
+        errorType: ErrorResponseTypes.NOT_FOUND,
+      });
+    const ip = refusalGuardPageIp(headers);
+    if (refusalGuardRetryAfter(ip) > 0) {
+      return wrongToken();
+    }
     try {
-      logger.debug("Accessing thread via share token");
-
-      // Find active share link
-      const [shareLink] = await db
-        .select()
+      const [found] = await db
+        .select({
+          linkId: threadShareLinks.id,
+          requireAuth: threadShareLinks.requireAuth,
+          threadId: chatThreads.id,
+          ownerId: chatThreads.userId,
+        })
         .from(threadShareLinks)
-        .where(
-          and(
-            eq(threadShareLinks.token, token),
-            eq(threadShareLinks.active, true),
+        .innerJoin(chatThreads, eq(chatThreads.id, threadShareLinks.threadId))
+        .where(and(eq(threadShareLinks.token, token), shareLinkIsOpen))
+        .limit(1);
+      if (!found) {
+        const guess = createHash("sha256").update(token).digest("hex");
+        await recordHttpRefusal(
+          ip,
+          `shared/${guess.slice(0, 12)}`,
+          describeHttpCaller(
+            new NextRequest(coreEnv.NEXT_PUBLIC_APP_URL, { headers }),
           ),
-        )
-        .limit(1);
-
-      if (!shareLink) {
-        return fail({
-          message: t("get.errors.notFound.title"),
-          errorType: ErrorResponseTypes.NOT_FOUND,
-        });
+          logger,
+        );
+        return wrongToken();
       }
-
-      // Get thread
-      const [thread] = await db
-        .select()
-        .from(chatThreads)
-        .where(eq(chatThreads.id, shareLink.threadId))
-        .limit(1);
-
-      if (!thread) {
-        return fail({
-          message: t("get.errors.notFound.title"),
-          errorType: ErrorResponseTypes.NOT_FOUND,
-        });
+      const { linkId, requireAuth, threadId, ownerId } = found;
+      if (requireAuth && user.isPublic) {
+        return success({ threadId, ownerId, needsSignIn: true });
       }
-
-      // Security check: Ensure thread is still in SHARED folder
-      // If thread was moved to a different root folder, share links should not work
-      if (thread.rootFolderId !== DefaultFolderId.SHARED) {
-        logger.warn("Share link accessed for thread not in SHARED folder", {
-          shareLinkId: shareLink.id,
-          threadId: thread.id,
-          rootFolderId: thread.rootFolderId,
-        });
-        return fail({
-          message: t("get.errors.forbidden.title"),
-          errorType: ErrorResponseTypes.FORBIDDEN,
-        });
+      if (user.isPublic || user.id !== ownerId) {
+        await rememberShareLinkReader(linkId, user);
       }
-
-      // Reported past the threshold or removed by moderation: the link goes dark
-      if (thread.moderationStatus !== ThreadModerationStatus.VISIBLE) {
-        logger.warn("Share link accessed for moderated thread", {
-          shareLinkId: shareLink.id,
-          threadId: thread.id,
-          moderationStatus: thread.moderationStatus,
-        });
-        return fail({
-          message: t("get.errors.removed.title"),
-          errorType: ErrorResponseTypes.FORBIDDEN,
-        });
-      }
-
-      // Update access count and last accessed time
       await db
         .update(threadShareLinks)
         .set({
-          accessCount: shareLink.accessCount + 1,
+          accessCount: sql`${threadShareLinks.accessCount} + 1`,
           lastAccessedAt: new Date(),
         })
-        .where(eq(threadShareLinks.id, shareLink.id));
-
-      logger.info("Share link accessed", {
-        shareLinkId: shareLink.id,
-        threadId: thread.id,
-        accessCount: shareLink.accessCount + 1,
-      });
-
-      return success({ thread, shareLink });
+        .where(eq(threadShareLinks.id, linkId));
+      logger.info("Share link accessed", { shareLinkId: linkId, threadId });
+      return success({ threadId, ownerId, needsSignIn: false });
     } catch (error) {
-      logger.error("Failed to get thread by share token", parseError(error));
+      // The failed query would name the token.
+      logger.error(
+        "Share link could not be opened",
+        databaseFailureDiagnostics(parseError(error)),
+      );
       return fail({
         message: t("get.errors.server.title"),
         errorType: ErrorResponseTypes.INTERNAL_ERROR,
