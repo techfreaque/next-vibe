@@ -7,6 +7,8 @@ import type { JSX, ReactNode } from "react";
 import { useRef, useState } from "react";
 
 export const GROW_S = 0.28;
+/** A window leaves some of the page around it. */
+const SCREEN = "calc(100dvh - 4rem)";
 /** The sheet of the note while its app loads. */
 const SHEET = 420;
 
@@ -49,12 +51,16 @@ export function FollowHeight({
     >
       <Div
         ref={inside}
-        style={
-          floats && floor > 0
-            ? { minHeight: floor, ...(fixed ? { maxHeight: floor } : {}) }
-            : undefined
-        }
-        className="flex h-full flex-col md:h-auto md:max-h-[calc(100dvh-4rem)]"
+        style={{
+          display: "flex",
+          flexDirection: "column",
+          ...(floats
+            ? {
+                minHeight: floor,
+                maxHeight: fixed && floor > 0 ? floor : SCREEN,
+              }
+            : { height: "100%" }),
+        }}
       >
         {children}
       </Div>
