@@ -86,9 +86,10 @@ export function TooltipTrigger(props: TooltipTriggerProps): React.JSX.Element {
       {...props}
       ref={triggerRef}
       // A dialog that opens puts the focus on its first button. That is nobody
-      // asking for help, so only focus from the keyboard opens the tooltip.
+      // asking for help, so it opens no tooltip.
       onFocus={(event) => {
-        if (!event.currentTarget.matches(":focus-visible")) {
+        const dialog = event.currentTarget.closest("[role=dialog]");
+        if (dialog && !dialog.contains(event.relatedTarget)) {
           event.preventDefault();
         }
       }}
