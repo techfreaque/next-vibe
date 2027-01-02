@@ -1,5 +1,4 @@
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
-import { AppTile } from "next-vibe/help-tool/apps/tile";
 import { Div } from "next-vibe/ui/components/div";
 import { ArrowRight } from "next-vibe/ui/components/icons/ArrowRight";
 import { Link } from "next-vibe/ui/components/link";
@@ -11,6 +10,7 @@ import { scopedTranslation } from "../i18n";
 import { APPS_PATH } from "../offer";
 import { Headline } from "./section";
 import { groupApps, type SiteApp } from "./site-app";
+import { SiteTile } from "./site-tile";
 
 /** Every app under the job it does, found by the question it answers. */
 export function AppList({
@@ -37,7 +37,7 @@ export function AppList({
                 href={`/${locale}/${APPS_PATH}/${app.slug}`}
                 className="group flex items-center gap-4 border-b border-border py-4 outline-offset-4 last:border-b-0 focus-visible:outline-3 focus-visible:outline-primary sm:gap-6 xl:py-5"
               >
-                <AppTile app={app} size="large" />
+                <SiteTile app={app} size="large" />
                 <Span className="min-w-0 flex-1">
                   <Span className="block text-xl leading-tight font-bold tracking-[-0.015em] text-pretty group-hover:underline group-hover:underline-offset-4 xl:text-3xl [font-family:'Bricolage_Grotesque_Variable',var(--font-sans)]">
                     {appsT(`items.${app.key}.question`)}

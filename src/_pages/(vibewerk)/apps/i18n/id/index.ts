@@ -13,7 +13,7 @@ export const translations: typeof enTranslations = {
   all: "Semua aplikasi",
   worksWith: "Tersambung dengan",
   duties: "Perlu diketahui",
-  enquiry: "Yang kami perlukan di aplikasi {{app}}: ",
+  enquiry: "Kami tertarik dengan aplikasi {{app}}.",
   /** Takes the place of the texts below where a country has its own rules. */
   country: {
     accounting: {
@@ -81,6 +81,10 @@ export const translations: typeof enTranslations = {
     price: {
       text: "Harga stopkontak putih mau naik.",
       done: "Harga baru sudah dipasang.",
+    },
+    vatReturn: {
+      text: "Kantor pajak menunggu laporan PPN.",
+      done: "Berkas untuk ELSTER sudah siap.",
     },
   },
   items: {

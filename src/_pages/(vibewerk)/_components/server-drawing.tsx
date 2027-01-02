@@ -1,5 +1,4 @@
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
-import { AppTile } from "next-vibe/help-tool/apps/tile";
 import { Div } from "next-vibe/ui/components/div";
 import { ArrowRight } from "next-vibe/ui/components/icons/ArrowRight";
 import { Li } from "next-vibe/ui/components/li";
@@ -11,6 +10,7 @@ import type { JSX } from "react";
 import { scopedTranslation } from "../i18n";
 import { Headline } from "./section";
 import type { SiteApp } from "./site-app";
+import { SiteTile } from "./site-tile";
 
 const STAYS = ["database", "files", "access"] as const;
 const LEAVES = ["question", "read"] as const;
@@ -33,7 +33,7 @@ export function ServerDrawing({
         <Headline size="item">{t("technology.drawing.server")}</Headline>
         <Div className="mt-6 flex flex-wrap gap-2 sm:gap-3">
           {apps.map((app) => (
-            <AppTile key={app.key} app={app} />
+            <SiteTile key={app.key} app={app} />
           ))}
         </Div>
         <Ul className="mt-7 ml-0 list-none">

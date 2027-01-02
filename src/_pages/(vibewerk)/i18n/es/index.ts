@@ -193,7 +193,7 @@ export const translations: typeof enTranslations = {
   talk: {
     message:
       "{{customer}} todavía no ha pagado. Envíele un recordatorio amable.",
-    confirmed: "Recordatorio enviado a {{customer}}, con la factura adjunta.",
+    confirmed: "Recordatorio enviado: {{customer}}, con la factura adjunta.",
     again: "Probar otra vez",
     reminder:
       "Buenos días:\n\nNuestra factura {{invoice}} por {{amount}} venció el {{due}}. Seguramente se les ha pasado. ¿Podrían abonarla antes del {{until}}?\n\nUn cordial saludo\n{{company}}",

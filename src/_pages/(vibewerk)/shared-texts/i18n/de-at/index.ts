@@ -3,7 +3,6 @@ import type { OwnScopeTexts } from "next-vibe/core/site/site-texts";
 
 import type { SharedScopes } from "../../scopes";
 
-const FOR_THE_ADVISER = "Alles für die Steuerberatung";
 const WAGES = "Die Löhne rechnet Ihre Lohnverrechnung aus, Sie lesen sie ein.";
 
 /** German is the German of Germany here. This is what an Austrian would say differently. */
@@ -26,14 +25,7 @@ export const translations = {
     },
   },
   "_pages/(vibewerk)/apps": {
-    notes: {
-      handover: {
-        text: "Die Steuerberatung wartet auf die Buchhaltung.",
-        done: "Die Datei für die Steuerberatung ist fertig.",
-      },
-    },
     items: {
-      accounting: { things: { third: { title: FOR_THE_ADVISER } } },
       hr: {
         things: {
           third: {
@@ -53,7 +45,6 @@ export const translations = {
     },
   },
   "_pages/(vibewerk)/industries": {
-    duties: "Steuerberatung und Umzug",
     items: {
       townHall: {
         name: "Gemeindeamt",

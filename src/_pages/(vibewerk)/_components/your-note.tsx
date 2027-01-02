@@ -204,9 +204,6 @@ function Phrases({
               (index + 1) / 2 <= built
                 ? "bg-[#191b1c] text-[var(--site-yours)]"
                 : "bg-white/50",
-              // Its field is not on the phone.
-              index === 5 &&
-                "max-sm:bg-transparent max-sm:px-0 max-sm:text-current",
             )}
           >
             {part}

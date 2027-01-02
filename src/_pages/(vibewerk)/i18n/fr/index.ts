@@ -21,7 +21,7 @@ export const translations: typeof enTranslations = {
     account: "Votre compte",
   },
   hero: {
-    title: "Rentrez chez vous\nsans rien qui traîne.",
+    title: "Rentrez chez vous sans rien qui traîne.",
     text: "Vibewerk, c’est un seul logiciel pour toute la boîte : factures, heures, stock, personnel. Allez-y, prenez un pense-bête.",
     action: "Demander un devis",
     price: "Un prix pour toute l’équipe, pas par personne",
@@ -192,8 +192,8 @@ export const translations: typeof enTranslations = {
     get: "L’IA construit",
   },
   talk: {
-    message: "{{customer}} n’a pas encore payé. Envoyez une relance aimable.",
-    confirmed: "La relance à {{customer}} est partie, facture jointe.",
+    message: "{{customer}} : toujours pas payé. Envoyez une relance aimable.",
+    confirmed: "Relance envoyée : {{customer}}, facture jointe.",
     again: "Recommencer",
     reminder:
       "Bonjour,\n\nnotre facture {{invoice}} d’un montant de {{amount}} était à régler le {{due}}. Elle vous a sans doute échappé. Pouvez-vous la régler avant le {{until}} ?\n\nBien cordialement\n{{company}}",

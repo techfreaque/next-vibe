@@ -13,7 +13,7 @@ export const translations: typeof enTranslations = {
   all: "Všetky aplikácie",
   worksWith: "Spolupracuje s",
   duties: "Dobré vedieť",
-  enquiry: "V aplikácii {{app}} nám chýba: ",
+  enquiry: "Zaujíma nás aplikácia {{app}}.",
   /** Takes the place of the texts below where a country has its own rules. */
   country: {
     accounting: {
@@ -81,6 +81,10 @@ export const translations: typeof enTranslations = {
     price: {
       text: "Biela zásuvka zdražuje.",
       done: "Nová cena je nastavená.",
+    },
+    vatReturn: {
+      text: "Daňový úrad čaká na priznanie k DPH.",
+      done: "Súbor pre ELSTER je hotový.",
     },
   },
   items: {

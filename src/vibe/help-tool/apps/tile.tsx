@@ -22,19 +22,18 @@ const sizes = {
 export function AppTile({
   app: { key, icon },
   size = "normal",
+  tone = isModuleCard(key)
+    ? "bg-muted text-muted-foreground"
+    : appTileTone(key),
 }: {
   app: Pick<AppCard, "key" | "icon">;
   size?: keyof typeof sizes;
+  /** Colour classes of a site that groups its apps in another way. */
+  tone?: string;
 }): JSX.Element {
   const [box, glyph] = sizes[size];
   return (
-    <Span
-      className={cn(
-        "grid shrink-0 place-items-center",
-        box,
-        isModuleCard(key) ? "bg-muted text-muted-foreground" : appTileTone(key),
-      )}
-    >
+    <Span className={cn("grid shrink-0 place-items-center", box, tone)}>
       <Icon icon={icon} className={glyph} />
     </Span>
   );

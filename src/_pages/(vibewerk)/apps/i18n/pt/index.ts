@@ -13,7 +13,7 @@ export const translations: typeof enTranslations = {
   all: "Todos os apps",
   worksWith: "Funciona junto com",
   duties: "Bom saber",
-  enquiry: "O que precisamos no app {{app}}: ",
+  enquiry: "Temos interesse no app {{app}}.",
   /** Takes the place of the texts below where a country has its own rules. */
   country: {
     accounting: {
@@ -81,6 +81,10 @@ export const translations: typeof enTranslations = {
     price: {
       text: "A tomada branca vai ficar mais cara.",
       done: "Preço novo definido.",
+    },
+    vatReturn: {
+      text: "O fisco espera a declaração do IVA.",
+      done: "O arquivo para o ELSTER está pronto.",
     },
   },
   items: {

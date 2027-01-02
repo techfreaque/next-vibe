@@ -1,8 +1,6 @@
 "use client";
 
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
-import { AppTile } from "next-vibe/help-tool/apps/tile";
-import { appTileTone } from "next-vibe/help-tool/shell/app-tones";
 import { Button } from "next-vibe/ui/components/button";
 import {
   Dialog,
@@ -32,7 +30,8 @@ import { THEME } from "./frame";
 import type { SampleJob } from "./sample-company/jobs";
 import { SampleStage, type SampleStart } from "./sample-company/stage";
 import { useSettled } from "./settled";
-import type { SiteApp } from "./site-app";
+import { appTone, type SiteApp } from "./site-app";
+import { SiteTile } from "./site-tile";
 import { FLOATS_FROM } from "./window-size";
 
 /** The middle of a note on the screen, and how wide it is. */
@@ -229,7 +228,7 @@ export function DeskWindow({
             fixed={finished}
           >
             <Window
-              icon={<AppTile app={app} size="small" />}
+              icon={<SiteTile app={app} size="small" />}
               name={app.name}
               note={t("sample.note")}
               end={
@@ -290,7 +289,7 @@ export function DeskWindow({
             }}
             className={cn(
               "pointer-events-none absolute inset-0 grid place-items-center overflow-hidden md:rounded-xl",
-              finished ? appTileTone(app.key) : "bg-[var(--site-paper)]",
+              finished ? appTone(app.key) : "bg-[var(--site-paper)]",
             )}
           >
             {finished ? (

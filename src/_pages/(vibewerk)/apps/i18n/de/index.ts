@@ -12,12 +12,12 @@ export const translations: typeof enTranslations = {
   all: "Alle Apps",
   worksWith: "Arbeitet zusammen mit",
   duties: "Gut zu wissen",
-  enquiry: "In der App {{app}} fehlt uns: ",
+  enquiry: "Uns interessiert die App {{app}}.",
   /** Takes the place of the texts below where a country has its own rules. */
   country: {
     accounting: {
       DE_HGB: {
-        title: "Alles fürs Steuerbüro",
+        title: "Alles für die Steuerberatung",
         text: "Ein Download im DATEV-Format, mit Buchungen und Belegen. Was noch fehlt, sehen Sie vorher.",
       },
     },
@@ -61,8 +61,8 @@ export const translations: typeof enTranslations = {
       done: "Der Diesel ist freigegeben.",
     },
     handover: {
-      text: "Das Steuerbüro wartet auf die Buchhaltung.",
-      done: "Die Datei fürs Steuerbüro ist fertig.",
+      text: "Die Steuerberatung wartet auf die Buchhaltung.",
+      done: "Die Datei für die Steuerberatung ist fertig.",
     },
     logHours: {
       text: "Jonas war 3 Stunden bei Frau Berger. Das steht noch nirgends.",
@@ -83,6 +83,10 @@ export const translations: typeof enTranslations = {
     price: {
       text: "Die weiße Steckdose wird teurer.",
       done: "Der neue Preis steht.",
+    },
+    vatReturn: {
+      text: "Das Finanzamt wartet auf die Voranmeldung.",
+      done: "Die Datei für Mein ELSTER ist fertig.",
     },
   },
   items: {
@@ -154,7 +158,7 @@ export const translations: typeof enTranslations = {
           text: "Sie gehen das Konto durch und sagen, was wozu gehört. Daraus entsteht die Buchhaltung.",
         },
         third: {
-          title: "Alles fürs Steuerbüro",
+          title: "Alles für die Steuerberatung",
           text: "Die Buchungen gehen als CSV-Datei raus. Jeder Beleg hängt an seiner Rechnung, da muss niemand nachfragen.",
         },
       },
@@ -390,17 +394,18 @@ export const translations: typeof enTranslations = {
         },
         third: {
           title: "Löhne einlesen",
-          text: "Die Abrechnung kommt als Datei vom Lohnbüro. Brutto, netto und offener Betrag stehen Monat für Monat da.",
+          text: "Die Abrechnung kommt als Datei von der Steuerberatung. Brutto, netto und offener Betrag stehen Monat für Monat da.",
         },
       },
     },
     payroll: {
       question: "Was kostet Ihr Team im Monat?",
-      answer: "Die Abrechnung vom Lohnbüro, und was davon noch offen ist.",
+      answer:
+        "Die Abrechnung der Steuerberatung, und was davon noch offen ist.",
       things: {
         first: {
           title: "Die Abrechnung einlesen",
-          text: "Sie laden die Datei vom Lohnbüro hoch, statt sie abzutippen. Ausrechnen muss die Löhne weiterhin das Lohnbüro.",
+          text: "Sie laden die Datei Ihrer Steuerberatung hoch, statt sie abzutippen. Die Löhne rechnet weiterhin sie aus.",
         },
         second: {
           title: "Löhne neben den anderen Kosten sehen",

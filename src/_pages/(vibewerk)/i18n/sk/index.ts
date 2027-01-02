@@ -185,8 +185,9 @@ export const translations: typeof enTranslations = {
     get: "AI postaví",
   },
   talk: {
-    message: "{{customer}} ešte nezaplatil. Pošli priateľskú upomienku.",
-    confirmed: "Upomienka pre {{customer}} je odoslaná, aj s faktúrou.",
+    message:
+      "{{customer}}: faktúra stále nie je zaplatená. Pošli priateľskú upomienku.",
+    confirmed: "Upomienka odoslaná: {{customer}}, aj s faktúrou.",
     again: "Skúsiť znova",
     reminder:
       "Dobrý deň,\n\nnaša faktúra {{invoice}} na sumu {{amount}} bola splatná {{due}}. Predpokladáme, že vám len unikla. Prosíme o úhradu do {{until}}.\n\nS pozdravom\n{{company}}",

@@ -11,7 +11,7 @@ export const translations = {
   all: "All apps",
   worksWith: "Works with",
   duties: "Good to know",
-  enquiry: "What we need in the {{app}} app: ",
+  enquiry: "We’re interested in the {{app}} app.",
   /** Takes the place of the texts below where a country has its own rules. */
   country: {
     accounting: {
@@ -79,6 +79,10 @@ export const translations = {
     price: {
       text: "The white socket is getting more expensive.",
       done: "The new price is set.",
+    },
+    vatReturn: {
+      text: "The tax office is waiting for the VAT return.",
+      done: "The file for ELSTER is ready.",
     },
   },
   items: {

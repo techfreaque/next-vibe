@@ -17,7 +17,7 @@ import { Hero } from "./_components/hero";
 import { OneJob } from "./_components/one-job";
 import { ProductData } from "./_components/product-data";
 import { Band, Headline, Lead } from "./_components/section";
-import { type SiteApp, wallApps } from "./_components/site-app";
+import type { SiteApp } from "./_components/site-app";
 import { readSiteApps } from "./_components/site-apps.server";
 import { YourNote } from "./_components/your-note";
 import { scopedTranslation } from "./i18n";
@@ -86,12 +86,7 @@ export function TanstackPage({
               {t("wall.text")}
             </Lead>
           </Div>
-          <AppWall
-            locale={locale}
-            apps={wallApps(apps)}
-            yoursHref={`#${YOURS_ID}`}
-            short
-          />
+          <AppWall locale={locale} apps={apps} yoursHref={`#${YOURS_ID}`} />
           <Link
             href={`/${locale}/${APPS_PATH}`}
             className="mt-7 flex min-h-12 items-center justify-center text-lg font-semibold underline underline-offset-4 sm:hidden"

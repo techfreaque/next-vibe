@@ -54,7 +54,7 @@ const grid = {
   columns: 2,
   noCard: true,
   className: "flex flex-col gap-5",
-  innerClassName: "sample-fields grid-cols-1 items-start sm:grid-cols-2",
+  innerClassName: "sample-fields grid-cols-1 items-start",
   usage: { request: "data", response: true },
 } as const;
 

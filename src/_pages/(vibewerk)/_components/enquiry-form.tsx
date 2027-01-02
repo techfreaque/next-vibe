@@ -31,6 +31,7 @@ const contactSchema = contactDefinitions.POST.requestSchema;
 
 /** In the order of the form. */
 const FIELDS = ["name", "email", "message"] as const;
+type EnquiryField = (typeof FIELDS)[number];
 
 /** Below this the endpoint takes a message for a slip. */
 const ENOUGH_WORDS = 10;
@@ -64,6 +65,8 @@ export function EnquiryForm({
   const [email, setEmail] = useTyped("email");
   const { message, write } = useEnquiryDraft();
   const [checked, setChecked] = useState(false);
+  /** Fields the visitor filled in and went on from. An empty one can wait. */
+  const [filled, setFilled] = useState<readonly EnquiryField[]>([]);
   // Sent before the page is ready, the enquiry would leave this form.
   const ready = useSyncExternalStore(
     neverChanges,
@@ -117,15 +120,38 @@ export function EnquiryForm({
     );
   }
 
-  const problem = (field: "name" | "email" | "message"): JSX.Element | null =>
-    checked && invalid.has(field) ? (
-      <P role="alert" className={`${WRONG} mt-1.5 text-base`}>
+  const wrong = (field: EnquiryField): boolean =>
+    (checked || filled.includes(field)) && invalid.has(field);
+
+  const leave = (field: EnquiryField, value: string): void =>
+    setFilled((before) => [
+      ...before.filter((other) => other !== field),
+      ...(value.trim() === "" ? [] : [field]),
+    ]);
+
+  const problem = (field: EnquiryField): JSX.Element | null =>
+    wrong(field) ? (
+      <P
+        id={`enquiry-${field}-problem`}
+        role="alert"
+        className={`${WRONG} mt-1.5 text-base`}
+      >
         {t(`contact.problems.${field}`)}
       </P>
     ) : null;
 
-  const line = (field: "name" | "email" | "message"): string =>
-    cn(LINE, checked && invalid.has(field) && "border-[#a11212]");
+  const line = (field: EnquiryField): string =>
+    cn(LINE, wrong(field) && "border-[#a11212]");
+
+  const hint = (
+    field: EnquiryField,
+  ): { "aria-invalid"?: boolean; "aria-describedby"?: string } =>
+    wrong(field)
+      ? {
+          "aria-invalid": true,
+          "aria-describedby": `enquiry-${field}-problem`,
+        }
+      : {};
 
   return (
     <FormElement
@@ -141,6 +167,8 @@ export function EnquiryForm({
           id={ENQUIRY_MESSAGE_ID}
           value={message}
           onChangeText={write}
+          onBlur={({ target }) => leave("message", target.value ?? "")}
+          {...hint("message")}
           rows={1}
           minRows={1}
           className={cn(
@@ -159,6 +187,8 @@ export function EnquiryForm({
             id="enquiry-name"
             value={name}
             onChangeText={setName}
+            onBlur={({ target }) => leave("name", target.value ?? "")}
+            {...hint("name")}
             autoComplete="name"
             className={cn(line("name"), "h-12 text-xl")}
           />
@@ -173,6 +203,8 @@ export function EnquiryForm({
             type="email"
             value={email}
             onChangeText={setEmail}
+            onBlur={({ target }) => leave("email", target.value ?? "")}
+            {...hint("email")}
             autoComplete="email"
             className={cn(line("email"), "h-12 text-xl")}
           />

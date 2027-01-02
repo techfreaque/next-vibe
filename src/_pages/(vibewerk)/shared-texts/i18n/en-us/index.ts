@@ -175,6 +175,10 @@ export const translations = {
       "{{count}} apps for invoices, accounting, purchasing, inventory, projects and staff. All included, however many people you are.",
     notes: {
       price: { text: "The white outlet is getting more expensive." },
+      expense: {
+        text: "James paid for the gas himself.",
+        done: "Gas approved.",
+      },
     },
     items: {
       businessDocuments: {
@@ -211,7 +215,11 @@ export const translations = {
           second: {
             text: "The gas station is on the statement, but where’s the receipt? Here you see what’s missing.",
           },
+          first: {
+            text: "Gas, drill bits, parking: hand in the receipt, get it approved, get paid back.",
+          },
         },
+        question: "Who paid for the gas?",
       },
       sales: {
         things: { third: { title: "Check inventory before you promise" } },
@@ -264,6 +272,12 @@ export const translations = {
           first: {
             text: "Upload the file from your payroll provider instead of typing it in. Calculating the wages stays their job.",
           },
+        },
+      },
+      documents: {
+        question: "Where’s the packing slip?",
+        things: {
+          second: { text: "The packing slip is attached to its bill." },
         },
       },
     },

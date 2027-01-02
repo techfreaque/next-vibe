@@ -1,7 +1,5 @@
 "use client";
 
-import { AppTile } from "next-vibe/help-tool/apps/tile";
-import { appTileTone } from "next-vibe/help-tool/shell/app-tones";
 import { Div } from "next-vibe/ui/components/div";
 import { ArrowRight } from "next-vibe/ui/components/icons/ArrowRight";
 import { Span } from "next-vibe/ui/components/span";
@@ -9,7 +7,8 @@ import { cn } from "next-vibe/unified-ui/_shared/cn";
 import type { JSX, ReactNode } from "react";
 
 import { preloadSampleStage } from "./sample-company/stage";
-import type { SiteApp } from "./site-app";
+import { appTone, type SiteApp } from "./site-app";
+import { SiteTile } from "./site-tile";
 
 /** The paper every note is made of. */
 export const PAPER = cn(
@@ -24,11 +23,11 @@ export const WORDS =
 /** What stands on a note, and the colour of the app that settles it. */
 export function NoteFace({
   app,
-  foot = app.name,
+  foot,
   children,
 }: {
   app: SiteApp;
-  /** Stands at the foot of the note: its app, or what to do with it. */
+  /** What to do with the note. Without it a wide note names its app. */
   foot?: string;
   children: ReactNode;
 }): JSX.Element {
@@ -36,7 +35,7 @@ export function NoteFace({
     <>
       <Span
         aria-hidden={true}
-        className={cn("h-2 shrink-0 lg:h-3", appTileTone(app.key))}
+        className={cn("h-2 shrink-0 lg:h-3", appTone(app.key))}
       />
       <Div
         onMouseEnter={preloadSampleStage}
@@ -44,7 +43,7 @@ export function NoteFace({
         className="flex flex-1 items-center gap-4 p-4 sm:min-h-44 sm:flex-col sm:items-start sm:p-5 lg:min-h-[16rem] 2xl:min-h-[19rem] 2xl:p-6"
       >
         <Div className="sm:hidden">
-          <AppTile app={app} />
+          <SiteTile app={app} />
         </Div>
         <Span
           className={cn(
@@ -53,11 +52,17 @@ export function NoteFace({
           )}
         >
           {children}
+          {foot && (
+            <Span className="mt-1.5 block text-base font-semibold tracking-normal [font-family:var(--font-sans)] sm:hidden">
+              {foot}
+            </Span>
+          )}
         </Span>
+        <ArrowRight className="size-6 shrink-0 sm:hidden" />
         <Span className="hidden w-full items-center gap-3 text-base font-semibold sm:flex">
-          <AppTile app={app} />
+          <SiteTile app={app} />
           <Span className="min-w-0 flex-1 leading-tight hyphens-auto">
-            {foot}
+            {foot ?? app.name}
           </Span>
           <ArrowRight className="size-5 shrink-0 transition-transform group-hover:translate-x-1 motion-reduce:transition-none" />
         </Span>
@@ -79,7 +84,7 @@ export function Done({
   return (
     <Div className="flex min-h-24 items-center gap-4 p-3 text-white sm:flex-col sm:justify-start sm:gap-5 sm:p-2 sm:text-center lg:pt-16 2xl:pt-20">
       <Div id={id} className="shrink-0">
-        <AppTile app={app} size="large" />
+        <SiteTile app={app} size="large" />
       </Div>
       <Span
         className={cn(WORDS, "text-xl leading-tight lg:text-2xl 2xl:text-3xl")}

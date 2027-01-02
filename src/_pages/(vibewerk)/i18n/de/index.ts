@@ -406,7 +406,7 @@ export const translations: typeof enTranslations = {
       books: {
         DE_HGB: {
           title: "DATEV",
-          text: "Ihr Steuerbüro bekommt Buchungen und Belege im DATEV-Format, nach SKR03 oder SKR04. Was es zum Jahresabschluss bucht, lesen Sie wieder ein.",
+          text: "Ihre Steuerberatung bekommt Buchungen und Belege im DATEV-Format, nach SKR03 oder SKR04. Was sie zum Jahresabschluss bucht, lesen Sie wieder ein.",
         },
         AT_UGB: {
           title: "Buchhaltung",
@@ -456,11 +456,11 @@ export const translations: typeof enTranslations = {
       people: {
         RATES: {
           title: "Löhne und Reisen",
-          text: "Die Löhne rechnet Ihr Lohnbüro aus, Sie lesen sie ein. Tagegeld und Kilometergeld Ihres Landes kennt {{name}}.",
+          text: "Die Löhne rechnet Ihre Steuerberatung aus, Sie lesen sie ein. Tagegeld und Kilometergeld Ihres Landes kennt {{name}}.",
         },
         NO_RATES: {
           title: "Löhne und Reisen",
-          text: "Die Löhne rechnet Ihr Lohnbüro aus, Sie lesen sie ein. Auf Reisen zählt, was Sie wirklich bezahlt haben.",
+          text: "Die Löhne rechnet Ihre Steuerberatung aus, Sie lesen sie ein. Auf Reisen zählt, was Sie wirklich bezahlt haben.",
         },
       },
       move: {

@@ -170,7 +170,7 @@ export const translations = {
       text: "Here, every finding becomes a task with a name and a deadline. Nothing sits there until the next audit.",
       things: {
         first: {
-          title: "Every finding gets a name",
+          title: "Every finding gets an owner",
           text: "The audit report says: old administrator accounts. Emre Kaya has to lock them. The date is right there, and everyone can see how far along it is.",
         },
         second: {

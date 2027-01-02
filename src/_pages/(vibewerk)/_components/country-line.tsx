@@ -3,7 +3,10 @@
 import { useTranslation } from "next-vibe/core/i18n/core/client";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import { formatCountryDisplayName } from "next-vibe/core/i18n/core/display-names";
-import { getCountryFromLocale } from "next-vibe/core/i18n/core/language-utils";
+import {
+  getCountryFromLocale,
+  toIntlLocale,
+} from "next-vibe/core/i18n/core/language-utils";
 import { P } from "next-vibe/ui/components/typography";
 import { cn } from "next-vibe/unified-ui/_shared/cn";
 import type { JSX } from "react";
@@ -37,11 +40,13 @@ export function CountryLine({
   const country = chosenIn === locale ? chosen : shown;
   const name = (code: string): string => formatCountryDisplayName(code, locale);
   const list = t("duties.country.list", {
-    countries: countries.map(name).join(", "),
+    countries: new Intl.ListFormat(toIntlLocale(locale)).format(
+      countries.map(name),
+    ),
   });
   const line = (): string => {
     if (country === "GLOBAL") {
-      return `${t("duties.country.open")} ${list}`;
+      return `${list} ${t("duties.country.open")}`;
     }
     if (!ownRules) {
       return `${t("duties.country.general")} ${list}`;

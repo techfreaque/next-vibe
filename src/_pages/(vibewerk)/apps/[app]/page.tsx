@@ -2,7 +2,6 @@ import type { Metadata } from "next";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import { metadataGenerator } from "next-vibe/core/i18n/core/metadata";
 import { toTranslatedKey } from "next-vibe/core/i18n/core/scoped-translation";
-import { AppTile } from "next-vibe/help-tool/apps/tile";
 import { Link } from "next-vibe/ui/components/link";
 import { notFound } from "next-vibe/ui/lib/not-found";
 import type { JSX } from "react";
@@ -21,6 +20,7 @@ import { PageHead } from "../../_components/page-head";
 import { Band, Headline } from "../../_components/section";
 import type { SiteApp } from "../../_components/site-app";
 import { readSiteApps } from "../../_components/site-apps.server";
+import { SiteTile } from "../../_components/site-tile";
 import { StageTabs } from "../../_components/stage-tabs";
 import { scopedTranslation } from "../../i18n";
 import { APPS_PATH } from "../../offer";
@@ -98,7 +98,7 @@ export function TanstackPage({
           locale={locale}
           name={
             <>
-              <AppTile app={app} size="large" />
+              <SiteTile app={app} size="large" />
               {app.name}
             </>
           }

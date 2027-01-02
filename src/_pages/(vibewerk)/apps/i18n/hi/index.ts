@@ -13,7 +13,7 @@ export const translations: typeof enTranslations = {
   all: "सारे ऐप्स",
   worksWith: "इनके साथ चलता है",
   duties: "जानने लायक़",
-  enquiry: "{{app}} ऐप में हमें यह चाहिए: ",
+  enquiry: "हमें {{app}} ऐप में दिलचस्पी है।",
   /** Takes the place of the texts below where a country has its own rules. */
   country: {
     accounting: {
@@ -81,6 +81,10 @@ export const translations: typeof enTranslations = {
     price: {
       text: "सफ़ेद सॉकेट महँगा हो रहा है।",
       done: "नया दाम लग गया।",
+    },
+    vatReturn: {
+      text: "टैक्स दफ़्तर को VAT रिटर्न का इंतज़ार है।",
+      done: "ELSTER की फ़ाइल तैयार है।",
     },
   },
   items: {

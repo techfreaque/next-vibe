@@ -5,7 +5,7 @@ export const translations: typeof enTranslations = {
   apps: "Diese Apps passen dazu",
   open: "Selbst ausprobieren",
   know: "Gut zu wissen",
-  duties: "Steuerbüro und Umzug",
+  duties: "Steuerberatung und Umzug",
   enquiry: "Wir möchten {{name}} kennenlernen. Unser Bereich: {{field}}.",
   /** Takes the place of a fact below where a country has its own rules. */
   country: {

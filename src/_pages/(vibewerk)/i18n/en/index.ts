@@ -34,7 +34,7 @@ export const translations = {
     back: "Put the note back",
     /** The button that ends a finished job, and the note with it. */
     away: "Clear the note",
-    yours: "What’s on yours?",
+    yours: "What’s on your desk?",
     write: "Write it here.",
     send: "Get a quote for this",
     /** What lies on the desk of each company, the easiest first. */
@@ -79,7 +79,7 @@ export const translations = {
             done: "The draft invoice is ready.",
           },
           quoteToInvoice: {
-            text: "The chargers at Lindley Motors are running. Nobody has billed them.",
+            text: "The chargers at Lindley Motors are live. The invoice isn’t out.",
             done: "Invoice sent.",
           },
         },
@@ -366,8 +366,8 @@ export const translations = {
         "Your country’s own tax rules aren’t built in yet. This much works today.",
       other:
         "{{country}}: your tax rules aren’t built in yet. What you see here applies to {{shown}}.",
-      open: "Pick your country at the top to see what works there.",
-      list: "Built in so far: {{countries}}.",
+      open: "Pick your country at the top.",
+      list: "Tax rules are built in for {{countries}}.",
     },
     items: {
       eInvoice: {

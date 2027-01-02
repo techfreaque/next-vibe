@@ -35,7 +35,7 @@ export const translations: typeof enTranslations = {
     again: "Rimetti i foglietti",
     back: "Rimetti a posto il foglietto",
     /** The button that ends a finished job, and the note with it. */
-    away: "Butta il foglietto",
+    away: "Via il foglietto",
     yours: "E sul Suo, cosa c’è?",
     write: "Lo scriva qui.",
     send: "Un preventivo per questo",

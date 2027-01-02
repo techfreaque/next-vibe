@@ -1,10 +1,10 @@
-import { AppTile } from "next-vibe/help-tool/apps/tile";
 import { Div } from "next-vibe/ui/components/div";
 import { Span } from "next-vibe/ui/components/span";
 import { cn } from "next-vibe/unified-ui/_shared/cn";
 import type { JSX, ReactNode } from "react";
 
 import type { SiteApp } from "./site-app";
+import { SiteTile } from "./site-tile";
 
 /** The frame around a screen of the product: the app's icon and name. */
 export function AppWindow({
@@ -21,7 +21,7 @@ export function AppWindow({
 }): JSX.Element {
   return (
     <Window
-      icon={<AppTile app={app} size="small" />}
+      icon={<SiteTile app={app} size="small" />}
       name={app.name}
       note={note}
       className={className}

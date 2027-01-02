@@ -191,7 +191,7 @@ export const translations: typeof enTranslations = {
   },
   talk: {
     message: "{{customer}} ainda não pagou. Mande um lembrete gentil.",
-    confirmed: "Lembrete enviado para {{customer}}, com a fatura em anexo.",
+    confirmed: "Lembrete enviado: {{customer}}, com a fatura em anexo.",
     again: "Tentar de novo",
     reminder:
       "Olá,\n\nNossa fatura {{invoice}}, de {{amount}}, venceu em {{due}}. Imagino que tenha passado batido. Vocês conseguem pagar até {{until}}?\n\nUm abraço,\n{{company}}",
