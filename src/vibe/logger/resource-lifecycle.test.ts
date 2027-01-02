@@ -182,7 +182,14 @@ it("reports a load the browser failed with its lifecycle reason, and script-made
     {
       level: "warn",
       message: "Resource failed to load: <script>",
-      context: expect.objectContaining({ chunkRetry: "not-installed" }),
+      context: expect.objectContaining({
+        chunkRetry: "not-installed",
+        resourceLoadContext: expect.objectContaining({
+          navigationData: expect.objectContaining({
+            leaveRequestedMsAgo: null,
+          }),
+        }),
+      }),
     },
     ...[
       { outcome: "load", level: "info" },

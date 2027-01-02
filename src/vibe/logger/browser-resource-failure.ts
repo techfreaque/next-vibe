@@ -39,6 +39,7 @@ import {
 } from "./client-context";
 import { extensionOrigin } from "./error-source";
 import { type LocalImageBytes, readLocalImageBytes } from "./local-image-bytes";
+import { navigationDataEvidence } from "./navigation-data";
 import { OperationalOutcome } from "./operational-outcomes";
 import { NAVIGATION_LEAD_MS, pageLifecycle } from "./page-lifecycle";
 import {
@@ -1472,7 +1473,14 @@ export function handleResourceLoadError(
             ...(scriptOrLink
               ? { assetStaysConnected: target.isConnected }
               : {}),
-            ...(script ? { scriptSourceChanged: script.src !== src } : {}),
+            // Whether a page change asked for the script or nothing the
+            // visitor waits for (prod togKshgufBBNNtAj).
+            ...(script
+              ? {
+                  scriptSourceChanged: script.src !== src,
+                  navigationData: navigationDataEvidence(resourceFailedAt),
+                }
+              : {}),
             ...(image && !completed
               ? {
                   imageConnectedAtPagehide: image.isConnected,
