@@ -50,6 +50,8 @@ export interface CompanyBooks {
   /** What its other invoices are made of, in turn. */
   usual: Record<"jobs" | "service" | "parts", readonly (readonly Amount[])[]>;
   supplies: Supplies;
+  /** The job with an invoice still to come: hours planned, and two days of it. */
+  hall: readonly [planned: number, foreman: number, apprentice: number];
   /** The first payment of the guest house for its invoice. */
   paidFirst: number;
   /** What the four requests may bring, with VAT. */
@@ -189,6 +191,7 @@ const TRADE: CompanyBooks = {
     ],
     kraemer: [["wallbox", 6]],
   },
+  hall: [32, 7.5, 7.5],
   paidFirst: 1000,
   requests: { first: 3200, second: 7400, third: 5200, fourth: 4100 },
   contracts: { care: 240, check: 85, van: 389, phone: 64 },
@@ -276,6 +279,7 @@ export const BOOKS: Record<Field, CompanyBooks> = {
       ],
       kraemer: [["drill", 6]],
     },
+    hall: [32, 7.5, 7.5],
     paidFirst: 400,
     requests: { first: 320, second: 1850, third: 640, fourth: 1380 },
     taxes: 71_400,
@@ -349,6 +353,7 @@ export const BOOKS: Record<Field, CompanyBooks> = {
       licht: [["lamp", 5]],
       kraemer: [["drill", 3]],
     },
+    hall: [40, 7.5, 7.5],
     paidFirst: 800,
     requests: { first: 1900, second: 3900, third: 2600, fourth: 2100 },
     contracts: { care: 450, check: 185, van: 129, phone: 64 },
@@ -439,6 +444,7 @@ export const BOOKS: Record<Field, CompanyBooks> = {
       ],
       kraemer: [["drill", 3]],
     },
+    hall: [4, 1.5, 1],
     paidFirst: 900,
     requests: { first: 1800, second: 7400, third: 5200, fourth: 4100 },
     contracts: { care: 390, check: 85, van: 389, phone: 64 },

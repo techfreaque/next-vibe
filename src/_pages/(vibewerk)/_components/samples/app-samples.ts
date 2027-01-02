@@ -613,6 +613,8 @@ function projectOf(
 
 /** The job that only waits for the yes of the customer. */
 export const SIGN_OFF_TASK_ID = id(7299);
+/** The job somebody has hours to enter for. */
+export const WALLBOX_TASK_ID = id(7201);
 /** The quote that is written and not sent yet. */
 export const EXTRA_QUOTE_ID = id(2332);
 
@@ -622,16 +624,29 @@ function projects({
   calendar: { day },
   company,
 }: Business): AppSamples["projects"] {
-  const { IN_PROGRESS, TODO } = ProjectTaskStatus;
+  const { IN_PROGRESS, TODO, WAITING_DEPLOY } = ProjectTaskStatus;
   const { HIGH, NORMAL } = TaskPriority;
+  const [planned, ...days] = books.hall;
   const rows = [
-    ["signOff", "krone", "greens", "moser", 1, 9, 10, IN_PROGRESS, HIGH],
+    ["signOff", "krone", "greens", "moser", 1, 9, 10, WAITING_DEPLOY, HIGH],
     ["wallbox", "berger", "buildings", "weber", 2, 2, 6, IN_PROGRESS, HIGH],
-    ["hall", "lindner", "streets", "aydin", 4, 15, 32, IN_PROGRESS, HIGH],
+    [
+      "hall",
+      "lindner",
+      "streets",
+      "aydin",
+      4,
+      sumOf(days),
+      planned,
+      IN_PROGRESS,
+      HIGH,
+    ],
     ["cabinet", "sommer", "greens", "vogt", 4, 0, 8, TODO, NORMAL],
     ["view", "maier", "greens", "aydin", 5, 0, 1, TODO, NORMAL],
     ["check", "sommer", "buildings", "moser", 8, 0, 4, TODO, NORMAL],
     ["lights", "huber", "greens", "novak", 11, 0, 12, TODO, NORMAL],
+    // The one in the office forgot this, and it is hers.
+    ["arrange", "vogel", "streets", "lang", -1, 0, null, TODO, NORMAL],
   ] as const;
   return {
     ...paging,
@@ -641,7 +656,7 @@ function projects({
     statusCounts: countBy(rows.map((row) => row[7])),
     tasks: rows.map(
       (
-        [key, customer, area, person, due, logged, planned, status, priority],
+        [key, customer, area, person, due, logged, budget, status, priority],
         index,
       ) => ({
         id: key === "signOff" ? SIGN_OFF_TASK_ID : id(7200 + index),
@@ -650,7 +665,9 @@ function projects({
         parentId: null,
         tags: [],
         tagLine: "",
-        newFromPeople: false,
+        // The foreman wrote how far they are.
+        newFromPeople: key === "hall",
+        overdue: due < 0,
         completedAt: null,
         status,
         priority,
@@ -659,7 +676,7 @@ function projects({
         lastActivityAt: `${day(-1)}T15:10:00.000Z`,
         deadline: day(due),
         dueDate: day(due),
-        plannedHours: planned,
+        plannedHours: budget,
         loggedHours: logged,
       }),
     ),
@@ -1408,10 +1425,13 @@ function timesheets({
   const repaired = ledger.sold.find(({ work }) => work === "intercom");
   // Nobody gets a bill for work on the company's own streets.
   const open = books.areas ? NON_BILLABLE : TO_INVOICE;
+  const [, foreman, apprentice] = books.hall;
   const rows = [
-    ["hall", "lindner", "streets", "aydin", 7.5, -1, open],
-    ["hall", "lindner", "streets", "hofer", 7.5, -1, open],
+    ["hall", "lindner", "streets", "aydin", foreman, -1, open],
+    ["hall", "lindner", "streets", "hofer", apprentice, -1, open],
     ["wallbox", "berger", "buildings", "weber", 2, -1, NON_BILLABLE],
+    ["signOff", "krone", "greens", "moser", 5, -3, NON_BILLABLE],
+    ["signOff", "krone", "greens", "moser", 4, -5, NON_BILLABLE],
     ["intercom", "vogel", "streets", "vogt", 5, -25, INVOICED],
   ] as const;
   return {
@@ -1421,6 +1441,7 @@ function timesheets({
     selectedCompanyId: company.companyId,
     canWrite: false,
     totalHours: rows.reduce((total, row) => total + row[4], 0),
+    workingTimeNotes: [],
     periodStart: null,
     periodEnd: null,
     billingProjectId: null,
@@ -1435,6 +1456,9 @@ function timesheets({
         taskTitle: null,
         description: t(`tasks.${task}`),
         hours,
+        startTime: null,
+        endTime: null,
+        breakMinutes: 0,
         billable: billingState !== NON_BILLABLE,
         hourlyRate: billingState === TO_INVOICE ? books.goods.hour.price : null,
         billingState,

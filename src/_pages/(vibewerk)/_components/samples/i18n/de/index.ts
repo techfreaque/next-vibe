@@ -121,7 +121,10 @@ export const translations: typeof enTranslations = {
     third: "Strom für die zweite Filiale",
     fourth: "Verteiler im Altbau",
   },
+  /** What the foreman wrote about his job. */
+  progress: "Gut vorangekommen. Morgen geht es weiter.",
   tasks: {
+    arrange: "Ortstermin vereinbaren",
     signOff: "Abnahme der Flurbeleuchtung",
     wallbox: "Wallbox anschließen",
     hall: "Werkstattlicht erneuern",

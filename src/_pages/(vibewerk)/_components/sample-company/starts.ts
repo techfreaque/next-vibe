@@ -13,6 +13,7 @@ import project from "@/projects/project/[projectId]/get/definition";
 import projectInvoice from "@/projects/project/[projectId]/invoice/definition";
 import task from "@/projects/task/[taskId]/get/definition";
 import tasks from "@/projects/task/list/definition";
+import logTime from "@/projects/timesheet/create/definition";
 import timesheets from "@/projects/timesheet/list/definition";
 import { PurchaseOrderStatus } from "@/purchasing/enum";
 import purchaseOrder from "@/purchasing/order/[poId]/get/definition";
@@ -25,9 +26,11 @@ import {
   GOODS,
   HOLIDAY_REQUEST_ID,
   PARTNERS,
+  PEOPLE,
   PROJECTS,
   REST_LINE_ID,
   SIGN_OFF_TASK_ID,
+  WALLBOX_TASK_ID,
 } from "../samples/app-samples";
 import type { SampleCompany } from "./company";
 import type { SampleJob } from "./jobs";
@@ -98,6 +101,24 @@ export const JOB_STARTS: Partial<Record<SampleJob, SampleStartScreen>> = {
     list: tasks,
     open: ({ push }) =>
       push(task.GET, { urlPathParams: { taskId: SIGN_OFF_TASK_ID } }),
+  },
+  logHours: {
+    list: tasks,
+    open: ({ push }, company) => {
+      const taskId = WALLBOX_TASK_ID;
+      if (company.isDone("logHours")) {
+        push(task.GET, { urlPathParams: { taskId } });
+      } else {
+        push(logTime.POST, {
+          data: {
+            projectId: PROJECTS.berger,
+            taskId,
+            employeeId: PEOPLE.weber,
+            hours: 3,
+          },
+        });
+      }
+    },
   },
   extra: {
     list: quotes,

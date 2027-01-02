@@ -1,38 +1,32 @@
-import ownFields from "@/companies/custom-fields/values/definition";
+import { clockTime, workedMinutes } from "@/hr/shared/working-time";
 import {
   ProjectBillingMode,
   ProjectInvoiceMode,
   ProjectStatus,
   ProjectTaskStatus,
-  TaskActivityKind,
   TimesheetBillingState,
 } from "@/projects/enum";
 import project from "@/projects/project/[projectId]/get/definition";
 import invoice from "@/projects/project/[projectId]/invoice/definition";
 import projects from "@/projects/project/list/definition";
-import get from "@/projects/task/[taskId]/get/definition";
-import move from "@/projects/task/[taskId]/move/definition";
-import tasks, {
-  type TaskListResponseOutput,
-} from "@/projects/task/list/definition";
+import type { TaskListResponseOutput } from "@/projects/task/list/definition";
+import logTime from "@/projects/timesheet/create/definition";
 import timesheets, {
   type TimesheetListResponseOutput,
 } from "@/projects/timesheet/list/definition";
 
-import { PEOPLE, PROJECTS, SIGN_OFF_TASK_ID } from "../../samples/app-samples";
+import { PEOPLE, PROJECTS } from "../../samples/app-samples";
 import { sampleCalendar } from "../../samples/calendar";
 import { samplePlace } from "../../samples/place";
-import { sumOf } from "../../samples/pricing";
+import { cents, sumOf } from "../../samples/pricing";
 import type { SampleCompany } from "../company";
 import { found, ONLY_IN_PROGRAM, sampleAnswer, toLookAt } from "./answer";
 import { draftInvoice } from "./invoices";
+import { addHours, dayOf, ENTERED, newId } from "./tasks";
 
 type Task = TaskListResponseOutput["tasks"][number];
 type Billing = (typeof ProjectBillingMode)[keyof typeof ProjectBillingMode];
 type Entry = TimesheetListResponseOutput["entries"][number];
-
-/** Days ago that a job was entered. */
-const ENTERED = -9;
 
 /** The work for one customer: its jobs, its hours and what they agreed on. */
 interface Work {
@@ -97,123 +91,7 @@ function toInvoice(entries: readonly Entry[]): {
   };
 }
 
-/** The job that waits for the customer, if it is this one. */
-function signOffOf(
-  { records }: SampleCompany,
-  taskId: string | undefined,
-): Task | undefined {
-  return records.projects.tasks.find(
-    ({ id }) => id === taskId && id === SIGN_OFF_TASK_ID,
-  );
-}
-
-function dayOf(date: Date | string | undefined): string | null {
-  return date ? new Date(date).toISOString().slice(0, 10) : null;
-}
-
 export const projectAnswers = [
-  sampleAnswer(tasks.GET, ({ records }, { data }) => {
-    const rows = records.projects.tasks.filter(
-      (row) =>
-        found(data.search, row.title, row.projectName, row.assigneeName) &&
-        (!data.status || row.status === data.status) &&
-        (!data.projectId || row.projectId === data.projectId) &&
-        (!data.assigneeEmployeeId ||
-          row.assigneeEmployeeId === data.assigneeEmployeeId),
-    );
-    return { ...records.projects, total: rows.length, tasks: rows };
-  }),
-
-  // The sample company added no fields of its own.
-  sampleAnswer(ownFields.GET, ({ companyId }, { data }) => ({
-    record: { ...data, companyId },
-    canEdit: false,
-    canManage: false,
-    fields: [],
-    values: {},
-  })),
-
-  toLookAt(
-    sampleAnswer(get.GET, (company, { urlPathParams }) => {
-      const task = company.records.projects.tasks.find(
-        ({ id }) => id === urlPathParams.taskId,
-      );
-      if (!task) {
-        return undefined;
-      }
-      const createdAt = `${sampleCalendar().day(ENTERED)}T08:30:00.000Z`;
-      const createdByName = company.records.crm.opportunities[0]?.ownerName;
-      return {
-        id: task.id,
-        companyId: company.companyId,
-        title: task.title,
-        description: null,
-        projectId: task.projectId,
-        projectName: task.projectName,
-        parentId: null,
-        parentTitle: null,
-        status: task.status,
-        priority: task.priority,
-        assigneeEmployeeId: task.assigneeEmployeeId,
-        assigneeName: task.assigneeName,
-        assigneeLabel: null,
-        tags: task.tags,
-        links: [],
-        dueDate: task.dueDate,
-        overdue: false,
-        deadline: task.deadline,
-        plannedHours: task.plannedHours,
-        createdByName: createdByName ?? null,
-        createdAt,
-        updatedAt: createdAt,
-        newFromPeople: false,
-        loggedHours: task.loggedHours,
-        completedAt: task.completedAt,
-        canWrite: task.id === SIGN_OFF_TASK_ID,
-        activities: [
-          {
-            id: `${task.id.slice(0, -5)}9${task.id.slice(-4)}`,
-            kind: TaskActivityKind.CREATED,
-            body: null,
-            fromStatus: null,
-            toStatus: null,
-            changedFields: [],
-            authorName: createdByName ?? null,
-            authorAgent: null,
-            createdAt,
-          },
-        ],
-        subtasks: [],
-      };
-    }),
-    // The one that waits for the customer can be closed.
-    (company, { taskId }) => signOffOf(company, taskId) === undefined,
-  ),
-
-  sampleAnswer(move.POST, (company, { data, urlPathParams }) => {
-    const { projects: list } = company.records;
-    const task = signOffOf(company, urlPathParams.taskId);
-    if (!task) {
-      return undefined;
-    }
-    const done = data.status === ProjectTaskStatus.DONE;
-    const moved = {
-      ...task,
-      status: data.status,
-      completedAt: done ? new Date().toISOString() : null,
-    };
-    company.change({
-      projects: {
-        ...list,
-        tasks: list.tasks.map((row) => (row === task ? moved : row)),
-      },
-    });
-    if (done) {
-      company.finish("signOff");
-    }
-    return { task: moved };
-  }),
-
   sampleAnswer(projects.GET, (company, { data }) => {
     const rows = workOf(company).filter(
       (row) =>
@@ -393,6 +271,70 @@ export const projectAnswers = [
     };
   }),
 
+  sampleAnswer(logTime.POST, (company, { data }) => {
+    const { records } = company;
+    const work = workOf(company).find(({ id }) => id === data.projectId);
+    const employeeId = data.employeeId ?? PEOPLE.lang;
+    const person = records.employees.employees.find(
+      ({ id }) => id === employeeId,
+    );
+    const start = clockTime(data.startTime);
+    const end = clockTime(data.endTime);
+    const breakMinutes = data.breakMinutes ?? 0;
+    const hours =
+      start && end
+        ? cents(
+            workedMinutes({ startTime: start, endTime: end, breakMinutes }) /
+              60,
+          )
+        : (data.hours ?? 0);
+    if (!work || !person || !records.timesheets || hours <= 0) {
+      return undefined;
+    }
+    const byHour =
+      billingOf(company, work) === ProjectBillingMode.TIME_AND_MATERIALS;
+    const billable = (data.billable ?? true) && byHour;
+    const entry: Entry = {
+      id: newId(),
+      entryDate: dayOf(data.entryDate) ?? sampleCalendar().day(0),
+      employeeId,
+      employeeName: person.name,
+      projectId: work.id,
+      projectName: work.name,
+      taskId: data.taskId ?? null,
+      taskTitle: work.tasks.find(({ id }) => id === data.taskId)?.title ?? null,
+      description: data.description,
+      hours,
+      startTime: start,
+      endTime: end,
+      breakMinutes,
+      billable,
+      hourlyRate: billable
+        ? (data.hourlyRate ?? company.books.goods.hour.price)
+        : null,
+      billingState: billable
+        ? TimesheetBillingState.TO_INVOICE
+        : TimesheetBillingState.NON_BILLABLE,
+      inDraft: false,
+      invoiceId: null,
+      invoiceNumber: null,
+      canChange: false,
+    };
+    company.change({
+      timesheets: {
+        ...records.timesheets,
+        entries: [entry, ...records.timesheets.entries].toSorted((a, b) =>
+          b.entryDate.localeCompare(a.entryDate),
+        ),
+      },
+    });
+    addHours(company, data.taskId, hours);
+    if (work.id === PROJECTS.berger && employeeId === PEOPLE.weber) {
+      company.finish("logHours");
+    }
+    return { entry: { ...entry, workingTimeNotes: [] } };
+  }),
+
   sampleAnswer(timesheets.GET, ({ records: { timesheets: sheet } }, call) => {
     const { data } = call;
     const from = dayOf(data.fromDate);
@@ -414,6 +356,7 @@ export const projectAnswers = [
     return (
       sheet && {
         ...sheet,
+        canWrite: true,
         periodStart: from,
         periodEnd: to,
         total: entries.length,

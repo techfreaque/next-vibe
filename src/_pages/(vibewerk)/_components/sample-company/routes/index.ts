@@ -18,6 +18,7 @@ import { purchasingAnswers } from "./purchasing";
 import { reportAnswers } from "./reports";
 import { requestAnswers } from "./requests";
 import { salesAnswers } from "./sales";
+import { taskAnswers } from "./tasks";
 import { timeOffAnswers } from "./time-off";
 
 const answers = new Map(
@@ -36,6 +37,7 @@ const answers = new Map(
     ...reportAnswers,
     ...requestAnswers,
     ...salesAnswers,
+    ...taskAnswers,
     ...timeOffAnswers,
   ].map((answer) => [endpointToToolName(answer.endpoint), answer]),
 );

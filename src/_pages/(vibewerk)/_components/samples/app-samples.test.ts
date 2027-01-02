@@ -48,7 +48,9 @@ describe("the sample data", () => {
         ...samples.crm.opportunities.map(
           ({ nextActivityDate }) => nextActivityDate,
         ),
-        ...samples.projects.tasks.map(({ dueDate }) => dueDate),
+        ...samples.projects.tasks.flatMap(({ overdue, dueDate }) =>
+          overdue ? [] : [dueDate],
+        ),
         ...(samples.timeOff?.requests.map(({ startDate }) => startDate) ?? []),
         ...(samples.replenishment?.rows.map(({ expectedDate }) => expectedDate) ??
           []),
@@ -60,7 +62,10 @@ describe("the sample data", () => {
         ({ status, dueDate }) =>
           status === InvoiceStatus.OPEN && until(dueDate) < 0,
       );
+      const forgotten = samples.projects.tasks.filter(({ overdue }) => overdue);
       return past.every((date) => until(date) < 0) &&
+        forgotten.length === 1 &&
+        until(forgotten[0]?.dueDate) < 0 &&
         ahead.every((date) => until(date) > 0) &&
         late.length === 1 &&
         late[0]?.isOverdue === true

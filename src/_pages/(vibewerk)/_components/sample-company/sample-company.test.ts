@@ -11,7 +11,7 @@ import refuse from "@/hr/time-off/request/[requestId]/refuse/definition";
 import timeOff from "@/hr/time-off/request/list/definition";
 import replenishment from "@/inventory/replenishment/definition";
 import order from "@/inventory/replenishment/order/definition";
-import { EstimateStatus, InvoiceStatus } from "@/payment/enum";
+import { InvoiceStatus } from "@/payment/enum";
 import invoice from "@/payment/invoice/[invoiceId]/get/definition";
 import send from "@/payment/invoice/[invoiceId]/send/definition";
 import quote from "@/payment/estimate/[estimateId]/get/definition";
@@ -38,26 +38,28 @@ import product from "@/products/catalog/[productId]/get/definition";
 import project from "@/projects/project/[projectId]/get/definition";
 import task from "@/projects/task/[taskId]/get/definition";
 
-import sendQuote from "@/payment/estimate/[estimateId]/send/definition";
 import {
   ProjectInvoiceMode,
+  ProjectsScope,
   ProjectTaskStatus,
+  TaskActivityKind,
+  TaskInbox,
   TimesheetBillingState,
 } from "@/projects/enum";
 import projectInvoice from "@/projects/project/[projectId]/invoice/definition";
+import commentTask from "@/projects/task/[taskId]/comment/definition";
 import moveTask from "@/projects/task/[taskId]/move/definition";
+import updateTask from "@/projects/task/[taskId]/update/definition";
+import createTask from "@/projects/task/create/definition";
+import tasks from "@/projects/task/list/definition";
 import timesheets from "@/projects/timesheet/list/definition";
 
-import {
-  EXTRA_QUOTE_ID,
-  GOODS,
-  SIGN_OFF_TASK_ID,
-} from "../samples/app-samples";
+import { GOODS } from "../samples/app-samples";
+import { sampleCalendar } from "../samples/calendar";
 import { SCREENS } from "../app-facts";
 import { FIELDS } from "../fields";
 import { ask } from "./ask.test-helper";
 import { createSampleCompany, type SampleCompany } from "./company";
-import { COMPANY_JOBS } from "./jobs";
 import { SCREEN_ENDPOINTS } from "./screens";
 
 const originalFetch = globalThis.fetch;
@@ -316,46 +318,77 @@ test.each(FIELDS)("%s: a bill is the sum of its lines, and the bank paid what it
   }
 });
 
-test.each(COMPANY_JOBS.trade.filter((job) => !COMPANY_JOBS.office.includes(job)))(
-  "trade: %s is done the way the app does it",
-  async (job) => {
-    const company = createSampleCompany("trade", "de-DE");
-    if (job === "hours") {
-      const { entries } = await ask(company, timesheets.GET, {
-        billingState: TimesheetBillingState.TO_INVOICE,
-      });
-      const { projectId = "" } = entries[0] ?? {};
-      const { invoice: draft } = await ask(
-        company,
-        projectInvoice.POST,
-        { mode: ProjectInvoiceMode.HOURS },
-        { projectId },
-      );
-      expect(draft).toMatchObject({ hours: 15, netAmount: 15 * 68 });
-      const { invoiceId } = draft;
-      await ask(company, send.POST, {}, { invoiceId });
-      const work = await ask(company, project.GET, undefined, { projectId });
-      expect(work).toMatchObject({
-        canInvoice: false,
-        invoices: [{ number: "RE-1049" }],
-      });
-      expect(company.isDone("quoteToInvoice")).toBe(false);
-    } else if (job === "signOff") {
-      const taskId = SIGN_OFF_TASK_ID;
-      const status = ProjectTaskStatus.DONE;
-      await ask(company, moveTask.POST, { status }, { taskId });
-      expect(await ask(company, task.GET, undefined, { taskId })).toMatchObject({
-        status,
-      });
-    } else {
-      const estimateId = EXTRA_QUOTE_ID;
-      const before = await ask(company, quote.GET, undefined, { estimateId });
-      expect(before.status).toBe(EstimateStatus.DRAFT);
-      await ask(company, sendQuote.POST, {}, { estimateId });
-      expect(
-        (await ask(company, quote.GET, undefined, { estimateId })).status,
-      ).toBe(EstimateStatus.SENT);
-    }
-    expect(company.isDone(job)).toBe(true);
-  },
-);
+test("trade: hours on an invoice carry its number, and nothing waits any more", async () => {
+  const company = createSampleCompany("trade", "de-DE");
+  const { entries } = await ask(company, timesheets.GET, {
+    billingState: TimesheetBillingState.TO_INVOICE,
+  });
+  const { projectId = "" } = entries[0] ?? {};
+  const { invoice: draft } = await ask(
+    company,
+    projectInvoice.POST,
+    { mode: ProjectInvoiceMode.HOURS },
+    { projectId },
+  );
+  expect(draft).toMatchObject({ hours: 15, netAmount: 15 * 68 });
+  const { invoiceId } = draft;
+  await ask(company, send.POST, {}, { invoiceId });
+  const work = await ask(company, project.GET, undefined, { projectId });
+  expect(work).toMatchObject({
+    canInvoice: false,
+    invoices: [{ number: "RE-1049" }],
+  });
+  expect(company.isDone("quoteToInvoice")).toBe(false);
+});
+
+test.each(FIELDS)("%s: the filters of the jobs filter, and a job can be changed", async (field) => {
+  const company = createSampleCompany(field, "de-DE");
+  const { companyId } = company;
+  const names = async (
+    data: typeof tasks.GET.types.RequestOutput,
+  ): Promise<string[]> => {
+    const answer = await ask(company, tasks.GET, { companyId, ...data });
+    expect(answer.total).toBe(answer.tasks.length);
+    expect(
+      Object.values(answer.statusCounts ?? {}).reduce((a, b) => a + b, 0),
+    ).toBeGreaterThanOrEqual(answer.total);
+    return answer.tasks.map(({ title }) => title);
+  };
+  const arrange = company.t("tasks.arrange");
+  const lamp = company.t("tasks.cabinet");
+  const all = await names({});
+  expect(await names({ inbox: TaskInbox.OVERDUE })).toEqual([arrange]);
+  expect(await names({ scope: ProjectsScope.MINE })).toEqual([arrange]);
+  expect(await names({ inbox: TaskInbox.NEW_FROM_PEOPLE })).toEqual([
+    company.t("tasks.hall"),
+  ]);
+  expect(await names({ status: ProjectTaskStatus.WAITING_DEPLOY })).toEqual([
+    company.t("tasks.signOff"),
+  ]);
+
+  // Every change stands in the history, newest first.
+  const taskId =
+    company.records.projects.tasks.find(({ title }) => title === lamp)?.id ?? "";
+  const yesterday = sampleCalendar().day(-1);
+  await ask(company, updateTask.PATCH, { deadline: new Date(yesterday) }, {
+    taskId,
+  });
+  expect(await names({ inbox: TaskInbox.OVERDUE })).toHaveLength(2);
+  await ask(company, commentTask.POST, { body: "x" }, { taskId });
+  await ask(company, moveTask.POST, { status: ProjectTaskStatus.DONE }, {
+    taskId,
+  });
+  const record = await ask(company, task.GET, undefined, { taskId });
+  expect(record.activities.map(({ kind }) => kind)).toEqual([
+    TaskActivityKind.STATUS,
+    TaskActivityKind.COMMENT,
+    TaskActivityKind.UPDATED,
+    TaskActivityKind.CREATED,
+  ]);
+  expect(record).toMatchObject({ deadline: yesterday, overdue: false });
+  expect(await names({ inbox: TaskInbox.OPEN })).toHaveLength(all.length - 1);
+
+  const { projectId } = record;
+  await ask(company, createTask.POST, { projectId, title: "y" });
+  expect(await names({ projectId })).toContain("y");
+});

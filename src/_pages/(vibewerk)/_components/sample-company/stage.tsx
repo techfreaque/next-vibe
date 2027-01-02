@@ -43,6 +43,10 @@ export function SampleStage({
     <Div
       className={cn(
         "min-h-0 overflow-y-auto overscroll-contain bg-background text-foreground",
+        // Letters for the keyboard puzzle somebody who tries it for a minute.
+        "[&_kbd]:hidden",
+        // The title stands on the same line as the page below it.
+        "lg:[&_[data-control-panel]]:px-4",
         className,
       )}
     >

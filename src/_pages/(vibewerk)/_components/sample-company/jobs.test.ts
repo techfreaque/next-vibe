@@ -9,6 +9,7 @@ import approve from "@/hr/time-off/request/[requestId]/approve/definition";
 import timeOff from "@/hr/time-off/request/list/definition";
 import replenishment from "@/inventory/replenishment/definition";
 import order from "@/inventory/replenishment/order/definition";
+import { EstimateStatus } from "@/payment/enum";
 import quote from "@/payment/estimate/[estimateId]/get/definition";
 import sendQuote from "@/payment/estimate/[estimateId]/send/definition";
 import send from "@/payment/invoice/[invoiceId]/send/definition";
@@ -17,6 +18,7 @@ import project from "@/projects/project/[projectId]/get/definition";
 import projectInvoice from "@/projects/project/[projectId]/invoice/definition";
 import task from "@/projects/task/[taskId]/get/definition";
 import moveTask from "@/projects/task/[taskId]/move/definition";
+import logTime from "@/projects/timesheet/create/definition";
 import purchaseOrder from "@/purchasing/order/[poId]/get/definition";
 import { SalesInvoiceMode } from "@/sales/enum";
 import salesOrder from "@/sales/order/[orderId]/get/definition";
@@ -31,7 +33,7 @@ import { JOB_STARTS } from "./starts";
 interface Pushed {
   endpoint: CreateApiEndpointAny;
   params?: Record<string, string>;
-  data?: Record<string, string | string[]>;
+  data?: Record<string, string | string[] | number>;
 }
 
 /** What a note opens now. */
@@ -177,6 +179,32 @@ const PLAYS: Partial<Record<SampleJob, Play>> = {
         { status: ProjectTaskStatus.DONE },
         { taskId: params?.taskId ?? "" },
       );
+      const { status } = await ask(company, task.GET, undefined, {
+        taskId: params?.taskId ?? "",
+      });
+      expect(status).toBe(ProjectTaskStatus.DONE);
+    },
+  },
+  logHours: {
+    subject: async (company, { data, params }) =>
+      (
+        await ask(company, task.GET, undefined, {
+          taskId: String(data?.taskId ?? params?.taskId),
+        })
+      ).projectName,
+    expected: ({ t }) => t("names.berger"),
+    finish: async (company, { data }) => {
+      const taskId = String(data?.taskId);
+      const before = await ask(company, task.GET, undefined, { taskId });
+      await ask(company, logTime.POST, {
+        projectId: String(data?.projectId),
+        taskId,
+        employeeId: String(data?.employeeId),
+        hours: Number(data?.hours),
+        description: before.title,
+      });
+      const after = await ask(company, task.GET, undefined, { taskId });
+      expect(after.loggedHours).toBe(before.loggedHours + 3);
     },
   },
   extra: {
@@ -188,9 +216,12 @@ const PLAYS: Partial<Record<SampleJob, Play>> = {
       ).customerName,
     expected: ({ t }) => t("names.berger"),
     finish: async (company, { params }) => {
-      await ask(company, sendQuote.POST, {}, {
-        estimateId: params?.estimateId ?? "",
+      const estimateId = params?.estimateId ?? "";
+      await ask(company, sendQuote.POST, {}, { estimateId });
+      const { status } = await ask(company, quote.GET, undefined, {
+        estimateId,
       });
+      expect(status).toBe(EstimateStatus.SENT);
     },
   },
 };

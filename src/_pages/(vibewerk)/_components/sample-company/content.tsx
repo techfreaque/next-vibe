@@ -4,6 +4,7 @@ import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import { Platform } from "next-vibe/platforms/platforms";
 import { useLogger } from "next-vibe/ui/hooks/use-logger";
 import { toast } from "next-vibe/ui/hooks/use-toast";
+import { AddressStateContext } from "next-vibe/unified-ui/_shared/address-state-context";
 import { AdminRecordContext } from "next-vibe/unified-ui/_shared/admin-record-context";
 import { useWidgetNavigation } from "next-vibe/unified-ui/_shared/use-widget-context";
 import { buildKey } from "next-vibe/unified-ui/hooks/query-key-builder";
@@ -139,9 +140,12 @@ export default function SampleStageContent({
   return (
     <ToolCompanyContext.Provider value={company.companyId}>
       <AdminRecordContext.Provider value={frame}>
-        <NavigationStackProvider key={JSON.stringify(start)}>
-          <StartScreen company={company} start={start} />
-        </NavigationStackProvider>
+        {/* The address belongs to the page behind the window. */}
+        <AddressStateContext.Provider value={false}>
+          <NavigationStackProvider key={JSON.stringify(start)}>
+            <StartScreen company={company} start={start} />
+          </NavigationStackProvider>
+        </AddressStateContext.Provider>
       </AdminRecordContext.Provider>
     </ToolCompanyContext.Provider>
   );
@@ -158,6 +162,9 @@ function useSampleNavigation(company: SampleCompany): UseNavigationStackReturn {
           // A record the sample cannot change is there to look at.
           navigation.push(endpoint, {
             ...options,
+            // The program is in a window already: a form is its next page.
+            renderInModal:
+              options?.renderInModal && Boolean(options.pickerCallback),
             responseOnly: isToLookAt(endpoint, company, options?.urlPathParams),
           });
           return;

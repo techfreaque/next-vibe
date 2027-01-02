@@ -115,7 +115,10 @@ export const translations = {
     third: "Power for the second shop",
     fourth: "Distribution board, old building",
   },
+  /** What the foreman wrote about his job. */
+  progress: "Good progress today. We carry on tomorrow.",
   tasks: {
+    arrange: "Arrange the site visit",
     signOff: "Sign-off of the hallway lights",
     wallbox: "Connect the wall charger",
     hall: "Renew the workshop lights",
