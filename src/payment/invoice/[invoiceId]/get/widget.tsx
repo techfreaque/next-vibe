@@ -95,7 +95,8 @@ export function InvoiceGetWidget({
   const { t: unifiedT } = unifiedTranslation.scopedT(locale);
   const { t: paymentT } = paymentTranslation.scopedT(locale);
   const responseOnly = useWidgetResponseOnly();
-  const isInteractive = useWidgetIsInteractive() && !responseOnly;
+  const canNavigate = useWidgetIsInteractive();
+  const isInteractive = canNavigate && !responseOnly;
 
   if (!data?.id) {
     return (
@@ -822,6 +823,17 @@ export function InvoiceGetWidget({
                 label: t("widget.created"),
                 date: new Date(data.createdAt),
               },
+              ...(data.invoiceNumber
+                ? [
+                    {
+                      id: "issued",
+                      label: t("widget.issued"),
+                      date: new Date(data.invoiceDate),
+                      dateOnly: true,
+                      detail: data.invoiceNumber,
+                    },
+                  ]
+                : []),
               ...(data.paidAt
                 ? [
                     {
@@ -908,7 +920,7 @@ export function InvoiceGetWidget({
         }
       >
         <Div className="flex min-w-0 flex-col gap-4">
-          {isInteractive && data.canManage && (
+          {canNavigate && data.canManage && (
             <SaleTrail recordType={SaleStepKind.INVOICE} recordId={data.id} />
           )}
           <Div className="flex min-w-0 flex-col gap-4">
