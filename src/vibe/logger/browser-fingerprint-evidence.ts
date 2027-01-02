@@ -1,10 +1,10 @@
+import { MESSAGE_GIVEN_BACK } from "./error-monitor/client-log/constants";
 import {
   BRAVE_IOS_READER_INJECTOR,
   browserExtensionFailureKind,
   isForeignErrorSource,
   X_IOS_CONFIG_INJECTOR,
 } from "./error-source";
-import { MESSAGE_GIVEN_BACK } from "./error-monitor/client-log/constants";
 import {
   type FingerprintField,
   fingerprintField,

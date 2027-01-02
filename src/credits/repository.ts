@@ -2721,12 +2721,12 @@ export class CreditRepository {
         "Failed to get user balance",
         parseError(error),
         {
-        stage,
-        poolWaiting: rawPool.waitingCount,
-        poolCheckouts: describeAppPoolCheckouts(),
-        userId: user.isPublic ? undefined : user.id,
-        leadId: user.leadId,
-      },
+          stage,
+          poolWaiting: rawPool.waitingCount,
+          poolCheckouts: describeAppPoolCheckouts(),
+          userId: user.isPublic ? undefined : user.id,
+          leadId: user.leadId,
+        },
         fail({
           message: t("errors.getBalanceFailed"),
           errorType: ErrorResponseTypes.INTERNAL_ERROR,

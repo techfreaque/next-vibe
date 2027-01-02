@@ -150,7 +150,12 @@ export class DigitalStockRepository {
       title: t("get.title"),
       actor,
       companyId: data.companyId,
-      canShare: await CompanyAuthRepository.managesCompany(actor.user.id, data.companyId, logger, actor.locale),
+      canShare: await CompanyAuthRepository.managesCompany(
+        actor.user.id,
+        data.companyId,
+        logger,
+        actor.locale,
+      ),
       period: data.period,
       defaultRange: {
         from: new Date(Date.UTC(yearOut, 0, 1)),

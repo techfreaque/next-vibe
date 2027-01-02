@@ -33,9 +33,7 @@ export function RequisitionDecideWidget({
   const about = useRequisitionLine(form?.watch("requisitionId"));
   return (
     <AdminForm
-      title={
-        chosen && decision ? t(decision) : t("requisitions.decide.title")
-      }
+      title={chosen && decision ? t(decision) : t("requisitions.decide.title")}
       overrideTitle={chosen}
       description={about ?? t("requisitions.decide.description")}
       primaryAction={

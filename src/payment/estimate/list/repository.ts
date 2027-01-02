@@ -112,7 +112,12 @@ export class EstimateListRepository {
       shipped: estimateListDashboard,
       title: t("widget.title"),
       companyId: report.data.selectedCompanyId ?? null,
-      canShare: await CompanyAuthRepository.managesCompany(user.id, report.data.selectedCompanyId, logger, locale),
+      canShare: await CompanyAuthRepository.managesCompany(
+        user.id,
+        report.data.selectedCompanyId,
+        logger,
+        locale,
+      ),
       range,
       defaultRange: report.data.estimateWindow,
       sourceParams: {

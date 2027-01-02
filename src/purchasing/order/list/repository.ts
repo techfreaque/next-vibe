@@ -148,7 +148,12 @@ export class OrderListRepository {
       shipped: purchaseOrderDashboard,
       title: t("orderList.get.title"),
       companyId: report.data.selectedCompanyId ?? null,
-      canShare: await CompanyAuthRepository.managesCompany(user.id, report.data.selectedCompanyId, logger, locale),
+      canShare: await CompanyAuthRepository.managesCompany(
+        user.id,
+        report.data.selectedCompanyId,
+        logger,
+        locale,
+      ),
       defaultRange:
         first && last
           ? { from: utcDay(first), to: nextBucket(utcDay(last), "day") }

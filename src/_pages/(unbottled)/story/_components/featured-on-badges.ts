@@ -2,7 +2,10 @@ import {
   AI_PLATFORMS_LIST_DARK,
   AI_PLATFORMS_LIST_LIGHT,
 } from "./ai-platforms-list-badge-assets";
-import { ANOTHER_DIRECTORY_COPY, LAUNCHNEST_COPY } from "./hotlinked-badge-copies";
+import {
+  ANOTHER_DIRECTORY_COPY,
+  LAUNCHNEST_COPY,
+} from "./hotlinked-badge-copies";
 import {
   POSTMAKE_BADGE_DARK,
   POSTMAKE_BADGE_LIGHT,

@@ -223,8 +223,7 @@ function findingFacts(
               ? "cause.bookedLess"
               : "cause.bookedMore",
         ),
-        ifNothing:
-          booked > billed ? t("ifNothing.bookedMore") : undefined,
+        ifNothing: booked > billed ? t("ifNothing.bookedMore") : undefined,
         effects: [
           { label: t("figures.billed"), value: usd.format(billed) },
           { label: t("figures.booked"), value: usd.format(booked) },

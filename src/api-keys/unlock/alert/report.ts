@@ -15,7 +15,10 @@ import { type LockedAccountFacts, lockedAccountFactsSchema } from "./facts";
 /** An account is reported once a day while it keeps trying. */
 const QUIET_MINUTES = 26 * 60;
 
-function compose(facts: LockedAccountFacts, context: AlertContext): AlertReport {
+function compose(
+  facts: LockedAccountFacts,
+  context: AlertContext,
+): AlertReport {
   const { t } = scopedTranslation.scopedT(context.locale);
   const { number, time } = alertFormats(context.locale);
   const refund = facts.about === "refund";
@@ -54,9 +57,7 @@ function compose(facts: LockedAccountFacts, context: AlertContext): AlertReport 
             value: facts.unlocksAt
               ? date(facts.unlocksAt)
               : t(
-                  facts.rejected
-                    ? "lockedCase.rejected"
-                    : "lockedCase.waiting",
+                  facts.rejected ? "lockedCase.rejected" : "lockedCase.waiting",
                 ),
           },
         ],

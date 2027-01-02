@@ -87,7 +87,12 @@ export class StorageUsageRepository {
       title: t("title"),
       actor,
       companyId: data.companyId,
-      canShare: await CompanyAuthRepository.managesCompany(user.id, data.companyId, logger, locale),
+      canShare: await CompanyAuthRepository.managesCompany(
+        user.id,
+        data.companyId,
+        logger,
+        locale,
+      ),
       period: data.period,
       editing: data.editing,
       defaultRange: storageGrowthRange(

@@ -151,7 +151,12 @@ export class SalesRegisterRepository {
       shipped: salesRegisterDashboard,
       title: t("list.title"),
       companyId: report.data.selectedCompanyId,
-      canShare: await CompanyAuthRepository.managesCompany(user.id, report.data.selectedCompanyId, logger, locale),
+      canShare: await CompanyAuthRepository.managesCompany(
+        user.id,
+        report.data.selectedCompanyId,
+        logger,
+        locale,
+      ),
       range,
       defaultRange: report.data.salesWindow,
       defaultSourceParams: {

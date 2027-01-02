@@ -53,7 +53,12 @@ export class InventoryValuationRepository {
       title: t("report.title"),
       actor: { user, locale },
       companyId: data.companyId,
-      canShare: await CompanyAuthRepository.managesCompany(user.id, data.companyId, logger, locale),
+      canShare: await CompanyAuthRepository.managesCompany(
+        user.id,
+        data.companyId,
+        logger,
+        locale,
+      ),
       period: data.period,
       editing: data.editing,
       defaultRange: sensePeriodRange("today"),

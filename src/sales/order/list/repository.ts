@@ -127,7 +127,12 @@ export class SalesOrderListRepository {
       shipped: salesOrdersDashboard,
       title: t("orderList.title"),
       companyId: report.data.selectedCompanyId,
-      canShare: await CompanyAuthRepository.managesCompany(user.id, report.data.selectedCompanyId, logger, locale),
+      canShare: await CompanyAuthRepository.managesCompany(
+        user.id,
+        report.data.selectedCompanyId,
+        logger,
+        locale,
+      ),
       range,
       defaultRange: report.data.orderWindow,
       sourceParams: {
