@@ -209,6 +209,17 @@ describe("cortex-save-media", () => {
       contentType: "text/markdown; charset=utf-8",
       buffer: Buffer.from(node?.content ?? ""),
     });
+    // `![Red fox](cortex:<id>)` in a chat loads the picture, not the note.
+    const embedded = await CortexReadRepository.readOrDownload({
+      userId: owner.user.id,
+      user: owner.user,
+      locale: defaultLocale,
+      path: `cortex:${node?.id}`,
+      download: true,
+      logger,
+      t: readTranslation.scopedT(defaultLocale).t,
+    });
+    expect(embedded).toMatchObject({ contentType: "image/png", buffer: PNG });
 
     // Only the owner can open it.
     if (stranger) {

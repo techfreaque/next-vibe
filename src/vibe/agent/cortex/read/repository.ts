@@ -37,6 +37,7 @@ import {
   cortexDownloadUrl,
   cortexReadUrlPath,
 } from "../_shared/document-download";
+import { linkedFileId } from "../_shared/file-link";
 import {
   filesLinkingTo,
   linkedFilePath,
@@ -52,6 +53,7 @@ import {
 } from "../_shared/read-ledger";
 import { cortexViewerPath, cortexViewerRoots } from "../_shared/viewer-link";
 import {
+  linkedWorkspaceFile,
   loadWorkspaceFileBytes,
   loadWorkspaceStoredText,
   readStoredMediaPreview,
@@ -257,9 +259,14 @@ export class CortexReadRepository {
     if (download) {
       // A file stored behind a pointer node (run_code output, a saved
       // download) downloads as the file itself, not as its note.
-      const node = isWritablePath(responsePath, locale)
+      const stored = isWritablePath(responsePath, locale)
         ? await getNode(params.userId, responsePath)
         : null;
+      // An embed of a link asks for the file it shows, a path for the note.
+      const node =
+        stored && linkedFileId(params.path)
+          ? linkedWorkspaceFile(stored)
+          : stored;
       const pointer = node && workspaceBinaryPointer(node);
       if (node && pointer) {
         const reader = {
@@ -271,7 +278,7 @@ export class CortexReadRepository {
         const headers = {
           "Content-Disposition": fileDisposition(
             "attachment",
-            cortexDocumentFilename(responsePath),
+            cortexDocumentFilename(node.path),
           ),
           "Cache-Control": "private, no-store",
         };

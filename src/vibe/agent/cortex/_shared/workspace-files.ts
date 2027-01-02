@@ -92,6 +92,22 @@ export function workspaceBinaryPointer(
   return mediaUrl && !/\.md$/i.test(node.path) ? { mediaUrl } : null;
 }
 
+/**
+ * The file a `cortex:<id>` link means: a saved-media note's link shows and
+ * hands over its media, so the note is named like the stored file.
+ */
+export function linkedWorkspaceFile<
+  T extends Pick<CortexNode, "path" | "frontmatter" | "nodeType">,
+>(node: T): T {
+  const url = workspaceMediaUrl(node);
+  const extension = url
+    ? parseStorageFileRef(url)?.filename.split(".").pop()
+    : undefined;
+  return extension
+    ? { ...node, path: node.path.replace(/\.md$/i, `.${extension}`) }
+    : node;
+}
+
 interface MediaReader {
   user: JwtPrivatePayloadType;
   locale: CountryLanguage;
