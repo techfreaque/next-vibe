@@ -512,6 +512,8 @@ export async function logValidationFailure(
       wireBoundary: wire?.streamBoundary,
       wireMarkupChars: wire?.markupChars,
       wireArgumentChars: wire?.finalChars,
+      // A structure like record(3)[string,string,string] cannot be replayed.
+      wireArgumentKeys: wire?.argumentKeyPaths?.join(", ") || undefined,
       wrappedTargetOffered,
       referenceFormat,
       frameReferenceFormats: videoFrames?.frameReferenceEntries

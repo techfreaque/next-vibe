@@ -652,6 +652,27 @@ export function normalizeExecuteToolArgs(args: ArgsRecord): ArgsRecord {
       input: { model: input["model"], prompt: nestedImageInput["prompt"] },
     };
   }
+  // tool-help has no path: a query inside a Cortex folder is a file search
+  // (prod 2027-01-01 63yZ97QX: { query, path, pageSize }).
+  if (
+    target === TOOL_HELP_ALIAS &&
+    typeof input["query"] === "string" &&
+    typeof input["path"] === "string" &&
+    input["path"].startsWith("/") &&
+    Object.keys(input).every(
+      (key) => key === "query" || key === "path" || key === "pageSize",
+    )
+  ) {
+    const { pageSize, ...search } = input;
+    return {
+      ...out,
+      toolName: CORTEX_SEARCH_ALIAS,
+      input:
+        typeof pageSize === "number" && Number.isInteger(pageSize)
+          ? { ...search, maxResults: Math.min(Math.max(pageSize, 1), 50) }
+          : search,
+    };
+  }
   // tool-help describes tools and has no model filter: a call with one is a
   // call of the model list (prod 63yZ97QX). Which tool or category it named
   // and how many tools per page it wanted say nothing about models.

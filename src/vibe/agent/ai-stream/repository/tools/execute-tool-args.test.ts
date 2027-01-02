@@ -2849,6 +2849,28 @@ describe("renameToolFieldAliases: tool-help nested collision (prod 2026-12-22 63
   });
 });
 
+describe("normalizeExecuteToolArgs: file search sent to tool-help (prod 63yZ97QX81IBIVmV)", () => {
+  it("runs a query inside a folder as cortex-search", () => {
+    expect(
+      normalizeExecuteToolArgs({
+        toolName: "tool-help",
+        input: { query: "plan", path: "/documents", pageSize: 100 },
+      }),
+    ).toEqual({
+      toolName: "cortex-search",
+      input: { query: "plan", path: "/documents", maxResults: 50 },
+    });
+  });
+
+  it("keeps a call whose path is no folder for tool-help to refuse", () => {
+    const call = {
+      toolName: "tool-help",
+      input: { query: "plan", path: "tools" },
+    };
+    expect(normalizeExecuteToolArgs(call)).toEqual(call);
+  });
+});
+
 describe("normalizeExecuteToolArgs: self-targeted run_code (prod 2026-12-22 rNimmhmGSzMmRUAk)", () => {
   it("routes local self-targeted execute-tool calls with code-only input to run_code", () => {
     expect(
