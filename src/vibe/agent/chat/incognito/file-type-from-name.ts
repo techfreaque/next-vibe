@@ -122,6 +122,31 @@ export function mimeTypeFromFileName(name: string): string | undefined {
     : undefined;
 }
 
+const ARCHIVE_EXTENSIONS: ReadonlySet<string> = new Set([
+  "zip",
+  "rar",
+  "7z",
+  "tar",
+  "gz",
+  "tgz",
+  "bz2",
+  "xz",
+]);
+
+/**
+ * What a refusal of these files says. Archives get their own advice: whole
+ * projects belong to the self-hosted version, which works with folders.
+ */
+export function refusedFileKey(
+  names: readonly string[],
+): "route.errors.archiveNotAllowed" | "route.errors.fileTypeNotAllowed" {
+  return names.every((name) =>
+    ARCHIVE_EXTENSIONS.has(fileExtensionFromName(name) ?? ""),
+  )
+    ? "route.errors.archiveNotAllowed"
+    : "route.errors.fileTypeNotAllowed";
+}
+
 /**
  * The type an attachment is handled as. A type the chat accepts stays. Any
  * other one gives way to what the file's extension names: Bun's form parser

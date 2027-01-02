@@ -506,7 +506,10 @@ export const translations: typeof enTranslations = {
         "{{model}} jest teraz niedostępny. Wybierz inny model i pisz dalej.",
       threadPostForbidden:
         "Nie masz uprawnień do pisania w tym czacie. Zacznij nowy czat, żeby kontynuować.",
-      fileTypeNotAllowed: "Niedozwolony typ pliku: {{fileType}}",
+      archiveNotAllowed:
+        "ZIP-ów i innych archiwów nie załączysz. Do całych projektów użyj wersji na własnym komputerze: pracuje prosto na twoich folderach.",
+      fileTypeNotAllowed:
+        "Nie można załączyć {{fileType}}. Działają obrazy, dźwięk, wideo, PDF, Word, Excel, tekst i kod.",
       storedAttachmentUnavailable:
         "Załączony plik nie jest już dostępny. Dołącz go ponownie i wyślij.",
       fileNotSaved:

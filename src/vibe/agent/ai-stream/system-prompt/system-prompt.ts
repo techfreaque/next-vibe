@@ -7,6 +7,7 @@ import { languageConfig } from "next-vibe/core/i18n";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import { getLanguageAndCountryFromLocale } from "next-vibe/core/i18n/core/language-utils";
 import { isCreditSalesOn } from "next-vibe/core/installation-modules/store.server";
+import { hasPage } from "next-vibe/core/site/has-page";
 import { db } from "next-vibe/database";
 import { VibeMode } from "next-vibe/env/env-util";
 import { TOOL_HELP_ALIAS } from "next-vibe/help-tool/constants";
@@ -56,6 +57,7 @@ import { VIDEO_TRIM_ALIAS } from "../../media/video-trim/constants";
 import { getAvailableChatModelCount } from "../../models/all-models";
 import { PRICE_TIER_STANDARD_MAX_CREDITS } from "../../models/models";
 import { SkillCategory } from "../../skills/enum";
+import { selfHostPageUrl } from "../../tools/fetch-url-content/self-host-guidance";
 import { FEATURED_MODELS } from "../models";
 import { promptToolFilter } from "./tool-availability";
 import type {
@@ -392,11 +394,17 @@ export const platformOverviewFragment: SystemPromptFragment = {
 - **Free tier (monthly):** no account: ${freeTierCredits} (via browser ID). Free account: ${FREE_CREDIT_SIGNED_IN_TOTAL}. Account + confirmed newsletter subscription: ${FREE_CREDIT_MAX_TOTAL}. Guests never get the newsletter bonus.
 - **Plans (monthly):** ${plansLabel}. **Credit packs:** ${packLabel}.`;
 
+    // Only the hosted chat needs the advice: a self-hosted one has the folders.
+    const projectLine =
+      vibeMode === VibeMode.CLOUD && hasPage("/story/self-host")
+        ? `\n- **ZIP files and whole projects:** the chat takes no ZIP or other archive. For a whole project, recommend the self-hosted version, which works with folders on the user's computer: ${selfHostPageUrl(locale)}`
+        : "";
+
     return `## ${appName}
 
 - **Models:** ${totalModelCount} — Claude, GPT, Gemini, Llama, and uncencored ones ${uncensoredNames}.
 ${creditLines}
-- **Folders:** public (open), incognito (browser-only), private (account), shared (invite), background (system tasks and sub agents).`;
+- **Folders:** public (open), incognito (browser-only), private (account), shared (invite), background (system tasks and sub agents).${projectLine}`;
   },
 };
 

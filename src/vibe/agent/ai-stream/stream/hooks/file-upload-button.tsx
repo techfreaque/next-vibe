@@ -35,6 +35,7 @@ import { memo, useRef, useState } from "react";
 
 import {
   DOCUMENT_ACCEPT,
+  refusedFileKey,
   withDeclaredFileType,
 } from "../../../chat/incognito/file-type-from-name";
 import { isAllowedFileType } from "../../../chat/incognito/file-utils";
@@ -92,7 +93,7 @@ export const FileUploadButton = memo(function FileUploadButton({
 
     if (invalidFiles.length > 0) {
       toast({
-        description: t("route.errors.fileTypeNotAllowed", {
+        description: t(refusedFileKey(invalidFiles), {
           fileType: invalidFiles.join(", "),
         }),
         variant: "destructive",

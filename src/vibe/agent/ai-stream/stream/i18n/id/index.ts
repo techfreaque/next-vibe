@@ -287,7 +287,10 @@ export const translations: typeof enTranslations = {
         "{{model}} sedang tidak tersedia. Pilih model lain untuk melanjutkan.",
       threadPostForbidden:
         "Anda tidak punya izin mengirim pesan di utas ini. Mulai obrolan baru untuk melanjutkan.",
-      fileTypeNotAllowed: "Jenis file tidak diizinkan: {{fileType}}",
+      archiveNotAllowed:
+        "ZIP dan arsip lain tidak bisa dilampirkan. Untuk proyek utuh, pakai versi self-host: ia bekerja langsung dengan folder di komputermu.",
+      fileTypeNotAllowed:
+        "{{fileType}} tidak bisa dilampirkan. Yang bisa: gambar, audio, video, PDF, Word, Excel, teks, dan kode.",
       storedAttachmentUnavailable:
         "File lampiran sudah tidak tersedia. Lampirkan lagi lalu kirim.",
       fileNotSaved:

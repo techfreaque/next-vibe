@@ -287,7 +287,10 @@ export const translations: typeof enTranslations = {
         "{{model}} n'est pas disponible pour le moment. Choisissez un autre modèle pour continuer.",
       threadPostForbidden:
         "Vous ne pouvez pas écrire dans ce fil. Lancez une nouvelle discussion pour continuer.",
-      fileTypeNotAllowed: "Type de fichier non autorisé : {{fileType}}",
+      archiveNotAllowed:
+        "Les ZIP et autres archives ne se joignent pas. Pour un projet entier, prenez la version auto-hébergée : elle travaille avec les dossiers de votre ordinateur.",
+      fileTypeNotAllowed:
+        "Impossible de joindre {{fileType}}. Images, audio, vidéo, PDF, Word, Excel, texte et code fonctionnent.",
       storedAttachmentUnavailable:
         "Un fichier joint n'est plus disponible. Joignez-le à nouveau et renvoyez.",
       fileNotSaved:

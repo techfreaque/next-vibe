@@ -282,7 +282,10 @@ export const translations = {
         "{{model}} is currently unavailable. Pick another model to continue.",
       threadPostForbidden:
         "No posting rights in this thread. Start a new chat to keep going.",
-      fileTypeNotAllowed: "File type not allowed: {{fileType}}",
+      archiveNotAllowed:
+        "ZIP and other archives can't be attached. For whole projects, use the self-hosted version: it works with the folders on your computer.",
+      fileTypeNotAllowed:
+        "{{fileType}} can't be attached. Pictures, audio, video, PDF, Word, Excel, text and code files work.",
       storedAttachmentUnavailable:
         "An attached file is no longer available. Attach it again and send.",
       fileNotSaved:

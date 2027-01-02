@@ -287,7 +287,10 @@ export const translations: typeof enTranslations = {
         "{{model}} al momento non è disponibile. Scegli un altro modello per continuare.",
       threadPostForbidden:
         "Nessun diritto di pubblicazione in questo thread. Avviare una nuova chat per continuare.",
-      fileTypeNotAllowed: "Tipo di file non consentito: {{fileType}}",
+      archiveNotAllowed:
+        "ZIP e altri archivi non si possono allegare. Per un progetto intero usa la versione self-hosted: lavora con le cartelle del tuo computer.",
+      fileTypeNotAllowed:
+        "{{fileType}} non si può allegare. Vanno bene immagini, audio, video, PDF, Word, Excel, testo e codice.",
       storedAttachmentUnavailable:
         "Un file allegato non è più disponibile. Allegalo di nuovo e invia.",
       fileNotSaved:

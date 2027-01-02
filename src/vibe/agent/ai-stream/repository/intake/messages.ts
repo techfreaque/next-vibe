@@ -30,6 +30,7 @@ import { chatMessages } from "../../../chat/db";
 import { ChatMessageRole } from "../../../chat/enum";
 import {
   fileExtensionFromName,
+  refusedFileKey,
   withHandledFileType,
 } from "../../../chat/incognito/file-type-from-name";
 import { isAllowedFileType } from "../../../chat/incognito/file-utils";
@@ -527,7 +528,7 @@ export async function createUserMessageWithAttachments(params: {
     });
     const refusal = withRouteFailureSource(
       fail({
-        message: t("route.errors.fileTypeNotAllowed", {
+        message: t(refusedFileKey([unsupported.name]), {
           fileType: displayFileType,
         }),
         errorType: ErrorResponseTypes.VALIDATION_ERROR,

@@ -514,7 +514,10 @@ export const translations: typeof enTranslations = {
         "{{model}} ist gerade nicht verfügbar. Wähle ein anderes Modell, um weiterzuschreiben.",
       threadPostForbidden:
         "In diesem Chat hast du keine Schreibrechte. Starte einen neuen Chat, um weiterzumachen.",
-      fileTypeNotAllowed: "Dateityp nicht zulässig: {{fileType}}",
+      archiveNotAllowed:
+        "ZIP und andere Archive lassen sich nicht anhängen. Für ganze Projekte nimm die selbst gehostete Version: Sie arbeitet mit den Ordnern auf deinem Rechner.",
+      fileTypeNotAllowed:
+        "{{fileType}} lässt sich nicht anhängen. Möglich sind Bilder, Audio, Video, PDF, Word, Excel, Text und Code.",
       storedAttachmentUnavailable:
         "Eine angehängte Datei ist nicht mehr verfügbar. Hänge sie erneut an und sende noch einmal.",
       fileNotSaved:

@@ -279,7 +279,10 @@ export const translations: typeof enTranslations = {
         "{{model}} अभी उपलब्ध नहीं है। आगे बढ़ने के लिए कोई दूसरा मॉडल चुनें।",
       threadPostForbidden:
         "इस थ्रेड में पोस्ट करने का अधिकार नहीं है। जारी रखने के लिए नई चैट शुरू करें।",
-      fileTypeNotAllowed: "फ़ाइल का प्रकार अनुमत नहीं: {{fileType}}",
+      archiveNotAllowed:
+        "ZIP और दूसरी आर्काइव फ़ाइलें अटैच नहीं होतीं। पूरे प्रोजेक्ट के लिए सेल्फ़-होस्ट वर्शन इस्तेमाल करें: वह आपके कंप्यूटर के फ़ोल्डरों के साथ काम करता है।",
+      fileTypeNotAllowed:
+        "{{fileType}} अटैच नहीं हो सकता। तस्वीर, ऑडियो, वीडियो, PDF, Word, Excel, टेक्स्ट और कोड फ़ाइलें चलती हैं।",
       storedAttachmentUnavailable:
         "अटैच की गई एक फ़ाइल अब उपलब्ध नहीं है। उसे फिर से अटैच करें और भेजें।",
       fileNotSaved:

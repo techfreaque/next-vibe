@@ -65,7 +65,7 @@ export class FileAttachmentHandler {
       params;
 
     const { getStorageAdapter } = await import("../../../chat/storage");
-    const { fileExtensionFromName, withHandledFileType } =
+    const { fileExtensionFromName, refusedFileKey, withHandledFileType } =
       await import("../../../chat/incognito/file-type-from-name");
     const { isAllowedFileType } =
       await import("../../../chat/incognito/file-utils");
@@ -101,7 +101,7 @@ export class FileAttachmentHandler {
         });
         return fail({
           errorType: ErrorResponseTypes.VALIDATION_ERROR,
-          message: t("route.errors.fileTypeNotAllowed", {
+          message: t(refusedFileKey([file.name]), {
             fileType: displayFileType,
           }),
         });

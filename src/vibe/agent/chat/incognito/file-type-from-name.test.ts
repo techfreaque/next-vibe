@@ -6,6 +6,7 @@ import {
   DOCUMENT_ACCEPT,
   fileExtensionFromName,
   mimeTypeFromFileName,
+  refusedFileKey,
   withDeclaredFileType,
   withHandledFileType,
 } from "./file-type-from-name";
@@ -211,4 +212,13 @@ describe("a file that says it is a picture", () => {
     expect(withDeclaredFileType(file)).toBeUndefined();
     expect(isAllowedFileType("application/octet-stream")).toBe(false);
   });
+});
+
+it("only a refusal of archives recommends the self-hosted version", () => {
+  expect(refusedFileKey(["project.zip", "src.tar.GZ"])).toBe(
+    "route.errors.archiveNotAllowed",
+  );
+  expect(refusedFileKey(["project.zip", "tool.exe"])).toBe(
+    "route.errors.fileTypeNotAllowed",
+  );
 });

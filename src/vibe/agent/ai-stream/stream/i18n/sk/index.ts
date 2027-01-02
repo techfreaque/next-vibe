@@ -286,7 +286,10 @@ export const translations: typeof enTranslations = {
         "Model {{model}} teraz nie je dostupný. Vyber iný model a pokračuj.",
       threadPostForbidden:
         "V tomto vlákne nemáš oprávnenie prispievať. Ak chceš pokračovať, začni nový čet.",
-      fileTypeNotAllowed: "Typ súboru nie je povolený: {{fileType}}",
+      archiveNotAllowed:
+        "ZIP ani iné archívy sa priložiť nedajú. Na celé projekty použi verziu na vlastnom zariadení: pracuje priamo s priečinkami v tvojom počítači.",
+      fileTypeNotAllowed:
+        "{{fileType}} sa nedá priložiť. Fungujú obrázky, zvuk, video, PDF, Word, Excel, text a kód.",
       storedAttachmentUnavailable:
         "Priložený súbor už nie je dostupný. Prilož ho znova a odošli.",
       fileNotSaved:

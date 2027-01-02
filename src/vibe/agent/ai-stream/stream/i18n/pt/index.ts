@@ -287,7 +287,10 @@ export const translations: typeof enTranslations = {
         "{{model}} não está disponível no momento. Escolha outro modelo para continuar.",
       threadPostForbidden:
         "Você não pode enviar mensagens nesta conversa. Abra um novo chat para continuar.",
-      fileTypeNotAllowed: "Tipo de arquivo não permitido: {{fileType}}",
+      archiveNotAllowed:
+        "ZIP e outros arquivos compactados não podem ser anexados. Para projetos inteiros, use a versão auto-hospedada: ela trabalha com as pastas do seu computador.",
+      fileTypeNotAllowed:
+        "{{fileType}} não pode ser anexado. Funcionam imagens, áudio, vídeo, PDF, Word, Excel, texto e código.",
       storedAttachmentUnavailable:
         "Um arquivo anexado não está mais disponível. Anexe de novo e envie.",
       fileNotSaved:

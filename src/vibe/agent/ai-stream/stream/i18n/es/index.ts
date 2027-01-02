@@ -286,7 +286,10 @@ export const translations: typeof enTranslations = {
         "{{model}} no está disponible ahora mismo. Elige otro modelo para seguir.",
       threadPostForbidden:
         "No hay derechos de publicación en este hilo. Empieza una nueva charla para seguir adelante.",
-      fileTypeNotAllowed: "Tipo de archivo no se admite: {{fileType}}",
+      archiveNotAllowed:
+        "Los ZIP y otros archivos comprimidos no se pueden adjuntar. Para proyectos enteros usa la versión autoalojada: trabaja con las carpetas de tu ordenador.",
+      fileTypeNotAllowed:
+        "{{fileType}} no se puede adjuntar. Sirven imágenes, audio, vídeo, PDF, Word, Excel, texto y código.",
       storedAttachmentUnavailable:
         "Un archivo adjunto ya no está disponible. Adjúntalo de nuevo y envía.",
       fileNotSaved:
