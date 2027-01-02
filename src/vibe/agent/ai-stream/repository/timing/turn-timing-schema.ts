@@ -176,9 +176,13 @@ export const turnTimingSchema = z.object({
       longestToolErrorKey: z.string().optional(),
       /** run_code: how long the model's program itself ran in the sandbox. */
       longestToolCodeWallMs: optionalMs,
-      /** run_code: "finished", or the sandbox limit that stopped it. */
+      /**
+       * run_code: "finished", the sandbox limit that stopped it, or "running"
+       * for a call that left the turn before its program ended.
+       */
       longestToolCodeOutcome: z
         .enum([
+          "running",
           "finished",
           "cpu-limit",
           "memory-limit",

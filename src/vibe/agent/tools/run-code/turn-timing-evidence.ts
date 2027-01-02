@@ -6,6 +6,11 @@
  * 10:02 IXMP6GBHdmyhXxK6: a run stopped at 120 CPU seconds after 121 s,
  * reported as 127 s of our own tool time). Same side channel as fetch-url's
  * lane timing (fetch-url-content/turn-timing-evidence.ts).
+ *
+ * The program's start is noted as well: a call moved to the background is read
+ * while it still runs, and the turn waited on the program until then (prod
+ * 2027-01-02 18:01 IXMP6GBH: 117 s of a run that stopped at 120 CPU seconds,
+ * reported as our own tool time).
  */
 import {
   type ReceiptCall,
@@ -23,8 +28,12 @@ export type RunCodeMountTiming = {
 export interface RunCodeTurnTiming {
   /** Wall time of the Python program in the sandbox. */
   codeWallMs: number;
-  /** "finished", or the sandbox limit that stopped the program. */
+  /**
+   * "finished", the sandbox limit that stopped the program, or "running" for
+   * a call that left the turn before its program ended.
+   */
   outcome:
+    | "running"
     | "finished"
     | "cpu-limit"
     | "memory-limit"
@@ -43,7 +52,9 @@ export interface RunCodeTurnTiming {
   };
 }
 
-const timings = new ToolCallReceipts<RunCodeTurnTiming>();
+type Receipt = RunCodeTurnTiming & { startedAt?: number };
+
+const timings = new ToolCallReceipts<Receipt>();
 
 export function recordRunCodeTurnTiming(
   call: ReceiptCall,
@@ -52,8 +63,26 @@ export function recordRunCodeTurnTiming(
   timings.set(call, timing);
 }
 
+/** The program started; the run's end replaces this receipt. */
+export function recordRunCodeStart(
+  call: ReceiptCall,
+  overhead: RunCodeTurnTiming["overhead"],
+): void {
+  timings.set(call, {
+    codeWallMs: 0,
+    outcome: "running",
+    overhead,
+    startedAt: performance.now(),
+  });
+}
+
 export function takeRunCodeTurnTiming(
   call: ReceiptCall,
 ): RunCodeTurnTiming | undefined {
-  return timings.take(call);
+  const receipt = timings.take(call);
+  if (receipt?.startedAt === undefined) {
+    return receipt;
+  }
+  const { startedAt, ...timing } = receipt;
+  return { ...timing, codeWallMs: Math.round(performance.now() - startedAt) };
 }

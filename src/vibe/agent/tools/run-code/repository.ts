@@ -83,7 +83,10 @@ import {
   programEvidence,
   scriptShapeEvidence,
 } from "./stop-evidence";
-import { recordRunCodeTurnTiming } from "./turn-timing-evidence";
+import {
+  recordRunCodeStart,
+  recordRunCodeTurnTiming,
+} from "./turn-timing-evidence";
 
 const LOG_TAG = "[RunCode]";
 
@@ -293,6 +296,15 @@ export class RunCodeRepository {
           answerBy: Date.now() + RUN_CODE_LIMITS.httpAnswerSeconds * 1000,
         }),
         ...(fixedClock && { fixedClockMs: FIXTURE_SANDBOX_CLOCK_MS }),
+        onCodeStart: (timing) => {
+          recordRunCodeStart(toolExecutionContext, {
+            mountMs,
+            mountTiming: plan.timing,
+            sandboxElapsedMs: Math.round(performance.now() - sandboxStartedAt),
+            initialQueuePosition,
+            ...timing,
+          });
+        },
       },
       logger,
       (position) => {

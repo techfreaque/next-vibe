@@ -144,6 +144,8 @@ export interface SandboxRunRequest {
    * size run to run and with it the content-addressed embedding recording.
    */
   fixedClockMs?: number;
+  /** The program itself starts now: files and packages are in place. */
+  onCodeStart?: (timing: SandboxRunOutcome["timing"]) => void;
 }
 
 /** Why a run ended without a result from the interpreter. */
@@ -592,6 +594,7 @@ export async function runInSandbox(
       warmStart,
       logger,
       signal,
+      () => request.onCodeStart?.(timing),
     );
     return { ...outcome, timing };
   } finally {
@@ -605,6 +608,7 @@ function executeOnce(
   warmStart: boolean,
   logger: EndpointLogger,
   signal: AbortSignal | undefined,
+  onCodeStart: () => void,
 ): Promise<SandboxExecutionOutcome> {
   const { child } = sandbox;
   const pid = child.pid;
@@ -717,6 +721,9 @@ function executeOnce(
         const phase = phaseMessageSchema.safeParse(json);
         if (phase.success) {
           runnerPhase = phase.data.phase;
+          if (runnerPhase === "code") {
+            onCodeStart();
+          }
           loadedPackages = phase.data.packages;
           if (baseline && phase.data.cpuMs !== undefined) {
             cpuAtPhaseStartMs[runnerPhase] = Math.max(

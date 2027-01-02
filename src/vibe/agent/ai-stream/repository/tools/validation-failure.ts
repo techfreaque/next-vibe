@@ -59,6 +59,7 @@ import {
   mediaReferenceFormat,
 } from "./media-reference-format";
 import { isPlainRecord } from "./plain-record";
+import { referenceLinkSource } from "./reference-link-source";
 import { markToolFailureLogged } from "./tool-failure-log";
 import {
   isSdkToolValidationMessage,
@@ -518,6 +519,10 @@ export async function logValidationFailure(
       wireArgumentKeys: wire?.argumentKeyPaths?.join(", ") || undefined,
       wrappedTargetOffered,
       referenceFormat,
+      referenceLinkSource:
+        referenceFormat === undefined
+          ? undefined
+          : referenceLinkSource(targetInput, state.p.messages),
       frameReferenceFormats: videoFrames?.frameReferenceEntries
         ?.map(({ role, urlFormat }) => `${role}=${urlFormat ?? "missing"}`)
         .join(", "),

@@ -61,6 +61,24 @@ describe("run_code sandbox isolation", () => {
     shutdownSandboxPool();
   });
 
+  it("says when the program itself starts, once, before its result", async () => {
+    let starts = 0;
+    const outcome = await runInSandbox(
+      {
+        code: "print(1)",
+        cwd: "/work",
+        files: [],
+        writableRoots: [],
+        onCodeStart: () => {
+          starts++;
+        },
+      },
+      logger,
+    );
+    expect(outcome).toMatchObject({ ok: true, result: { stdout: "1" } });
+    expect(starts).toBe(1);
+  }, 35_000);
+
   it("loads SciPy on demand alongside NumPy and Pillow", async () => {
     const outcome = await runInSandbox(
       {
