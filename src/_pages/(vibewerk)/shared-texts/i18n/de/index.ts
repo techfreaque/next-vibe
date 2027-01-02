@@ -114,7 +114,9 @@ export const translations = {
       account_suspended:
         "Ihr Konto ist gesperrt. Wenn Sie das für einen Fehler halten, schreiben Sie uns bitte.",
       account_locked:
-        "Zu viele Fehlversuche. Bitte warten Sie 15 Minuten oder setzen Sie Ihr Passwort zurück.",
+        "Zu viele Fehlversuche. Versuchen Sie es in {{minutes}} Min. noch einmal oder setzen Sie Ihr Passwort zurück.",
+      account_locked_wait:
+        "Zu viele Fehlversuche. Versuchen Sie es in {{minutes}} Min. noch einmal.",
       accountLockedDescription:
         "Ihr Konto wurde gesperrt. Bitte schreiben Sie uns.",
       invalid_credentials:

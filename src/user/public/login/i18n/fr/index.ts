@@ -321,7 +321,9 @@ export const translations: typeof enTranslations = {
     account_suspended:
       "Compte suspendu. Une erreur selon vous ? Écrivez au support.",
     account_locked:
-      "Trop de tentatives échouées. Attendez 15 minutes ou réinitialisez votre mot de passe. Pas encore de compte ? Inscrivez-vous.",
+      "Trop de tentatives échouées. Réessayez dans {{minutes}} min ou réinitialisez votre mot de passe. Pas encore de compte ? Inscrivez-vous.",
+    account_locked_wait:
+      "Trop de tentatives échouées. Réessayez dans {{minutes}} min. Pas encore de compte ? Inscrivez-vous.",
     accountLocked: "Le compte est verrouillé",
     accountLockedDescription:
       "Votre compte a été verrouillé. Veuillez contacter le support.",

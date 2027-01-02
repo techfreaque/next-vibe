@@ -5,7 +5,7 @@
 
 import "server-only";
 
-import { and, eq, ne } from "drizzle-orm";
+import { and, eq, ne, sql } from "drizzle-orm";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import type { ResponseType } from "next-vibe/core/route/response.schema";
 import {
@@ -213,6 +213,7 @@ export class PasswordUpdateRepository {
           .update(users)
           .set({
             password: hashedPassword,
+            credentialsChangedAt: sql`now()`,
             // An address change requested with the old password is void too.
             pendingEmail: null,
             updatedAt: new Date(),

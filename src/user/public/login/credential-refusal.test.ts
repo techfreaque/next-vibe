@@ -319,7 +319,7 @@ it("counts a browser sign-in during the failed-attempt lockout and keeps other c
     expect(browser.response.success).toBe(false);
     if (!browser.response.success) {
       expect(browser.response.errorType).toEqual(ErrorResponseTypes.FORBIDDEN);
-      expect(browser.response.message).toBe(t("errors.account_locked"));
+      expect(browser.response.message).toBe(t("errors.account_locked", { minutes: 15 }));
       expect(hasReportedHttpRefusal(browser.response)).toBe(true);
     }
     expect(browser.info).toHaveBeenCalledWith(
@@ -339,7 +339,7 @@ it("counts a browser sign-in during the failed-attempt lockout and keeps other c
     });
     expect(script.response.success).toBe(false);
     if (!script.response.success) {
-      expect(script.response.message).toBe(t("errors.account_locked"));
+      expect(script.response.message).toBe(t("errors.account_locked", { minutes: 15 }));
       expect(hasReportedHttpRefusal(script.response)).toBe(false);
       expect(httpFailureSource(script.response)).toMatchObject({
         denialCode: "login-account-locked",

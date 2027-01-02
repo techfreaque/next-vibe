@@ -316,7 +316,9 @@ export const translations: typeof enTranslations = {
     account_suspended:
       "Konto zawieszone. Uważasz, że to pomyłka? Napisz do supportu.",
     account_locked:
-      "Za dużo nieudanych prób. Odczekaj 15 minut albo zresetuj hasło. Nie masz konta? Zarejestruj się.",
+      "Za dużo nieudanych prób. Spróbuj ponownie za {{minutes}} min albo zresetuj hasło. Nie masz konta? Zarejestruj się.",
+    account_locked_wait:
+      "Za dużo nieudanych prób. Spróbuj ponownie za {{minutes}} min. Nie masz konta? Zarejestruj się.",
     accountLocked: "Konto jest zablokowane",
     accountLockedDescription:
       "Twoje konto zostało zablokowane. Skontaktuj się z pomocą techniczną.",

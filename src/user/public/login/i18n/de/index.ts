@@ -317,7 +317,9 @@ export const translations: typeof enTranslations = {
     account_suspended:
       "Konto gesperrt. Hältst du das für einen Fehler, schreib dem Support.",
     account_locked:
-      "Zu viele Fehlversuche. 15 Minuten warten oder Passwort zurücksetzen. Noch kein Konto? Registrieren.",
+      "Zu viele Fehlversuche. Versuch es in {{minutes}} Min. noch einmal oder setz dein Passwort zurück. Noch kein Konto? Registrieren.",
+    account_locked_wait:
+      "Zu viele Fehlversuche. Versuch es in {{minutes}} Min. noch einmal. Noch kein Konto? Registrieren.",
     accountLocked: "Konto ist gesperrt",
     accountLockedDescription: "Dein Konto wurde gesperrt. Schreib dem Support.",
     pendingEmail: "Bestätige zuerst deine E-Mail-Adresse, um dich anzumelden.",

@@ -311,7 +311,9 @@ export const translations = {
     account_suspended:
       "Account suspended. Contact support if you think this is a mistake.",
     account_locked:
-      "Too many failed attempts. Wait 15 minutes, or reset your password. No account yet? Sign up.",
+      "Too many failed attempts. Try again in {{minutes}} min, or reset your password. No account yet? Sign up.",
+    account_locked_wait:
+      "Too many failed attempts. Try again in {{minutes}} min. No account yet? Sign up.",
     accountLocked: "Account is locked",
     accountLockedDescription:
       "Your account has been locked. Please contact support.",

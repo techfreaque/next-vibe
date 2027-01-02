@@ -317,7 +317,9 @@ export const translations: typeof enTranslations = {
     account_suspended:
       "Účet je pozastavený. Ak si myslíš, že ide o chybu, kontaktuj podporu.",
     account_locked:
-      "Príliš veľa neúspešných pokusov. Počkaj 15 minút alebo obnov heslo. Ak ešte nemáš účet, zaregistruj sa.",
+      "Príliš veľa neúspešných pokusov. Skús to znova o {{minutes}} min alebo obnov heslo. Ak ešte nemáš účet, zaregistruj sa.",
+    account_locked_wait:
+      "Príliš veľa neúspešných pokusov. Skús to znova o {{minutes}} min. Ak ešte nemáš účet, zaregistruj sa.",
     accountLocked: "Účet je uzamknutý",
     accountLockedDescription: "Tvoj účet je uzamknutý. Kontaktuj podporu.",
     pendingEmail: "Pred prihlásením potvrď e-mail.",

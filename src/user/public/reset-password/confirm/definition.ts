@@ -62,11 +62,7 @@ const { POST } = createEndpoint({
         label: "confirm.fields.email.label",
         description: "confirm.fields.email.description",
         placeholder: "confirm.fields.email.placeholder",
-        schema: z
-          .email({
-            message: "confirm.fields.email.validation.invalid",
-          })
-          .transform((val) => val.toLowerCase().trim()),
+        schema: z.string().trim().toLowerCase().email({ message: "confirm.fields.email.validation.invalid" }),
       }),
       password: requestField(scopedTranslation, {
         type: WidgetType.FORM_FIELD,

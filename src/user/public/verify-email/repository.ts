@@ -347,6 +347,7 @@ export class VerifyEmailRepository {
         .update(users)
         .set({
           email: newEmail,
+          credentialsChangedAt: sql`now()`,
           pendingEmail: null,
           emailVerified: true,
           emailVerificationDeferredFor: null,

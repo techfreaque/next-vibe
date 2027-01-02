@@ -4,7 +4,7 @@
  */
 import "server-only";
 
-import { and, count, desc, eq, gt, isNull, or, sql } from "drizzle-orm";
+import { and, desc, eq, gt, isNull, or, sql } from "drizzle-orm";
 import { coreEnv } from "next-vibe/core/env";
 import { type CountryLanguage } from "next-vibe/core/i18n/core/config";
 import type { ResponseType } from "next-vibe/core/route/response.schema";
@@ -94,7 +94,8 @@ export interface LoginOptions {
 export class LoginRepository {
   /**
    * DB-backed rate limiting constants.
-   * An account is locked when MAX_FAILED_ATTEMPTS failures exist within WINDOW_MS.
+   * An account is locked when MAX_FAILED_ATTEMPTS failures exist within WINDOW_MS
+   * (wrong passwords only since the account has its present password and address).
    */
   private static readonly MAX_FAILED_ATTEMPTS = 5;
   private static readonly WINDOW_MS = 15 * 60 * 1000; // 15 minutes
@@ -229,18 +230,22 @@ export class LoginRepository {
         );
         const response = withRouteFailureSource(
           fail({
-            message: t("errors.account_locked"),
+            message: t(
+              lockout.resetHelps
+                ? "errors.account_locked"
+                : "errors.account_locked_wait",
+              { minutes: lockout.minutesLeft },
+            ),
             errorType: ErrorResponseTypes.FORBIDDEN,
           }),
           "handler-result",
           "login-account-locked",
-          { ...lockout, auditRecorded },
+          { ...lockout.evidence, auditRecorded },
         );
         // The lockout is the designed answer to repeated wrong passwords for
         // this email or from this address (prod 2026-12-08 asGDx9: four wrong
         // passwords on a phone, then three tries while locked). The form shows
-        // errors.account_locked (wait or reset the password) and the attempt
-        // is audited. Scripts and failed audit writes keep the warning.
+        // how long it lasts and the attempt is audited. Scripts and failed audit writes keep the warning.
         if (
           auditRecorded &&
           platform === Platform.NEXT_API &&
@@ -248,7 +253,7 @@ export class LoginRepository {
           (request.headers.get("accept")?.includes("application/json") ?? false)
         ) {
           logger.info(OperationalOutcome.LOGIN_ACCOUNT_LOCKED_REFUSED, {
-            ...lockout,
+            ...lockout.evidence,
             auditRecorded,
           });
           markHttpRefusalReported(response);
@@ -822,7 +827,7 @@ export class LoginRepository {
         const missing = !data.twoFactorCode || data.twoFactorCode.trim() === "";
         const auditRecorded = missing
           ? true
-          : await this.recordAttemptDb(email, ipAddress, false, false);
+          : await this.recordAttemptDb(email, ipAddress, false, false, true);
         logger.debug("Login blocked: two-factor code required/invalid", {
           userId: userRow.id,
           missing,
@@ -853,7 +858,7 @@ export class LoginRepository {
         return response;
       }
 
-      // Record successful attempt (clears lock for this email)
+      // For the sign-in statistics; earlier failures keep counting.
       await this.recordAttemptDb(email, ipAddress, true, false);
 
       // Create session and return user data
@@ -1183,6 +1188,7 @@ export class LoginRepository {
     ipAddress: string,
     succeeded: boolean,
     isBlocked: boolean,
+    isSecondFactor = false,
   ): Promise<boolean> {
     try {
       await db.insert(loginAttempts).values({
@@ -1190,6 +1196,7 @@ export class LoginRepository {
         ipAddress,
         success: succeeded,
         isBlocked,
+        isSecondFactor,
         failureCount: succeeded ? 0 : 1,
       });
       return true;
@@ -1207,27 +1214,39 @@ export class LoginRepository {
     email: string,
     ipAddress: string,
   ): Promise<{
-    failedAttempts: number;
-    emailMatches: number;
-    addressMatches: number;
-    hasAddress: boolean;
+    evidence: {
+      failedAttempts: number;
+      emailMatches: number;
+      addressMatches: number;
+      hasAddress: boolean;
+    };
+    minutesLeft: number;
+    resetHelps: boolean;
   } | null> {
     try {
+      const normalizedEmail = email.toLowerCase();
       const windowStart = new Date(Date.now() - LoginRepository.WINDOW_MS);
-      const emailMatch = eq(loginAttempts.email, email.toLowerCase());
+      const emailMatch = eq(loginAttempts.email, normalizedEmail);
       const hasAddress = ipAddress !== "unknown" && ipAddress !== "cli";
       const addressMatch = hasAddress
         ? eq(loginAttempts.ipAddress, ipAddress)
         : isNull(loginAttempts.ipAddress);
-      const [row] = await db
+      // Wrong passwords from before the account got its present password or
+      // address guessed at something that is gone. Counting them refused the
+      // right new password after "reset your password". Failures at other
+      // emails from this network and wrong second factors keep counting.
+      const credentialsSetAt = db
         .select({
-          failedAttempts: count(),
-          emailMatches:
-            sql<number>`count(*) filter (where ${emailMatch})`.mapWith(Number),
-          addressMatches:
-            sql<number>`count(*) filter (where ${addressMatch})`.mapWith(
-              Number,
-            ),
+          at: sql`coalesce(${users.credentialsChangedAt}, ${users.createdAt})`,
+        })
+        .from(users)
+        .where(eq(users.email, normalizedEmail));
+      const failures = await db
+        .select({
+          createdAt: loginAttempts.createdAt,
+          ownEmail: sql<boolean>`coalesce(${emailMatch}, false)`,
+          ownAddress: sql<boolean>`coalesce(${addressMatch}, false)`,
+          isSecondFactor: loginAttempts.isSecondFactor,
         })
         .from(loginAttempts)
         .where(
@@ -1236,11 +1255,33 @@ export class LoginRepository {
             eq(loginAttempts.success, false),
             eq(loginAttempts.isBlocked, false),
             gt(loginAttempts.createdAt, windowStart),
+            or(
+              sql`${loginAttempts.email} is distinct from ${normalizedEmail}`,
+              eq(loginAttempts.isSecondFactor, true),
+              sql`${loginAttempts.createdAt} >= coalesce((${credentialsSetAt}), '-infinity')`,
+            ),
           ),
-        );
-      return row && row.failedAttempts >= LoginRepository.MAX_FAILED_ATTEMPTS
-        ? { ...row, hasAddress }
-        : null;
+        )
+        .orderBy(desc(loginAttempts.createdAt));
+      const limit = LoginRepository.MAX_FAILED_ATTEMPTS;
+      // The lock ends when the failure that fills the limit leaves the window.
+      const deciding = failures[limit - 1];
+      if (!deciding) {
+        return null;
+      }
+      const endsAt = deciding.createdAt.getTime() + LoginRepository.WINDOW_MS;
+      return {
+        evidence: {
+          failedAttempts: failures.length,
+          emailMatches: failures.filter((row) => row.ownEmail).length,
+          addressMatches: failures.filter((row) => row.ownAddress).length,
+          hasAddress,
+        },
+        minutesLeft: Math.max(1, Math.ceil((endsAt - Date.now()) / 60_000)),
+        resetHelps:
+          failures.filter((row) => !row.ownEmail || row.isSecondFactor).length <
+          limit,
+      };
     } catch {
       // If DB is unreachable, fail open to avoid locking out every user.
       return null;

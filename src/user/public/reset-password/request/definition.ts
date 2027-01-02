@@ -57,12 +57,7 @@ const { POST } = createEndpoint({
           style: "none",
         },
         order: 4,
-        schema: z
-          .string()
-          .email({
-            message: "request.fields.email.validation.invalid",
-          })
-          .transform((val) => val.toLowerCase().trim()),
+        schema: z.string().trim().toLowerCase().email({ message: "request.fields.email.validation.invalid" }),
       }),
 
       formAlert: widgetField(scopedTranslation, {

@@ -33,6 +33,11 @@ export const users = pgTable(
     id: uuid("id").primaryKey().defaultRandom(),
     email: text("email").notNull().unique(),
     password: text("password").notNull(),
+    /**
+     * Last change of the password or the sign-in address, null = never since
+     * signup. Failed sign-ins from before it do not lock the account.
+     */
+    credentialsChangedAt: timestamp("credentials_changed_at"),
     privateName: text("private_name").notNull(),
     publicName: text("public_name").notNull(),
     /** Compared form of the public name, written only through public-name.ts. */
@@ -211,6 +216,8 @@ export const loginAttempts = pgTable(
     success: boolean("success").notNull().default(false),
     /** HTTP 429 / account-locked responses don't count as "real" attempts */
     isBlocked: boolean("is_blocked").notNull().default(false),
+    /** Right password, wrong second factor: a password reset does not forgive it. */
+    isSecondFactor: boolean("is_second_factor").notNull().default(false),
     /** Number of consecutive failures at time of insert (denormalised for fast reads) */
     failureCount: integer("failure_count").notNull().default(1),
     createdAt: timestamp("created_at").defaultNow().notNull(),

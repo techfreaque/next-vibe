@@ -70,7 +70,12 @@ export class FirstAdminRepository {
       if (target) {
         await tx
           .update(users)
-          .set({ email: login.email, password, emailVerified: true })
+          .set({
+            email: login.email,
+            password,
+            credentialsChangedAt: sql`now()`,
+            emailVerified: true,
+          })
           .where(eq(users.id, target.id));
         // Whoever signed in with the shipped password is out.
         await tx.delete(sessions).where(eq(sessions.userId, target.id));

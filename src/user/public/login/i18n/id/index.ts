@@ -315,7 +315,9 @@ export const translations: typeof enTranslations = {
     account_suspended:
       "Akun ditangguhkan. Hubungi dukungan jika menurut Anda ini keliru.",
     account_locked:
-      "Terlalu banyak percobaan gagal. Tunggu 15 menit atau atur ulang kata sandi Anda. Belum punya akun? Buat akun.",
+      "Terlalu banyak percobaan gagal. Coba lagi dalam {{minutes}} menit atau atur ulang kata sandi Anda. Belum punya akun? Buat akun.",
+    account_locked_wait:
+      "Terlalu banyak percobaan gagal. Coba lagi dalam {{minutes}} menit. Belum punya akun? Buat akun.",
     accountLocked: "Akun terkunci",
     accountLockedDescription: "Akun Anda terkunci. Hubungi tim dukungan.",
     pendingEmail: "Konfirmasi email Anda sebelum masuk.",

@@ -315,7 +315,9 @@ export const translations: typeof enTranslations = {
     account_suspended:
       "Cuenta suspendida. Si crees que hay un error, contacta con soporte.",
     account_locked:
-      "Demasiados intentos fallidos. Espera 15 minutos o restablece tu contraseña. ¿Todavía no tienes cuenta? Regístrate.",
+      "Demasiados intentos fallidos. Vuelve a probar en {{minutes}} min o restablece tu contraseña. ¿Todavía no tienes cuenta? Regístrate.",
+    account_locked_wait:
+      "Demasiados intentos fallidos. Vuelve a probar en {{minutes}} min. ¿Todavía no tienes cuenta? Regístrate.",
     accountLocked: "Cuenta bloqueada",
     accountLockedDescription: "Tu cuenta está bloqueada. Contacta con soporte.",
     pendingEmail: "Confirma tu correo antes de iniciar sesión.",
