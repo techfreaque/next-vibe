@@ -201,4 +201,54 @@ export const translations: typeof enTranslations = {
       },
     },
   },
+  own: {
+    trade: {
+      title: "Jeden dzień na budowie.",
+      text: "Kto gdzie jedzie, wiadomo już w piątek. Ile to trwało, wiadomo jeszcze tego samego dnia.",
+      office: "W biurze",
+      plan: {
+        when: "W piątek",
+        title: "Tydzień jest gotowy.",
+        text: "Ktoś ma dwie roboty naraz albo urlop? Widać to na czerwono, zanim ktoś będzie czekał na darmo.",
+      },
+      start: {
+        title: "{{name}} wie, dokąd jechać.",
+        text: "Swój tydzień ma w telefonie. Dziś: {{customer}}, do {{until}}.",
+      },
+      end: {
+        title: "Koniec na dziś.",
+        text: "Początek, koniec, przerwa. Program sam liczy. Godziny pracy: {{hours}}.",
+      },
+      pause: {
+        title: "A przerwa?",
+        text: "Przy ponad {{hours}} godzinach pracy trzeba zrobić {{minutes}} minut przerwy. Jeśli jej brakuje, program to powie.",
+      },
+      open: {
+        title: "Żadna godzina nie przepada.",
+        text: "Czego nie ma jeszcze na fakturze, zostaje na liście.",
+      },
+    },
+    office: {
+      title: "Każda umowa ma\nswój ostatni dzień.",
+      text: "Kto go przegapi, płaci dalej. Program sam go wylicza i przypomina wcześniej.",
+      by: "Wypowiedzieć do {{date}}",
+    },
+    security: {
+      title: "Kto co zrobił\ni kiedy?",
+      text: "Przy następnym audycie ktoś o to zapyta. Przy zadaniu jest każdy krok: kto, którego dnia, o której. Te od AI też.",
+      progress:
+        "Trzy z pięciu kont są zablokowane. Dwa są jeszcze potrzebne księgowości, do końca tygodnia.",
+      check:
+        "Dwa konta są nadal otwarte. Przypomnienie jest napisane i czeka na zgodę.",
+    },
+    townHall: {
+      title: "Od uchwały\ndo lampy.",
+      text: "Na placu zabaw jest ciemno. Rada głosuje. I co dalej?",
+      order: {
+        title: "Lampa jest zamówiona",
+        text: "Cena, ilość i termin dostawy są w zamówieniu. Kto chce wiedzieć, kiedy przyjdzie, po prostu sprawdza.",
+      },
+      after: "A na następnej sesji wystarczy powiedzieć: świeci.",
+    },
+  },
 };

@@ -198,4 +198,54 @@ export const translations = {
       },
     },
   },
+  own: {
+    trade: {
+      title: "One day on site.",
+      text: "Who goes where is settled on Friday. How long it took is written down by evening.",
+      office: "At the office",
+      plan: {
+        when: "On Friday",
+        title: "The week is planned.",
+        text: "Booked twice or on leave? It shows in red, before anyone stands around waiting.",
+      },
+      start: {
+        title: "{{name}} knows where to go.",
+        text: "His week is on his phone. Today: {{customer}}, until {{until}}.",
+      },
+      end: {
+        title: "Clock off.",
+        text: "Start, finish, break. The program works out that it makes {{hours}} hours.",
+      },
+      pause: {
+        title: "Forgot the break?",
+        text: "After more than {{hours}} hours of work, the law asks for a {{minutes}}-minute break. If it’s missing, the program says so.",
+      },
+      open: {
+        title: "No hour gets lost.",
+        text: "Whatever isn’t on an invoice yet stays on the list.",
+      },
+    },
+    office: {
+      title: "Every contract has\na last day.",
+      text: "Miss it and you keep paying. The program works it out and tells you in time.",
+      by: "Cancel by {{date}}",
+    },
+    security: {
+      title: "Who did what,\nand when?",
+      text: "At the next audit, someone will ask. Every step is on the finding, with name, day and time. The AI’s steps too.",
+      progress:
+        "Three of the five accounts are locked. Accounting still needs the other two until the end of the week.",
+      check:
+        "Two accounts are still open. The reminder is written and waiting for a yes.",
+    },
+    townHall: {
+      title: "From the vote\nto the light.",
+      text: "The playground is dark. The council votes. And then?",
+      order: {
+        title: "The light is on order",
+        text: "Price, quantity and delivery date are in the order. Anyone who wonders when it’s coming can look.",
+      },
+      after: "And at the next meeting, all you have to say is: it’s on.",
+    },
+  },
 };

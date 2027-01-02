@@ -201,4 +201,54 @@ export const translations: typeof enTranslations = {
       },
     },
   },
+  own: {
+    trade: {
+      title: "Sehari di proyek.",
+      text: "Siapa pergi ke mana sudah pasti sejak Jumat. Berapa lama kerjanya sudah tercatat sore itu juga.",
+      office: "Di kantor",
+      plan: {
+        when: "Hari Jumat",
+        title: "Minggu depan sudah siap.",
+        text: "Ada yang dijadwalkan di dua tempat atau sedang cuti? Tampil merah, sebelum ada yang menunggu sia-sia.",
+      },
+      start: {
+        title: "{{name}} tahu harus ke mana.",
+        text: "Jadwal seminggu ada di ponselnya. Hari ini: {{customer}}, sampai {{until}}.",
+      },
+      end: {
+        title: "Waktunya pulang.",
+        text: "Mulai, selesai, istirahat. Program yang menghitung: {{hours}} jam.",
+      },
+      pause: {
+        title: "Lupa istirahat?",
+        text: "Kalau bekerja lebih dari {{hours}} jam, wajib istirahat {{minutes}} menit. Kalau belum ada, program memberi tahu.",
+      },
+      open: {
+        title: "Tidak ada jam yang hilang.",
+        text: "Yang belum masuk faktur tetap ada di daftar.",
+      },
+    },
+    office: {
+      title: "Setiap kontrak punya\nhari terakhir.",
+      text: "Kalau terlewat, Anda terus membayar. Program menghitung tanggalnya dan memberi tahu sebelumnya.",
+      by: "Batalkan paling lambat {{date}}",
+    },
+    security: {
+      title: "Siapa melakukan apa,\ndan kapan?",
+      text: "Di audit berikutnya pasti ada yang bertanya. Setiap langkah tercatat dengan nama, hari dan jam. Langkah AI juga.",
+      progress:
+        "Tiga dari lima akun sudah diblokir. Dua lagi masih dipakai bagian akuntansi sampai akhir minggu.",
+      check:
+        "Dua akun masih terbuka. Pengingatnya sudah ditulis dan menunggu persetujuan.",
+    },
+    townHall: {
+      title: "Dari keputusan\nsampai lampu.",
+      text: "Taman bermain gelap. Dewan memutuskan. Lalu?",
+      order: {
+        title: "Lampunya sudah dipesan",
+        text: "Harga, jumlah dan tanggal kirim ada di pesanan. Siapa pun yang ingin tahu kapan datang, tinggal lihat.",
+      },
+      after: "Dan di rapat berikutnya cukup bilang: lampunya sudah menyala.",
+    },
+  },
 };

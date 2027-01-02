@@ -30,10 +30,6 @@ import {
 } from "next-vibe/unified-ui/_shared/use-widget-context";
 import { apiClient } from "next-vibe/unified-ui/hooks/store";
 import {
-  RecordChatter,
-  type RecordChatterEvent,
-} from "next-vibe/unified-ui/templates/record/chatter";
-import {
   RecordFieldGroup,
   RecordFieldGroups,
   RecordFormView,
@@ -44,40 +40,19 @@ import { useRecordPage } from "next-vibe/unified-ui/templates/record/page-contex
 import { RecordStatusbar } from "next-vibe/unified-ui/templates/record/statusbar";
 import { type JSX, type ReactNode, useState } from "react";
 
-import {
-  ProjectTaskStatus,
-  ProjectTaskStatusDB,
-  TaskActivityKind,
-} from "../../../enum";
+import { ProjectTaskStatus, ProjectTaskStatusDB } from "../../../enum";
 import {
   ProjectsBackButton,
   TASK_VARIANT,
   TaskStatusPill,
   useHoursLabel,
 } from "../../../shared/widget-parts";
+import { TaskActivityLog } from "../../shared/activity-log";
 import { formatTaskLink } from "../../shared/links";
 import type definition from "./definition";
 import type { TaskGetResponseOutput } from "./definition";
 
 type Task = TaskGetResponseOutput;
-
-/** Label key of each field an edit can change, for the activity log. */
-const FIELD_LABEL = {
-  title: "fields.title.label",
-  description: "fields.taskDescription.label",
-  parentId: "fields.parentId.label",
-  assigneeEmployeeId: "fields.assigneeEmployeeId.label",
-  assigneeLabel: "fields.assigneeLabel.label",
-  priority: "fields.priority.label",
-  deadline: "fields.deadline.label",
-  plannedHours: "fields.plannedHours.label",
-  tags: "fields.tags.label",
-  links: "fields.links.label",
-} as const;
-
-function isFieldKey(key: string): key is keyof typeof FIELD_LABEL {
-  return Object.hasOwn(FIELD_LABEL, key);
-}
 
 function isUrl(target: string): boolean {
   return /^https?:\/\//iu.test(target);
@@ -282,62 +257,6 @@ function TaskRecord({ data }: { data: Task }): JSX.Element {
     </>
   ) : null;
 
-  const author = (activity: Task["activities"][number]): string =>
-    activity.authorAgent
-      ? t("widget.agentAuthor", { name: activity.authorAgent })
-      : (activity.authorName ?? t("widget.someone"));
-  const events = data.activities.map((activity): RecordChatterEvent => {
-    const date = new Date(activity.createdAt);
-    const who = author(activity);
-    switch (activity.kind) {
-      case TaskActivityKind.COMMENT:
-        return {
-          id: activity.id,
-          date,
-          label: t("widget.activityComment", { author: who }),
-          tone: activity.authorAgent ? "default" : "warning",
-          content: activity.body ? <Markdown content={activity.body} /> : null,
-        };
-      case TaskActivityKind.STATUS:
-        return {
-          id: activity.id,
-          date,
-          label: t("widget.activityStatus", {
-            author: who,
-            from: activity.fromStatus ? t(activity.fromStatus) : "",
-            to: activity.toStatus ? t(activity.toStatus) : "",
-          }),
-          tone:
-            activity.toStatus === ProjectTaskStatus.DONE
-              ? "success"
-              : activity.toStatus === ProjectTaskStatus.CANCELLED
-                ? "danger"
-                : "default",
-        };
-      case TaskActivityKind.UPDATED:
-        return {
-          id: activity.id,
-          date,
-          label: t("widget.activityUpdated", {
-            author: who,
-            fields: activity.changedFields
-              .map((field) =>
-                isFieldKey(field) ? t(FIELD_LABEL[field]) : field,
-              )
-              .join(", "),
-          }),
-        };
-      case TaskActivityKind.CREATED:
-      default:
-        return {
-          id: activity.id,
-          date,
-          label: t("widget.activityCreated", { author: who }),
-          tone: "success",
-        };
-    }
-  });
-
   const composer = canWrite ? (
     <Div className="flex min-w-0 flex-col gap-2">
       <Textarea
@@ -380,16 +299,7 @@ function TaskRecord({ data }: { data: Task }): JSX.Element {
   const chatter = (
     <Div className="flex min-w-0 flex-col gap-3">
       {composer}
-      <RecordChatter
-        locale={locale}
-        title={t("widget.activityLog")}
-        events={events}
-        empty={
-          <Span className="text-sm text-muted-foreground">
-            {t("widget.noActivity")}
-          </Span>
-        }
-      />
+      <TaskActivityLog activities={data.activities} locale={locale} />
     </Div>
   );
 

@@ -200,4 +200,54 @@ export const translations: typeof enTranslations = {
       },
     },
   },
+  own: {
+    trade: {
+      title: "Ein Tag auf der Baustelle.",
+      text: "Wer wohin fährt, steht am Freitag fest. Wie lange es gedauert hat, steht am Abend da.",
+      office: "Im Büro",
+      plan: {
+        when: "Am Freitag",
+        title: "Die Woche steht.",
+        text: "Ist jemand doppelt verplant oder im Urlaub, steht das in Rot da. Dann hat noch keiner umsonst gewartet.",
+      },
+      start: {
+        title: "{{name}} weiß, wohin.",
+        text: "Auf dem Handy steht seine Woche. Heute: {{customer}}, bis {{until}}.",
+      },
+      end: {
+        title: "Feierabend eintragen.",
+        text: "Anfang, Ende, Pause. Dass das {{hours}} Stunden sind, rechnet das Programm aus.",
+      },
+      pause: {
+        title: "Pause vergessen?",
+        text: "Nach mehr als {{hours}} Stunden Arbeit sind {{minutes}} Minuten Pause vorgeschrieben. Fehlt sie, sagt es das Programm.",
+      },
+      open: {
+        title: "Keine Stunde geht verloren.",
+        text: "Was noch auf keiner Rechnung steht, bleibt in der Liste.",
+      },
+    },
+    office: {
+      title: "Jeder Vertrag hat\neinen letzten Tag.",
+      text: "Wer ihn verpasst, zahlt weiter. Das Programm rechnet ihn aus und meldet sich vorher.",
+      by: "Kündigen bis {{date}}",
+    },
+    security: {
+      title: "Wer hat was getan,\nund wann?",
+      text: "Bei der nächsten Prüfung fragt das jemand. Am Befund steht jeder Schritt mit Name, Tag und Uhrzeit. Auch jeder, den die KI gemacht hat.",
+      progress:
+        "Drei von fünf Konten sind gesperrt. Zwei braucht die Buchhaltung noch, bis Ende der Woche.",
+      check:
+        "Zwei Konten sind noch offen. Die Erinnerung ist geschrieben und wartet auf ein Ja.",
+    },
+    townHall: {
+      title: "Vom Beschluss\nbis zur Lampe.",
+      text: "Am Spielplatz ist es dunkel. Der Rat stimmt ab. Und dann?",
+      order: {
+        title: "Die Lampe ist bestellt",
+        text: "Preis, Menge und Liefertag stehen in der Bestellung. Wer fragt, wann sie kommt, sieht nach.",
+      },
+      after: "Und in der nächsten Sitzung sagen Sie nur: Sie brennt.",
+    },
+  },
 };

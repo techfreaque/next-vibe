@@ -201,4 +201,54 @@ export const translations: typeof enTranslations = {
       },
     },
   },
+  own: {
+    trade: {
+      title: "Un día en la obra.",
+      text: "El viernes ya se sabe quién va adónde. Y por la tarde queda apuntado cuánto se tardó.",
+      office: "En la oficina",
+      plan: {
+        when: "El viernes",
+        title: "La semana está lista.",
+        text: "¿Alguien está en dos sitios a la vez o de vacaciones? Sale en rojo, antes de que nadie espere en balde.",
+      },
+      start: {
+        title: "{{name}} sabe adónde ir.",
+        text: "Lleva su semana en el móvil. Hoy: {{customer}}, hasta las {{until}}.",
+      },
+      end: {
+        title: "Fin de la jornada.",
+        text: "Entrada, salida, pausa. El programa echa la cuenta: {{hours}} horas.",
+      },
+      pause: {
+        title: "¿Y la pausa?",
+        text: "Con más de {{hours}} horas de trabajo, la ley pide {{minutes}} minutos de pausa. Si falta, el programa lo dice.",
+      },
+      open: {
+        title: "No se pierde ni una hora.",
+        text: "Lo que aún no está en una factura sigue en la lista.",
+      },
+    },
+    office: {
+      title: "Todo contrato tiene\nun último día.",
+      text: "Si se le pasa, sigue pagando. El programa lo calcula y le avisa antes.",
+      by: "Cancelar hasta el {{date}}",
+    },
+    security: {
+      title: "¿Quién hizo qué,\ny cuándo?",
+      text: "En la próxima auditoría alguien lo preguntará. Cada paso queda en el hallazgo con nombre, día y hora. También los de la IA.",
+      progress:
+        "Tres de las cinco cuentas están bloqueadas. Contabilidad necesita las otras dos hasta el final de la semana.",
+      check:
+        "Quedan dos cuentas abiertas. El recordatorio está escrito y espera un sí.",
+    },
+    townHall: {
+      title: "Del pleno\na la farola.",
+      text: "El parque infantil está a oscuras. El pleno vota. ¿Y luego?",
+      order: {
+        title: "La farola está pedida",
+        text: "Precio, cantidad y fecha de entrega están en el pedido. Quien quiera saber cuándo llega, lo mira.",
+      },
+      after: "Y en el próximo pleno solo tendrá que decir: ya da luz.",
+    },
+  },
 };

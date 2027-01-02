@@ -201,4 +201,54 @@ export const translations: typeof enTranslations = {
       },
     },
   },
+  own: {
+    trade: {
+      title: "Um dia na obra.",
+      text: "Na sexta já está definido quem vai para onde. No fim do dia, está anotado quanto tempo levou.",
+      office: "No escritório",
+      plan: {
+        when: "Na sexta",
+        title: "A semana está pronta.",
+        text: "Alguém em dois lugares ao mesmo tempo ou de férias? Aparece em vermelho, antes que alguém espere à toa.",
+      },
+      start: {
+        title: "{{name}} sabe para onde ir.",
+        text: "A semana dele está no celular. Hoje: {{customer}}, até {{until}}.",
+      },
+      end: {
+        title: "Fim do expediente.",
+        text: "Início, fim, pausa. Quem faz a conta é o programa: {{hours}} horas.",
+      },
+      pause: {
+        title: "E a pausa?",
+        text: "Com mais de {{hours}} horas de trabalho, a lei pede {{minutes}} minutos de pausa. Se faltar, o programa avisa.",
+      },
+      open: {
+        title: "Nenhuma hora se perde.",
+        text: "O que ainda não entrou numa fatura continua na lista.",
+      },
+    },
+    office: {
+      title: "Todo contrato tem\num último dia.",
+      text: "Quem perde esse dia continua pagando. O programa calcula a data e avisa antes.",
+      by: "Cancelar até {{date}}",
+    },
+    security: {
+      title: "Quem fez o quê,\ne quando?",
+      text: "Na próxima auditoria, alguém vai perguntar. Cada passo fica registrado com nome, dia e hora. Os da IA também.",
+      progress:
+        "Três das cinco contas estão bloqueadas. A contabilidade ainda precisa das outras duas até o fim da semana.",
+      check:
+        "Duas contas continuam abertas. O lembrete está escrito e espera um sim.",
+    },
+    townHall: {
+      title: "Da votação\nao poste de luz.",
+      text: "O parquinho está no escuro. A câmara vota. E depois?",
+      order: {
+        title: "O poste está encomendado",
+        text: "Preço, quantidade e data de entrega estão no pedido. Quem quer saber quando chega, é só olhar.",
+      },
+      after: "E na próxima sessão, basta dizer: está aceso.",
+    },
+  },
 };

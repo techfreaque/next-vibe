@@ -15,6 +15,7 @@ import { EnquirySection } from "../../_components/enquiry-section";
 import { Facts } from "../../_components/facts";
 import { type Field, FIELD_FACTS, fieldOfSlug } from "../../_components/fields";
 import { SiteFrame, YOURS_ID } from "../../_components/frame";
+import { OwnSection } from "../../_components/own-section";
 import { PageHead } from "../../_components/page-head";
 import { Band, Headline } from "../../_components/section";
 import { pickApps, type SiteApp } from "../../_components/site-app";
@@ -110,6 +111,12 @@ export function TanstackPage({
             }))}
           />
         </Band>
+
+        {field !== "townHall" && (
+          <Band className="pt-5 md:pt-0 xl:pt-0">
+            <OwnSection locale={locale} field={field} apps={apps} />
+          </Band>
+        )}
 
         <Band id={YOURS_ID} ground="yours" className="xl:py-20">
           <YourNote locale={locale} only={facts.example} />

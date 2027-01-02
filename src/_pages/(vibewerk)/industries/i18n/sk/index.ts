@@ -201,4 +201,54 @@ export const translations: typeof enTranslations = {
       },
     },
   },
+  own: {
+    trade: {
+      title: "Jeden deň na stavbe.",
+      text: "Kto kam ide, je jasné už v piatok. Koľko to trvalo, je zapísané ešte v ten deň.",
+      office: "V kancelárii",
+      plan: {
+        when: "V piatok",
+        title: "Týždeň je hotový.",
+        text: "Má niekto dve práce naraz alebo dovolenku? Svieti to načerveno skôr, než niekto čaká zbytočne.",
+      },
+      start: {
+        title: "{{name}} vie, kam ísť.",
+        text: "Svoj týždeň má v mobile. Dnes: {{customer}}, do {{until}}.",
+      },
+      end: {
+        title: "Padla.",
+        text: "Začiatok, koniec, prestávka. Zvyšok zráta program. Odpracované hodiny: {{hours}}.",
+      },
+      pause: {
+        title: "A prestávka?",
+        text: "Pri viac ako {{hours}} hodinách práce je povinná prestávka {{minutes}} minút. Ak chýba, program to povie.",
+      },
+      open: {
+        title: "Žiadna hodina sa nestratí.",
+        text: "Čo ešte nie je na faktúre, ostáva v zozname.",
+      },
+    },
+    office: {
+      title: "Každá zmluva má\nsvoj posledný deň.",
+      text: "Kto ho zmešká, platí ďalej. Program ho vypočíta a ozve sa vopred.",
+      by: "Vypovedať do {{date}}",
+    },
+    security: {
+      title: "Kto čo urobil\na kedy?",
+      text: "Pri ďalšom audite sa na to niekto opýta. Pri náleze je každý krok s menom, dňom a hodinou. Aj tie, ktoré urobila AI.",
+      progress:
+        "Tri z piatich účtov sú zablokované. Dva ešte potrebuje účtovníctvo, do konca týždňa.",
+      check:
+        "Dva účty sú stále otvorené. Pripomienka je napísaná a čaká na súhlas.",
+    },
+    townHall: {
+      title: "Od uznesenia\npo lampu.",
+      text: "Na ihrisku je tma. Zastupiteľstvo hlasuje. A čo potom?",
+      order: {
+        title: "Lampa je objednaná",
+        text: "Cena, množstvo a termín dodania sú v objednávke. Kto chce vedieť, kedy príde, pozrie sa.",
+      },
+      after: "A na ďalšom zasadnutí stačí povedať: svieti.",
+    },
+  },
 };

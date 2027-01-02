@@ -201,4 +201,54 @@ export const translations: typeof enTranslations = {
       },
     },
   },
+  own: {
+    trade: {
+      title: "Una giornata in cantiere.",
+      text: "Chi va dove si decide il venerdì. Quanto ci è voluto è scritto la sera stessa.",
+      office: "In ufficio",
+      plan: {
+        when: "Il venerdì",
+        title: "La settimana è pronta.",
+        text: "Qualcuno è in due posti insieme o in ferie? Si vede in rosso, prima che qualcuno aspetti per niente.",
+      },
+      start: {
+        title: "{{name}} sa dove andare.",
+        text: "Ha la sua settimana sul telefono. Oggi: {{customer}}, fino alle {{until}}.",
+      },
+      end: {
+        title: "Giornata finita.",
+        text: "Inizio, fine, pausa. Il conto lo fa il programma: {{hours}} ore.",
+      },
+      pause: {
+        title: "E la pausa?",
+        text: "Oltre le {{hours}} ore di lavoro la legge chiede {{minutes}} minuti di pausa. Se mancano, il programma lo dice.",
+      },
+      open: {
+        title: "Nessuna ora va persa.",
+        text: "Quello che non è ancora in fattura resta in elenco.",
+      },
+    },
+    office: {
+      title: "Ogni contratto ha\nun ultimo giorno.",
+      text: "Se sfugge, si continua a pagare. Il programma lo calcola e avvisa prima.",
+      by: "Disdire entro il {{date}}",
+    },
+    security: {
+      title: "Chi ha fatto cosa,\ne quando?",
+      text: "Al prossimo audit qualcuno lo chiederà. Ogni passo è scritto lì, con nome, giorno e ora. Anche quelli dell’IA.",
+      progress:
+        "Tre account su cinque sono bloccati. Gli altri due servono ancora alla contabilità, fino a fine settimana.",
+      check:
+        "Due account sono ancora aperti. Il promemoria è scritto e aspetta un sì.",
+    },
+    townHall: {
+      title: "Dalla delibera\nal lampione.",
+      text: "Il parco giochi è al buio. Il consiglio vota. E poi?",
+      order: {
+        title: "Il lampione è ordinato",
+        text: "Prezzo, quantità e data di consegna sono nell’ordine. Chi vuole sapere quando arriva, guarda lì.",
+      },
+      after: "E alla prossima seduta basta dire: è acceso.",
+    },
+  },
 };

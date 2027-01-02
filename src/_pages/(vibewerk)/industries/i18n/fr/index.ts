@@ -201,4 +201,54 @@ export const translations: typeof enTranslations = {
       },
     },
   },
+  own: {
+    trade: {
+      title: "Une journée sur le chantier.",
+      text: "Qui va où, c’est décidé le vendredi. Combien de temps ça a pris, c’est noté le soir même.",
+      office: "Au bureau",
+      plan: {
+        when: "Le vendredi",
+        title: "La semaine est prête.",
+        text: "Quelqu’un est prévu à deux endroits ou en congé ? C’est écrit en rouge, avant que quelqu’un n’attende pour rien.",
+      },
+      start: {
+        title: "{{name}} sait où aller.",
+        text: "Sa semaine est sur son téléphone. Aujourd’hui : {{customer}}, jusqu’à {{until}}.",
+      },
+      end: {
+        title: "La journée est finie.",
+        text: "Début, fin, pause. Le programme calcule : {{hours}} heures.",
+      },
+      pause: {
+        title: "Et la pause ?",
+        text: "Dès {{hours}} heures de travail, {{minutes}} minutes de pause sont obligatoires. Si elles manquent, le programme le dit.",
+      },
+      open: {
+        title: "Aucune heure ne se perd.",
+        text: "Ce qui n’est pas encore facturé reste sur la liste.",
+      },
+    },
+    office: {
+      title: "Chaque contrat a\nson dernier jour.",
+      text: "Si vous le ratez, vous continuez à payer. Le programme le calcule et vous prévient avant.",
+      by: "À résilier avant le {{date}}",
+    },
+    security: {
+      title: "Qui a fait quoi,\net quand ?",
+      text: "Au prochain audit, quelqu’un posera la question. Chaque étape est notée avec le nom, le jour et l’heure. Celles de l’IA aussi.",
+      progress:
+        "Trois comptes sur cinq sont bloqués. La comptabilité a encore besoin des deux autres jusqu’à la fin de la semaine.",
+      check:
+        "Deux comptes sont encore ouverts. Le rappel est rédigé et attend un oui.",
+    },
+    townHall: {
+      title: "Du vote\nau lampadaire.",
+      text: "L’aire de jeux est dans le noir. Le conseil vote. Et après ?",
+      order: {
+        title: "Le lampadaire est commandé",
+        text: "Prix, quantité et date de livraison sont dans la commande. Pour savoir quand il arrive, il suffit de regarder.",
+      },
+      after: "Et à la prochaine séance, vous direz juste : il est allumé.",
+    },
+  },
 };

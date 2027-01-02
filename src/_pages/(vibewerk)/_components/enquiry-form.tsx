@@ -65,8 +65,8 @@ export function EnquiryForm({
   const [email, setEmail] = useTyped("email");
   const { message, write } = useEnquiryDraft();
   const [checked, setChecked] = useState(false);
-  /** Fields the visitor filled in and went on from. An empty one can wait. */
-  const [filled, setFilled] = useState<readonly EnquiryField[]>([]);
+  /** Fields the visitor went on from. An empty one can wait. */
+  const [left, setLeft] = useState<readonly EnquiryField[]>([]);
   // Sent before the page is ready, the enquiry would leave this form.
   const ready = useSyncExternalStore(
     neverChanges,
@@ -120,14 +120,13 @@ export function EnquiryForm({
     );
   }
 
+  const typed = { name, email, message };
   const wrong = (field: EnquiryField): boolean =>
-    (checked || filled.includes(field)) && invalid.has(field);
+    invalid.has(field) &&
+    (checked || (left.includes(field) && typed[field].trim() !== ""));
 
-  const leave = (field: EnquiryField, value: string): void =>
-    setFilled((before) => [
-      ...before.filter((other) => other !== field),
-      ...(value.trim() === "" ? [] : [field]),
-    ]);
+  const leave = (field: EnquiryField): void =>
+    setLeft((before) => (before.includes(field) ? before : [...before, field]));
 
   const problem = (field: EnquiryField): JSX.Element | null =>
     wrong(field) ? (
@@ -167,7 +166,7 @@ export function EnquiryForm({
           id={ENQUIRY_MESSAGE_ID}
           value={message}
           onChangeText={write}
-          onBlur={({ target }) => leave("message", target.value ?? "")}
+          onBlur={() => leave("message")}
           {...hint("message")}
           rows={1}
           minRows={1}
@@ -187,7 +186,7 @@ export function EnquiryForm({
             id="enquiry-name"
             value={name}
             onChangeText={setName}
-            onBlur={({ target }) => leave("name", target.value ?? "")}
+            onBlur={() => leave("name")}
             {...hint("name")}
             autoComplete="name"
             className={cn(line("name"), "h-12 text-xl")}
@@ -203,7 +202,7 @@ export function EnquiryForm({
             type="email"
             value={email}
             onChangeText={setEmail}
-            onBlur={({ target }) => leave("email", target.value ?? "")}
+            onBlur={() => leave("email")}
             {...hint("email")}
             autoComplete="email"
             className={cn(line("email"), "h-12 text-xl")}
