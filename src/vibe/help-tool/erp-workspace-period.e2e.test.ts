@@ -134,15 +134,6 @@ describe("ERP workspace controls", () => {
             expect(reply.ok()).toBe(true);
             continue;
           }
-          if (alias === "coa-tax-report") {
-            const filter = view.getByRole("button", {
-              name: chart("taxReport.widget.filters"),
-              exact: true,
-            });
-            if ((await filter.getAttribute("aria-expanded")) === "false") {
-              await filter.click();
-            }
-          }
           const lastMonth = view.getByRole("radio", {
             name: previousMonth,
             exact: true,
