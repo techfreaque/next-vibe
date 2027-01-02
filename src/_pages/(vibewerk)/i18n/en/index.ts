@@ -404,7 +404,7 @@ export const translations = {
   missing: {
     metaTitle: "Page not found",
     title: "This page\ndoes not exist.",
-    text: "This page does not exist, or no longer does. You find all apps and the prices here:",
+    text: "It may have moved. You find all apps and the prices here:",
   },
   imprint: {
     title: "Legal notice",
