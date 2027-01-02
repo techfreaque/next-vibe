@@ -248,7 +248,9 @@ it("gives accounts linked only by a network their own allowance back, no second 
   expect(await anchorOf(vpn.member)).toBe(vpn.member);
   expect(await anchorOf(server.member)).toBe(server.member);
 
-  const period = new Date().toISOString().slice(0, 7);
+  // The month the bonus is looked up in: the product's, not the UTC one.
+  const { monthPeriod } = await import("./personal-links");
+  const period = monthPeriod(new Date());
   await claim(vpn.member, "asn:64500", {
     kind: "newsletter",
     period,
