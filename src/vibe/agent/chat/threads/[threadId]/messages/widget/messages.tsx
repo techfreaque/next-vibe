@@ -115,6 +115,9 @@ interface ChatMessagesProps {
   showBranding: boolean;
 }
 
+/** This close to the end, in pixels, the reader counts as standing at it. */
+const BOTTOM_THRESHOLD = 80;
+
 export function ChatMessages({ showBranding }: ChatMessagesProps): JSX.Element {
   const inputHeight = useInputHeight();
   const user = useWidgetUser();
@@ -364,6 +367,8 @@ export function ChatMessages({ showBranding }: ChatMessagesProps): JSX.Element {
   const messagesContainerRef = useRef<DivRefObject>(null);
   /** The view follows the end of the chat. */
   const stickyBottomRef = useRef(true);
+  /** How far above the end the reader stood before the newest change, in pixels. */
+  const distanceFromEndRef = useRef(0);
   /** Where the reader is while an older page is on its way into the list. */
   const readingPlaceRef = useRef<{
     /** The first row of the list once the older page is in it. */
@@ -931,6 +936,33 @@ export function ChatMessages({ showBranding }: ChatMessagesProps): JSX.Element {
     [sendMessage],
   );
 
+  // Whether the view follows the end, decided when a chat opens and with every
+  // new message. A public chat opens at its first message, so files of its old
+  // answers that finish loading below must not pull the reader down.
+  const newestMessageId = activeThreadMessages.at(-1)?.id;
+  const answerIsRunning =
+    messagesData?.streamingState !== undefined &&
+    messagesData.streamingState !== ThreadStreamingState.IDLE;
+  const opensAtStart =
+    currentRootFolderId === DefaultFolderId.PUBLIC && !answerIsRunning;
+  const newestSeenRef = useRef<{
+    threadId: string | null;
+    messageId: string | undefined;
+  } | null>(null);
+  useLayoutEffect(() => {
+    const threadId = activeThreadId ?? null;
+    const seen = newestSeenRef.current;
+    if (seen?.threadId === threadId && seen.messageId === newestMessageId) {
+      return;
+    }
+    newestSeenRef.current = { threadId, messageId: newestMessageId };
+    if (seen?.threadId !== threadId || seen.messageId === undefined) {
+      stickyBottomRef.current = !opensAtStart;
+    } else if (distanceFromEndRef.current < BOTTOM_THRESHOLD) {
+      stickyBottomRef.current = true;
+    }
+  }, [activeThreadId, newestMessageId, opensAtStart]);
+
   const hasAnyMessages = activeThreadMessages.length > 0;
   useLayoutEffect(() => {
     const container = messagesContainerRef.current;
@@ -940,7 +972,6 @@ export function ChatMessages({ showBranding }: ChatMessagesProps): JSX.Element {
       return undefined;
     }
 
-    const BOTTOM_THRESHOLD = 80;
     const BUTTON_THRESHOLD = 800;
     const threadId = activeThreadId ?? null;
     const previousViewport = scrollViewportRef.current;
@@ -957,13 +988,11 @@ export function ChatMessages({ showBranding }: ChatMessagesProps): JSX.Element {
         }
       : previousViewport;
     scrollViewportRef.current = viewport;
-    if (changedThread) {
-      stickyBottomRef.current = true;
-    }
 
     const updateButton = (): void => {
       const distance =
         container.scrollHeight - container.clientHeight - container.scrollTop;
+      distanceFromEndRef.current = distance;
       updateScrollButton(hasAnyMessages && distance > BUTTON_THRESHOLD);
     };
 
@@ -1411,10 +1440,7 @@ export function ChatMessages({ showBranding }: ChatMessagesProps): JSX.Element {
                   locale={locale}
                   messages={realMessages}
                   path={realPath}
-                  isRunning={
-                    messagesData?.streamingState !== undefined &&
-                    messagesData.streamingState !== ThreadStreamingState.IDLE
-                  }
+                  isRunning={answerIsRunning}
                   collapseState={linearCollapseState}
                   loadOlder={oldestLoadedId ? showOlderMessages : null}
                   loadNewer={
