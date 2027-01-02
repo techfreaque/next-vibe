@@ -245,7 +245,9 @@ export function isForgedBrowserScriptRequest(caller: HttpCaller): boolean {
  * Fetch metadata no browser can send next to our Origin, so a copied build
  * header does not make it ours (prod hEh0nAGgtvbokssI, 3lBO315PVC4GOXX9,
  * nqBL183GE9HSK4Mv 2026-12-31): opened from the address bar (site `none`) yet
- * sent by our page, or a `cors` request for a document.
+ * sent by our page, or a `cors` request for a document. The caller has already
+ * matched our Origin, so no Referer is needed: an address bar load sends no
+ * Origin (prod kocpdBQHdS7wnHlw 2027-01-02: a cookieless ai-stream POST).
  */
 function isImpossibleBrowserRequest(
   context: NonNullable<HttpCaller["requestContext"]>,
@@ -253,8 +255,7 @@ function isImpossibleBrowserRequest(
   return (
     (context.fetchSite === "none" &&
       context.fetchMode === "navigate" &&
-      context.fetchDestination === "document" &&
-      context.referer === "app") ||
+      context.fetchDestination === "document") ||
     (context.fetchMode === "cors" && context.fetchDestination === "document")
   );
 }

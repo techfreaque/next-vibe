@@ -3624,6 +3624,48 @@ it("counts a Safari-posing read without Accept-Language as a script and keeps ol
   expect(scriptReads()).toBe(1);
 });
 
+it("counts a cookieless navigation POST that carries our Origin as a script", async () => {
+  useProxyAttestedCallers();
+  const logger = serverLogger.createEndpointLogger(false, defaultLocale);
+  const warn = mock<EndpointLogger["warn"]>();
+  spyOn(serverLogger, "createEndpointLogger").mockReturnValue({
+    ...logger,
+    warn,
+  });
+  // Prod kocpdBQHdS7wnHlw 2027-01-02: "opened from the address bar" with our
+  // Origin and no Referer, which no browser sends.
+  const post = apiRequestFromAddress(
+    "vibe/agent/ai-stream/stream",
+    "198.51.100.235",
+  );
+  post.headers.delete("cookie");
+  post.headers.set(
+    "user-agent",
+    "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/141.0.0.0 Safari/537.36",
+  );
+  post.headers.set("accept", "application/json");
+  post.headers.set("accept-language", "en-US,en;q=0.9");
+  post.headers.set("sec-ch-ua", '"Chromium";v="141"');
+  post.headers.set("origin", coreEnv.NEXT_PUBLIC_APP_URL);
+  post.headers.set("sec-fetch-site", "none");
+  post.headers.set("sec-fetch-mode", "navigate");
+  post.headers.set("sec-fetch-dest", "document");
+  const response = await middleware(
+    new NextRequest(post.url, {
+      method: "POST",
+      headers: post.headers,
+      body: "{}",
+    }),
+    options,
+  );
+  expect(response.status).toBe(401);
+  expect(
+    warn.mock.calls.filter(
+      ([message]) => message === "API identity rejected in middleware",
+    ),
+  ).toEqual([]);
+});
+
 it("answers a script-shaped signup refusal with the public API and records its signals", async () => {
   const logger = serverLogger.createEndpointLogger(false, defaultLocale);
   const warn = mock<EndpointLogger["warn"]>();

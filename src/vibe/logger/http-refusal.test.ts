@@ -582,6 +582,13 @@ it("counts curl and similar HTTP tools, even with a cookie jar or a token, and n
   expect(foreignScriptRejectionOutcome(describe(impossibleDocument))).toBe(
     OperationalOutcome.BROWSER_IMPERSONATING_SCRIPT_REJECTED,
   );
+  // The same without a Referer: our Origin alone already contradicts it.
+  const { referer: _referer, ...noReferer } = impossibleDocument;
+  expect(foreignScriptRejectionOutcome(describe(noReferer))).toBe(
+    OperationalOutcome.BROWSER_IMPERSONATING_SCRIPT_REJECTED,
+  );
+  const { origin: _origin, ...addressBar } = noReferer;
+  expect(foreignScriptRejectionOutcome(describe(addressBar))).toBeNull();
   expect(
     foreignScriptRejectionOutcome(
       describe({ ...impossibleDocument, "sec-fetch-site": "same-origin" }),
