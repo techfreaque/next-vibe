@@ -793,7 +793,14 @@ export class DescribeVideoRepository {
     const outcome = await describeWithVisionFallback<DescribeVisionModel>({
       model: imageModel,
       mediaSource: params.mediaSource,
-      mediaContext: { mimeType: "image/jpeg" },
+      mediaContext: {
+        mimeType: "image/jpeg",
+        stillFrames: {
+          videoReason: params.videoReason,
+          frameCount: frames.frames.length,
+          durationSeconds: frames.durationSeconds,
+        },
+      },
       resolveFallback: (tried) =>
         ModalityResolver.nextSameModelRoute(
           imageModel,

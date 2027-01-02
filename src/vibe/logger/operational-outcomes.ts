@@ -371,7 +371,7 @@ export const OperationalOutcome = {
   EMPTY_CLOSE_AFTER_HOUSEKEEPING:
     "[AI Stream] Empty close after housekeeping tools that rode the written answer",
   VIDEO_DESCRIBED_FROM_FRAMES:
-    "[AI Media] Video described from still frames after the video models refused",
+    "[AI Media] Video described from still frames, the video itself got no description",
   REMOTE_IMAGE_MISSING: "[AI Media] Direct image link returned 404",
   WEB_PAGE_GIVEN_AS_IMAGE:
     "[AI Media] Image link leads to a web page, the answer asks for the file",

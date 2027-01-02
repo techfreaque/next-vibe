@@ -183,6 +183,12 @@ export async function describeWithVisionFallback<
       submittedBytes: number;
       compacted: boolean;
     };
+    /** Still frames of a video: why the video itself was not described. */
+    stillFrames?: {
+      videoReason: string;
+      frameCount: number;
+      durationSeconds: number;
+    };
   };
   readMediaDownload?: () =>
     | (FixtureDownloadEvidence & { requestedMimeType: string })
