@@ -90,7 +90,7 @@ export class CortexMoveRepository {
     if (!isValidPath(from) || !isValidPath(to)) {
       return withRouteFailureSource(
         fail({
-          message: t("post.errors.validation.title"),
+          message: t("post.errors.invalidPath", { from, to }),
           errorType: ErrorResponseTypes.VALIDATION_ERROR,
         }),
         "handler-result",
@@ -116,7 +116,7 @@ export class CortexMoveRepository {
         // Cross-mount moves are forbidden
         return withRouteFailureSource(
           fail({
-            message: t("post.errors.forbidden.title"),
+            message: t("post.errors.notAllowed", { from, to }),
             errorType: ErrorResponseTypes.FORBIDDEN,
           }),
           "handler-result",
@@ -126,7 +126,7 @@ export class CortexMoveRepository {
       if (!fromMount || !isVirtualWritable(from)) {
         return withRouteFailureSource(
           fail({
-            message: t("post.errors.forbidden.title"),
+            message: t("post.errors.notAllowed", { from, to }),
             errorType: ErrorResponseTypes.FORBIDDEN,
           }),
           "handler-result",
@@ -159,7 +159,7 @@ export class CortexMoveRepository {
         if (!result) {
           return withRouteFailureSource(
             fail({
-              message: t("post.errors.validation.title"),
+              message: t("post.errors.notAllowed", { from, to }),
               errorType: ErrorResponseTypes.VALIDATION_ERROR,
             }),
             "handler-result",
@@ -194,7 +194,7 @@ export class CortexMoveRepository {
     ) {
       return withRouteFailureSource(
         fail({
-          message: t("post.errors.forbidden.title"),
+          message: t("post.errors.notAllowed", { from, to }),
           errorType: ErrorResponseTypes.FORBIDDEN,
         }),
         "handler-result",
@@ -205,7 +205,7 @@ export class CortexMoveRepository {
     if (from === to) {
       return withRouteFailureSource(
         fail({
-          message: t("post.errors.validation.title"),
+          message: t("post.errors.samePath", { from, to }),
           errorType: ErrorResponseTypes.VALIDATION_ERROR,
         }),
         "handler-result",
@@ -225,7 +225,7 @@ export class CortexMoveRepository {
     if (!sourceExists) {
       return withRouteFailureSource(
         fail({
-          message: t("post.errors.notFound.title"),
+          message: t("post.errors.sourceNotFound", { from, to }),
           errorType: ErrorResponseTypes.NOT_FOUND,
         }),
         "handler-result",
@@ -238,7 +238,7 @@ export class CortexMoveRepository {
     if (destExists) {
       return withRouteFailureSource(
         fail({
-          message: t("post.errors.conflict.title"),
+          message: t("post.errors.destinationExists", { from, to }),
           errorType: ErrorResponseTypes.CONFLICT,
         }),
         "handler-result",

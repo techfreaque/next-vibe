@@ -33,6 +33,15 @@ export const translations: typeof enTranslations = {
       nodesAffected: { text: "Przeniesiono" },
     },
     errors: {
+      destinationExists:
+        "{{to}} już istnieje, więc nic nie zostało przeniesione. Wybierz inną nazwę albo najpierw usuń ten plik, jeśli ma zostać zastąpiony.",
+      sourceNotFound:
+        "Pod {{from}} nic nie ma. Skopiuj dokładną ścieżkę z cortex-list.",
+      samePath: "Źródło i cel to ta sama ścieżka: {{from}}.",
+      invalidPath:
+        "{{from}} albo {{to}} nie jest prawidłową ścieżką. Podaj dwie pełne ścieżki bez podwójnych kropek i znaków sterujących.",
+      notAllowed:
+        "Nie można przenieść {{from}} do {{to}}. Przenosić można tylko w folderach z prawem zapisu i w obrębie tego samego obszaru.",
       validation: { title: "Błędne dane", description: "Sprawdź obie ścieżki" },
       network: { title: "Offline", description: "Brak połączenia z serwerem" },
       unauthorized: {

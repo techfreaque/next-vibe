@@ -34,6 +34,15 @@ export const translations: typeof enTranslations = {
       nodesAffected: { text: "Movido" },
     },
     errors: {
+      destinationExists:
+        "{{to}} já existe, por isso nada foi movido. Escolhe outro nome ou apaga primeiro esse ficheiro se for para o substituir.",
+      sourceNotFound:
+        "Não há nada em {{from}}. Copia o caminho exato do cortex-list.",
+      samePath: "A origem e o destino são o mesmo caminho: {{from}}.",
+      invalidPath:
+        "{{from}} ou {{to}} não é um caminho válido. Envia dois caminhos completos sem pontos repetidos nem caracteres de controlo.",
+      notAllowed:
+        "Não é possível mover {{from}} para {{to}}. Só se movem ficheiros em pastas com permissão de escrita e dentro da mesma área.",
       validation: {
         title: "Dados inválidos",
         description: "Confira os dois caminhos",

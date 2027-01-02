@@ -34,6 +34,15 @@ export const translations: typeof enTranslations = {
       nodesAffected: { text: "Dipindahkan" },
     },
     errors: {
+      destinationExists:
+        "{{to}} sudah ada, jadi tidak ada yang dipindahkan. Pilih nama lain, atau hapus dulu berkas itu jika harus diganti.",
+      sourceNotFound:
+        "Tidak ada apa pun di {{from}}. Salin jalur persisnya dari cortex-list.",
+      samePath: "Sumber dan tujuan adalah jalur yang sama: {{from}}.",
+      invalidPath:
+        "{{from}} atau {{to}} bukan jalur yang valid. Kirim dua jalur lengkap tanpa titik berulang atau karakter kontrol.",
+      notAllowed:
+        "{{from}} tidak bisa dipindahkan ke {{to}}. Hanya berkas di folder yang bisa ditulis yang dapat dipindahkan, dan hanya dalam area yang sama.",
       validation: {
         title: "Input tidak valid",
         description: "Periksa kedua path",

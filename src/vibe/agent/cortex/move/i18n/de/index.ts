@@ -33,6 +33,15 @@ export const translations: typeof enTranslations = {
       nodesAffected: { text: "Verschoben" },
     },
     errors: {
+      destinationExists:
+        "{{to}} gibt es schon, deshalb wurde nichts verschoben. Wähle einen anderen Namen oder lösche die Datei zuerst, wenn sie ersetzt werden soll.",
+      sourceNotFound:
+        "Unter {{from}} liegt nichts. Übernimm den genauen Pfad aus cortex-list.",
+      samePath: "Quelle und Ziel sind derselbe Pfad: {{from}}.",
+      invalidPath:
+        "{{from}} oder {{to}} ist kein gültiger Pfad. Sende zwei vollständige Pfade ohne doppelte Punkte oder Steuerzeichen.",
+      notAllowed:
+        "{{from}} lässt sich nicht nach {{to}} verschieben. Verschieben geht nur in beschreibbaren Ordnern und innerhalb desselben Bereichs.",
       validation: {
         title: "Ungültige Eingabe",
         description: "Beide Pfade prüfen",

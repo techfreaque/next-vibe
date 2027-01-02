@@ -34,6 +34,14 @@ export const translations: typeof enTranslations = {
       nodesAffected: { text: "मूव हुए" },
     },
     errors: {
+      destinationExists:
+        "{{to}} पहले से मौजूद है, इसलिए कुछ नहीं हटाया गया। दूसरा नाम चुनें, या इसे बदलना हो तो पहले वह फ़ाइल मिटाएँ।",
+      sourceNotFound: "{{from}} पर कुछ नहीं है। cortex-list से सटीक पाथ कॉपी करें।",
+      samePath: "स्रोत और लक्ष्य एक ही पाथ हैं: {{from}}।",
+      invalidPath:
+        "{{from}} या {{to}} मान्य पाथ नहीं है। दोहराए बिंदुओं या कंट्रोल अक्षरों के बिना दो पूरे पाथ भेजें।",
+      notAllowed:
+        "{{from}} को {{to}} पर नहीं ले जाया जा सकता। केवल लिखने योग्य फ़ोल्डरों की फ़ाइलें, उसी क्षेत्र के भीतर, ले जाई जा सकती हैं।",
       validation: { title: "गलत इनपुट", description: "दोनों पाथ जाँचें" },
       network: { title: "ऑफ़लाइन", description: "सर्वर तक नहीं पहुँच पा रहे" },
       unauthorized: { title: "लॉग इन नहीं हैं", description: "पहले लॉग इन करें" },

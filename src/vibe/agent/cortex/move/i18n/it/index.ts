@@ -34,6 +34,15 @@ export const translations: typeof enTranslations = {
       nodesAffected: { text: "Spostato" },
     },
     errors: {
+      destinationExists:
+        "{{to}} esiste già, quindi non è stato spostato nulla. Scegli un altro nome oppure elimina prima quel file se va sostituito.",
+      sourceNotFound:
+        "In {{from}} non c’è nulla. Copia il percorso esatto da cortex-list.",
+      samePath: "Origine e destinazione sono lo stesso percorso: {{from}}.",
+      invalidPath:
+        "{{from}} o {{to}} non è un percorso valido. Invia due percorsi completi senza punti ripetuti o caratteri di controllo.",
+      notAllowed:
+        "Impossibile spostare {{from}} in {{to}}. Si spostano solo i file nelle cartelle scrivibili e all’interno della stessa area.",
       validation: {
         title: "Bad Input",
         description: "Controllare entrambi i percorsi",

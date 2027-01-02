@@ -248,6 +248,8 @@ describe("Cortex Move E2E", () => {
       stage: "handler-result",
       denialCode: "cortex-move-destination-exists",
     });
+    // The model reads only the message: it names the file in the way.
+    expect(res.message).toContain(to);
 
     // Both files untouched.
     expect(await readContent(from)).toBe("source");

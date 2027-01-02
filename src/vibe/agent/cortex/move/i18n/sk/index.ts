@@ -34,6 +34,15 @@ export const translations: typeof enTranslations = {
       nodesAffected: { text: "Presunuté" },
     },
     errors: {
+      destinationExists:
+        "{{to}} už existuje, preto sa nič nepresunulo. Zvoľ iný názov alebo ten súbor najprv vymaž, ak ho chceš nahradiť.",
+      sourceNotFound:
+        "Na {{from}} nič nie je. Skopíruj presnú cestu z cortex-list.",
+      samePath: "Zdroj a cieľ sú tá istá cesta: {{from}}.",
+      invalidPath:
+        "{{from}} alebo {{to}} nie je platná cesta. Pošli dve úplné cesty bez opakovaných bodiek a riadiacich znakov.",
+      notAllowed:
+        "{{from}} sa nedá presunúť do {{to}}. Presúvať sa dajú len súbory v zapisovateľných priečinkoch a v rámci tej istej oblasti.",
       validation: {
         title: "Neplatný vstup",
         description: "Skontroluj obe cesty.",

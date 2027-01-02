@@ -34,6 +34,15 @@ export const translations: typeof enTranslations = {
       nodesAffected: { text: "Déplacés" },
     },
     errors: {
+      destinationExists:
+        "{{to}} existe déjà, rien n’a donc été déplacé. Choisissez un autre nom ou supprimez d’abord ce fichier s’il doit être remplacé.",
+      sourceNotFound:
+        "Il n’y a rien à {{from}}. Copiez le chemin exact depuis cortex-list.",
+      samePath: "La source et la destination sont le même chemin : {{from}}.",
+      invalidPath:
+        "{{from}} ou {{to}} n’est pas un chemin valide. Envoyez deux chemins complets sans points répétés ni caractères de contrôle.",
+      notAllowed:
+        "Impossible de déplacer {{from}} vers {{to}}. Seuls les fichiers des dossiers modifiables se déplacent, et dans la même zone.",
       validation: {
         title: "Saisie invalide",
         description: "Vérifiez les deux chemins",
