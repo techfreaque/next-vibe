@@ -805,7 +805,7 @@ export const translations = {
     orderGet: {
       widget: {
         nextInvoice:
-          "Die Ware ist beim Kunden. Dafür können Sie jetzt eine Rechnung schreiben.",
+          "Der Auftrag ist erledigt. Jetzt können Sie die Rechnung schreiben.",
         nextPayment: "Der Kunde schuldet Ihnen noch {{amount}}.",
       },
     },

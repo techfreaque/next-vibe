@@ -144,6 +144,64 @@ it.each(
   }
 });
 
+it.each(
+  FIELDS.flatMap((field) =>
+    (["de-DE", "de-AT", "en-US", "en-GLOBAL"] as const).map(
+      (locale) => [field, locale] as const,
+    ),
+  ),
+)("the tax on the papers of %s is the tax on their sum in %s", (field, locale) => {
+  const own = business(field, locale);
+  const { place, ledger } = own;
+  for (const { sums, number } of [...ledger.sold, ...ledger.bought]) {
+    expect(sums.taxAmount, String(number)).toBe(
+      Math.round(sums.subtotal * place.rate * 100) / 100,
+    );
+    expect(sumOf(sums.lines.map(({ gross }) => gross)), String(number)).toBe(
+      sums.total,
+    );
+    expect(
+      sumOf(sums.lines.map(({ taxAmount }) => taxAmount)),
+      String(number),
+    ).toBe(sums.taxAmount);
+  }
+  if (locale === "en-US") {
+    expect(place.rate).toBe(0);
+  }
+  // An agreed price follows the tax of the country.
+  const second = samplesOf(own).quotes?.estimates.find(
+    ({ estimateNumber }) => estimateNumber === "AN-330",
+  );
+  const net = (second?.total ?? 0) / (1 + place.rate);
+  expect(net).toBeCloseTo(own.books.requests.second / 1.19, -1.1);
+});
+
+it("books the telephone on the account of the telephone", () => {
+  const { reports } = companySamples("trade", "de-DE");
+  expect(reports.expenses.find(({ name }) => name.includes("Telefon"))?.code).toBe(
+    "4920",
+  );
+});
+
+it.each(FIELDS)("%s: nobody needs longer for a job than it is big", (field) => {
+  const { tasks } = companySamples(field, "de-DE").projects;
+  for (const { title, plannedHours, loggedHours } of tasks) {
+    expect(loggedHours, title).toBeLessThanOrEqual(plannedHours ?? 0);
+  }
+});
+
+it("shows what is late first and counts pages as long as the window", () => {
+  const all = companySamples("trade", "de-DE");
+  const { invoices, quotes } = shortened(all, 3);
+  expect(invoices.invoices[0]?.isOverdue).toBe(true);
+  expect(invoices).toMatchObject({
+    total: all.invoices.total,
+    pageSizeApplied: 3,
+    pageCount: Math.ceil(all.invoices.total / 3),
+  });
+  expect(quotes?.pageCount).toBe(Math.ceil((all.quotes?.total ?? 0) / 3));
+});
+
 it("counts the whole list where a window shows only its first rows", () => {
   const { employees } = shortened(companySamples("trade", "de-DE"), 3);
   expect(employees.employees).toHaveLength(3);

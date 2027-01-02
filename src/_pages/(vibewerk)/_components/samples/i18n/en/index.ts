@@ -13,7 +13,7 @@ export const translations = {
     huber: "Harbour Guest House",
     lindner: "Lindley Motors",
     sommer: "Sunrise Bakery",
-    vogel: "Dr Marsh's Practice",
+    vogel: "Dr Marsh’s Practice",
     berger: "Nora Bennett",
     maier: "Hollow Farm Shop",
     kabel: "Northern Cable",
@@ -100,7 +100,7 @@ export const translations = {
   fuel: "South Station",
   fuelNote: "Diesel",
   rest: "Balance",
-  thanks: "Thank you",
+  thanks: "Instant payment, thank you",
   extra: "Extra work for AB-217",
   revenue: {
     jobs: "Jobs and fitting",
@@ -187,6 +187,7 @@ export const translations = {
   documents: {
     signed: "Signed by the customer",
     delivery: "Delivery note attached",
+    receipt: "Receipt",
   },
   news: {
     van: {
@@ -225,6 +226,7 @@ export const translations = {
     },
     US: {
       names: {
+        vogel: "Dr. Marsh’s Practice",
         huber: "Harbor Inn",
         school: "Park Elementary School",
       },
@@ -446,6 +448,7 @@ export const translations = {
     },
     security: {
       names: {
+        berger: "Bennett Accountants",
         company: "Wolfe IT Security",
         kabel: "Northern Networks",
         licht: "Hardware Direct",
@@ -464,6 +467,7 @@ export const translations = {
         yilmaz: "Zoe Adler",
       },
       mails: {
+        berger: "office@bennett.example",
         company: "office@wolfe.example",
         kabel: "orders@networks.example",
         licht: "service@hardware.example",

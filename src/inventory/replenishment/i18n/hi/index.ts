@@ -123,6 +123,7 @@ export const translations: typeof enTranslations = {
     widget: {
       net: "टैक्स के बिना {{amount}}",
       gross: "टैक्स के साथ {{amount}}",
+      createdOne: "एक मसौदा ऑर्डर तैयार है",
       created: "मसौदा ऑर्डर बने: {{count}}",
       none: "ऑर्डर करने को कुछ नहीं है। रूल वाला हर प्रोडक्ट कवर है।",
       open: "खोलें",

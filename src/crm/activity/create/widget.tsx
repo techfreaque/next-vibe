@@ -108,7 +108,8 @@ export function CrmActivityCreateWidget({
       shouldValidate: true,
     });
   };
-  const date = data?.activity.dueDate;
+  // Without a next step the answer carries the finished call and its old date.
+  const date = data?.activity.doneAt ? null : data?.activity.dueDate;
   const title = recordCall ? "inquiry.recordCall" : "activityCreate.title";
   const followup = date
     ? t("inquiry.callDate", { date: formatDocDate(date, locale) })

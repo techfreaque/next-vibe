@@ -273,6 +273,7 @@ export function ProjectInvoiceWidget({
                     id: "description",
                     label: t("fields.entryDescription.label"),
                   },
+                  { id: "employee", label: t("fields.employeeId.label") },
                   { id: "date", label: t("fields.entryDate.label") },
                   {
                     id: "hours",
@@ -284,6 +285,7 @@ export function ProjectInvoiceWidget({
                   id: entry.id,
                   cells: {
                     description: entry.description,
+                    employee: entry.employeeName,
                     date: formatDocDate(entry.entryDate, locale),
                     hours: hours(entry.hours),
                   },
@@ -300,7 +302,10 @@ export function ProjectInvoiceWidget({
                             {entry.description}
                           </Span>
                           <Span className="text-muted-foreground">
-                            {formatDocDate(entry.entryDate, locale)}
+                            {[
+                              entry.employeeName,
+                              formatDocDate(entry.entryDate, locale),
+                            ].join(" · ")}
                           </Span>
                         </Div>
                         <Span className="shrink-0 tabular-nums">

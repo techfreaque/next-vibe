@@ -124,6 +124,7 @@ export const translations: typeof enTranslations = {
     widget: {
       net: "{{amount}} + IVA",
       gross: "{{amount}} IVA inclusa",
+      createdOne: "Una bozza d'ordine è pronta",
       created: "Bozze d'ordine create: {{count}}",
       none: "Niente da ordinare. Ogni prodotto con una regola è coperto.",
       open: "Apri",

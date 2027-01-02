@@ -144,6 +144,7 @@ export const goodsAnswers = [
           name: product.name,
           description: changed?.productDescription ?? null,
           sku: product.sku,
+          ean: null,
           type: product.type,
           unit: product.unit,
           basePrice: product.basePrice,

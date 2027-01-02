@@ -499,7 +499,7 @@ export const translations: typeof enTranslations = {
     reasons: {
       amount: "Gleicher Betrag",
       date: "Datum innerhalb von 3 Tagen",
-      counterparty: "Empfänger passt",
+      counterparty: "Name passt",
       reference: "Referenz im Text",
     },
   },

@@ -126,6 +126,7 @@ export const translations: typeof enTranslations = {
     widget: {
       net: "{{amount}} HT",
       gross: "{{amount}} TTC",
+      createdOne: "Un brouillon de commande est prêt",
       created: "Brouillons de commande créés : {{count}}",
       none: "Rien à commander. Tous les produits avec une règle sont couverts.",
       open: "Ouvrir",

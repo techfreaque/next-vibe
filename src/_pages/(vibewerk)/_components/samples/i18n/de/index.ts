@@ -102,7 +102,7 @@ export const translations: typeof enTranslations = {
   fuel: "Tankstelle Süd",
   fuelNote: "Diesel",
   rest: "Restzahlung",
-  thanks: "Vielen Dank",
+  thanks: "Echtzeitüberweisung. Vielen Dank",
   extra: "Nachtrag zu AB-217",
   revenue: {
     jobs: "Aufträge und Montage",
@@ -193,6 +193,7 @@ export const translations: typeof enTranslations = {
   documents: {
     signed: "Vom Kunden unterschrieben",
     delivery: "Lieferschein dabei",
+    receipt: "Beleg",
   },
   news: {
     van: {
@@ -231,6 +232,7 @@ export const translations: typeof enTranslations = {
     },
     US: {
       names: {
+        vogel: "Praxis Dr. Vogel",
         huber: "Harbor Inn",
         school: "Park Elementary School",
       },
@@ -455,6 +457,7 @@ export const translations: typeof enTranslations = {
     },
     security: {
       names: {
+        berger: "Steuerkanzlei Berger",
         company: "Wolf IT-Sicherheit",
         kabel: "Netzwerk Nord",
         licht: "Hardware Direkt",
@@ -473,6 +476,7 @@ export const translations: typeof enTranslations = {
         yilmaz: "Zoe Adler",
       },
       mails: {
+        berger: "kanzlei@berger.example",
         company: "post@wolf.example",
         kabel: "bestellung@netzwerk.example",
         licht: "service@hardware.example",

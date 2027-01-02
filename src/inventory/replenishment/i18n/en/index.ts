@@ -122,7 +122,8 @@ export const translations = {
     },
     widget: {
       net: "{{amount}} before tax",
-      gross: "{{amount}} with tax",
+      gross: "{{amount}} in total",
+      createdOne: "One draft order is ready",
       created: "Draft orders created: {{count}}",
       none: "Nothing to order. Every product with a rule is covered.",
       open: "Open",

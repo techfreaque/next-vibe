@@ -27,6 +27,7 @@ import {
   orderPositions,
   productOf,
 } from "../../samples/app-samples";
+import type { Good } from "../../samples/books";
 import {
   fromCatalogue,
   onPaper,
@@ -321,6 +322,15 @@ export const salesAnswers = [
       const bill = invoiceOf(company, order);
       const { partners } = company.records.contacts;
       const city = partners.find(({ id }) => id === order.partnerId)?.city;
+      const isStocked = (good: Good | null): boolean =>
+        company.records.products.products.some(
+          ({ id, type }) =>
+            id === productOf(good) && type === ProductType.PHYSICAL,
+        );
+      // Work and the rent of a hall leave no store.
+      const from = lines.some(({ good }) => isStocked(good))
+        ? company.t("places.store")
+        : null;
       const lineId = (index: number): string =>
         `${order.id.slice(0, -5)}5${String(index).padStart(4, "0")}`;
       return {
@@ -336,7 +346,7 @@ export const salesAnswers = [
         shipToName: order.partnerName,
         shipToAddress: city ? [city] : [],
         warehouseId: null,
-        warehouseName: company.t("places.store"),
+        warehouseName: from,
         estimateId: quoteOf(company, order)?.id ?? null,
         currency: order.currency,
         orderDate: order.orderDate,
@@ -356,10 +366,7 @@ export const salesAnswers = [
           quantityDelivered: delivered ? line.quantity : 0,
           quantityInvoiced: bill ? line.quantity : 0,
           quantityReturned: 0,
-          stocked: company.records.products.products.some(
-            ({ id, type }) =>
-              id === productOf(line.good) && type === ProductType.PHYSICAL,
-          ),
+          stocked: isStocked(line.good),
         })),
         deliveries: delivered
           ? [
@@ -368,7 +375,7 @@ export const salesAnswers = [
                 kind: SalesDeliveryKind.DELIVERY,
                 deliveryNumber: deliveryNumber(order),
                 deliveredAt: order.commitmentDate ?? order.orderDate,
-                warehouseName: company.t("places.store"),
+                warehouseName: from,
                 journalEntryId: null,
                 notes: null,
                 totalCogs: sumOf(

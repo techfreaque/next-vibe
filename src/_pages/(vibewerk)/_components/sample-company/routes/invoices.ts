@@ -162,6 +162,8 @@ function addressOf(
 interface Received {
   amount: number;
   date: string;
+  /** When the visitor booked it. */
+  bookedAt: Date;
 }
 
 /** When money came in for an invoice, and how much of it, newest first. */
@@ -178,7 +180,10 @@ export function settleInvoice(
   receipts.set(company, received);
   const before = received.get(invoiceId) ?? [];
   if (date) {
-    received.set(invoiceId, [{ amount, date }, ...before]);
+    received.set(invoiceId, [
+      { amount, date, bookedAt: new Date() },
+      ...before,
+    ]);
   } else {
     const undone = before.find((receipt) => receipt.amount === -amount);
     received.set(
@@ -347,7 +352,9 @@ export const invoiceAnswers = [
         dueDate: invoice.dueDate,
         paidAt:
           invoice.status === InvoiceStatus.PAID
-            ? (received[0]?.date ?? invoice.updatedAt)
+            ? (receipts.get(company)?.get(invoice.id)?.[0]?.bookedAt ??
+              received[0]?.date ??
+              invoice.updatedAt)
             : null,
         notes: null,
         journalEntryId: null,

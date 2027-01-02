@@ -125,6 +125,7 @@ export const translations: typeof enTranslations = {
     widget: {
       net: "{{amount}} sin impuestos",
       gross: "{{amount}} con impuestos",
+      createdOne: "Hay un borrador de pedido listo",
       created: "Borradores de pedido creados: {{count}}",
       none: "Nada que pedir. Todos los productos con regla están cubiertos.",
       open: "Abrir",

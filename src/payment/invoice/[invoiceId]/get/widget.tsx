@@ -852,6 +852,12 @@ export function InvoiceGetWidget({
                     },
                   ]
                 : []),
+              ...(data.sentEmails ?? []).map((email) => ({
+                id: email.id,
+                label: t("widget.emailSent"),
+                date: new Date(email.sentAt),
+                detail: email.recipientEmail,
+              })),
               ...data.receipts.map((receipt) => {
                 const day = new Date(receipt.date);
                 return {
@@ -884,12 +890,6 @@ export function InvoiceGetWidget({
                   detail: money(refund.amount),
                 };
               }),
-              ...(data.sentEmails ?? []).map((email) => ({
-                id: email.id,
-                label: t("widget.emailSent"),
-                date: new Date(email.sentAt),
-                detail: email.recipientEmail,
-              })),
               ...(data.sentReminders ?? []).map((reminder) => ({
                 id: reminder.id,
                 label: reminderI18n.t(`stages.${reminder.stage}`),

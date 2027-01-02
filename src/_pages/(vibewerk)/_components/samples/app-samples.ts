@@ -35,6 +35,7 @@ import type { SamplesT } from "./i18n";
 import { type Ledger, monthOf, PAYMENT_TERM, sampleLedger } from "./ledger";
 import { type SamplePlace, samplePlace } from "./place";
 import {
+  agreed,
   cents,
   fromCatalogue,
   type Position,
@@ -536,6 +537,7 @@ function taxAdviser(
 function crm({
   t,
   books,
+  shop,
   calendar: { day },
   company,
   currency,
@@ -561,7 +563,7 @@ function crm({
   ] as const;
   const opportunities = rows.flatMap(
     ([key, customer, stageIndex, close, next, quoted], index) => {
-      const expectedRevenue = books.requests[key];
+      const expectedRevenue = agreed(shop, books.requests[key]);
       const stage = stages[stageIndex];
       return stage
         ? [
@@ -666,7 +668,7 @@ function projects({
       IN_PROGRESS,
       HIGH,
     ],
-    ["cabinet", "sommer", "greens", "vogt", 4, 0, 8, TODO, NORMAL],
+    ["cabinet", "sommer", "greens", "vogt", 4, 0, books.cabinet, TODO, NORMAL],
     ["view", "maier", "greens", "aydin", 5, 0, 1, TODO, NORMAL],
     ["check", "sommer", "buildings", "moser", 8, 0, 4, TODO, NORMAL],
     ["lights", "huber", "greens", "novak", 11, 0, 12, TODO, NORMAL],
@@ -839,8 +841,8 @@ function quotes({
       -1,
     ],
     [331, "lindner", ordered(218), ACCEPTED, -12],
-    [330, "vogel", asked(books.requests.second), SENT, -14],
-    [329, "huber", asked(books.requests.fourth), SENT, -17],
+    [330, "vogel", asked(agreed(own.shop, books.requests.second)), SENT, -14],
+    [329, "huber", asked(agreed(own.shop, books.requests.fourth)), SENT, -17],
     [328, "berger", ordered(217), ACCEPTED, -22],
     [327, "sommer", ordered(216), ACCEPTED, -27],
     [326, "huber", ordered(215), ACCEPTED, -36],
@@ -962,6 +964,7 @@ export function newSupplierPhone(locale: CountryLanguage): string {
 
 function contacts({
   t,
+  books,
   calendar: { day },
   company,
   place,
@@ -1009,7 +1012,10 @@ function contacts({
         partnerId: PARTNERS[partner],
         parentId: null,
         parentName: null,
-        kind: partner === "berger" ? PartnerKind.PERSON : PartnerKind.COMPANY,
+        kind:
+          partner === "berger" && !books.noPrivateCustomers
+            ? PartnerKind.PERSON
+            : PartnerKind.COMPANY,
         name: t(`names.${partner}`),
         code,
         email: t(`mails.${partner}`),
@@ -1342,10 +1348,12 @@ function documents({
   company,
   ledger,
 }: Business): AppSamples["documents"] {
-  const { SALES_ORDER, BILL } = AttachmentRecordType;
+  const { SALES_ORDER, BILL, EXPENSE_REPORT } = AttachmentRecordType;
   const rows = [
     ["AB-218.pdf", SALES_ORDER, "AB-218", "signed", "lang", 182_400, -1, 218],
+    ["A-44.jpg", EXPENSE_REPORT, "A-44", "receipt", "weber", 41_300, -3, 1300],
     ["KN-5521.pdf", BILL, "KN-5521", "delivery", "aydin", 96_800, -4, null],
+    ["A-43.jpg", EXPENSE_REPORT, "A-43", "receipt", "aydin", 38_700, -5, 1301],
     ["LL-0318.pdf", BILL, "LL-0318", "delivery", "vogt", 88_100, -6, null],
     ["AB-217.pdf", SALES_ORDER, "AB-217", "signed", "lang", 174_200, -16, 217],
   ] as const;
@@ -1362,7 +1370,7 @@ function documents({
         [filename, recordType, recordLabel, note, person, length, date, record],
         index,
       ) => ({
-        mimeType: "application/pdf",
+        mimeType: filename.endsWith(".jpg") ? "image/jpeg" : "application/pdf",
         folder: null,
         tags: [],
         uploadedByUserId: null,
@@ -1627,47 +1635,120 @@ export function samplesOf(own: Business): AppSamples {
   );
 }
 
-/** The first rows of each list. What the list counts stays as it is. */
-export function shortened(samples: AppSamples, rows: number): AppSamples {
-  const top = <T>(list: readonly T[]): T[] => list.slice(0, rows);
+/** One page of a list as long as its window, and how many there are. */
+function firstPage<T>(
+  rows: readonly T[],
+  size: number,
+  total = rows.length,
+): { rows: T[]; at: typeof paging } {
+  return {
+    rows: rows.slice(0, size),
+    at: {
+      currentPage: 1,
+      pageSizeApplied: size,
+      pageCount: Math.ceil(total / size),
+    },
+  };
+}
+
+/** What is late stands first, the rest as it was. */
+function lateFirst<T>(rows: readonly T[], isLate: (row: T) => boolean): T[] {
+  return [...rows.filter(isLate), ...rows.filter((row) => !isLate(row))];
+}
+
+/**
+ * Lists so short that a window shows them whole. What is late comes first, and
+ * the line below counts the pages of a list that is this short.
+ */
+export function shortened(samples: AppSamples, size: number): AppSamples {
   const { timesheets: hours, timeOff: absences, quotes: offers } = samples;
+  const invoicePage = firstPage(
+    lateFirst(samples.invoices.invoices, ({ isOverdue }) => isOverdue),
+    size,
+  );
+  const billPage = firstPage(
+    lateFirst(samples.bills.bills, ({ isOverdue }) => isOverdue),
+    size,
+    samples.bills.totalCount,
+  );
+  const linePage = firstPage(samples.bank.lines, size);
+  const taskPage = firstPage(
+    samples.projects.tasks,
+    size,
+    samples.projects.total,
+  );
+  const employeePage = firstPage(samples.employees.employees, size);
+  const batchPage = firstPage(samples.payroll.batches, size);
+  const orderPage = firstPage(samples.salesOrders.orders, size);
+  const partnerPage = firstPage(samples.contacts.partners, size);
+  const reportPage = firstPage(samples.expenses.reports, size);
+  const attachmentPage = firstPage(samples.documents.attachments, size);
+  const entryPage = firstPage(hours?.entries ?? [], size);
+  const requestPage = firstPage(absences?.requests ?? [], size);
+  const estimatePage = firstPage(offers?.estimates ?? [], size, offers?.total);
   return {
     ...samples,
-    invoices: { ...samples.invoices, invoices: top(samples.invoices.invoices) },
-    bills: { ...samples.bills, bills: top(samples.bills.bills) },
-    bank: { ...samples.bank, lines: top(samples.bank.lines) },
-    projects: { ...samples.projects, tasks: top(samples.projects.tasks) },
+    invoices: {
+      ...samples.invoices,
+      ...invoicePage.at,
+      invoices: invoicePage.rows,
+    },
+    bills: { ...samples.bills, ...billPage.at, bills: billPage.rows },
+    bank: { ...samples.bank, ...linePage.at, lines: linePage.rows },
+    projects: { ...samples.projects, ...taskPage.at, tasks: taskPage.rows },
     employees: {
       ...samples.employees,
-      employees: top(samples.employees.employees),
+      ...employeePage.at,
+      employees: employeePage.rows,
     },
-    payroll: { ...samples.payroll, batches: top(samples.payroll.batches) },
+    payroll: { ...samples.payroll, ...batchPage.at, batches: batchPage.rows },
     salesOrders: {
       ...samples.salesOrders,
-      orders: top(samples.salesOrders.orders),
+      pageSizeApplied: size,
+      orders: orderPage.rows,
     },
-    contacts: { ...samples.contacts, partners: top(samples.contacts.partners) },
+    contacts: {
+      ...samples.contacts,
+      ...partnerPage.at,
+      partners: partnerPage.rows,
+    },
     purchasing: {
       ...samples.purchasing,
-      result: top(samples.purchasing.result),
+      result: samples.purchasing.result.slice(0, size),
     },
     contracts: {
       ...samples.contracts,
-      contracts: top(samples.contracts.contracts),
+      contracts: samples.contracts.contracts.slice(0, size),
     },
-    expenses: { ...samples.expenses, reports: top(samples.expenses.reports) },
-    products: { ...samples.products, products: top(samples.products.products) },
+    expenses: {
+      ...samples.expenses,
+      ...reportPage.at,
+      reports: reportPage.rows,
+    },
+    products: {
+      ...samples.products,
+      products: samples.products.products.slice(0, size),
+    },
     inventory: {
       ...samples.inventory,
-      stockLevels: top(samples.inventory.stockLevels),
+      stockLevels: samples.inventory.stockLevels.slice(0, size),
     },
     documents: {
       ...samples.documents,
-      attachments: top(samples.documents.attachments),
+      pageSizeApplied: size,
+      attachments: attachmentPage.rows,
     },
-    timesheets: hours && { ...hours, entries: top(hours.entries) },
-    timeOff: absences && { ...absences, requests: top(absences.requests) },
-    quotes: offers && { ...offers, estimates: top(offers.estimates) },
+    timesheets: hours && { ...hours, ...entryPage.at, entries: entryPage.rows },
+    timeOff: absences && {
+      ...absences,
+      ...requestPage.at,
+      requests: requestPage.rows,
+    },
+    quotes: offers && {
+      ...offers,
+      ...estimatePage.at,
+      estimates: estimatePage.rows,
+    },
   };
 }
 

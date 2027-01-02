@@ -123,6 +123,7 @@ export const translations: typeof enTranslations = {
     widget: {
       net: "{{amount}} netto",
       gross: "{{amount}} brutto",
+      createdOne: "Jeden szkic zamówienia jest gotowy",
       created: "Utworzone szkice zamówień: {{count}}",
       none: "Nic do zamówienia. Każdy produkt z regułą jest pokryty.",
       open: "Otwórz",

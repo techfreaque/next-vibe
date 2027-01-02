@@ -60,8 +60,8 @@ function shortLists(
   const t = companyTexts(field, locale);
   const taskTitle = t(`tasks.${task}`);
   const contractTitle = t(`contracts.${contract}`);
-  return {
-    ...shortened(all, rows),
+  const chosen: AppSamples = {
+    ...all,
     quotes: quotes && {
       ...quotes,
       // The quote that becomes the order is the first one the customer took.
@@ -96,6 +96,7 @@ function shortLists(
       ),
     },
   };
+  return shortened(chosen, rows);
 }
 
 /** What is inside the window of an app. */

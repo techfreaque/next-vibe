@@ -57,8 +57,25 @@ export function priced(
     };
   });
   const subtotal = sumOf(lines.map(({ net }) => net));
-  const taxAmount = sumOf(lines.map((line) => line.taxAmount));
-  return { lines, subtotal, taxAmount, total: cents(subtotal + taxAmount) };
+  // The tax office counts from the sum. The cent left over goes on the
+  // largest line, so that the lines still add up.
+  const taxAmount = cents(subtotal * rate);
+  const left = cents(taxAmount - sumOf(lines.map((line) => line.taxAmount)));
+  const largest = lines.toSorted((a, b) => b.net - a.net)[0];
+  return {
+    lines: lines.map((line) =>
+      line === largest
+        ? {
+            ...line,
+            taxAmount: cents(line.taxAmount + left),
+            gross: cents(line.gross + left),
+          }
+        : line,
+    ),
+    subtotal,
+    taxAmount,
+    total: cents(subtotal + taxAmount),
+  };
 }
 
 /** A line as quotes, invoices and bills carry it: its total is with tax. */
@@ -97,6 +114,16 @@ export function fromCatalogue(
     quantity,
     unitPrice: books.goods[good][by],
   }));
+}
+
+/** The VAT in the agreed prices of the books. */
+const BOOKS_RATE = 0.19;
+
+/** What an agreed price comes to with the tax of the visitor's country. */
+export function agreed({ rate }: Pick<Shop, "rate">, total: number): number {
+  return rate === BOOKS_RATE
+    ? total
+    : cents(Math.round(total / (1 + BOOKS_RATE) / 10) * 10 * (1 + rate));
 }
 
 /** One piece of work and the way there, which cost this much with VAT. */

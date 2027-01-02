@@ -45,13 +45,39 @@ function dayKey(date: Date): string {
   return `${date.getFullYear()}-${date.getMonth()}-${date.getDate()}`;
 }
 
+/**
+ * Newest first. An event without a time of day comes right after the events of
+ * its day that its caller lists before it: an invoice is issued after it was
+ * created, not at midnight.
+ */
+function inOrder(events: readonly RecordChatterEvent[]): RecordChatterEvent[] {
+  return events
+    .map((event, index) => ({
+      event,
+      time: event.dateOnly
+        ? Math.max(
+            event.date.getTime(),
+            ...events
+              .slice(0, index)
+              .filter(
+                ({ date, dateOnly }) =>
+                  !dateOnly && dayKey(date) === dayKey(event.date),
+              )
+              .map(({ date }) => date.getTime() + 1),
+          )
+        : event.date.getTime(),
+    }))
+    .toSorted((left, right) => right.time - left.time)
+    .map(({ event }) => event);
+}
+
 /** Group events by calendar day, newest first. */
 export function chatterDays(
   events: readonly RecordChatterEvent[],
 ): { key: string; date: Date; events: RecordChatterEvent[] }[] {
-  const sorted = events
-    .filter((event) => !Number.isNaN(event.date.getTime()))
-    .toSorted((left, right) => right.date.getTime() - left.date.getTime());
+  const sorted = inOrder(
+    events.filter((event) => !Number.isNaN(event.date.getTime())),
+  );
   const days = new Map<
     string,
     { key: string; date: Date; events: RecordChatterEvent[] }

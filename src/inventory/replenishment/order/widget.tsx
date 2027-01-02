@@ -75,7 +75,11 @@ export function ReplenishmentOrderWidget(_props: {
         {orders.length > 0 ? (
           <ResultBanner
             variant="success"
-            title={t("order.widget.created", { count: orders.length })}
+            title={
+              orders.length === 1
+                ? t("order.widget.createdOne")
+                : t("order.widget.created", { count: orders.length })
+            }
             message={t("order.success.description")}
           />
         ) : skipped === 0 ? (

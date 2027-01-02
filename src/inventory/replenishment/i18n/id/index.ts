@@ -125,6 +125,7 @@ export const translations: typeof enTranslations = {
     widget: {
       net: "{{amount}} sebelum pajak",
       gross: "{{amount}} termasuk pajak",
+      createdOne: "Satu draf pesanan sudah siap",
       created: "Draf pesanan dibuat: {{count}}",
       none: "Tidak ada yang perlu dipesan. Semua produk yang punya aturan sudah tercukupi.",
       open: "Buka",

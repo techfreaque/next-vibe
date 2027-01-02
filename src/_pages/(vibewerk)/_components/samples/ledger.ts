@@ -1,6 +1,7 @@
 import type { Amount, Supplies } from "./books";
 import { daysAfter, type SampleCalendar } from "./calendar";
 import {
+  agreed,
   cents,
   fromCatalogue,
   type Position,
@@ -154,7 +155,7 @@ function soldLines(
     ];
   }
   return own
-    ? work(shop, t(`tasks.${own}`), books.works[own])
+    ? work(shop, t(`tasks.${own}`), agreed(shop, books.works[own]))
     : fromCatalogue(shop, turn(books.usual[part], turnOf, []), "price");
 }
 

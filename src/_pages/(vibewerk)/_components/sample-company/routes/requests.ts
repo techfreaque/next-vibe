@@ -182,10 +182,12 @@ export const requestAnswers = [
         stageName: request.stageName,
         customer: request.customer,
         partnerId: request.partnerId,
-        contactName: null,
+        contactName:
+          contacts.partners.find(({ parentId }) => parentId === partner?.id)
+            ?.name ?? null,
         companyName: request.customer,
         email: partner?.email ?? null,
-        phone: null,
+        phone: partner?.phone ?? null,
         expectedRevenue: request.expectedRevenue,
         weightedRevenue: request.weightedRevenue,
         currency: request.currency,
