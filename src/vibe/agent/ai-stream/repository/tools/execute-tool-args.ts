@@ -54,10 +54,12 @@ import { noteHeader } from "next-vibe/agent/cortex/_shared/text-utils";
 import {
   CORTEX_DELETE_ALIAS,
   CORTEX_EDIT_ALIAS,
+  CORTEX_LIST_ALIAS,
   CORTEX_MOVE_ALIAS,
   CORTEX_READ_ALIAS,
   CORTEX_REVISION_ALIAS,
   CORTEX_SAVE_MEDIA_ALIAS,
+  CORTEX_SEARCH_ALIAS,
   CORTEX_WRITE_ALIAS,
 } from "next-vibe/agent/cortex/constants";
 import { AUDIO_CONCAT_ALIAS } from "next-vibe/agent/media/audio-concat/constants";
@@ -2021,6 +2023,24 @@ const AGENT_RUN_LABELS = ["taskTitle", "skill"] as const;
  */
 const MEDIA_CAPTIONS = ["title", "description"] as const;
 
+/**
+ * Sizes and filters a model carries over from a neighbouring tool. The tool
+ * answers with all of it anyway, so the call means the same without them.
+ */
+const REDUNDANT_FIELDS: readonly {
+  tools: readonly string[];
+  fields: readonly string[];
+}[] = [
+  // One address gives one page (glm-5.3, prod 2026-12-29 kJ-zMM7d).
+  { tools: [FETCH_URL_ALIAS, FETCH_URL_SHORT_ALIAS], fields: ["maxResults"] },
+  // The caller's own tickets, whatever chat or number asks (prod Rgfeami0).
+  { tools: [SUPPORT_TICKETS_ALIAS], fields: ["threadId", "number"] },
+  // Results are excerpts already (deepseek-1214, prod 8LwYwkdP).
+  { tools: [CORTEX_SEARCH_ALIAS], fields: ["maxLines"] },
+  // The folder's listing holds every name with the prefix (prod hJAGGkdq).
+  { tools: [CORTEX_LIST_ALIAS], fields: ["prefix"] },
+];
+
 export function renameToolFieldAliases(
   requestedToolName: string,
   schemaFields: readonly string[] | null,
@@ -2385,6 +2405,16 @@ export function renameToolFieldAliases(
     );
   }
   if (
+    toolName === THREAD_RENAME_ALIAS &&
+    typeof result["title"] === "string" &&
+    typeof result["description"] === "string" &&
+    typeof result["input"] === "string"
+  ) {
+    // Title and description are the whole rename; a stray text beside them
+    // names nothing the tool could set (minimax-m3.1, prod 2027-01-01).
+    result = without(result, "input");
+  }
+  if (
     toolName === CORTEX_EDIT_ALIAS &&
     (schemaFields === null ||
       (schemaFields.includes("replace") &&
@@ -2658,10 +2688,14 @@ export function renameToolFieldAliases(
     // drop redundant GET while preserving non-GET methods for validation.
     result = without(result, "method");
   }
-  if (isFetchUrlTool(toolName) && !schemaFields?.includes("maxResults")) {
-    // One address gives one page: a number of results, copied from web-search,
-    // limits nothing (glm-5.3, prod 2026-12-29 kJ-zMM7d).
-    result = without(result, "maxResults");
+  for (const { tools, fields } of REDUNDANT_FIELDS) {
+    if (tools.some((t) => toolName === t || toolName.endsWith(`__${t}`))) {
+      for (const field of fields) {
+        if (Object.hasOwn(result, field) && !schemaFields?.includes(field)) {
+          result = without(result, field);
+        }
+      }
+    }
   }
   if (
     toolName === CORTEX_REVISION_ALIAS &&
@@ -2671,15 +2705,6 @@ export function renameToolFieldAliases(
     // The id names one version of one file, and the answer names the file
     // (glm-5.3-flash, prod 2026-12-29 Fzq79Ayp).
     result = without(result, "path");
-  }
-  if (
-    toolName === SUPPORT_TICKETS_ALIAS &&
-    !schemaFields?.includes("threadId") &&
-    Object.hasOwn(result, "threadId")
-  ) {
-    // The tool lists the caller's own tickets whatever chat asks: the id of
-    // this chat narrows nothing (prod 2026-12-27 Rgfeami0).
-    result = without(result, "threadId");
   }
   const pageUrl = result["url"];
   if (

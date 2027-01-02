@@ -949,6 +949,10 @@ describe("normalizeExecuteToolArgs", () => {
       ["cortex-delete", { source: "/documents/a.md" }, { path: "/documents/a.md" }],
       ["fetch-url", { url: "https://a.test/", maxResults: "5" }, { url: "https://a.test/" }],
       ["cortex-revision", { path: "/documents/a.md", revisionId: "r1" }, { revisionId: "r1" }],
+      ["cortex-search", { query: "tax", maxLines: 1 }, { query: "tax" }],
+      ["cortex-list", { path: "/documents", prefix: "a" }, { path: "/documents" }],
+      ["support-tickets", { number: 1, threadId: "t1" }, {}],
+      ["rename-thread", { title: "T", description: "D", input: "x" }, { title: "T", description: "D" }],
     ] as const) {
       expect(normalizeExecuteToolArgs({ toolName, input })).toEqual({
         toolName,
