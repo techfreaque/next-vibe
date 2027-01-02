@@ -11,7 +11,7 @@ export const translations: typeof enTranslations = {
     title: "Rechnungskorrektur",
     number: "Korrekturnummer",
     date: "Korrekturdatum",
-    to: "Gutschrift an",
+    to: "Korrektur für",
   },
   quote: {
     title: "Angebot",

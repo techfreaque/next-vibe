@@ -305,7 +305,12 @@ function column(header: string, values: string[]): Omit<Column, "right"> {
   );
   const width = Math.min(
     110,
-    Math.max(longestWord, ...values.map((value) => textWidth(value, 9, false))),
+    Math.max(
+      longestWord,
+      // Room for a header in two lines at most.
+      textWidth(header, 8, true) * 0.6,
+      ...values.map((value) => textWidth(value, 9, false)),
+    ),
   );
   return { head: wrap(header, width, 8, true), width };
 }
