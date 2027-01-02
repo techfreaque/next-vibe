@@ -43,7 +43,7 @@ export const translations: typeof enTranslations = {
     endpointRenderer: {
       cancel: "Zrušiť",
       submit: "Odoslať",
-      submitting: "Odosiela sa…",
+      submitting: "Moment…",
       showResults: "Zobraziť výsledky",
       saveChanges: "Uložiť zmeny",
       saving: "Ukladá sa…",

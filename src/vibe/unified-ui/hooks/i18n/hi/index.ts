@@ -42,7 +42,7 @@ export const translations: typeof enTranslations = {
     endpointRenderer: {
       cancel: "रद्द करें",
       submit: "भेजें",
-      submitting: "भेजा जा रहा है...",
+      submitting: "एक क्षण…",
       showResults: "नतीजे दिखाएँ",
       saveChanges: "बदलाव सेव करें",
       saving: "सेव हो रहा है...",

@@ -44,7 +44,7 @@ export const translations: typeof enTranslations = {
     endpointRenderer: {
       cancel: "Cancelar",
       submit: "Enviar",
-      submitting: "Enviando...",
+      submitting: "Um momento…",
       showResults: "Mostrar resultados",
       saveChanges: "Salvar alterações",
       saving: "Salvando...",

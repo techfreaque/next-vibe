@@ -41,7 +41,7 @@ export const translations = {
     endpointRenderer: {
       cancel: "Cancel",
       submit: "Submit",
-      submitting: "Submitting...",
+      submitting: "One moment…",
       showResults: "Show results",
       saveChanges: "Save changes",
       saving: "Saving...",
