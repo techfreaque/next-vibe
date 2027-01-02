@@ -12,6 +12,7 @@ import {
 } from "next-vibe/tasks/unified-runner/types";
 
 import { isProductionMailer } from "../../system-mailbox/platform-send";
+import { warmAlertComposers } from "../kinds";
 import definitions from "./definition";
 import { tools } from "./route";
 
@@ -28,6 +29,7 @@ export const tasks: Task[] = [
     timeout: TASK_TIMEOUTS.SHORT,
     historyInterval: HISTORY_INTERVALS.EVERY_HOUR,
     taskInput: undefined,
+    warmup: warmAlertComposers,
   }),
 ];
 export default tasks;

@@ -1,5 +1,7 @@
 import "server-only";
 
+import { setImmediate as yieldToEventLoop } from "node:timers/promises";
+
 import { AlertKind, type AlertKindValue } from "./enum";
 import type { AlertComposer } from "./report";
 
@@ -27,4 +29,15 @@ export async function alertComposer(
   kind: typeof AlertKindValue,
 ): Promise<AlertComposer> {
   return await COMPOSERS[kind]();
+}
+
+/**
+ * Load every composer. The first load evaluates each owner's report module and
+ * blocked the event loop for 320 ms inside the check's first run with a case.
+ */
+export async function warmAlertComposers(): Promise<void> {
+  for (const load of Object.values(COMPOSERS)) {
+    await load();
+    await yieldToEventLoop();
+  }
 }
