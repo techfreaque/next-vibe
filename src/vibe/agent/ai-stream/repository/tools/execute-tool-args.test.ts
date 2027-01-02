@@ -950,7 +950,7 @@ describe("normalizeExecuteToolArgs", () => {
       ["fetch-url", { url: "https://a.test/", maxResults: "5" }, { url: "https://a.test/" }],
       ["cortex-revision", { path: "/documents/a.md", revisionId: "r1" }, { revisionId: "r1" }],
       ["cortex-search", { query: "tax", maxLines: 1 }, { query: "tax" }],
-      ["cortex-list", { path: "/documents", prefix: "a" }, { path: "/documents" }],
+      ["cortex-list", { path: "/documents", prefix: "a", maxResults: 5 }, { path: "/documents" }],
       ["support-tickets", { number: 1, threadId: "t1" }, {}],
       ["rename-thread", { title: "T", description: "D", input: "x" }, { title: "T", description: "D" }],
     ] as const) {

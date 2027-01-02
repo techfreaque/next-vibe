@@ -2037,8 +2037,9 @@ const REDUNDANT_FIELDS: readonly {
   { tools: [SUPPORT_TICKETS_ALIAS], fields: ["threadId", "number"] },
   // Results are excerpts already (deepseek-1214, prod 8LwYwkdP).
   { tools: [CORTEX_SEARCH_ALIAS], fields: ["maxLines"] },
-  // The folder's listing holds every name with the prefix (prod hJAGGkdq).
-  { tools: [CORTEX_LIST_ALIAS], fields: ["prefix"] },
+  // The folder's listing holds every name, whatever prefix or count is
+  // asked for (prod hJAGGkdq).
+  { tools: [CORTEX_LIST_ALIAS], fields: ["prefix", "maxResults"] },
 ];
 
 export function renameToolFieldAliases(
