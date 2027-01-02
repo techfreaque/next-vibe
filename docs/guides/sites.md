@@ -61,6 +61,8 @@ It gets an own image, container, database and accounts on Server 2, and ships wi
 
 The sitemap lists the shared pages the site has. A site with other pages writes `src/_pages/(<id>)/sitemap-pages.ts` with `sitemapPages`, a function that returns their paths. Its list takes the place of the shared one. `src/_pages/(vibewerk)/sitemap-pages.ts` is an example.
 
+For assistants, a site writes `src/_pages/(<id>)/llms.ts` with `llmsDocument`, the text of `/llms.txt` and `/llms-full.txt`. Without it both answer 404. `src/_pages/(vibewerk)/llms.ts` is an example.
+
 ## Say shared texts in the words of a site
 
 Sign-in, account pages and mails are shared. A site that speaks differently, for example "Sie", writes only the texts that differ:
