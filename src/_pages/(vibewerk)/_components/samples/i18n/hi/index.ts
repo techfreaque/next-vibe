@@ -29,7 +29,7 @@ export const translations: typeof enTranslations = {
     huber: "गुलमोहर कोठी गेस्ट हाउस",
     lindner: "सेंगर ऑटोमोबाइल्स",
     sommer: "भोर किरण बेकरी",
-    vogel: "डॉ. मेहरा का क्लिनिक",
+    vogel: "डॉ. मेहरा क्लिनिक",
     berger: "नीलिमा बंसल",
     maier: "हरी मेड़ फ़ार्म स्टोर",
     kabel: "उत्तरापथ केबल्स",
@@ -143,6 +143,7 @@ export const translations: typeof enTranslations = {
     tax: "टैक्स",
     total: "कुल",
     note: "नमूना फ़ाइल: कंपनी और उसके आँकड़े काल्पनिक हैं। यहाँ दस्तावेज़ टेक्स्ट फ़ाइलें हैं, प्रोग्राम में ये असली बिल होते हैं।",
+    picture: "नमूना तस्वीर: कंपनी और उसके आँकड़े काल्पनिक हैं।",
   },
   /** What the foreman wrote about his job. */
   progress: "आज काम अच्छा आगे बढ़ा। कल जारी रहेगा।",
@@ -244,7 +245,7 @@ export const translations: typeof enTranslations = {
     },
     US: {
       names: {
-        vogel: "डॉ. मेहरा का क्लिनिक",
+        vogel: "डॉ. मेहरा क्लिनिक",
         huber: "गुलमोहर कोठी गेस्ट हाउस",
         school: "बाल बगिया प्राथमिक विद्यालय",
       },

@@ -34,6 +34,7 @@ import { companyTexts } from "./company-texts";
 import type { SamplesT } from "./i18n";
 import { type Ledger, monthOf, PAYMENT_TERM, sampleLedger } from "./ledger";
 import { numbered } from "./numbers";
+import { PAPER_TYPE } from "./paper-picture";
 import { type SamplePlace, samplePlace } from "./place";
 import {
   agreed,
@@ -1378,12 +1379,12 @@ function documents({
   const order = (number: number): string => numbered(t, "order", number);
   const expense = (number: number): string => numbered(t, "expense", number);
   const rows = [
-    [order(218), "pdf", SALES_ORDER, "signed", "lang", 182_400, -1, 218],
-    [expense(44), "jpg", EXPENSE_REPORT, "receipt", "weber", 41_300, -3, 1300],
-    ["KN-5521", "pdf", BILL, "delivery", "aydin", 96_800, -4, null],
-    [expense(43), "jpg", EXPENSE_REPORT, "receipt", "aydin", 38_700, -5, 1301],
-    ["LL-0318", "pdf", BILL, "delivery", "vogt", 88_100, -6, null],
-    [order(217), "pdf", SALES_ORDER, "signed", "lang", 174_200, -16, 217],
+    [order(218), SALES_ORDER, "signed", "lang", 82_400, -1, 218],
+    [expense(44), EXPENSE_REPORT, "receipt", "weber", 41_300, -3, 1300],
+    ["KN-5521", BILL, "delivery", "aydin", 66_800, -4, null],
+    [expense(43), EXPENSE_REPORT, "receipt", "aydin", 38_700, -5, 1301],
+    ["LL-0318", BILL, "delivery", "vogt", 58_100, -6, null],
+    [order(217), SALES_ORDER, "signed", "lang", 84_200, -16, 217],
   ] as const;
   return {
     selectedCompanyId: company.companyId,
@@ -1392,13 +1393,13 @@ function documents({
     total: rows.length,
     currentPage: 1,
     pageSizeApplied: 25,
-    countsByType: countBy(rows.map((row) => row[2])),
+    countsByType: countBy(rows.map((row) => row[1])),
     attachments: rows.map(
       (
-        [recordLabel, kind, recordType, note, person, length, date, record],
+        [recordLabel, recordType, note, person, length, date, record],
         index,
       ) => ({
-        mimeType: kind === "jpg" ? "image/jpeg" : "application/pdf",
+        mimeType: PAPER_TYPE,
         folder: null,
         tags: [],
         uploadedByUserId: null,
@@ -1406,7 +1407,7 @@ function documents({
         deletedAt: null,
         canDelete: false,
         id: id(1610 + index),
-        filename: `${recordLabel}.${kind}`,
+        filename: `${recordLabel}.jpg`,
         length,
         recordType,
         recordId: record ? id(record) : billId(ledger, recordLabel),

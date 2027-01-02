@@ -147,6 +147,7 @@ export const translations: typeof enTranslations = {
     tax: "Umsatzsteuer",
     total: "Gesamt",
     note: "Musterdatei: Die Firma und ihre Zahlen sind erfunden. Die Belege sind hier Textdateien, im Programm sind es die Rechnungen selbst.",
+    picture: "Musterbild: Die Firma und ihre Zahlen sind erfunden.",
   },
   /** What the foreman wrote about his job. */
   progress: "Gut vorangekommen. Morgen geht es weiter.",

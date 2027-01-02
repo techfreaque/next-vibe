@@ -147,6 +147,7 @@ export const translations: typeof enTranslations = {
     tax: "DPH",
     total: "Spolu",
     note: "Ukážkový súbor: firma aj jej čísla sú vymyslené. Doklady sú tu textové súbory, v programe sú to samotné faktúry.",
+    picture: "Ukážkový obrázok: firma aj jej čísla sú vymyslené.",
   },
   /** What the foreman wrote about his job. */
   progress: "Dnes sme pekne pokročili. Zajtra pokračujeme.",

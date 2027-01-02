@@ -93,7 +93,7 @@ function orderOf(
   );
 }
 
-function positionsOf(
+export function positionsOf(
   { shop, books, ledger }: SampleCompany,
   order: Order,
 ): Position[] {

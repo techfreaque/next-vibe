@@ -147,6 +147,7 @@ export const translations: typeof enTranslations = {
     tax: "Pajak",
     total: "Total",
     note: "Berkas contoh: perusahaan dan angkanya rekaan. Dokumen di sini berupa berkas teks, di program isinya faktur yang asli.",
+    picture: "Gambar contoh: perusahaan dan angkanya rekaan.",
   },
   /** What the foreman wrote about his job. */
   progress: "Hari ini lancar. Besok dilanjutkan.",

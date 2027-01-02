@@ -14,6 +14,7 @@ import { useWidgetNavigation } from "next-vibe/unified-ui/_shared/use-widget-con
 import { buildKey } from "next-vibe/unified-ui/hooks/query-key-builder";
 import { queryClient } from "next-vibe/unified-ui/hooks/store";
 import {
+  type NavigationGate,
   NavigationStackProvider,
   useNavigationStack,
   type UseNavigationStackReturn,
@@ -150,6 +151,7 @@ export default function SampleStageContent({
     };
   }, [company, onDone, ownJob]);
 
+  const gate = useSampleGate(company);
   // What turns on the full lists of the program, with search and filters.
   const frame = useMemo(() => {
     const { t } = samplesTranslation.scopedT(locale);
@@ -170,7 +172,7 @@ export default function SampleStageContent({
       <AdminRecordContext.Provider value={frame}>
         {/* The address belongs to the page behind the window. */}
         <AddressStateContext.Provider value={false}>
-          <NavigationStackProvider key={JSON.stringify(start)}>
+          <NavigationStackProvider key={JSON.stringify(start)} gate={gate}>
             <StartScreen company={company} start={start} />
           </NavigationStackProvider>
         </AddressStateContext.Provider>
@@ -179,28 +181,29 @@ export default function SampleStageContent({
   );
 }
 
-/** The program goes where the sample has an answer, and says so where not. */
-function useSampleNavigation(company: SampleCompany): UseNavigationStackReturn {
-  const navigation = useNavigationStack();
-  return useMemo(
-    () => ({
-      ...navigation,
-      push: (endpoint, options) => {
-        if (isAnswered(endpoint)) {
-          // A record the sample cannot change is there to look at.
-          navigation.push(endpoint, {
-            ...options,
-            // The program is in a window already: a form is its next page.
-            renderInModal:
-              options?.renderInModal && Boolean(options.pickerCallback),
-            responseOnly: isToLookAt(endpoint, company, options?.urlPathParams),
-          });
-          return;
-        }
+/**
+ * The program goes where the sample has an answer, and says so where not. That
+ * holds for the lists inside a record too, such as its files.
+ */
+function useSampleGate(company: SampleCompany): NavigationGate {
+  return useCallback(
+    (endpoint, options, embedded) => {
+      if (!isAnswered(endpoint)) {
         toast({ title: company.t("onlyInProgram") });
-      },
-    }),
-    [company, navigation],
+        return null;
+      }
+      return {
+        ...options,
+        // The program is in a window already: a form is its next page. What a
+        // part of a record opens has no page of its own.
+        renderInModal:
+          options.renderInModal &&
+          (embedded || Boolean(options.pickerCallback)),
+        // A record the sample cannot change is there to look at.
+        responseOnly: isToLookAt(endpoint, company, options.urlPathParams),
+      };
+    },
+    [company],
   );
 }
 
@@ -314,7 +317,7 @@ function StartScreen({
   const logger = useLogger();
   const { companyId, locale, user } = company;
   const list = listOf(start);
-  const navigation = useSampleNavigation(company);
+  const navigation = useNavigationStack();
   const trail = useTrail(navigation, list, locale);
   useFirstField(
     navigation,

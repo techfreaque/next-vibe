@@ -1,6 +1,9 @@
 import { afterAll, beforeAll, expect, mock, test } from "bun:test";
 import type { CreateApiEndpointAny } from "next-vibe/core/definition/endpoint-base";
 
+import { AttachmentRecordType } from "@/documents/enum";
+import download from "@/documents/attachment/[attachmentId]/download/definition";
+import files from "@/documents/attachment/list/definition";
 import candidates from "@/finance/bank/candidates/definition";
 import followup from "@/finance/bank/followup/definition";
 import bank from "@/finance/bank/list/definition";
@@ -394,4 +397,40 @@ test.each(FIELDS)("%s: the filters of the jobs filter, and a job can be changed"
   const { projectId } = record;
   await ask(company, createTask.POST, { projectId, title: "y" });
   expect(await names({ projectId })).toContain("y");
+});
+
+test.each(FIELDS)("%s: every file opens, and says that it is made up", async (field) => {
+  const written: string[] = [];
+  const context = {
+    measureText: (text: string) => ({ width: text.length * 12 }),
+    fillText: (text: string) => written.push(text),
+    fillRect: () => undefined,
+  };
+  const { document: page } = globalThis;
+  Object.assign(globalThis, {
+    document: {
+      createElement: () => ({
+        getContext: () => context,
+        toDataURL: () => `data:image/jpeg;base64,${btoa("picture")}`,
+      }),
+    },
+  });
+  const company = createSampleCompany(field, "de-DE");
+  const { attachments } = await ask(company, files.GET, {
+    companyId: company.companyId,
+  });
+  expect(attachments.length).toBeGreaterThan(0);
+  for (const { id: attachmentId, recordLabel, length } of attachments) {
+    const file = await ask(company, download.GET, undefined, { attachmentId });
+    expect(file).toMatchObject({ length, mimeType: "image/jpeg" });
+    expect(length).toBe("picture".length);
+    // A till receipt has no number of ours on it.
+    if (file.recordType !== AttachmentRecordType.EXPENSE_REPORT) {
+      expect(written).toContain(recordLabel);
+    }
+  }
+  expect(
+    written.filter((text) => text.startsWith("Musterbild")).length,
+  ).toBeGreaterThanOrEqual(attachments.length);
+  Object.assign(globalThis, { document: page });
 });

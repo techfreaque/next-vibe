@@ -147,6 +147,7 @@ export const translations: typeof enTranslations = {
     tax: "VAT",
     total: "Razem",
     note: "Plik przykładowy: firma i jej liczby są zmyślone. Dokumenty są tu plikami tekstowymi, w programie to same faktury.",
+    picture: "Obraz przykładowy: firma i jej liczby są zmyślone.",
   },
   /** What the foreman wrote about his job. */
   progress: "Robota idzie dobrze. Jutro ciąg dalszy.",

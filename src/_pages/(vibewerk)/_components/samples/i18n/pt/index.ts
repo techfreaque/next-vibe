@@ -147,6 +147,7 @@ export const translations: typeof enTranslations = {
     tax: "Imposto",
     total: "Total",
     note: "Arquivo de exemplo: a empresa e os números são inventados. Aqui os documentos são arquivos de texto; no programa são as próprias faturas.",
+    picture: "Imagem de exemplo: a empresa e os números são inventados.",
   },
   /** What the foreman wrote about his job. */
   progress: "Hoje rendeu bem. Amanhã a gente continua.",

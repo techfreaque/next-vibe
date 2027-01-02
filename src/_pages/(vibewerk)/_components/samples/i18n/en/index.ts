@@ -141,6 +141,7 @@ export const translations = {
     tax: "VAT",
     total: "Total",
     note: "Sample file: the company and its figures are invented. The documents are text files here, in the program they are the invoices themselves.",
+    picture: "Sample picture: the company and its figures are invented.",
   },
   /** What the foreman wrote about his job. */
   progress: "Good progress today. We carry on tomorrow.",

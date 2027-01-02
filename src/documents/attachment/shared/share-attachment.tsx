@@ -12,7 +12,9 @@ import {
   useWidgetLocale,
   useWidgetLogger,
   useWidgetPlatform,
+  useWidgetUser,
 } from "next-vibe/unified-ui/_shared/use-widget-context";
+import { browserRoutesOf } from "next-vibe/unified-ui/hooks/browser-routes";
 import type { JSX } from "react";
 
 import { scopedTranslation } from "../../i18n";
@@ -24,8 +26,13 @@ export function useCopyAttachmentAddress():
   const logger = useWidgetLogger();
   const locale = useWidgetLocale();
   const platform = useWidgetPlatform();
+  const user = useWidgetUser();
   const { t } = scopedTranslation.scopedT(locale);
 
+  // A file that exists only in this page has no address others could open.
+  if (browserRoutesOf(user)) {
+    return undefined;
+  }
   if (platform !== Platform.NEXT_PAGE && platform !== Platform.ELECTRON) {
     return undefined;
   }

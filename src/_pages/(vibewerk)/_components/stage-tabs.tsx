@@ -87,7 +87,8 @@ export function StageTabs({
           "grid h-auto w-full overflow-visible rounded-none border-0 bg-transparent p-0",
           told
             ? "gap-1 md:grid-cols-3 md:items-stretch md:gap-4"
-            : "mx-auto max-w-[64rem] grid-cols-4 gap-2 sm:gap-4",
+            : // On a phone a column is as wide as its word.
+              "mx-auto max-w-[64rem] grid-cols-[repeat(4,auto)] gap-1 sm:grid-cols-4 sm:gap-4",
         )}
       >
         {steps.map(({ title, text, screen }, index) => {

@@ -5,6 +5,7 @@ import {
   createContext,
   type ReactNode,
   useContext,
+  useEffect,
   useMemo,
   useState,
   useSyncExternalStore,
@@ -74,6 +75,18 @@ export type NavigationOptions<TEndpoint extends CreateApiEndpointAny> =
         }
     );
 
+/**
+ * Decides for a whole part of a page which views open there, and how: also for
+ * the stacks of pages embedded in its widgets, which an override on the outer
+ * page never sees. Returns the options to open with, or null to stay.
+ */
+export type NavigationGate = <TEndpoint extends CreateApiEndpointAny>(
+  endpoint: TEndpoint,
+  options: NavigationOptions<TEndpoint>,
+  /** The view opens inside a part of a record, not in the page itself. */
+  embedded: boolean,
+) => NavigationOptions<TEndpoint> | null;
+
 /** A view whose code could not be loaded. The view below it stays. */
 export interface NavigationOpenFailure {
   endpoint: CreateApiEndpointAny;
@@ -87,6 +100,8 @@ export interface NavigationOpenFailure {
  * Navigation stack store interface
  */
 export interface NavigationStackStore {
+  /** Decides which views open here. Null: all of them. */
+  gate: NavigationGate | null;
   /**
    * Current navigation stack
    */
@@ -154,6 +169,8 @@ export interface NavigationHistorySyncRef {
 
 function createNavigationStackStore(
   syncRef: NavigationHistorySyncRef,
+  gate: NavigationGate | null,
+  embedded: boolean,
 ): StoreApi<NavigationStackStore> {
   /** The old view stays until the new one's code is here: no blank frame. */
   const open = async (
@@ -192,17 +209,30 @@ function createNavigationStackStore(
     record(stack, previous);
   };
 
+  const allowed = <TEndpoint extends CreateApiEndpointAny>(
+    endpoint: TEndpoint,
+    options: NavigationOptions<TEndpoint>,
+  ): NavigationOptions<TEndpoint> | null => {
+    const current = store.getState().gate;
+    return current ? current(endpoint, options, embedded) : options;
+  };
+
   const store = createStore<NavigationStackStore>((set, get) => ({
+    gate,
     stack: [],
     isPushPending: false,
     openFailure: null,
 
     push: <TEndpoint extends CreateApiEndpointAny>(
       endpoint: TEndpoint,
-      options: NavigationOptions<TEndpoint> = {},
+      wanted: NavigationOptions<TEndpoint> = {},
     ): void => {
       // A second click while a view is on its way must not open another one.
       if (get().isPushPending) {
+        return;
+      }
+      const options = allowed(endpoint, wanted);
+      if (!options) {
         return;
       }
       const {
@@ -249,8 +279,12 @@ function createNavigationStackStore(
 
     replace: <TEndpoint extends CreateApiEndpointAny>(
       endpoint: TEndpoint,
-      options: NavigationOptions<TEndpoint> = {},
+      wanted: NavigationOptions<TEndpoint> = {},
     ): void => {
+      const options = allowed(endpoint, wanted);
+      if (!options) {
+        return;
+      }
       const {
         urlPathParams,
         data,
@@ -322,12 +356,15 @@ declare global {
   var __vibeNavigationStackContext:
     | Context<NavigationStackStoreInstance | null>
     | undefined;
+  var __vibeNavigationGateContext: Context<NavigationGate | null> | undefined;
 }
 
 // A hot-reloaded consumer must keep the context used by the mounted provider.
 // Each provider still owns its own navigation store.
 const NavigationStackContext = (globalThis.__vibeNavigationStackContext ??=
   createContext<NavigationStackStoreInstance | null>(null));
+const NavigationGateContext = (globalThis.__vibeNavigationGateContext ??=
+  createContext<NavigationGate | null>(null));
 
 /**
  * Provider component that creates and provides a navigation stack store
@@ -335,8 +372,11 @@ const NavigationStackContext = (globalThis.__vibeNavigationStackContext ??=
 export function NavigationStackProvider({
   children,
   urlSync,
+  gate,
 }: {
   children: ReactNode;
+  /** Decides what opens in this stack and in every stack below it. */
+  gate?: NavigationGate;
   /**
    * Sync this stack with the page URL + browser history (web pages only).
    * Ignored when nested inside another navigation stack.
@@ -344,19 +384,28 @@ export function NavigationStackProvider({
   urlSync?: NavigationUrlSyncOptions;
 }): React.JSX.Element {
   const parent = useContext(NavigationStackContext);
+  const inherited = useContext(NavigationGateContext);
+  const open = gate ?? inherited;
   const [syncRef] = useState<NavigationHistorySyncRef>(() => ({
     current: null,
   }));
-  const [store] = useState(() => createNavigationStackStore(syncRef));
+  const [store] = useState(() =>
+    createNavigationStackStore(syncRef, open, !gate),
+  );
+  useEffect(() => {
+    store.setState({ gate: open });
+  }, [store, open]);
   const syncEnabled = !!urlSync && !parent && !envPlatform.isReactNative;
 
   return (
-    <NavigationStackContext.Provider value={store}>
-      {syncEnabled && urlSync && (
-        <NavigationUrlSync store={store} syncRef={syncRef} {...urlSync} />
-      )}
-      {children}
-    </NavigationStackContext.Provider>
+    <NavigationGateContext.Provider value={open}>
+      <NavigationStackContext.Provider value={store}>
+        {syncEnabled && urlSync && (
+          <NavigationUrlSync store={store} syncRef={syncRef} {...urlSync} />
+        )}
+        {children}
+      </NavigationStackContext.Provider>
+    </NavigationGateContext.Provider>
   );
 }
 
