@@ -33,6 +33,8 @@ import {
 type FileResult = CortexExistsResponse["results"][number];
 
 declare global {
+  var __vibeCortexOthersMessages: Context<ReadonlySet<string>> | undefined;
+  var __vibeCortexMessage: Context<string | undefined> | undefined;
   var __vibeCortexMarkdownResults:
     | Context<ReadonlyMap<string, FileResult> | null>
     | undefined;
@@ -42,6 +44,46 @@ const CortexResultsContext = (globalThis.__vibeCortexMarkdownResults ??=
   createContext<ReadonlyMap<string, FileResult> | null>(null));
 
 const NO_RESULTS: ReadonlyMap<string, FileResult> = new Map();
+
+const NO_MESSAGES: ReadonlySet<string> = new Set();
+
+const OthersMessagesContext = (globalThis.__vibeCortexOthersMessages ??=
+  createContext<ReadonlySet<string>>(NO_MESSAGES));
+
+const MessageContext = (globalThis.__vibeCortexMessage ??= createContext<
+  string | undefined
+>(undefined));
+
+/**
+ * Messages whose files are somebody else's: a reader cannot open them, and a
+ * file of the reader's own at the same path is not the one meant.
+ */
+export function CortexOthersMessages({
+  ids = NO_MESSAGES,
+  children,
+}: {
+  ids?: ReadonlySet<string>;
+  children: ReactNode;
+}): JSX.Element {
+  return (
+    <OthersMessagesContext.Provider value={ids}>
+      {children}
+    </OthersMessagesContext.Provider>
+  );
+}
+
+/** Names the message the links below belong to. */
+export function CortexMessage({
+  id,
+  children,
+}: {
+  id: string | undefined;
+  children: ReactNode;
+}): JSX.Element {
+  return (
+    <MessageContext.Provider value={id}>{children}</MessageContext.Provider>
+  );
+}
 
 /** Coalesce sibling messages mounting in the same render pass into one batch. */
 const BATCH_COALESCE_MS = 16;
@@ -290,8 +332,11 @@ export function CortexMarkdownLink({
   const opener = useFileOpener();
   const { t } = scopedTranslation.scopedT(locale);
   const result = results?.get(path);
+  const othersMessages = useContext(OthersMessagesContext);
+  const messageId = useContext(MessageContext);
+  const isOthers = messageId !== undefined && othersMessages.has(messageId);
   const className = "break-all text-primary underline underline-offset-2";
-  if (result?.exists === false) {
+  if (isOthers || result?.exists === false) {
     const unavailable = t("post.unavailable");
     return (
       <span

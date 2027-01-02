@@ -115,6 +115,7 @@ export function MarkdownFileLinkProvider({
   children,
 }: {
   files?: ReadonlyMap<string, string>;
+  othersMessageIds?: ReadonlySet<string>;
   children: ReactNode;
 }): React.JSX.Element {
   return <>{children}</>;

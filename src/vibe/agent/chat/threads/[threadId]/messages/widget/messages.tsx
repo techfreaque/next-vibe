@@ -1150,11 +1150,29 @@ export function ChatMessages({ showBranding }: ChatMessagesProps): JSX.Element {
   // left-aligned and would hide behind the logo, so it starts below it.
   const firstMessageBesideLogo = realPath[0]?.role === ChatMessageRole.USER;
   const chatFiles = useChatFiles(realPath);
+  // A reader of a public chat cannot open the files of whoever wrote there.
+  const othersMessageIds = useMemo(
+    () =>
+      currentRootFolderId === DefaultFolderId.PUBLIC
+        ? new Set(
+            activeThreadMessages
+              .filter(
+                (message) =>
+                  !user || user.isPublic || message.authorId !== user.id,
+              )
+              .map((message) => message.id),
+          )
+        : undefined,
+    [activeThreadMessages, currentRootFolderId, user],
+  );
 
   return (
     <ErrorRetryContext.Provider value={errorActions}>
       <ServerRenderBudget messages={budgetMessages}>
-        <MarkdownFileLinkProvider files={chatFiles}>
+        <MarkdownFileLinkProvider
+          files={chatFiles}
+          othersMessageIds={othersMessageIds}
+        >
           <Div className="flex flex-col flex-1 min-h-0 relative">
             <Div
               ref={messagesContainerRef}

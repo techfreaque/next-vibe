@@ -71,6 +71,8 @@ import type { StyleType } from "../utils/style-type";
 import {
   CortexMarkdownFiles,
   CortexMarkdownLink,
+  CortexMessage,
+  CortexOthersMessages,
 } from "./markdown-cortex-links";
 
 // Constants for non-translatable values
@@ -194,14 +196,19 @@ const NO_FILES: ReadonlyMap<string, string> = new Map();
  */
 export function MarkdownFileLinkProvider({
   files = NO_FILES,
+  othersMessageIds,
   children,
 }: {
   files?: ReadonlyMap<string, string>;
+  /** Messages whose files the viewer cannot open. */
+  othersMessageIds?: ReadonlySet<string>;
   children: ReactNode;
 }): JSX.Element {
   return (
     <MarkdownFileLinkContext.Provider value={files}>
-      {children}
+      <CortexOthersMessages ids={othersMessageIds}>
+        {children}
+      </CortexOthersMessages>
     </MarkdownFileLinkContext.Provider>
   );
 }
@@ -910,91 +917,93 @@ export const Markdown = memo(function Markdown({
   );
 
   return (
-    <div
-      className={cn("leading-relaxed max-w-none wrap-break-word", className)}
-      style={style}
-    >
-      {/* Render thinking sections if any - NEW ARCHITECTURE: ReasoningDisplay design */}
-      {allThinkingSections.length > 0 && (
-        <div className="mb-3 space-y-3">
-          {allThinkingSections.map((thinking, thinkIndex) => {
-            const isExpanded = isThinkingExpanded(thinkIndex);
-            const isIncomplete =
-              thinkIndex === allThinkingSections.length - 1 &&
-              incompleteThinking;
-            return (
-              <div
-                key={thinkIndex}
-                className={cn(
-                  "rounded-lg border transition-all",
-                  isExpanded
-                    ? "bg-primary/5 border-primary/30"
-                    : "bg-primary/10 border-primary/20 hover:border-primary/40",
-                )}
-              >
-                {/* Header - Always visible */}
-                <button
-                  onClick={() => toggleThinking(thinkIndex)}
+    <CortexMessage id={messageId}>
+      <div
+        className={cn("leading-relaxed max-w-none wrap-break-word", className)}
+        style={style}
+      >
+        {/* Render thinking sections if any - NEW ARCHITECTURE: ReasoningDisplay design */}
+        {allThinkingSections.length > 0 && (
+          <div className="mb-3 space-y-3">
+            {allThinkingSections.map((thinking, thinkIndex) => {
+              const isExpanded = isThinkingExpanded(thinkIndex);
+              const isIncomplete =
+                thinkIndex === allThinkingSections.length - 1 &&
+                incompleteThinking;
+              return (
+                <div
+                  key={thinkIndex}
                   className={cn(
-                    "w-full flex items-center gap-2 px-3 py-2 text-sm font-medium text-primary cursor-pointer",
-                    "hover:bg-primary/5 transition-colors rounded-lg",
+                    "rounded-lg border transition-all",
+                    isExpanded
+                      ? "bg-primary/5 border-primary/30"
+                      : "bg-primary/10 border-primary/20 hover:border-primary/40",
                   )}
                 >
-                  <ChevronDown
+                  {/* Header - Always visible */}
+                  <button
+                    onClick={() => toggleThinking(thinkIndex)}
                     className={cn(
-                      "h-4 w-4 shrink-0 transition-transform duration-200",
-                      isExpanded ? "" : "-rotate-90",
+                      "w-full flex items-center gap-2 px-3 py-2 text-sm font-medium text-primary cursor-pointer",
+                      "hover:bg-primary/5 transition-colors rounded-lg",
                     )}
-                  />
-                  <Brain className="h-4 w-4 shrink-0" />
-                  <span className="flex-1 text-left">
-                    {t("ui.markdown.thinking")}
-                  </span>
-                  {isIncomplete && (
-                    <div className="h-4 w-4 shrink-0 animate-spin rounded-full border-2 border-primary border-t-transparent" />
-                  )}
-                </button>
+                  >
+                    <ChevronDown
+                      className={cn(
+                        "h-4 w-4 shrink-0 transition-transform duration-200",
+                        isExpanded ? "" : "-rotate-90",
+                      )}
+                    />
+                    <Brain className="h-4 w-4 shrink-0" />
+                    <span className="flex-1 text-left">
+                      {t("ui.markdown.thinking")}
+                    </span>
+                    {isIncomplete && (
+                      <div className="h-4 w-4 shrink-0 animate-spin rounded-full border-2 border-primary border-t-transparent" />
+                    )}
+                  </button>
 
-                {/* Content - Collapsible */}
-                {isExpanded && (
-                  <div className="px-3 pb-2">
-                    <div className="px-3 py-2 rounded-md bg-card border border-border text-sm">
-                      <div className="text-foreground prose prose-sm dark:prose-invert max-w-none">
-                        {parseNow ? (
-                          <MarkdownBlocks components={thinkingComponents}>
-                            {thinking}
-                          </MarkdownBlocks>
-                        ) : (
-                          <div className="whitespace-pre-wrap wrap-break-word">
-                            {thinking}
-                          </div>
-                        )}
+                  {/* Content - Collapsible */}
+                  {isExpanded && (
+                    <div className="px-3 pb-2">
+                      <div className="px-3 py-2 rounded-md bg-card border border-border text-sm">
+                        <div className="text-foreground prose prose-sm dark:prose-invert max-w-none">
+                          {parseNow ? (
+                            <MarkdownBlocks components={thinkingComponents}>
+                              {thinking}
+                            </MarkdownBlocks>
+                          ) : (
+                            <div className="whitespace-pre-wrap wrap-break-word">
+                              {thinking}
+                            </div>
+                          )}
+                        </div>
                       </div>
                     </div>
-                  </div>
-                )}
-              </div>
-            );
-          })}
-        </div>
-      )}
+                  )}
+                </div>
+              );
+            })}
+          </div>
+        )}
 
-      {/* Render main content */}
-      {parseNow ? (
-        <div>
-          <MarkdownBlocks
-            components={mainComponents}
-            rehypePlugins={cortexPlugins}
-          >
+        {/* Render main content */}
+        {parseNow ? (
+          <div>
+            <MarkdownBlocks
+              components={mainComponents}
+              rehypePlugins={cortexPlugins}
+            >
+              {contentWithoutThinking}
+            </MarkdownBlocks>
+          </div>
+        ) : (
+          <div className="whitespace-pre-wrap wrap-break-word">
             {contentWithoutThinking}
-          </MarkdownBlocks>
-        </div>
-      ) : (
-        <div className="whitespace-pre-wrap wrap-break-word">
-          {contentWithoutThinking}
-        </div>
-      )}
-    </div>
+          </div>
+        )}
+      </div>
+    </CortexMessage>
   );
 });
 

@@ -174,3 +174,19 @@ it("rejects return destinations outside an existing chat route", () => {
     cortexReturnThreadPath("en-GLOBAL", "/en-GLOBAL/threads/private/../cortex"),
   ).toBeNull();
 });
+
+it("shows a Cortex link in somebody else's message as not available", async () => {
+  const { Markdown, MarkdownFileLinkProvider } = await import("./markdown");
+  const link = "[the report](/documents/report.csv)";
+  const renderAs = (others: string[]): string =>
+    renderToStaticMarkup(
+      <LoggerProvider locale="en-US">
+        <MarkdownFileLinkProvider othersMessageIds={new Set(others)}>
+          <Markdown content={link} messageId="theirs" />
+        </MarkdownFileLinkProvider>
+      </LoggerProvider>,
+    );
+  expect(renderAs(["theirs"])).toContain('aria-disabled="true"');
+  expect(renderAs(["theirs"])).not.toContain("href=");
+  expect(renderAs([])).toContain("href=");
+});
