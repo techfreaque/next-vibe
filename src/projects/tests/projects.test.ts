@@ -739,4 +739,108 @@ describe("projects", () => {
 
   }, TIMEOUT);
 
+  it(
+    "records begin, end and break, notes short breaks and refuses overlaps",
+    async () => {
+      const log = (
+        data: Parameters<
+          typeof sendTestRequest<typeof timesheetCreate.POST>
+        >[0]["data"],
+      ) =>
+        sendTestRequest({
+          toolExecutionContext: undefined,
+          endpoint: timesheetCreate.POST,
+          data,
+          user: member,
+        });
+      const entry = {
+        projectId,
+        entryDate: new Date("2026-11-23T00:00:00.000Z"),
+        description: "Fitting",
+        billable: false,
+      };
+      const long = await log({
+        ...entry,
+        startTime: "7:00",
+        endTime: "17:30",
+        breakMinutes: 15,
+      });
+      expect(long.success && long.data.entry).toMatchObject({
+        hours: 10.25,
+        startTime: "07:00",
+        endTime: "17:30",
+        breakMinutes: 15,
+      });
+      // Germany: 45 minutes over 9 hours, at most 10 hours a day.
+      expect(
+        long.success && long.data.entry.workingTimeNotes,
+      ).toHaveLength(2);
+
+      const overlap = await log({
+        ...entry,
+        startTime: "17:00",
+        endTime: "18:00",
+      });
+      expect(!overlap.success && overlap.errorType).toBe(
+        ErrorResponseTypes.CONFLICT,
+      );
+      const noEnd = await log({ ...entry, startTime: "18:00" });
+      expect(!noEnd.success && noEnd.errorType).toBe(
+        ErrorResponseTypes.VALIDATION_ERROR,
+      );
+      const otherHours = await log({
+        ...entry,
+        hours: 3,
+        startTime: "18:00",
+        endTime: "19:00",
+      });
+      expect(!otherHours.success && otherHours.errorType).toBe(
+        ErrorResponseTypes.VALIDATION_ERROR,
+      );
+
+      const id = long.success ? long.data.entry.id : "";
+      const corrected = await sendTestRequest({
+        toolExecutionContext: undefined,
+        endpoint: timesheetUpdate.PATCH,
+        urlPathParams: { entryId: id },
+        data: { endTime: "16:00", breakMinutes: 45 },
+        user: member,
+      });
+      expect(corrected.success && corrected.data.entry).toMatchObject({
+        hours: 8.25,
+        workingTimeNotes: [],
+      });
+      // A night shift ends on the next day: six hours of rest remain.
+      const night = await log({
+        ...entry,
+        entryDate: new Date("2026-11-24T00:00:00.000Z"),
+        startTime: "22:00",
+        endTime: "02:00",
+      });
+      expect(night.success && night.data.entry.hours).toBe(4);
+      const early = await log({
+        ...entry,
+        entryDate: new Date("2026-11-25T00:00:00.000Z"),
+        startTime: "08:00",
+        endTime: "10:00",
+      });
+      expect(early.success && early.data.entry.workingTimeNotes).toHaveLength(
+        1,
+      );
+
+      const cleared = await sendTestRequest({
+        toolExecutionContext: undefined,
+        endpoint: timesheetUpdate.PATCH,
+        urlPathParams: { entryId: id },
+        data: { startTime: "", endTime: "" },
+        user: member,
+      });
+      expect(cleared.success && cleared.data.entry).toMatchObject({
+        hours: 8.25,
+        startTime: null,
+        breakMinutes: 0,
+      });
+    },
+    TIMEOUT,
+  );
 });

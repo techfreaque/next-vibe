@@ -38,6 +38,7 @@ import type { EndpointLogger } from "next-vibe/logger/types";
 
 import { documentPage, documentSearchPattern } from "@/finance/document-list";
 import { hrEmployees } from "@/hr/db";
+import { clockTime } from "@/hr/shared/working-time";
 import { paymentInvoices } from "@/payment/db";
 import { InvoiceStatus } from "@/payment/enum";
 
@@ -62,6 +63,7 @@ import {
 } from "../../shared/access";
 import { hoursOf, releaseVoidedEntries } from "../../shared/billing";
 import { isoDay } from "../../shared/definition-shared";
+import { workingTimeNotes } from "../shared/working-time-notes";
 import { projectAcceptsHours } from "../shared/write";
 import { PROJECTS_TIMESHEETS_ALIAS } from "./constants";
 import definition, {
@@ -201,6 +203,7 @@ export class TimesheetListRepository {
           selectedCompanyId: null,
           canWrite: false,
           totalHours: 0,
+          workingTimeNotes: [],
           periodStart: range?.from ?? null,
           periodEnd: range?.to ?? null,
           billingProjectId: null,
@@ -275,6 +278,9 @@ export class TimesheetListRepository {
           taskTitle: projectTasks.title,
           description: timesheetEntries.description,
           hours: timesheetEntries.hours,
+          startTime: timesheetEntries.startTime,
+          endTime: timesheetEntries.endTime,
+          breakMinutes: timesheetEntries.breakMinutes,
           billable: timesheetEntries.billable,
           hourlyRate: timesheetEntries.hourlyRate,
           invoiceId: timesheetEntries.invoiceId,
@@ -320,9 +326,18 @@ export class TimesheetListRepository {
               .limit(1)
           : [];
 
+      // Days of the shown page that have a recorded begin and end.
+      const notes = await workingTimeNotes(
+        db,
+        companyId,
+        rows.filter((row) => row.startTime),
+        locale,
+      );
+
       return success({
         total,
         ...pagination,
+        workingTimeNotes: notes,
         selectedCompanyId: companyId,
         canWrite: writer,
         totalHours: hoursOf(Number(totals?.hours ?? 0)),
@@ -333,6 +348,8 @@ export class TimesheetListRepository {
           inDraft: invoiceStatus === InvoiceStatus.DRAFT,
           ...row,
           hours: Number(row.hours),
+          startTime: clockTime(row.startTime),
+          endTime: clockTime(row.endTime),
           hourlyRate: numberOrNull(row.hourlyRate),
           billingState: billingStateOf(row),
           canChange:

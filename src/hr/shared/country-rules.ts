@@ -1,7 +1,7 @@
 /**
  * Country rules for people at work: the public holidays nobody takes leave
- * for. Countries without an entry get a "not configured" state, never a
- * borrowed calendar. Client-safe (pure data).
+ * for, and the breaks and rest between working days. Countries without an
+ * entry get a "not configured" state, never a borrowed rule. Client-safe.
  */
 
 type HolidayRule = (
@@ -319,4 +319,62 @@ export function publicHolidays(
     }
   }
   return [...days].toSorted();
+}
+
+export interface WorkingTimeRules {
+  /** Unpaid break a day owes from a length of work on, longest day last. */
+  breaks: readonly {
+    hours: number;
+    minutes: number;
+    /** The day that is exactly this long owes it already. */
+    atLeast?: true;
+  }[];
+  /** A shorter pause does not count as a break. */
+  breakPartMinutes?: number;
+  /** Rest between the end of one working day and the next start. */
+  restHours: number;
+  maxDayHours?: number;
+}
+
+/**
+ * The general rule of each country's working time law for adults. Collective
+ * agreements and exceptions differ, so it only ever produces a note. Poland's
+ * breaks are paid working time and are not deducted, so none is listed.
+ */
+const WORKING_TIME: Readonly<Record<string, WorkingTimeRules>> = {
+  // ArbZG §3 to §5.
+  DE: {
+    breaks: [
+      { hours: 6, minutes: 30 },
+      { hours: 9, minutes: 45 },
+    ],
+    breakPartMinutes: 15,
+    restHours: 11,
+    maxDayHours: 10,
+  },
+  // AZG §9, §11, §12.
+  AT: { breaks: [{ hours: 6, minutes: 30 }], restHours: 11, maxDayHours: 12 },
+  // Zákonník práce §91, §92.
+  SK: { breaks: [{ hours: 6, minutes: 30 }], restHours: 12 },
+  // Zákoník práce §88, §90.
+  CZ: { breaks: [{ hours: 6, minutes: 30 }], restHours: 11 },
+  // Kodeks pracy art. 132.
+  PL: { breaks: [], restHours: 11 },
+  // Code du travail L3121-16, L3121-18, L3131-1.
+  FR: {
+    breaks: [{ hours: 6, minutes: 20, atLeast: true }],
+    restHours: 11,
+    maxDayHours: 10,
+  },
+  // D.Lgs. 66/2003 art. 7 and 8.
+  IT: { breaks: [{ hours: 6, minutes: 10 }], restHours: 11 },
+  // Estatuto de los Trabajadores art. 34.
+  ES: { breaks: [{ hours: 6, minutes: 15 }], restHours: 12 },
+};
+
+/** Nothing for a country without a rule here: never a borrowed one. */
+export function workingTimeRules({
+  country,
+}: Workplace): WorkingTimeRules | undefined {
+  return country ? WORKING_TIME[country] : undefined;
 }

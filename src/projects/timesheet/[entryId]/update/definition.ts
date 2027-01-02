@@ -28,8 +28,11 @@ import {
 import { projectViewMutationOptions } from "../../../shared/refresh";
 import {
   timesheetBillableField,
+  timesheetBreakField,
+  timesheetEndField,
   timesheetEntryResponse,
   timesheetRateField,
+  timesheetStartField,
   timesheetTaskField,
 } from "../../shared/fields";
 
@@ -88,6 +91,9 @@ const { PATCH } = createEndpoint({
         // At least 0.01 h: less rounds to 0 at the stored precision.
         schema: z.coerce.number().min(0.01).max(24).optional(),
       }),
+      startTime: timesheetStartField,
+      endTime: timesheetEndField,
+      breakMinutes: timesheetBreakField,
       description: requestField(scopedTranslation, {
         type: WidgetType.FORM_FIELD,
         fieldType: FieldDataType.TEXT,
@@ -113,7 +119,7 @@ const { PATCH } = createEndpoint({
 
   examples: {
     urlPathParams: { default: { entryId: PROJECTS_EXAMPLE_IDS.entry } },
-    requests: { default: { hours: 2.5 } },
+    requests: { default: { endTime: "10:00" } },
     responses: {
       default: {
         entry: {
@@ -121,8 +127,12 @@ const { PATCH } = createEndpoint({
           employeeId: PROJECTS_EXAMPLE_IDS.employee,
           projectId: PROJECTS_EXAMPLE_IDS.project,
           entryDate: "2026-12-07",
-          hours: 2.5,
+          hours: 3,
+          startTime: "07:00",
+          endTime: "10:30",
+          breakMinutes: 0,
           billable: true,
+          workingTimeNotes: [],
         },
       },
     },

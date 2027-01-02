@@ -79,6 +79,20 @@ export const translations: typeof enTranslations = {
     },
   },
   fields: {
+    startTime: {
+      label: "Mulai",
+      description:
+        "Kapan pekerjaan dimulai. Dengan jam mulai dan selesai, jumlah jam dihitung otomatis.",
+    },
+    endTime: {
+      label: "Selesai",
+      description:
+        "Kapan pekerjaan selesai. Jam selesai sebelum jam mulai berarti hari berikutnya.",
+    },
+    breakMinutes: {
+      label: "Istirahat (menit)",
+      description: "Istirahat tidak dibayar antara mulai dan selesai.",
+    },
     companyId: {
       label: "Perusahaan",
       description: "Perusahaan pemilik data ini.",
@@ -386,6 +400,7 @@ export const translations: typeof enTranslations = {
       "{{count}} dokumen tidak punya kurs dan tidak ikut dihitung.",
   },
   response: {
+    workingTimeNotes: "Periksa waktu kerja",
     customFilters: "Filter kolom khusus",
     custom: "Kolom khusus",
     customFields: "Definisi kolom khusus",
@@ -447,6 +462,14 @@ export const translations: typeof enTranslations = {
     deletedId: "Dihapus",
   },
   errors: {
+    hoursOrTimes: "Isi jumlah jam, atau jam mulai dan selesai.",
+    breakWithoutTimes: "Istirahat memerlukan jam mulai dan selesai.",
+    startAndEnd: "Isi jam mulai dan selesai, atau kosongkan keduanya.",
+    noTimeWorked: "Setelah dikurangi istirahat, tidak ada waktu kerja tersisa.",
+    hoursDiffer:
+      "Mulai, selesai, dan istirahat menjadi {{hours}} jam, bukan {{given}}. Ubah waktunya atau kosongkan jumlah jam.",
+    timesOverlap:
+      "Ini bertabrakan dengan pekerjaan pada {{date}} dari {{start}} sampai {{end}}.",
     validation: {
       title: "Periksa isian",
       description: "Ada kolom yang kosong atau tidak valid.",
@@ -701,7 +724,16 @@ export const translations: typeof enTranslations = {
       consequence: "Jam ini akan dihapus permanen.",
     },
   },
+  workingTime: {
+    breakShort:
+      "Istirahat {{taken}} menit. Kerja lebih dari {{over}} jam memerlukan {{required}} menit.",
+    dayLong: "{{worked}} jam kerja, lebih dari {{max}} jam sehari.",
+    restShort:
+      "Jeda {{rested}} jam sejak hari sebelumnya, kurang dari {{required}} jam.",
+  },
   widget: {
+    timesColumn: "Jam",
+    times: "{{start}}–{{end}}, istirahat {{minutes}} menit",
     overdueProjects: "Proyek lewat tenggat",
     projectDeadline: "Mengikuti tenggat proyek",
     overdueWork: "Tugas lewat tenggat",

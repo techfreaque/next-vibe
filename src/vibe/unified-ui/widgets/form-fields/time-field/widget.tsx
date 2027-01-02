@@ -22,7 +22,7 @@ import type { JSX } from "react";
 import type { CreateApiEndpointAny } from "../../../../core/definition/endpoint-base";
 import { cn } from "../../../_shared/cn";
 import type { ReactFormFieldProps } from "../../../_shared/react-types";
-import type { DateWidgetSchema } from "../../../_shared/schema-constraints";
+import type { StringWidgetSchema } from "../../../_shared/schema-constraints";
 import type { FieldUsageConfig } from "../../../_shared/types";
 import {
   useWidgetContext,
@@ -43,7 +43,7 @@ export function TimeFieldWidget<
   TKey extends (TEndpoint extends CreateApiEndpointAny
     ? TEndpoint["scopedTranslation"]["ScopedTranslationKey"]
     : never),
-  TSchema extends DateWidgetSchema,
+  TSchema extends StringWidgetSchema,
   TUsage extends FieldUsageConfig,
 >({
   field,

@@ -79,6 +79,20 @@ export const translations: typeof enTranslations = {
     },
   },
   fields: {
+    startTime: {
+      label: "Začiatok",
+      description:
+        "Kedy sa práca začala. So začiatkom a koncom sa hodiny vypočítajú samy.",
+    },
+    endTime: {
+      label: "Koniec",
+      description:
+        "Kedy sa práca skončila. Koniec pred začiatkom je na ďalší deň.",
+    },
+    breakMinutes: {
+      label: "Prestávka (minúty)",
+      description: "Neplatená prestávka medzi začiatkom a koncom.",
+    },
     companyId: {
       label: "Firma",
       description: "Firma, ku ktorej záznam patrí.",
@@ -380,6 +394,7 @@ export const translations: typeof enTranslations = {
       "Doklady bez výmenného kurzu, ktoré v súčte chýbajú: {{count}}.",
   },
   response: {
+    workingTimeNotes: "Skontrolujte pracovný čas",
     customFilters: "Filtre vlastných polí",
     custom: "Vlastné polia",
     customFields: "Definície vlastných polí",
@@ -441,6 +456,14 @@ export const translations: typeof enTranslations = {
     deletedId: "Vymazané",
   },
   errors: {
+    hoursOrTimes: "Zadajte hodiny alebo začiatok a koniec.",
+    breakWithoutTimes: "Prestávka potrebuje začiatok a koniec.",
+    startAndEnd: "Zadajte začiatok aj koniec, alebo ani jedno.",
+    noTimeWorked: "Po odpočítaní prestávky neostáva žiadny pracovný čas.",
+    hoursDiffer:
+      "Začiatok, koniec a prestávka dávajú {{hours}} hod., nie {{given}}. Upravte časy alebo hodiny vynechajte.",
+    timesOverlap:
+      "Prekrýva sa to s prácou dňa {{date}} od {{start}} do {{end}}.",
     validation: {
       title: "Skontrolujte údaje",
       description: "Niektoré polia chýbajú alebo sú neplatné.",
@@ -692,7 +715,16 @@ export const translations: typeof enTranslations = {
       consequence: "Hodiny sa natrvalo odstránia.",
     },
   },
+  workingTime: {
+    breakShort:
+      "Prestávka {{taken}} min. Pri práci nad {{over}} hod. patrí {{required}} min.",
+    dayLong: "{{worked}} hod. práce, viac ako {{max}} hod. za deň.",
+    restShort:
+      "{{rested}} hod. odpočinku od predošlého dňa, menej ako {{required}} hod.",
+  },
   widget: {
+    timesColumn: "Čas",
+    times: "{{start}}–{{end}}, prestávka {{minutes}} min",
     overdueProjects: "Projekty po termíne",
     projectDeadline: "Prevzaté z projektu",
     overdueWork: "Úlohy po termíne",

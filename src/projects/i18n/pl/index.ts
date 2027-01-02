@@ -79,6 +79,20 @@ export const translations: typeof enTranslations = {
     },
   },
   fields: {
+    startTime: {
+      label: "Początek",
+      description:
+        "Kiedy zaczęła się praca. Z początkiem i końcem godziny liczą się same.",
+    },
+    endTime: {
+      label: "Koniec",
+      description:
+        "Kiedy praca się skończyła. Koniec przed początkiem oznacza następny dzień.",
+    },
+    breakMinutes: {
+      label: "Przerwa (minuty)",
+      description: "Niepłatna przerwa między początkiem a końcem.",
+    },
     companyId: {
       label: "Firma",
       description: "Firma, do której należy ten rekord.",
@@ -382,6 +396,7 @@ export const translations: typeof enTranslations = {
       "Dokumenty bez kursu waluty, pominięte w sumie: {{count}}.",
   },
   response: {
+    workingTimeNotes: "Sprawdź czas pracy",
     customFilters: "Filtry własnych pól",
     custom: "Własne pola",
     customFields: "Definicje własnych pól",
@@ -443,6 +458,13 @@ export const translations: typeof enTranslations = {
     deletedId: "Usunięto",
   },
   errors: {
+    hoursOrTimes: "Wpisz godziny albo początek i koniec.",
+    breakWithoutTimes: "Przerwa wymaga początku i końca.",
+    startAndEnd: "Wpisz początek i koniec albo żadnego z nich.",
+    noTimeWorked: "Po odjęciu przerwy nie zostaje czas pracy.",
+    hoursDiffer:
+      "Początek, koniec i przerwa dają {{hours}} godz., a nie {{given}}. Zmień czas albo pomiń godziny.",
+    timesOverlap: "To nakłada się na pracę z {{date}} od {{start}} do {{end}}.",
     validation: {
       title: "Sprawdź dane",
       description: "Brakuje niektórych pól lub są nieprawidłowe.",
@@ -697,7 +719,16 @@ export const translations: typeof enTranslations = {
       consequence: "Godziny zostaną usunięte na stałe.",
     },
   },
+  workingTime: {
+    breakShort:
+      "Przerwa {{taken}} min. Przy pracy ponad {{over}} godz. należy się {{required}} min.",
+    dayLong: "{{worked}} godz. pracy, więcej niż {{max}} godz. w ciągu dnia.",
+    restShort:
+      "{{rested}} godz. odpoczynku od poprzedniego dnia, mniej niż {{required}} godz.",
+  },
   widget: {
+    timesColumn: "Godziny pracy",
+    times: "{{start}}–{{end}}, przerwa {{minutes}} min",
     overdueProjects: "Projekty po terminie",
     projectDeadline: "Termin z projektu",
     overdueWork: "Zadania po terminie",

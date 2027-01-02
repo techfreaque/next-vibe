@@ -34,6 +34,7 @@ import {
   pickerDay,
   useHoursLabel,
 } from "../../shared/widget-parts";
+import { WorkingTimeNotes } from "../shared/work-time-fields";
 import type definition from "./definition";
 import type { TimesheetListResponseOutput } from "./definition";
 
@@ -226,6 +227,9 @@ export function TimesheetListWidget(): JSX.Element {
         data: {
           entryDate: pickerDay(entry.entryDate),
           hours: entry.hours,
+          startTime: entry.startTime ?? undefined,
+          endTime: entry.endTime ?? undefined,
+          breakMinutes: entry.breakMinutes,
           description: entry.description,
           taskId: entry.taskId,
           billable: entry.billable,
@@ -247,6 +251,7 @@ export function TimesheetListWidget(): JSX.Element {
     title: `${hours(entry.hours)} · ${entry.description}`,
     subtitle: [
       formatDocDate(entry.entryDate, locale),
+      ...(entry.startTime ? [`${entry.startTime}–${entry.endTime}`] : []),
       entry.employeeName,
       entry.projectName,
     ].join(" · "),
@@ -259,6 +264,13 @@ export function TimesheetListWidget(): JSX.Element {
         ? `${entry.projectName} · ${entry.taskTitle}`
         : entry.projectName,
       description: entry.description,
+      times: entry.startTime
+        ? t("widget.times", {
+            start: entry.startTime,
+            end: entry.endTime ?? "",
+            minutes: String(entry.breakMinutes),
+          })
+        : "",
       hours: hours(entry.hours),
       state: entry.inDraft
         ? t("widget.inInvoiceDraft")
@@ -300,6 +312,14 @@ export function TimesheetListWidget(): JSX.Element {
               {t("widget.weekGrid")}
             </Button>
           ) : null}
+          {data && data.workingTimeNotes.length > 0 ? (
+            <Div className="w-full">
+              <WorkingTimeNotes
+                title={t("response.workingTimeNotes")}
+                notes={data.workingTimeNotes}
+              />
+            </Div>
+          ) : null}
           {data?.dashboardView && (
             <Div className="w-full">
               <SenseDashboardWidget inline filters={<></>} />
@@ -315,6 +335,7 @@ export function TimesheetListWidget(): JSX.Element {
         { id: "employee", label: t("fields.employeeId.label") },
         { id: "project", label: t("fields.projectId.label") },
         { id: "description", label: t("fields.entryDescription.label") },
+        { id: "times", label: t("widget.timesColumn") },
         { id: "hours", label: t("fields.hours.label"), numeric: true },
         { id: "state", label: t("fields.billingState.label") },
       ]}

@@ -24,16 +24,18 @@ import {
   projectsForbidden,
   projectsServerError,
 } from "../../shared/access";
-import { hoursOf } from "../../shared/billing";
 import { isoDay } from "../../shared/definition-shared";
 import { entrySummary } from "../shared/fields";
+import { workingTimeNotes } from "../shared/working-time-notes";
 import {
   checkDailyHours,
   checkEntryRate,
+  checkOverlap,
   checkTask,
   defaultBillable,
   loadOpenProject,
   resolveTimesheetEmployee,
+  resolveWorkTime,
 } from "../shared/write";
 import type {
   TimesheetCreateRequestOutput,
@@ -102,7 +104,11 @@ export class TimesheetCreateRepository {
           .where(eq(hrEmployees.id, employee.data))
           .for("update");
         const entryDate = isoDay(data.entryDate ?? new Date());
-        const hours = hoursOf(data.hours);
+        const time = resolveWorkTime(data, null, locale);
+        if (!time.success) {
+          return time;
+        }
+        const { hours } = time.data;
         const day = await checkDailyHours(
           tx,
           employee.data,
@@ -114,6 +120,17 @@ export class TimesheetCreateRepository {
         if (!day.success) {
           return day;
         }
+        const free = await checkOverlap(
+          tx,
+          employee.data,
+          entryDate,
+          time.data,
+          null,
+          locale,
+        );
+        if (!free.success) {
+          return free;
+        }
         const [created] = await tx
           .insert(timesheetEntries)
           .values({
@@ -123,6 +140,9 @@ export class TimesheetCreateRepository {
             taskId: data.taskId ?? null,
             entryDate,
             hours: String(hours),
+            startTime: time.data.startTime,
+            endTime: time.data.endTime,
+            breakMinutes: time.data.breakMinutes,
             description: data.description.trim(),
             billable: data.billable ?? defaultBillable(project.data),
             hourlyRate: optionalNumber(data.hourlyRate) ?? null,
@@ -137,6 +157,9 @@ export class TimesheetCreateRepository {
             projectId: timesheetEntries.projectId,
             entryDate: timesheetEntries.entryDate,
             hours: timesheetEntries.hours,
+            startTime: timesheetEntries.startTime,
+            endTime: timesheetEntries.endTime,
+            breakMinutes: timesheetEntries.breakMinutes,
             billable: timesheetEntries.billable,
           });
         if (!created) {
@@ -146,7 +169,15 @@ export class TimesheetCreateRepository {
           entryId: created.id,
           projectId: project.data.id,
         });
-        return success({ entry: entrySummary(created) });
+        const notes = await workingTimeNotes(
+          tx,
+          member.companyId,
+          [created],
+          locale,
+        );
+        return success({
+          entry: { ...entrySummary(created), workingTimeNotes: notes },
+        });
       });
     } catch (error) {
       logger.error("Failed to log hours", parseError(error));

@@ -79,6 +79,18 @@ export const translations: typeof enTranslations = {
     },
   },
   fields: {
+    startTime: {
+      label: "शुरू",
+      description: "काम कब शुरू हुआ। शुरू और खत्म भरें तो घंटे अपने आप निकलते हैं।",
+    },
+    endTime: {
+      label: "खत्म",
+      description: "काम कब खत्म हुआ। शुरू से पहले का समय अगले दिन का माना जाता है।",
+    },
+    breakMinutes: {
+      label: "ब्रेक (मिनट)",
+      description: "शुरू और खत्म के बीच बिना वेतन वाला ब्रेक।",
+    },
     companyId: {
       label: "कंपनी",
       description: "यह किस कंपनी का है।",
@@ -373,6 +385,7 @@ export const translations: typeof enTranslations = {
       "{{count}} दस्तावेज़ों की विनिमय दर नहीं है, वे जोड़ में शामिल नहीं हैं।",
   },
   response: {
+    workingTimeNotes: "काम का समय जाँचें",
     customFilters: "अपने फ़ील्ड के फ़िल्टर",
     custom: "अपने फ़ील्ड",
     customFields: "अपने फ़ील्ड की परिभाषाएँ",
@@ -434,6 +447,13 @@ export const translations: typeof enTranslations = {
     deletedId: "हटाया गया",
   },
   errors: {
+    hoursOrTimes: "घंटे भरें, या शुरू और खत्म का समय।",
+    breakWithoutTimes: "ब्रेक के लिए शुरू और खत्म का समय चाहिए।",
+    startAndEnd: "शुरू और खत्म दोनों भरें, या कोई नहीं।",
+    noTimeWorked: "ब्रेक घटाने के बाद काम का कोई समय नहीं बचता।",
+    hoursDiffer:
+      "शुरू, खत्म और ब्रेक से {{hours}} घंटे बनते हैं, {{given}} नहीं। समय बदलें या घंटे खाली छोड़ें।",
+    timesOverlap: "यह {{date}} को {{start}} से {{end}} तक के काम से टकराता है।",
     validation: {
       title: "जानकारी जांचें",
       description: "कुछ फ़ील्ड खाली हैं या गलत हैं।",
@@ -680,7 +700,15 @@ export const translations: typeof enTranslations = {
       consequence: "घंटे हमेशा के लिए हट जाएंगे।",
     },
   },
+  workingTime: {
+    breakShort:
+      "{{taken}} मिनट ब्रेक। {{over}} घंटे से अधिक काम पर {{required}} मिनट चाहिए।",
+    dayLong: "{{worked}} घंटे काम, एक दिन में {{max}} घंटे से अधिक।",
+    restShort: "पिछले दिन से {{rested}} घंटे आराम, {{required}} घंटे से कम।",
+  },
   widget: {
+    timesColumn: "समय",
+    times: "{{start}}–{{end}}, {{minutes}} मिनट ब्रेक",
     overdueProjects: "समय सीमा पार कर चुके प्रोजेक्ट",
     projectDeadline: "प्रोजेक्ट की तय तारीख",
     overdueWork: "समय सीमा पार कर चुके काम",

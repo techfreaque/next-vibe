@@ -16,6 +16,8 @@ import {
 } from "next-vibe/unified-ui/_shared/utils-i18n";
 import { z } from "zod";
 
+import { clockTime } from "@/hr/shared/working-time";
+
 import { scopedTranslation } from "../../i18n";
 
 export const timesheetTaskField = requestField(scopedTranslation, {
@@ -38,6 +40,40 @@ export const timesheetEntryDescriptionField = requestField(scopedTranslation, {
   placeholder: "fields.entryDescription.placeholder" as const,
   columns: 12,
   schema: z.string().trim().min(1).max(1000),
+});
+
+/** "07:30"; empty or null takes the recorded time away again. */
+const clockSchema = z
+  .string()
+  .regex(/^(([01]?\d|2[0-3]):[0-5]\d(:00)?)?$/)
+  .nullable()
+  .optional();
+
+export const timesheetStartField = requestField(scopedTranslation, {
+  type: WidgetType.FORM_FIELD,
+  fieldType: FieldDataType.TIME,
+  label: "fields.startTime.label" as const,
+  description: "fields.startTime.description" as const,
+  columns: 4,
+  schema: clockSchema,
+});
+
+export const timesheetEndField = requestField(scopedTranslation, {
+  type: WidgetType.FORM_FIELD,
+  fieldType: FieldDataType.TIME,
+  label: "fields.endTime.label" as const,
+  description: "fields.endTime.description" as const,
+  columns: 4,
+  schema: clockSchema,
+});
+
+export const timesheetBreakField = requestField(scopedTranslation, {
+  type: WidgetType.FORM_FIELD,
+  fieldType: FieldDataType.NUMBER,
+  label: "fields.breakMinutes.label" as const,
+  description: "fields.breakMinutes.description" as const,
+  columns: 4,
+  schema: z.coerce.number().int().min(0).max(720).optional(),
 });
 
 export const timesheetBillableField = requestField(scopedTranslation, {
@@ -92,10 +128,30 @@ export const timesheetEntryResponse = objectField(scopedTranslation, {
       label: "fields.hours.label" as const,
       schema: z.number(),
     }),
+    startTime: responseField(scopedTranslation, {
+      type: WidgetType.TEXT,
+      label: "fields.startTime.label" as const,
+      schema: z.string().nullable(),
+    }),
+    endTime: responseField(scopedTranslation, {
+      type: WidgetType.TEXT,
+      label: "fields.endTime.label" as const,
+      schema: z.string().nullable(),
+    }),
+    breakMinutes: responseField(scopedTranslation, {
+      type: WidgetType.TEXT,
+      label: "fields.breakMinutes.label" as const,
+      schema: z.number(),
+    }),
     billable: responseField(scopedTranslation, {
       type: WidgetType.TEXT,
       label: "fields.billable.label" as const,
       schema: z.boolean(),
+    }),
+    workingTimeNotes: responseField(scopedTranslation, {
+      type: WidgetType.TEXT,
+      label: "response.workingTimeNotes" as const,
+      schema: z.array(z.string()),
     }),
   },
 });
@@ -106,6 +162,9 @@ export function entrySummary(row: {
   projectId: string;
   entryDate: string;
   hours: string;
+  startTime: string | null;
+  endTime: string | null;
+  breakMinutes: number;
   billable: boolean;
 }): {
   id: string;
@@ -113,7 +172,15 @@ export function entrySummary(row: {
   projectId: string;
   entryDate: string;
   hours: number;
+  startTime: string | null;
+  endTime: string | null;
+  breakMinutes: number;
   billable: boolean;
 } {
-  return { ...row, hours: Number(row.hours) };
+  return {
+    ...row,
+    hours: Number(row.hours),
+    startTime: clockTime(row.startTime),
+    endTime: clockTime(row.endTime),
+  };
 }

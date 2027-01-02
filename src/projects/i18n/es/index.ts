@@ -79,6 +79,20 @@ export const translations: typeof enTranslations = {
     },
   },
   fields: {
+    startTime: {
+      label: "Inicio",
+      description:
+        "Cuándo empezó el trabajo. Con inicio y fin, las horas se calculan solas.",
+    },
+    endTime: {
+      label: "Fin",
+      description:
+        "Cuándo terminó el trabajo. Un fin anterior al inicio es del día siguiente.",
+    },
+    breakMinutes: {
+      label: "Pausa (minutos)",
+      description: "Pausa no pagada entre el inicio y el fin.",
+    },
     companyId: {
       label: "Empresa",
       description: "La empresa a la que pertenece.",
@@ -384,6 +398,7 @@ export const translations: typeof enTranslations = {
       "Documentos sin tipo de cambio, no incluidos: {{count}}.",
   },
   response: {
+    workingTimeNotes: "Revisa la jornada",
     customFilters: "Filtros de campos propios",
     custom: "Campos propios",
     customFields: "Definiciones de campos propios",
@@ -445,6 +460,14 @@ export const translations: typeof enTranslations = {
     deletedId: "Eliminado",
   },
   errors: {
+    hoursOrTimes: "Indica las horas, o el inicio y el fin.",
+    breakWithoutTimes: "Una pausa necesita inicio y fin.",
+    startAndEnd: "Indica inicio y fin, o ninguno.",
+    noTimeWorked: "Tras la pausa no queda tiempo trabajado.",
+    hoursDiffer:
+      "Inicio, fin y pausa suman {{hours}} horas, no {{given}}. Cambia el horario o deja las horas vacías.",
+    timesOverlap:
+      "Se solapa con el trabajo del {{date}} de {{start}} a {{end}}.",
     validation: {
       title: "Revisa los datos",
       description: "Faltan campos o alguno no es válido.",
@@ -702,7 +725,16 @@ export const translations: typeof enTranslations = {
       consequence: "Las horas se eliminan definitivamente.",
     },
   },
+  workingTime: {
+    breakShort:
+      "{{taken}} min de pausa. Con más de {{over}} h de trabajo corresponden {{required}} min.",
+    dayLong: "{{worked}} h de trabajo, más de {{max}} h en un día.",
+    restShort:
+      "{{rested}} h de descanso desde el día anterior, menos de {{required}} h.",
+  },
   widget: {
+    timesColumn: "Horario",
+    times: "{{start}}–{{end}}, {{minutes}} min de pausa",
     overdueProjects: "Proyectos vencidos",
     projectDeadline: "Fecha del proyecto",
     overdueWork: "Tareas vencidas",

@@ -21,7 +21,14 @@ import { TextFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/text-f
 import { SubmitButtonWidget } from "next-vibe/unified-ui/widgets/interactive/submit-button/widget";
 import type { JSX } from "react";
 
-import { ProjectsBackButton } from "../../../shared/widget-parts";
+import {
+  ProjectsBackButton,
+  useHoursLabel,
+} from "../../../shared/widget-parts";
+import {
+  WorkingTimeNotes,
+  WorkTimeFields,
+} from "../../shared/work-time-fields";
 import type definition from "./definition";
 
 /** Correction form; the timesheet list passes the current values in. */
@@ -34,6 +41,7 @@ export function TimesheetUpdateWidget({
   const navigation = useWidgetNavigation();
   const t = useWidgetTranslation<typeof definition.PATCH>();
   const c = field.children;
+  const hoursLabel = useHoursLabel();
 
   if (data !== undefined) {
     return (
@@ -52,6 +60,10 @@ export function TimesheetUpdateWidget({
           variant="success"
           title={t("timesheetUpdate.success.title")}
           message={t("timesheetUpdate.success.description")}
+        />
+        <WorkingTimeNotes
+          title={t("response.workingTimeNotes")}
+          notes={data.entry.workingTimeNotes}
         />
       </AdminForm>
     );
@@ -73,10 +85,16 @@ export function TimesheetUpdateWidget({
           fieldName="entryDate"
           field={withValue(c.entryDate, undefined, null)}
         />
-        <NumberFieldWidget
-          fieldName="hours"
-          presentation="quantity"
-          field={withValue(c.hours, undefined, null)}
+        <WorkTimeFields
+          fields={c}
+          hoursLabel={hoursLabel}
+          hoursInput={
+            <NumberFieldWidget
+              fieldName="hours"
+              presentation="quantity"
+              field={withValue(c.hours, undefined, null)}
+            />
+          }
         />
         <EntityPickerFieldWidget
           fieldName="taskId"

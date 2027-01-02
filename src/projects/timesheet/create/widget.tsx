@@ -32,6 +32,7 @@ import { ProjectBillingMode, TaskInbox } from "../../enum";
 import projectDefinition from "../../project/[projectId]/get/definition";
 import { ProjectsBackButton, useHoursLabel } from "../../shared/widget-parts";
 import taskDefinition from "../../task/[taskId]/get/definition";
+import { WorkingTimeNotes, WorkTimeFields } from "../shared/work-time-fields";
 import type definition from "./definition";
 
 export function TimesheetCreateWidget({
@@ -189,6 +190,10 @@ export function TimesheetCreateWidget({
           })}
           message={t("widget.timeSaved")}
         />
+        <WorkingTimeNotes
+          title={t("response.workingTimeNotes")}
+          notes={data.entry.workingTimeNotes}
+        />
         <SectionGroup
           title={t("widget.sectionMore")}
           collapsible
@@ -214,34 +219,40 @@ export function TimesheetCreateWidget({
       }
     >
       <Div className="grid min-w-0 gap-4 @lg:grid-cols-2">
-        <Div className="flex flex-col gap-1">
-          <NumberFieldWidget
-            key={String(minutes)}
-            fieldName="hours"
-            presentation={minutes ? "minutes" : "quantity"}
-            field={
-              minutes
-                ? {
-                    ...c.hours,
-                    label: "widget.minutesLabel",
-                    description: "widget.minutesHelp",
-                  }
-                : c.hours
-            }
-          />
-          <Button
-            type="button"
-            variant="link"
-            size="sm"
-            className="h-auto self-start px-0"
-            onClick={() => setMinutes(!minutes)}
-          >
-            {t(minutes ? "widget.useHours" : "widget.useMinutes")}
-          </Button>
-        </Div>
         <DateFieldWidget
           fieldName="entryDate"
           field={withValue(c.entryDate, undefined, null)}
+        />
+        <WorkTimeFields
+          fields={c}
+          hoursLabel={hours}
+          hoursInput={
+            <Div className="flex flex-col gap-1">
+              <NumberFieldWidget
+                key={String(minutes)}
+                fieldName="hours"
+                presentation={minutes ? "minutes" : "quantity"}
+                field={
+                  minutes
+                    ? {
+                        ...c.hours,
+                        label: "widget.minutesLabel",
+                        description: "widget.minutesHelp",
+                      }
+                    : c.hours
+                }
+              />
+              <Button
+                type="button"
+                variant="link"
+                size="sm"
+                className="h-auto self-start px-0"
+                onClick={() => setMinutes(!minutes)}
+              >
+                {t(minutes ? "widget.useHours" : "widget.useMinutes")}
+              </Button>
+            </Div>
+          }
         />
         <Div className="@lg:col-span-2">
           <TextFieldWidget fieldName="description" field={c.description} />

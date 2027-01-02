@@ -77,6 +77,20 @@ export const translations = {
     },
   },
   fields: {
+    startTime: {
+      label: "Start",
+      description:
+        "When the work began. With start and end, the hours are worked out for you.",
+    },
+    endTime: {
+      label: "End",
+      description:
+        "When the work ended. An end before the start is on the next day.",
+    },
+    breakMinutes: {
+      label: "Break (minutes)",
+      description: "Unpaid break between start and end.",
+    },
     companyId: {
       label: "Company",
       description: "The company this belongs to.",
@@ -377,6 +391,7 @@ export const translations = {
       "{{count}} documents have no exchange rate and are left out.",
   },
   response: {
+    workingTimeNotes: "Check the working time",
     customFilters: "Custom field filters",
     custom: "Custom fields",
     customFields: "Custom field definitions",
@@ -438,6 +453,13 @@ export const translations = {
     deletedId: "Deleted",
   },
   errors: {
+    hoursOrTimes: "Enter the hours, or start and end.",
+    breakWithoutTimes: "A break needs a start and an end.",
+    startAndEnd: "Enter both start and end, or neither.",
+    noTimeWorked: "Nothing is left between start and end after the break.",
+    hoursDiffer:
+      "Start, end and break make {{hours}} hours, not {{given}}. Change the times or leave the hours out.",
+    timesOverlap: "This overlaps work on {{date}} from {{start}} to {{end}}.",
     validation: {
       title: "Check the input",
       description: "Some fields are missing or invalid.",
@@ -685,7 +707,16 @@ export const translations = {
       consequence: "The hours are removed for good.",
     },
   },
+  workingTime: {
+    breakShort:
+      "{{taken}} min break. A day over {{over}} h of work needs {{required}} min.",
+    dayLong: "{{worked}} h of work, more than {{max}} h in a day.",
+    restShort:
+      "{{rested}} h of rest since the day before, less than {{required}} h.",
+  },
   widget: {
+    timesColumn: "Time",
+    times: "{{start}}–{{end}}, {{minutes}} min break",
     overdueProjects: "Overdue projects",
     projectDeadline: "From the project",
     overdueWork: "Overdue tasks",

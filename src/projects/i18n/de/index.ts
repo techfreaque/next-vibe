@@ -79,6 +79,20 @@ export const translations: typeof enTranslations = {
     },
   },
   fields: {
+    startTime: {
+      label: "Beginn",
+      description:
+        "Wann die Arbeit begann. Mit Beginn und Ende werden die Stunden berechnet.",
+    },
+    endTime: {
+      label: "Ende",
+      description:
+        "Wann die Arbeit endete. Ein Ende vor dem Beginn liegt am nächsten Tag.",
+    },
+    breakMinutes: {
+      label: "Pause (Minuten)",
+      description: "Unbezahlte Pause zwischen Beginn und Ende.",
+    },
     companyId: {
       label: "Unternehmen",
       description: "Das Unternehmen, zu dem der Datensatz gehört.",
@@ -386,6 +400,7 @@ export const translations: typeof enTranslations = {
       "Für {{count}} Belege fehlt der Wechselkurs. Sie fehlen in der Summe.",
   },
   response: {
+    workingTimeNotes: "Arbeitszeit prüfen",
     customFilters: "Filter für eigene Felder",
     custom: "Eigene Felder",
     customFields: "Definitionen eigener Felder",
@@ -447,6 +462,15 @@ export const translations: typeof enTranslations = {
     deletedId: "Gelöscht",
   },
   errors: {
+    hoursOrTimes: "Tragen Sie die Stunden ein oder Beginn und Ende.",
+    breakWithoutTimes: "Eine Pause braucht Beginn und Ende.",
+    startAndEnd: "Tragen Sie Beginn und Ende ein oder keines von beiden.",
+    noTimeWorked:
+      "Nach Abzug der Pause bleibt zwischen Beginn und Ende keine Arbeitszeit.",
+    hoursDiffer:
+      "Beginn, Ende und Pause ergeben {{hours}} Stunden, nicht {{given}}. Ändern Sie die Zeiten oder lassen Sie die Stunden weg.",
+    timesOverlap:
+      "Das überschneidet sich mit der Arbeit am {{date}} von {{start}} bis {{end}}.",
     validation: {
       title: "Eingaben prüfen",
       description: "Einige Felder fehlen oder sind ungültig.",
@@ -709,7 +733,16 @@ export const translations: typeof enTranslations = {
       consequence: "Die Stunden werden endgültig entfernt.",
     },
   },
+  workingTime: {
+    breakShort:
+      "{{taken}} Min. Pause. Bei mehr als {{over}} Std. Arbeit sind {{required}} Min. vorgesehen.",
+    dayLong: "{{worked}} Std. Arbeit, mehr als {{max}} Std. an einem Tag.",
+    restShort:
+      "{{rested}} Std. Ruhezeit seit dem Vortag, weniger als {{required}} Std.",
+  },
   widget: {
+    timesColumn: "Uhrzeit",
+    times: "{{start}}–{{end}}, {{minutes}} Min. Pause",
     overdueProjects: "Überfällige Projekte",
     projectDeadline: "Vom Projekt übernommen",
     overdueWork: "Überfällige Aufgaben",

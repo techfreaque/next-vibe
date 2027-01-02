@@ -16,6 +16,7 @@ import {
   numeric,
   pgTable,
   text,
+  time,
   timestamp,
   unique,
   uuid,
@@ -206,6 +207,10 @@ export const timesheetEntries = pgTable(
     }),
     entryDate: date("entry_date", { mode: "string" }).notNull(),
     hours: numeric("hours", { precision: 6, scale: 2 }).notNull(),
+    /** Begin and end of the work, when recorded; hours follows from them. */
+    startTime: time("start_time"),
+    endTime: time("end_time"),
+    breakMinutes: integer("break_minutes").notNull().default(0),
     description: text("description").notNull(),
     billable: boolean("billable").notNull().default(true),
     /** Sale rate snapshot when billed (project rate unless overridden). */

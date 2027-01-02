@@ -26,9 +26,12 @@ import {
 import { projectViewMutationOptions } from "../../shared/refresh";
 import {
   timesheetBillableField,
+  timesheetBreakField,
+  timesheetEndField,
   timesheetEntryDescriptionField,
   timesheetEntryResponse,
   timesheetRateField,
+  timesheetStartField,
   timesheetTaskField,
 } from "../shared/fields";
 
@@ -97,8 +100,11 @@ const { POST } = createEndpoint({
         placeholder: "fields.hours.placeholder" as const,
         columns: 3,
         // At least 0.01 h: less rounds to 0 at the stored precision.
-        schema: z.coerce.number().min(0.01).max(24),
+        schema: z.coerce.number().min(0.01).max(24).optional(),
       }),
+      startTime: timesheetStartField,
+      endTime: timesheetEndField,
+      breakMinutes: timesheetBreakField,
       description: timesheetEntryDescriptionField,
       billable: timesheetBillableField,
       hourlyRate: timesheetRateField,
@@ -120,7 +126,9 @@ const { POST } = createEndpoint({
         projectId: PROJECTS_EXAMPLE_IDS.project,
         taskId: PROJECTS_EXAMPLE_IDS.task,
         entryDate: "2026-12-07",
-        hours: 3,
+        startTime: "07:00",
+        endTime: "10:30",
+        breakMinutes: 30,
         description: "Wireframes for the start page",
       },
     },
@@ -132,7 +140,11 @@ const { POST } = createEndpoint({
           projectId: PROJECTS_EXAMPLE_IDS.project,
           entryDate: "2026-12-07",
           hours: 3,
+          startTime: "07:00",
+          endTime: "10:30",
+          breakMinutes: 0,
           billable: true,
+          workingTimeNotes: [],
         },
       },
     },
