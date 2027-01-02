@@ -356,7 +356,7 @@ export interface ChatRouteBuild {
 export type ChatProviderConfig = ModelDefinition["providers"][number] & {
   /** Omit for routers and aliases that can serve more than one build. */
   speedRoutingBuild?: ChatRouteBuild;
-  /** Provider usage rollup label when it differs from the display name. */
+  /** The provider's own name for the route in its usage rollup, kept for the days after it delists it. */
   usageRollupLabel?: string;
 };
 
@@ -12145,6 +12145,7 @@ export const chatModelDefinitions: Record<ChatModelId, ChatModelDefinition> = {
         id: ChatModelId.HY_4_1_FLASH_UNCENSORED,
         apiProvider: ApiProvider.NANO_GPT,
         providerModel: "lyber/hy4.1-flash-abliterated",
+        usageRollupLabel: "HY4.1 Flash Uncensored NVFP4",
         creditCost: calculateCreditCost,
         inputTokenCost: 0.05, // updated: 2026-12-27 from nano-gpt-api
         outputTokenCost: 0.2, // updated: 2026-12-27 from nano-gpt-api

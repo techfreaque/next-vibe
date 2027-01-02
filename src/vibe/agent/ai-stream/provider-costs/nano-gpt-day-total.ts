@@ -134,11 +134,20 @@ export type DayTotalVerdict =
     }
   | { kind: "unknown-model"; providerModel: string };
 
+/** What the catalog knows of a route's label in the usage rollup. */
+export interface CatalogRollupLabel {
+  label: string;
+  /** NanoGPT's own name for the route, not just our display name. */
+  fromProvider: boolean;
+}
+
 /**
  * A delisted route can still appear in the usage rollup under its former
- * provider label. The catalog retains that label if its display name differs.
+ * provider label. The catalog retains that label.
  */
-export function nanoGptCatalogLabel(providerModel: string): string | undefined {
+export function nanoGptCatalogLabel(
+  providerModel: string,
+): CatalogRollupLabel | undefined {
   for (const definition of Object.values(chatModelDefinitions)) {
     const route = definition.providers.find(
       (provider) =>
@@ -146,7 +155,9 @@ export function nanoGptCatalogLabel(providerModel: string): string | undefined {
         provider.providerModel === providerModel,
     );
     if (route) {
-      return route.usageRollupLabel ?? definition.name;
+      return route.usageRollupLabel === undefined
+        ? { label: definition.name, fromProvider: false }
+        : { label: route.usageRollupLabel, fromProvider: true };
     }
   }
   return undefined;
@@ -154,27 +165,28 @@ export function nanoGptCatalogLabel(providerModel: string): string | undefined {
 
 /**
  * The rollup label for a model id: NanoGPT's own list first; for a model it
- * no longer lists, the retained catalog label, but only when it is in the
- * day's rollup and no listed model claims it.
+ * no longer lists, the retained catalog label, unless a listed model claims
+ * it. NanoGPT's own former name counts as a listed one does: absent from the
+ * day means no requests. A display name proves that only when it is there.
  */
 function rollupLabel(
   usage: NanoGptDayUsage,
   providerModel: string,
-  catalogLabel: string | undefined,
+  catalog: CatalogRollupLabel | undefined,
 ): string | undefined {
   const listed = usage.labels.get(providerModel);
-  if (listed !== undefined || catalogLabel === undefined) {
+  if (listed !== undefined || catalog === undefined) {
     return listed;
   }
-  if (!usage.byLabel.has(catalogLabel)) {
+  if (!catalog.fromProvider && !usage.byLabel.has(catalog.label)) {
     return undefined;
   }
   for (const claimed of usage.labels.values()) {
-    if (claimed === catalogLabel) {
+    if (claimed === catalog.label) {
       return undefined;
     }
   }
-  return catalogLabel;
+  return catalog.label;
 }
 
 /**
@@ -196,9 +208,9 @@ export function judgeDayTotal(
   providerModel: string,
   knownRequests: number,
   unresolvedRows: number,
-  catalogLabel?: string,
+  catalog?: CatalogRollupLabel,
 ): DayTotalVerdict {
-  const label = rollupLabel(usage, providerModel, catalogLabel);
+  const label = rollupLabel(usage, providerModel, catalog);
   if (label === undefined) {
     return { kind: "unknown-model", providerModel };
   }

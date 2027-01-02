@@ -48,7 +48,10 @@ it("judges a model NanoGPT delisted by the catalog name its rollup still uses", 
   // Prod 2026-12-18 9XY6QkACgjyOao39: lyber/ling-3.2-flash-abliterated left
   // /models on 12-17; the 12-14 rollup bills it as our catalog name.
   const label = nanoGptCatalogLabel("lyber/ling-3.2-flash-abliterated");
-  expect(label).toBe("Ling 3.2 Flash Uncensored (Lyber)");
+  expect(label).toEqual({
+    label: "Ling 3.2 Flash Uncensored (Lyber)",
+    fromProvider: false,
+  });
   const delisted: NanoGptDayUsage = {
     byLabel: new Map([
       ["Ling 3.2 Flash Uncensored (Lyber)", { requests: 24, netCostUsd: 0.10684777 }],
@@ -59,21 +62,26 @@ it("judges a model NanoGPT delisted by the catalog name its rollup still uses", 
   expect(
     judgeDayTotal(delisted, "lyber/ling-3.2-flash-abliterated", 23, 1, label),
   ).toMatchObject({ kind: "billed", billableRequests: 24, billedRows: 1 });
-  // A catalog name another listed model claims, or one absent from the day,
-  // proves nothing.
-  expect(
-    judgeDayTotal(delisted, "x/other", 0, 1, "GLM 5.3 Uncensored"),
-  ).toEqual({ kind: "unknown-model", providerModel: "x/other" });
-  expect(judgeDayTotal(delisted, "x/other", 0, 1, "Missing")).toEqual({
-    kind: "unknown-model",
-    providerModel: "x/other",
-  });
+  // A name another listed model claims, or a display name absent from the
+  // day, proves nothing.
+  for (const other of [
+    { label: "GLM 5.3 Uncensored", fromProvider: true },
+    { label: "Missing", fromProvider: false },
+  ]) {
+    expect(judgeDayTotal(delisted, "x/other", 0, 1, other)).toEqual({
+      kind: "unknown-model",
+      providerModel: "x/other",
+    });
+  }
 });
 
 it("reconciles a delisted route under its provider label when the display name differs", () => {
   const providerModel = "z-ai/glm-5.4-uncensored:free";
   const label = nanoGptCatalogLabel(providerModel);
-  expect(label).toBe("GLM 5.4 Uncensored (Free)");
+  expect(label).toEqual({
+    label: "GLM 5.4 Uncensored (Free)",
+    fromProvider: true,
+  });
   const delisted: NanoGptDayUsage = {
     byLabel: new Map([
       ["GLM 5.4 Uncensored (Free)", { requests: 4, netCostUsd: 0 }],
@@ -85,9 +93,11 @@ it("reconciles a delisted route under its provider label when the display name d
     billableRequests: 4,
     knownRequests: 4,
   });
-  expect(judgeDayTotal(usage, providerModel, 0, 3, label)).toEqual({
-    kind: "unknown-model",
-    providerModel,
+  // Its own former name absent from a day: NanoGPT billed nothing for it
+  // (prod 2026-12-31, 8 requests of a delisted route answered 404).
+  expect(judgeDayTotal(usage, providerModel, 0, 3, label)).toMatchObject({
+    kind: "unbilled",
+    billableRequests: 0,
   });
 });
 
