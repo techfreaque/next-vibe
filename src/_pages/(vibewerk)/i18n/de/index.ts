@@ -336,7 +336,7 @@ export const translations: typeof enTranslations = {
         },
         leave: {
           title: "Sie aufhören wollen?",
-          text: "Sie können jeden Monat kündigen, immer zum Ende des Monats. Auf Wunsch bekommen Sie alles mit: die Datenbank und alle Dateien. Wir bewahren Ihre Daten nach dem Ende noch 90 Tage auf, dann löschen wir sie.",
+          text: "Sie können jeden Monat kündigen, immer zum Ende des Monats. Eine E-Mail genügt. Auf Wunsch bekommen Sie alles mit: die Datenbank und alle Dateien. Wir bewahren Ihre Daten nach dem Ende noch 90 Tage auf, dann löschen wir sie.",
         },
         gone: {
           title: "es {{name}} nicht mehr gibt?",

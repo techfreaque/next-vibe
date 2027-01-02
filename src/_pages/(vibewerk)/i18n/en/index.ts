@@ -336,7 +336,7 @@ export const translations = {
         },
         leave: {
           title: "you want to stop?",
-          text: "You can cancel any month, always to the end of that month. Ask, and you take everything with you: the database and all files. We keep your data for another 90 days after the end, then we delete it.",
+          text: "You can cancel any month, always to the end of that month. An e-mail is enough. Ask, and you take everything with you: the database and all files. We keep your data for another 90 days after the end, then we delete it.",
         },
         gone: {
           title: "{{name}} no longer exists?",
