@@ -69,11 +69,9 @@ function wider(
   if (!isJsonRecord(provider)) {
     return null;
   }
-  const {
-    max_price: limit,
-    preferred_max_latency: firstStepOnly,
-    ...rest
-  } = provider;
+  const { max_price: limit, ...rest } = provider;
+  // The first step's preference only, see the top of this file.
+  delete rest["preferred_max_latency"];
   if (
     !isJsonRecord(limit) ||
     typeof limit["prompt"] !== "number" ||
