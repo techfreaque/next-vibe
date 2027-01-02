@@ -67,12 +67,11 @@ export const DEFAULT_IMAGE_VISION_MODEL_SELECTION = {
  */
 export const DEFAULT_VIDEO_VISION_MODEL_SELECTION = {
   selectionType: ModelSelectionType.MANUAL,
-  // Must be routable on prod (default-skill-vision-picks.test.ts). Gemini
-  // 3.5 Flash Lite has no video route on NanoGPT and OpenRouter answers its
-  // Google requests with 403 (provider ToS). GLM 5.3 Flash's OpenRouter
-  // endpoint takes no video (prod 12-19: every default bridge already ran on
-  // Qwen 3.8 Flash via the servable-default order).
-  manualModelId: VideoVisionModelId.QWEN_3_8_FLASH,
+  // Must be routable on prod (default-skill-vision-picks.test.ts) and must not
+  // refuse: Qwen 3.8 Flash runs on Alibaba alone, which moderates news and
+  // film clips. Tried on 2027-01-02 against it, MiMo Flash and Qwen4 TEE
+  // (uncensored, but over a minute per clip).
+  manualModelId: VideoVisionModelId.QWEN_4_35B,
   sortBy: ModelSortField.INTELLIGENCE,
   sortDirection: ModelSortDirection.DESC,
   sortBy2: ModelSortField.PRICE,
@@ -134,7 +133,7 @@ export function getDefaultImageVisionModel(
 // multimodal routes.
 export const VIDEO_VISION_SERVABLE_DEFAULT_IDS: readonly VideoVisionModelId[] =
   [
-    VideoVisionModelId.QWEN_3_8_FLASH,
-    VideoVisionModelId.GLM_5_3_FLASH,
+    DEFAULT_VIDEO_VISION_MODEL_SELECTION.manualModelId,
     VideoVisionModelId.MIMO_V2_6_FLASH,
+    VideoVisionModelId.QWEN4_UNCENSORED_TEE,
   ];

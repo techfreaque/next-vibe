@@ -203,6 +203,20 @@ describe("price routing", () => {
       allow_fallbacks: true,
       ignore: ["Google"],
     });
+    // The pinned Qwen4 host takes no video: a clip goes to the others.
+    const clip: JsonRecord = {
+      model: "qwen/qwen4-35b-a3b",
+      messages: [{ role: "user", content: [{ type: "video_url" }] }],
+    };
+    applyPriceRouting(clip);
+    expect(clip["provider"]).toEqual({
+      sort: "price",
+      allow_fallbacks: true,
+      ignore: ["Alibaba"],
+    });
+    const text: JsonRecord = { model: "qwen/qwen4-35b-a3b", messages: [] };
+    applyPriceRouting(text);
+    expect(text["provider"]).toMatchObject({ only: ["darkbloom/int4"] });
 
     const now = Date.now();
     recordOpenRouterHostStall("deepseek/deepseek-v4.1-flash-1214", "FlakyHost", now);

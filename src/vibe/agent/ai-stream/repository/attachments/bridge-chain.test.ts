@@ -722,7 +722,7 @@ describe("resolveVideoBridgeModel", () => {
       openRouter: true,
       aimlApi: true,
     };
-    const qwen = VideoVisionModelId.QWEN_3_8_FLASH;
+    const qwen = VideoVisionModelId.QWEN_4_35B;
     const noChoice = { skill: null, favorite: null };
     expect(
       ModalityResolver.resolveVideoVisionModel(noChoice, user, availability)

@@ -18,6 +18,27 @@ const CATALOG_ENDPOINTS = new Map([
   ["z-ai/glm-5.3-flash", "wafer/us"],
 ]);
 
+/**
+ * Pinned endpoints that answer a video with 404. Sent there, every clip logged
+ * the pin as gone and unpinned the model's text requests too.
+ */
+const CATALOG_ENDPOINTS_WITHOUT_VIDEO = new Set(["darkbloom/int4"]);
+
+function carriesVideo(body: JsonRecord): boolean {
+  const messages = body["messages"];
+  return (
+    isJsonArray(messages) &&
+    messages.some(
+      (message) =>
+        isJsonRecord(message) &&
+        isJsonArray(message["content"]) &&
+        message["content"].some(
+          (part) => isJsonRecord(part) && part["type"] === "video_url",
+        ),
+    )
+  );
+}
+
 export function getOpenRouterCatalogEndpoint(
   model: string,
 ): string | undefined {
@@ -47,14 +68,16 @@ export function isOpenRouterTextOnlyCatalogEndpoint(model: string): boolean {
 }
 
 /**
- * OpenRouter model hosts that repeatedly drop streams with HTTP 502 before
- * recovering on another host (x-ai/grok-4.7 on Google -> Amazon Bedrock / xAI).
+ * OpenRouter model hosts we skip: Google repeatedly drops Grok 4.7 streams
+ * with HTTP 502, and Alibaba moderates clips that the other hosts of the
+ * open-weight Qwen4 35B describe.
  * Kept with `allow_fallbacks: true` and skipped when a caller pins `order`/`only`.
  */
 const DEFAULT_IGNORED_OPENROUTER_HOSTS: Readonly<
   Record<string, readonly string[]>
 > = {
   "x-ai/grok-4.7": ["Google"],
+  "qwen/qwen4-35b-a3b": ["Alibaba"],
 };
 
 declare global {
@@ -220,7 +243,10 @@ export function applyPriceRouting(body: JsonRecord): void {
     (goneEndpoints.get(body["model"]) ?? 0) <= Date.now()
       ? getOpenRouterCatalogEndpoint(body["model"])
       : undefined;
-  if (endpoint) {
+  if (
+    endpoint &&
+    !(CATALOG_ENDPOINTS_WITHOUT_VIDEO.has(endpoint) && carriesVideo(body))
+  ) {
     provider["only"] = [endpoint];
   }
   const pinned =

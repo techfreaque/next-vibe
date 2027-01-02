@@ -348,6 +348,10 @@ describe("ai-run task deadline", () => {
       expect(execute.mock.calls[0]?.[0].toolExecutionContext.abortSignal).toBe(
         abort.signal,
       );
+      // A pre-call knows the run's persona, so it keeps that persona's picks.
+      expect(execute.mock.calls[0]?.[0].toolExecutionContext.skillId).toBe(
+        "thea",
+      );
       expect(await invoke()).toMatchObject({
         success: false,
         message: t("info.taskWatchdog"),

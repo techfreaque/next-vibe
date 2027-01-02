@@ -484,6 +484,9 @@ export class HeadlessRun {
             toolExecutionContext.timezone,
           ),
           rootFolderId,
+          // A tool reads the run's own model picks from these, like in a turn.
+          favoriteId: effectiveFavoriteId,
+          skillId: skill,
           memoryDisabled: !chatHasCortex(toolExecutionContext),
           projectFolder: projectFolderOf(runOptions.data),
           headless: undefined,
