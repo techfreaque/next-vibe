@@ -209,6 +209,30 @@ type RouteModelArgs = (
 ) => Record<string, WidgetData>;
 
 const LOCAL_CATALOG_SLICE_MS = 8;
+
+/**
+ * What a model is shown of a tool's fields. While the set image model takes text
+ * only, generate_image lists no reference field: uncensored-lm filled it all the
+ * same and every such call was refused (prod 6Ct885w1). The field stays
+ * accepted, for an edit on a model the user picked.
+ */
+function advertisedFields(
+  toolName: string,
+  schema: JSONSchema7,
+  textOnlyImage: boolean,
+): JSONSchema7 {
+  if (!textOnlyImage || toolName !== IMAGE_GEN_ALIAS) {
+    return schema;
+  }
+  return {
+    ...schema,
+    properties: Object.fromEntries(
+      Object.entries(schema.properties ?? {}).filter(
+        ([field]) => field !== "inputMediaUrl",
+      ),
+    ),
+  };
+}
 /** Tool imports at least this slow stay in the finished-phase ring. */
 const SLOW_TOOL_IMPORT_MS = 20;
 const LOCAL_EXECUTE_TOOL_HINT =
@@ -514,6 +538,8 @@ export function createToolFromEndpoint(
     toolExecutionContext: ToolExecutionContext;
     requiresConfirmation: boolean;
     routeModelArgs?: RouteModelArgs;
+    /** The image model set for this turn takes no reference picture. */
+    textOnlyImage?: boolean;
     /**
      * Local tools of this turn that execute-tool can run and the model knows
      * by name: those in the catalog and those the prompt names. An empty call
@@ -1113,7 +1139,11 @@ export function createToolFromEndpoint(
             .filter((name) => name in (jsonSchemaObject.properties ?? {}))
             .map((name) => ({ type: "object" as const, required: [name] })),
         }
-      : jsonSchemaObject;
+      : advertisedFields(
+          toolName,
+          jsonSchemaObject,
+          context.textOnlyImage === true,
+        );
   const inputSchema = jsonSchema<Record<string, WidgetData>>(advertisedSchema, {
     validate: async (value) => {
       const record = z.record(z.string(), WidgetDataSchema).safeParse(value);
@@ -2465,13 +2495,21 @@ function buildSchemaSummary(
   endpoint: CreateApiEndpointAny,
   userRoles: ReturnType<typeof filterUserPermissionRoles>,
   unavailableModelIds: ReadonlySet<string>,
+  textOnlyImage: boolean,
 ): string {
   try {
     const zodSchema = generateInputSchema(endpoint, userRoles);
     const jsonSchemaObj = toolInputToJsonSchema(zodSchema);
     // Model / voice ids no configured provider can serve are not offered.
     dropEnumValues(jsonSchemaObj, unavailableModelIds);
-    return toolSchemaSummary(jsonSchemaObj, { showTextBounds: true });
+    return toolSchemaSummary(
+      advertisedFields(
+        getPreferredToolName(endpoint),
+        jsonSchemaObj,
+        textOnlyImage,
+      ),
+      { showTextBounds: true },
+    );
   } catch {
     return "{}";
   }
@@ -2823,7 +2861,9 @@ function buildToolCatalog(
         // Not with a text-only model selected: the invitation to edit
         // outweighed the notice above that it takes no reference.
         `A refusal result or empty imageUrl means no image was created.${textOnlyImageModelId ? "" : " Pass the imageUrl name from a successful generation into inputMediaUrl to edit that image."}`,
-        "Pass the chat media name as is in inputMediaUrl. Image editing accepts one reference image.",
+        textOnlyImageModelId
+          ? "For an edit on a model the user chose, send model and prompt, and the chat media name as is in inputMediaUrl. Image editing accepts one reference image."
+          : "Pass the chat media name as is in inputMediaUrl. Image editing accepts one reference image.",
         `${textOnlyModels.length > 0 ? `These image models take text only, so never send them inputMediaUrl: ${textOnlyModels.join(", ")}.` : "Some image models take text only."} If the model in use is one of them, follow this rule for any edit. ${IMAGE_EDIT_MODEL_CHOICE_GUIDANCE}`,
         "Each call submits a new generation request. Omit tryAgain. Describe what to avoid in prompt.",
         "Set aspectRatio to a listed value when the user asks for a shape. Omit it to use the saved image setting. Omit scale and outputAspectRatio (outputAspectRatio is returned in the result). Image generation uses the selected model's supported output sizes.",
@@ -3078,6 +3118,17 @@ export async function loadTools(params: {
       native: boolean;
     }> = [];
 
+    const imageSelection =
+      params.toolExecutionContext.resolvedMediaSelections
+        ?.imageGenModelSelection;
+    const selectedImageModelId =
+      (imageSelection
+        ? getBestImageGenModel(imageSelection, params.user, availability)?.id
+        : undefined) ??
+      explicitImageModelId(undefined, params.toolExecutionContext);
+    const textOnlyImage =
+      textOnlyImageModel(selectedImageModelId) !== undefined;
+
     stage = "local-tool-catalog";
     const endCatalog = params.toolExecutionContext.cronTaskId
       ? RunningTaskRegistry.beginPhase("ai-run:local-tool-catalog")
@@ -3127,6 +3178,7 @@ export async function loadTools(params: {
             logger: params.logger,
             toolExecutionContext: params.toolExecutionContext,
             requiresConfirmation,
+            textOnlyImage,
           });
         }
         localCatalogEntries.push({
@@ -3141,6 +3193,7 @@ export async function loadTools(params: {
             endpoint,
             permissionRoles,
             unavailableModelIds,
+            textOnlyImage,
           ),
           requiresConfirmation: requiresConfirmation || asksFirst(endpoint),
           native,
@@ -3206,13 +3259,20 @@ export async function loadTools(params: {
             logger: params.logger,
             toolExecutionContext: params.toolExecutionContext,
             requiresConfirmation,
+            textOnlyImage,
           });
           continue;
         }
         const line = namedToolLine(
           preferredName,
           name,
-          toolInputToJsonSchema(generateInputSchema(endpoint, permissionRoles)),
+          advertisedFields(
+            preferredName,
+            toolInputToJsonSchema(
+              generateInputSchema(endpoint, permissionRoles),
+            ),
+            textOnlyImage,
+          ),
         );
         if (line) {
           namedToolLines.push(line);
@@ -3354,12 +3414,6 @@ export async function loadTools(params: {
     stage = "dispatch-json-schema";
     const executeToolSchema = await asSchema(executeTool.inputSchema)
       .jsonSchema;
-    const imageSelection =
-      params.toolExecutionContext.resolvedMediaSelections
-        ?.imageGenModelSelection;
-    const selectedImageModel = imageSelection
-      ? getBestImageGenModel(imageSelection, params.user, availability)?.id
-      : undefined;
     const videoSelection =
       params.toolExecutionContext.resolvedMediaSelections
         ?.videoGenModelSelection;
@@ -3380,8 +3434,7 @@ export async function loadTools(params: {
       namedToolAliases,
       toolCallbackModes(executeToolSchema),
       selectedVideoModel,
-      selectedImageModel ??
-        explicitImageModelId(undefined, params.toolExecutionContext),
+      selectedImageModelId,
       unavailableModelIds,
       params.toolExecutionContext,
     );
