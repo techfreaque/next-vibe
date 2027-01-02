@@ -117,8 +117,6 @@ const { POST: runPost } = createEndpoint({
   icon: "sparkles",
   // An agent this run started counts as its own work.
   resultFiles: ({ response }) => response.writtenFiles ?? [],
-  compactDisplay: ({ response }) =>
-    response?.writtenFiles?.some((file) => file?.downloadUrl) ? "open" : "row",
   unsavedFiles: ({ response }) => response?.unsavedFiles ?? [],
   category: "ai",
   subCategory: "Inference",

@@ -5,7 +5,6 @@
 
 "use client";
 
-import { FileResults } from "next-vibe/agent/chat/storage/file-result";
 import { useTranslation } from "next-vibe/core/i18n/core/client";
 import { stableIntlLocale } from "next-vibe/core/i18n/core/language-utils";
 import { Badge } from "next-vibe/ui/components/badge";
@@ -16,7 +15,6 @@ import { Span } from "next-vibe/ui/components/span";
 import {
   useWidgetDisabled,
   useWidgetForm,
-  useWidgetResponseOnly,
   useWidgetValue,
 } from "next-vibe/unified-ui/_shared/use-widget-context";
 import { BooleanFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/boolean-field/widget";
@@ -46,23 +44,6 @@ export function CortexWriteWidget({
   const form = useWidgetForm<typeof definition.POST>();
   const { locale } = useTranslation();
   const { t } = scopedTranslation.scopedT(locale);
-
-  // The box in an answer: the file alone. Path and changes are in the fold.
-  const fileOnly = useWidgetResponseOnly() === true;
-  if (fileOnly && value?.downloadUrl) {
-    return (
-      <FileResults
-        files={[
-          {
-            path: value.responsePath,
-            downloadUrl: value.downloadUrl,
-            size: value.size,
-          },
-        ]}
-        locale={locale}
-      />
-    );
-  }
 
   return (
     <Div className="flex flex-col gap-4">

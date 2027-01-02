@@ -67,8 +67,6 @@ const { POST } = createEndpoint({
   icon: "edit",
   dynamicIcon: ({ request }) => resolveCortexIcon(request?.path),
   resultSummary: ({ response }) => ({ filesChanged: [response.responsePath] }),
-  // A file it wrote stands open with its download.
-  compactDisplay: ({ response }) => (response?.downloadUrl ? "open" : "row"),
   resultFiles: ({ response: { responsePath: path, downloadUrl } }) => [
     path ? { path, downloadUrl } : undefined,
   ],
