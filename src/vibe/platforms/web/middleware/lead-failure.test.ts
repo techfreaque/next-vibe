@@ -3719,6 +3719,16 @@ it("logs an error when a page is still refused after it asked for a new identity
   };
 
   expect((await middleware(pageCall(false), options)).status).toBe(401);
+  // The visitor cookie alone is gone and the CSRF cookie still arrives: the
+  // page heals itself the same way (prod 2027-01-01 18:37, a new visitor
+  // 200 ms after the refusals).
+  const csrfOnly = pageCall(false);
+  csrfOnly.headers.set(
+    "cookie",
+    `${CSRF_TOKEN_COOKIE_NAME}=${"a".repeat(32)}`,
+  );
+  expect((await middleware(csrfOnly, options)).status).toBe(401);
+  expect(info).toHaveBeenCalledTimes(2);
   expect(info).toHaveBeenCalledWith(
     OperationalOutcome.API_SESSION_COOKIES_CLEARED,
     expect.anything(),

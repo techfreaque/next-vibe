@@ -1353,10 +1353,13 @@ export async function middleware(
       // CUkIka1o6I-MdYkE 2026-12-19 06:43: a mobile story page's client-log
       // POST with build header and document receipt, a Cookie header holding
       // none of our cookies, and no document-lead header).
-      const applicationCookiesAbsent =
+      // The two cookies that name a caller. The CSRF cookie names nobody and
+      // any response sets it again, so it can be back while they are gone.
+      const identityCookiesAbsent =
         !request.cookies.has(LEAD_ID_COOKIE_NAME) &&
-        !request.cookies.has(AUTH_TOKEN_COOKIE_NAME) &&
-        !request.cookies.has(CSRF_TOKEN_COOKIE_NAME);
+        !request.cookies.has(AUTH_TOKEN_COOKIE_NAME);
+      const applicationCookiesAbsent =
+        identityCookiesAbsent && !request.cookies.has(CSRF_TOKEN_COOKIE_NAME);
       if (
         (request.method === "GET" ||
           request.method === "HEAD" ||
@@ -1364,7 +1367,7 @@ export async function middleware(
           cookielessSpaWrite) &&
         leadIdCheck === LeadIdCheckResult.MISSING &&
         authHeader === null &&
-        applicationCookiesAbsent &&
+        identityCookiesAbsent &&
         // The page already asked for a new guest identity and is still
         // without one: the person is stuck, so it stays an error row below.
         !request.headers.has(IDENTITY_RENEWED_HEADER) &&
@@ -1390,10 +1393,11 @@ export async function middleware(
         // and calls whose Sec-Fetch headers were stripped on the way, are not
         // explained by cleared cookies: they stay an error row below.
         // Our own SPA (it stamps the page build header on every same-origin
-        // call) reading after the browser dropped every cookie of this site.
+        // call) reading after the browser dropped its visitor cookie. The page
+        // asks for its document again and repeats the call (lost-identity.ts).
         // The document that booted the page always set the 10-year lead
-        // cookie, so a same-origin read with NO Cookie header at all means the
-        // browser cleared or blocks site storage (prod 2026-12-06 17:00: a
+        // cookie, so a same-origin read without it means the browser cleared
+        // or blocks site storage (prod 2026-12-06 17:00: a
         // threads tab fired credits/favorites/messages/folder reads within one
         // second, all cookieless, beside the matching WS 401). No identity
         // exists to recover server-side; the client pauses WS reconnects for
