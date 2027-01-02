@@ -12,12 +12,14 @@ export const translations = {
     industries: "Industries",
     prices: "Pricing",
     contact: "Get a quote",
+    /** The same on a phone, where the whole menu shares one line: 9 letters at most. */
+    contactShort: "Ask us",
     home: "Home page",
     toContent: "Skip to content",
     account: "Account",
   },
   hero: {
-    title: "Go home\nwith a clear desk.",
+    title: "Leave work\nwith a clear desk.",
     text: "Vibewerk is one program for the whole business: invoices, hours, stock, staff. Go on, pick up a note.",
     action: "Get a quote",
     price: "One price for the whole team, not per person",
@@ -87,7 +89,7 @@ export const translations = {
           "An evening at Ashford Green town hall, a team of 12. All sample data.",
         notes: {
           quoteToInvoice: {
-            text: "The brass band had its party. Nobody has billed it.",
+            text: "The music club had its party. Nobody has billed it.",
             done: "Invoice sent.",
           },
           payment: {
@@ -152,7 +154,7 @@ export const translations = {
   },
   wall: {
     title: "{{count}} apps, ready to use.\nThe next one is yours.",
-    text: "They all come with the price. Switch off the ones you don’t need.",
+    text: "All included in the price. Switch off the ones you don’t need.",
     yours: { name: "Your app", question: "What’s missing?" },
   },
   day: {
@@ -361,7 +363,7 @@ export const translations = {
     country: {
       own: "Where things stand today. Country: {{country}}.",
       general:
-        "{{country}}: your tax rules aren’t built in yet. This much works today.",
+        "Your country’s own tax rules aren’t built in yet. This much works today.",
       other:
         "{{country}}: your tax rules aren’t built in yet. What you see here applies to {{shown}}.",
       open: "Pick your country at the top to see what works there.",
@@ -383,7 +385,19 @@ export const translations = {
         },
         XX: {
           title: "E-invoicing",
-          text: "Your invoices go out as Factur-X or as a Peppol file. {{name}} doesn’t report to government platforms such as KSeF or SdI yet.",
+          text: "You create and import Factur-X and Peppol files. If your country has its own platform, you report the invoice there yourself.",
+        },
+        PL: {
+          title: "E-invoicing",
+          text: "You create and import Factur-X and Peppol files. {{name}} doesn’t report to KSeF yet.",
+        },
+        IT: {
+          title: "E-invoicing",
+          text: "You create and import Factur-X and Peppol files. {{name}} doesn’t send to SdI yet.",
+        },
+        GLOBAL: {
+          title: "E-invoicing",
+          text: "You create and import Factur-X and Peppol files. For now, you pass the files on yourself.",
         },
       },
       books: {
@@ -402,6 +416,10 @@ export const translations = {
         IFRS: {
           title: "Bookkeeping",
           text: "You start with a general chart of accounts and make it yours. Your country’s official chart isn’t built in yet.",
+        },
+        GLOBAL: {
+          title: "Bookkeeping",
+          text: "You start with a general chart of accounts and make it yours. National charts are built in for: {{countries}}.",
         },
       },
       vat: {
@@ -509,7 +527,7 @@ export const translations = {
   },
   job: {
     title: "Type it once.",
-    text: "Lindley Motors says yes to the quote. The quote becomes the order, the order becomes the invoice. And when the money comes in, the program knows what it’s for.",
+    text: "Lindley Motors says yes to the quote. The quote becomes the order, the order becomes the invoice. When the money is in, you upload the file from your bank, and the program knows what it was for.",
     label: "One job, from quote to money",
     steps: {
       quote: "Quote",
@@ -537,6 +555,7 @@ export const translations = {
   cost: {
     amount: "a month.\nFor all of you.",
     text: "Plus {{setup}}, once, to set it up. You pay for the AI as you use it: a team of {{people}} might spend {{low}} to {{high}} a month, never more than your budget. Prices exclude VAT. Cancel any time, and it ends with the month.",
+    ai: "Plus the AI as you use it, never more than your budget. A team of {{people}} might spend {{low}} to {{high}} a month.",
     term: "Cancel any time, to the end of the month",
     exit: {
       server: {

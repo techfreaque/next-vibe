@@ -98,7 +98,10 @@ export function TanstackPage({
             >
               {t("cost.amount")}
             </Headline>
-            <Lead className="mt-4 max-w-[46rem] text-white/90 xl:mt-6 xl:text-2xl xl:leading-normal">
+            <P className="mt-4 max-w-[46rem] text-lg leading-snug font-semibold text-pretty sm:text-xl xl:mt-6 xl:text-2xl">
+              {t("cost.ai", aiMonth)}
+            </P>
+            <Lead className="mt-3 max-w-[46rem] text-white/90 xl:mt-4 xl:text-2xl xl:leading-normal">
               {t("prices.text", { count: apps.length })}
             </Lead>
             <Button asChild className={`${YELLOW_BUTTON} mt-6 xl:mt-9`}>

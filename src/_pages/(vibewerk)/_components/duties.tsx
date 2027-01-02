@@ -23,10 +23,14 @@ const STATES: Record<DutyKey, "full" | "partly"> = {
   "eInvoice.AT": "full",
   "eInvoice.SK": "partly",
   "eInvoice.XX": "partly",
+  "eInvoice.PL": "partly",
+  "eInvoice.IT": "partly",
+  "eInvoice.GLOBAL": "full",
   "books.DE_HGB": "full",
   "books.AT_UGB": "partly",
   "books.SK_MUJ": "full",
   "books.IFRS": "partly",
+  "books.GLOBAL": "full",
   "vat.DE_USTVA": "full",
   "vat.AT_UVA": "partly",
   "vat.SK_DPH": "full",
@@ -74,13 +78,28 @@ export function Duties({
   locale,
   duties = DUTIES,
   centred = false,
+  publicOffice = false,
 }: {
   locale: CountryLanguage;
   duties?: readonly Duty[];
   centred?: boolean;
+  /** It moves over from lists, not from the bookkeeping of a business. */
+  publicOffice?: boolean;
 }): JSX.Element {
   const { t } = scopedTranslation.scopedT(locale);
   const facts = countryFacts(locale);
+  const answers = duties.map((duty) => {
+    const key: DutyKey =
+      publicOffice && duty === "move" ? "move.XX" : dutyKey(facts, duty);
+    return { duty, key, state: STATES[key] };
+  });
+  // What works everywhere comes first while no country is chosen.
+  const shown = facts.everywhere
+    ? answers.toSorted(
+        (left, right) =>
+          Number(right.state === "full") - Number(left.state === "full"),
+      )
+    : answers;
   return (
     <>
       <CountryLine
@@ -91,13 +110,14 @@ export function Duties({
         className={cn(centred && "mx-auto text-center xl:-mt-6 xl:mb-14")}
       />
       <FoldedList className="bg-card text-card-foreground md:bg-transparent xl:grid-cols-6">
-        {duties.map((duty, index) => {
-          const key = dutyKey(facts, duty);
+        {shown.map(({ duty, key, state }, index) => {
           const text = t(`duties.items.${key}.text`, {
             name: site.name,
             from: facts.eInvoicesFrom,
+            countries: OWN_RULES.map((code) =>
+              formatCountryDisplayName(code, locale),
+            ).join(", "),
           });
-          const state = STATES[key];
           return (
             <Folded
               key={duty}

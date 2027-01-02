@@ -12,6 +12,7 @@ type KnowKey =
   | `country.DE.trade.${Know}`
   | "country.DE.townHall.first"
   | "country.DE.office.missing"
+  | "country.AT.trade.second"
   | "country.SK.trade.second";
 
 /** Where a country has its own rules, its own text. */
@@ -25,8 +26,12 @@ function knowKey({ rules }: CountryFacts, field: Field, fact: Know): KnowKey {
   if (rules === "DE" && field === "office" && fact === "missing") {
     return "country.DE.office.missing";
   }
-  if (rules === "SK" && field === "trade" && fact === "second") {
-    return "country.SK.trade.second";
+  if (
+    (rules === "AT" || rules === "SK") &&
+    field === "trade" &&
+    fact === "second"
+  ) {
+    return `country.${rules}.trade.second`;
   }
   return `items.${field}.know.${fact}`;
 }

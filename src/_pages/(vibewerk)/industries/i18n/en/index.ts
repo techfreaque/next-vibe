@@ -19,7 +19,7 @@ export const translations = {
         },
         missing: {
           title: "What it cannot do yet",
-          text: "It imports DATANORM 4 and 5 catalogues, but not GAEB files. There’s no site measuring yet either. If you need one of these, tell us in your enquiry.",
+          text: "It imports DATANORM 4 and 5 catalogues, but not GAEB files. It doesn’t do site surveys yet either. If you need one of these, tell us in your enquiry.",
         },
       },
       townHall: {
@@ -35,6 +35,14 @@ export const translations = {
         },
       },
     },
+    AT: {
+      trade: {
+        second: {
+          title: "Invoices software can read",
+          text: "Every PDF invoice carries its own data, so your customer’s software can read it and nobody has to type it in. In Austria, e-invoices are only mandatory if you work for the federal government.",
+        },
+      },
+    },
     SK: {
       trade: {
         second: {
@@ -47,6 +55,8 @@ export const translations = {
   items: {
     trade: {
       name: "Trades",
+      /** Leads from the example on the start page to this page. */
+      more: "More for the trades",
       pageTitle: "{{name}} for the trades",
       hook: "The note was in the van.",
       text: "Quote, order, hours, materials, invoice: one job in one place, from the office to the site.",
@@ -75,12 +85,14 @@ export const translations = {
         },
         missing: {
           title: "What it cannot do yet",
-          text: "It can’t import tender files. There’s no site measuring yet either. If you need one of these, tell us in your enquiry.",
+          text: "It can’t import tender files. It doesn’t do site surveys yet either. If you need one of these, tell us in your enquiry.",
         },
       },
     },
     townHall: {
       name: "Town hall",
+      /** Leads from the example on the start page to this page. */
+      more: "More for town halls",
       pageTitle: "{{name}} for town halls",
       hook: "So who actually has the key?",
       text: "Decisions, contracts, keys: in every town hall, exactly one person knows. And that person is on holiday.",
@@ -115,6 +127,8 @@ export const translations = {
     },
     office: {
       name: "Office",
+      /** Leads from the example on the start page to this page. */
+      more: "More for offices",
       pageTitle: "{{name}} for offices",
       hook: "It’s in the contract. Which one, though?",
       text: "For planners, agencies, law firms and everyone else with more files than shelves.",
@@ -149,6 +163,8 @@ export const translations = {
     },
     security: {
       name: "IT security",
+      /** Leads from the example on the start page to this page. */
+      more: "More for IT security",
       pageTitle: "{{name}} for IT security",
       hook: "The audit report is in a drawer.",
       text: "Here, every finding becomes a task with a name and a deadline. Nothing sits there until the next audit.",

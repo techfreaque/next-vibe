@@ -17,15 +17,20 @@ import type { Screen } from "./app-facts";
 export const OWN_RULES: readonly Exclude<ProfileCountry, "XX">[] =
   PROFILE_COUNTRIES.filter((code) => code !== "XX");
 
+/** They take invoices on a platform of the state, which the apps do not reach. */
+const OWN_PLATFORM = ["PL", "IT"] as const;
+
 export interface CountryFacts {
+  /** No country chosen: the page speaks about what works everywhere. */
+  everywhere: boolean;
   /** XX: no rules of its own. */
   rules: ProfileCountry;
   /** The day domestic e-invoices become mandatory, where the law names one. */
   eInvoicesFrom: string;
   /** The text of each duty. */
   duties: {
-    eInvoice: ProfileCountry;
-    books: CountryProfile["statements"];
+    eInvoice: ProfileCountry | (typeof OWN_PLATFORM)[number] | "GLOBAL";
+    books: CountryProfile["statements"] | "GLOBAL";
     vat: CountryProfile["vatReturn"];
     audit: NonNullable<CountryProfile["auditData"]> | "NONE";
     people: "RATES" | "NO_RATES";
@@ -42,7 +47,9 @@ export interface CountryFacts {
 export function countryFacts(locale: CountryLanguage): CountryFacts {
   const country = getCountryFromLocale(locale);
   const profile = getCountryProfile(country);
+  const everywhere = country === "GLOBAL";
   return {
+    everywhere,
     rules: profile.country,
     eInvoicesFrom: profile.eInvoicing.mandatoryFrom
       ? formatDate(
@@ -51,8 +58,10 @@ export function countryFacts(locale: CountryLanguage): CountryFacts {
         )
       : "",
     duties: {
-      eInvoice: profile.country,
-      books: profile.statements,
+      eInvoice: everywhere
+        ? "GLOBAL"
+        : (OWN_PLATFORM.find((code) => code === country) ?? profile.country),
+      books: everywhere ? "GLOBAL" : profile.statements,
       vat: profile.vatReturn,
       audit: profile.auditData ?? "NONE",
       people: getTravelProfile(country) ? "RATES" : "NO_RATES",

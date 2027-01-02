@@ -14,10 +14,10 @@ import { useEffect, useState } from "react";
 
 import { scopedTranslation } from "../i18n";
 import { scopedTranslation as industriesTranslation } from "../industries/i18n";
-import { formatPrice, prices } from "../offer";
+import { formatPrice, INDUSTRIES_PATH, prices } from "../offer";
 import { Window } from "./app-window";
 import { openEnquiry } from "./enquiry-draft";
-import { type Example, FIELDS, START_EXAMPLES } from "./fields";
+import { type Example, FIELD_FACTS, FIELDS, START_EXAMPLES } from "./fields";
 import { CONTACT_ID } from "./frame";
 import { SampleTool, sampleToolOf, type ShownFields } from "./sample-tool";
 import { BUTTON, Headline, Lead } from "./section";
@@ -46,6 +46,9 @@ export function YourNote({
   const [shown, setShown] = useState<ShownFields>(3);
   const [wanted, setWanted] = useState<boolean>();
   const tool = sampleToolOf(locale, example);
+  const field = only
+    ? undefined
+    : FIELDS.find((choice) => START_EXAMPLES[choice] === example);
 
   useEffect(() => {
     if (NEXT[shown] === shown) {
@@ -162,6 +165,14 @@ export function YourNote({
             {t("wish.own")}
           </Link>
         </Button>
+        {field && (
+          <Link
+            href={`/${locale}/${INDUSTRIES_PATH}/${FIELD_FACTS[field].slug}`}
+            className="inline-flex min-h-11 items-center text-lg font-semibold underline underline-offset-4"
+          >
+            {industriesT(`items.${field}.more`)}
+          </Link>
+        )}
         <P className="max-w-[46rem] text-lg leading-relaxed text-balance max-sm:hidden">
           {t("wish.how", {
             hours: prices.setupHours,

@@ -37,6 +37,14 @@ export const translations: typeof enTranslations = {
         },
       },
     },
+    AT: {
+      trade: {
+        second: {
+          title: "Rechnungen, die ein Programm lesen kann",
+          text: "Im PDF jeder Rechnung stecken ihre Daten. Das Programm Ihres Kunden liest sie, ohne dass jemand tippt. Pflicht ist die E-Rechnung in Österreich nur, wenn Sie für den Bund arbeiten.",
+        },
+      },
+    },
     SK: {
       trade: {
         second: {
@@ -49,6 +57,8 @@ export const translations: typeof enTranslations = {
   items: {
     trade: {
       name: "Handwerk",
+      /** Leads from the example on the start page to this page. */
+      more: "Mehr fürs Handwerk",
       pageTitle: "{{name}} fürs Handwerk",
       hook: "Der Zettel lag im Transporter.",
       text: "Angebot, Auftrag, Stunden, Material, Rechnung: ein Vorgang, vom Büro bis auf die Baustelle.",
@@ -83,6 +93,8 @@ export const translations: typeof enTranslations = {
     },
     townHall: {
       name: "Rathaus",
+      /** Leads from the example on the start page to this page. */
+      more: "Mehr fürs Rathaus",
       pageTitle: "{{name}} fürs Rathaus",
       hook: "Wer hat eigentlich den Schlüssel?",
       text: "Beschlüsse, Verträge, Schlüssel: Im Rathaus weiß das immer genau einer. Und der hat gerade Urlaub.",
@@ -117,6 +129,8 @@ export const translations: typeof enTranslations = {
     },
     office: {
       name: "Büro",
+      /** Leads from the example on the start page to this page. */
+      more: "Mehr fürs Büro",
       pageTitle: "{{name}} fürs Büro",
       hook: "Steht im Vertrag. Nur in welchem?",
       text: "Für Planungsbüros, Agenturen, Kanzleien und alle, bei denen die Regale nicht mehr reichen.",
@@ -151,6 +165,8 @@ export const translations: typeof enTranslations = {
     },
     security: {
       name: "IT-Sicherheit",
+      /** Leads from the example on the start page to this page. */
+      more: "Mehr für die IT-Sicherheit",
       pageTitle: "{{name}} für die IT-Sicherheit",
       hook: "Der Prüfbericht liegt in der Schublade.",
       text: "Hier wird aus jedem Befund eine Aufgabe, mit Frist und Namen. So bleibt keiner bis zur nächsten Prüfung liegen.",

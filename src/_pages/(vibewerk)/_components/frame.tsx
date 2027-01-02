@@ -7,6 +7,7 @@ import { JsonLd } from "next-vibe/ui/components/json-ld";
 import { Link } from "next-vibe/ui/components/link";
 import { Main } from "next-vibe/ui/components/main";
 import { Nav } from "next-vibe/ui/components/nav";
+import { Span } from "next-vibe/ui/components/span";
 import { cn } from "next-vibe/unified-ui/_shared/cn";
 import type { JSX, ReactNode } from "react";
 
@@ -25,6 +26,7 @@ import {
   TECHNOLOGY_PATH,
 } from "../offer";
 import { FIELD_FACTS, FIELDS } from "./fields";
+import { IndustriesMenu, MENU_ITEM } from "./industries-menu";
 import { Wordmark } from "./mark";
 
 const ACCOUNT_LINK =
@@ -90,7 +92,7 @@ export function SiteFrame({
         <Div
           className={cn(
             CONTAINER,
-            "flex h-16 items-center justify-between gap-4",
+            "flex h-16 items-center justify-between gap-2 max-sm:px-4 sm:gap-4",
           )}
         >
           <Link
@@ -102,11 +104,24 @@ export function SiteFrame({
           </Link>
           <Nav
             aria-label={t("nav.label")}
-            className="flex items-center gap-5 md:gap-8"
+            className="flex items-center gap-3 sm:gap-5 md:gap-8"
           >
-            <MenuLinks locale={locale} className="text-base font-medium" />
+            <MenuLink href={`/${locale}/${APPS_PATH}`}>
+              {t("nav.apps")}
+            </MenuLink>
+            <IndustriesMenu
+              label={t("nav.industries")}
+              className={cn(THEME, "bg-card text-foreground")}
+              items={FIELDS.map((field) => ({
+                href: `/${locale}/${INDUSTRIES_PATH}/${FIELD_FACTS[field].slug}`,
+                label: industriesT(`items.${field}.name`),
+              }))}
+            />
+            <MenuLink href={`/${locale}/${PRICES_PATH}`}>
+              {t("nav.prices")}
+            </MenuLink>
           </Nav>
-          <Div className="flex items-center gap-2">
+          <Div className="flex items-center gap-1 sm:gap-2">
             <LocalePicker
               locale={locale}
               user={STORY_DEMO_VISITOR}
@@ -120,8 +135,11 @@ export function SiteFrame({
             >
               {t("nav.account")}
             </Link>
-            <Button asChild className="h-11 px-4 sm:px-5">
-              <Link href={`${start}#${CONTACT_ID}`}>{t("nav.contact")}</Link>
+            <Button asChild className="h-11 px-3 sm:px-5">
+              <Link href={`${start}#${CONTACT_ID}`}>
+                <Span className="sm:hidden">{t("nav.contactShort")}</Span>
+                <Span className="max-sm:hidden">{t("nav.contact")}</Span>
+              </Link>
             </Button>
           </Div>
         </Div>
@@ -178,29 +196,17 @@ export function SiteFrame({
   );
 }
 
-function MenuLinks({
-  locale,
-  className,
+function MenuLink({
+  href,
+  children,
 }: {
-  locale: CountryLanguage;
-  className: string;
+  href: string;
+  children: ReactNode;
 }): JSX.Element {
-  const { t } = scopedTranslation.scopedT(locale);
   return (
-    <>
-      {MENU.map(([item, path]) => (
-        <Link
-          key={item}
-          href={`/${locale}/${path}`}
-          className={cn(
-            "inline-flex min-h-11 items-center underline-offset-8 hover:underline",
-            className,
-          )}
-        >
-          {t(`nav.${item}`)}
-        </Link>
-      ))}
-    </>
+    <Link href={href} className={MENU_ITEM}>
+      {children}
+    </Link>
   );
 }
 

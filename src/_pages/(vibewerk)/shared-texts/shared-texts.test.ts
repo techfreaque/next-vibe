@@ -3,6 +3,7 @@ import type { NestedValue } from "next-vibe/core/i18n/core/shared-translation-ut
 
 import { translations as de } from "./i18n/de";
 import { translations as en } from "./i18n/en";
+import { translations as austrian } from "./i18n/de-at";
 import { translations as american } from "./i18n/en-us";
 
 const INFORMAL =
@@ -41,7 +42,7 @@ function texts(value: NestedValue, path = ""): [string, string][] {
 }
 
 test("no own German text says du", () => {
-  expect(texts(de).filter(([, text]) => INFORMAL.test(text))).toEqual([]);
+  expect([...texts(de), ...texts(austrian)].filter(([, text]) => INFORMAL.test(text))).toEqual([]);
 });
 
 test("German replaces every text that English replaces", () => {
@@ -53,7 +54,7 @@ test("German replaces every text that English replaces", () => {
   ).toEqual([]);
 });
 
-test.each([...new Set([...Object.keys(de), ...Object.keys(american)])])("the shared texts of %s carry that name", async (scope) => {
+test.each([...new Set([...Object.keys(de), ...Object.keys(american), ...Object.keys(austrian)])])("the shared texts of %s carry that name", async (scope) => {
   // Without the name on `createScopedTranslation` the own texts never show.
   const source = await Bun.file(
     `${import.meta.dir}/../../../${scope}/i18n/index.ts`,

@@ -44,7 +44,7 @@ export function CountryLine({
       return `${t("duties.country.open")} ${list}`;
     }
     if (!ownRules) {
-      return `${t("duties.country.general", { country: name(country) })} ${list}`;
+      return `${t("duties.country.general")} ${list}`;
     }
     return country === shown
       ? t("duties.country.own", { country: name(country) })

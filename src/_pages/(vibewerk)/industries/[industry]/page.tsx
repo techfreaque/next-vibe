@@ -131,7 +131,12 @@ export function TanstackPage({
                   {industriesT("duties")}
                 </Headline>
               )}
-              <Duties locale={locale} duties={facts.duties} centred />
+              <Duties
+                locale={locale}
+                duties={facts.duties}
+                publicOffice={field === "townHall"}
+                centred
+              />
             </Div>
           )}
         </Band>

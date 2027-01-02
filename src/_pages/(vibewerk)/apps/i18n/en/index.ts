@@ -61,7 +61,7 @@ export const translations = {
       done: "The file for the accountant is ready.",
     },
     logHours: {
-      text: "James spent 3 hours at Nora Bennett’s. Nobody has written it down.",
+      text: "James was at Nora Bennett’s for 3 hours. It’s not logged yet.",
       done: "3 hours logged.",
     },
     newNumber: {

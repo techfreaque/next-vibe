@@ -13,6 +13,8 @@ export const translations: typeof enTranslations = {
     industries: "Branchen",
     prices: "Preise",
     contact: "Anfragen",
+    /** The same on a phone, where the whole menu shares one line: 9 letters at most. */
+    contactShort: "Anfragen",
     home: "Zur Startseite",
     toContent: "Zum Inhalt springen",
     account: "Ihr Konto",
@@ -364,7 +366,7 @@ export const translations: typeof enTranslations = {
     country: {
       own: "So ist der Stand für: {{country}}.",
       general:
-        "{{country}}: Eigene Steuerregeln haben wir dafür noch nicht. Das geht heute schon.",
+        "Steuerregeln nur für Ihr Land haben wir noch nicht. Das geht heute schon.",
       other:
         "{{country}}: Eigene Steuerregeln haben wir dafür noch nicht. Unten steht der Stand für: {{shown}}.",
       open: "Wählen Sie oben Ihr Land, dann sehen Sie, was dort geht.",
@@ -386,7 +388,19 @@ export const translations: typeof enTranslations = {
         },
         XX: {
           title: "E-Rechnung",
-          text: "Ihre Rechnungen gehen als Factur-X oder als Peppol-Datei raus. An staatliche Plattformen wie KSeF oder SdI meldet {{name}} noch nichts.",
+          text: "Sie schreiben und lesen Factur-X und Peppol-Dateien. Verlangt Ihr Land eine staatliche Plattform, melden Sie die Rechnung dort selbst.",
+        },
+        PL: {
+          title: "E-Rechnung",
+          text: "Sie schreiben und lesen Factur-X und Peppol-Dateien. An KSeF meldet {{name}} noch nichts.",
+        },
+        IT: {
+          title: "E-Rechnung",
+          text: "Sie schreiben und lesen Factur-X und Peppol-Dateien. An das SdI meldet {{name}} noch nichts.",
+        },
+        GLOBAL: {
+          title: "E-Rechnung",
+          text: "Sie schreiben und lesen Factur-X und Peppol-Dateien. Verschicken müssen Sie die Dateien noch selbst.",
         },
       },
       books: {
@@ -405,6 +419,10 @@ export const translations: typeof enTranslations = {
         IFRS: {
           title: "Buchhaltung",
           text: "Sie beginnen mit einem allgemeinen Kontenplan und passen ihn an. Den amtlichen Ihres Landes gibt es noch nicht.",
+        },
+        GLOBAL: {
+          title: "Buchhaltung",
+          text: "Sie beginnen mit einem allgemeinen Kontenplan und passen ihn an. Einen landesüblichen gibt es für: {{countries}}.",
         },
       },
       vat: {
@@ -512,7 +530,7 @@ export const translations: typeof enTranslations = {
   },
   job: {
     title: "Einmal eintippen genügt.",
-    text: "Autohaus Lindner sagt Ja zum Angebot. Daraus wird der Auftrag, aus dem Auftrag die Rechnung. Und kommt das Geld, weiß das Programm, wofür.",
+    text: "Autohaus Lindner sagt Ja zum Angebot. Daraus wird der Auftrag, aus dem Auftrag die Rechnung. Ist das Geld da, laden Sie die Datei Ihrer Bank hoch, und das Programm weiß, wofür es war.",
     label: "Ein Auftrag vom Angebot bis zum Geld",
     steps: {
       quote: "Angebot",
@@ -540,6 +558,7 @@ export const translations: typeof enTranslations = {
   cost: {
     amount: "im Monat.\nFür alle zusammen.",
     text: "Dazu einmalig {{setup}} für die Einrichtung. Die KI zahlen Sie nach Verbrauch: {{people}} Leute brauchen zum Beispiel {{low}} bis {{high}} im Monat, nie mehr als Ihr Budget. Preise netto. Kündigen können Sie jeden Monat, zum Monatsende.",
+    ai: "Dazu die KI nach Verbrauch, nie mehr als Ihr Budget. {{people}} Leute brauchen zum Beispiel {{low}} bis {{high}} im Monat.",
     term: "Monatlich kündbar",
     exit: {
       server: {
