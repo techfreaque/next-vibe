@@ -1,7 +1,7 @@
 export const translations = {
   meta: {
     title:
-      "{{name}}: one program for the whole business. The AI adds what's missing.",
+      "{{name}}: one program for the whole business. The AI adds what’s missing.",
     description:
       "{{count}} apps for invoices, purchasing, stock, projects and staff. Need another? Describe it in a sentence and the AI builds it. One price for the whole team.",
     category: "Software for businesses and public offices",
@@ -26,13 +26,13 @@ export const translations = {
   desk: {
     left: "{{count}} notes to go.",
     lastOne: "One to go.",
-    clear: "That's everything.",
+    clear: "That’s everything.",
     evening: "Time to go home.",
     again: "Put the notes back",
     back: "Put the note back",
     /** The button that ends a finished job, and the note with it. */
     away: "Clear the note",
-    yours: "What's on yours?",
+    yours: "What’s on yours?",
     write: "Write it here.",
     send: "Get a quote for this",
     /** What lies on the desk of each company, the easiest first. */
@@ -43,7 +43,7 @@ export const translations = {
           "An evening at Whitfield Electric, a team of 12. All sample data.",
         notes: {
           reminder: {
-            text: "Dr Marsh's practice still hasn't paid.",
+            text: "Dr Marsh’s practice still hasn’t paid.",
             done: "Reminder sent.",
           },
           payment: {
@@ -51,8 +51,8 @@ export const translations = {
             done: "Payment matched.",
           },
           cable: {
-            text: "We're nearly out of cable.",
-            done: "The order is drafted.",
+            text: "We’re nearly out of cable.",
+            done: "Order drafted. All that’s left is to send it.",
           },
           leave: {
             text: "Lena would like time off.",
@@ -73,7 +73,7 @@ export const translations = {
             done: "Extra quote sent.",
           },
           hours: {
-            text: "15 hours aren't on any invoice.",
+            text: "15 hours aren’t on any invoice.",
             done: "The draft invoice is ready.",
           },
           quoteToInvoice: {
@@ -95,8 +95,8 @@ export const translations = {
             done: "Payment matched.",
           },
           cable: {
-            text: "We're nearly out of road salt.",
-            done: "The order is drafted.",
+            text: "We’re nearly out of road salt.",
+            done: "Order drafted. All that’s left is to send it.",
           },
           leave: {
             text: "Susan Cole would like time off.",
@@ -109,7 +109,7 @@ export const translations = {
           "An evening at Falconer Planning, a team of 12. All sample data.",
         notes: {
           reminder: {
-            text: "Dr Marsh's practice still hasn't paid.",
+            text: "Dr Marsh’s practice still hasn’t paid.",
             done: "Reminder sent.",
           },
           quoteToInvoice: {
@@ -117,8 +117,8 @@ export const translations = {
             done: "Invoice sent.",
           },
           cable: {
-            text: "We're nearly out of copy paper.",
-            done: "The order is drafted.",
+            text: "We’re nearly out of copy paper.",
+            done: "Order drafted. All that’s left is to send it.",
           },
           leave: {
             text: "Nora Field would like time off.",
@@ -139,8 +139,8 @@ export const translations = {
             done: "Payment matched.",
           },
           cable: {
-            text: "We're nearly out of network cable.",
-            done: "The order is drafted.",
+            text: "We’re nearly out of network cable.",
+            done: "Order drafted. All that’s left is to send it.",
           },
           leave: {
             text: "Julia Beck would like time off.",
@@ -152,13 +152,13 @@ export const translations = {
   },
   wall: {
     title: "{{count}} apps, ready to use.\nThe next one is yours.",
-    text: "They all come with the price. Switch off the ones you don't need.",
-    yours: { name: "Your app", question: "What's missing?" },
+    text: "They all come with the price. Switch off the ones you don’t need.",
+    yours: { name: "Your app", question: "What’s missing?" },
   },
   day: {
-    letter: "Here's the reminder:",
+    letter: "Here’s the reminder:",
     approve: "Looks good, send it",
-    decline: "No, don't send it",
+    decline: "No, don’t send it",
   },
   jobs: {
     names: {
@@ -174,9 +174,9 @@ export const translations = {
     note: "Sample data",
     scheduleQuestion: "What do you do every day without being asked?",
     scheduleAnswer:
-      "Every morning at 7 I go through your open tasks. This morning's check went through.",
+      "Every morning at 7 I go through your open tasks. This morning’s check went through.",
     schedule: "Open tasks in the morning",
-    contractQuestion: "When's the last day to cancel the phone contract?",
+    contractQuestion: "When’s the last day to cancel the phone contract?",
     contractAnswer: "{{date}}. After that, it renews.",
     invoiceQuestion: "Which invoices are still open?",
     invoiceAnswer:
@@ -186,16 +186,16 @@ export const translations = {
     get: "The AI builds",
   },
   talk: {
-    message: "{{customer}} hasn't paid yet. Send a friendly reminder.",
+    message: "{{customer}} hasn’t paid yet. Send a friendly reminder.",
     confirmed: "Reminder sent to {{customer}}, invoice attached.",
     again: "Try again",
     reminder:
       "Hello,\n\nOur invoice {{invoice}} for {{amount}} was due on {{due}}. I expect it just slipped through. Could you pay it by {{until}}?\n\nKind regards\n{{company}}",
-    denied: "OK, I haven't sent anything.",
+    denied: "OK, I haven’t sent anything.",
     finding: {
       message: "Remind {{name}} about the administrator accounts.",
       letter:
-        "Hello {{name}},\n\none thing from the audit report is still open: {{task}}. It's due on {{due}}. Can you get it done by then?",
+        "Hello {{name}},\n\none thing from the audit report is still open: {{task}}. It’s due on {{due}}. Can you get it done by then?",
       confirmed: "Reminder sent to {{name}}.",
     },
   },
@@ -203,10 +203,10 @@ export const translations = {
     tag: "Example",
     save: "Save",
     note: "Try it. Your entry disappears when you reload the page.",
-    added: "Saved. It's in the list now.",
+    added: "Saved. It’s in the list now.",
     pickDay: "Pick a day",
     saved: "Saved.",
-    failed: "That didn't work.",
+    failed: "That didn’t work.",
     keys: {
       list: "Keys out",
       until: "due back {{date}}",
@@ -273,7 +273,7 @@ export const translations = {
       },
       title: "Add a snag",
       room: "Room",
-      what: "What's missing",
+      what: "What’s missing",
       who: "Who fixes it",
       due: "Done by",
       sample: { room: "Upstairs hall", what: "Smoke alarm" },
@@ -306,7 +306,7 @@ export const translations = {
     drawing: {
       server: "Your server",
       stays: {
-        database: "The database: every booking, every customer",
+        database: "The database: every entry, every customer",
         files: "Every file and receipt",
         access: "Logins, rights and approvals",
       },
@@ -354,16 +354,16 @@ export const translations = {
     },
   },
   duties: {
-    title: "{{country}}: what works, and what doesn't yet.",
+    title: "{{country}}: what works, and what doesn’t yet.",
     general: "Tax, e-invoicing\nand moving over.",
     states: { full: "Works", partly: "Partly" },
     /** Under the title: which country the answers are for. */
     country: {
       own: "Where things stand today. Country: {{country}}.",
       general:
-        "{{country}}: your tax rules aren't built in yet. This much works today.",
+        "{{country}}: your tax rules aren’t built in yet. This much works today.",
       other:
-        "{{country}}: your tax rules aren't built in yet. What you see here applies to {{shown}}.",
+        "{{country}}: your tax rules aren’t built in yet. What you see here applies to {{shown}}.",
       open: "Pick your country at the top to see what works there.",
       list: "Built in so far: {{countries}}.",
     },
@@ -371,101 +371,100 @@ export const translations = {
       eInvoice: {
         DE: {
           title: "E-invoicing",
-          text: "Your invoices go out as a ZUGFeRD PDF or as an XRechnung file. You can import both from your suppliers, even straight from an e-mail. Sending through Peppol isn't possible yet.",
+          text: "You send and import ZUGFeRD and XRechnung. The one thing missing is delivery through Peppol.",
         },
         AT: {
           title: "E-invoicing",
-          text: "Your invoices go out as a PDF that carries the invoice data inside (ZUGFeRD), or as a Peppol file. You can import your suppliers' e-invoices too, even straight from an e-mail. You pass the files on yourself: sending through Peppol isn't possible yet.",
+          text: "You create and import ZUGFeRD and Peppol files. For now, you pass the files on yourself.",
         },
         SK: {
           title: "eFaktúra",
-          text: "VAT payers in Slovakia have to send each other e-invoices from {{from}}. {{name}} creates the file and imports the ones you receive. It can't deliver them: you still need a certified delivery service for that.",
+          text: "It’s mandatory in Slovakia from {{from}}. {{name}} writes and reads the file. A certified service has to deliver it.",
         },
         XX: {
           title: "E-invoicing",
-          text: "Your invoices go out as a PDF that carries the invoice data inside (Factur-X), or as a Peppol file. {{name}} doesn't report to government platforms such as KSeF in Poland or SdI in Italy. If your country requires that, tell us in your enquiry.",
+          text: "Your invoices go out as Factur-X or as a Peppol file. {{name}} doesn’t report to government platforms such as KSeF or SdI yet.",
         },
       },
       books: {
         DE_HGB: {
           title: "DATEV",
-          text: "The SKR03 and SKR04 charts of accounts are built in. Your accountant gets entries, customers, suppliers and documents in DATEV format, and you import their closing entries afterwards. Go through the first handover together.",
+          text: "Your accountant gets entries and documents in DATEV format, for SKR03 or SKR04. Their closing entries come back in as a file.",
         },
         AT_UGB: {
           title: "Bookkeeping",
-          text: "An Austrian chart of accounts is built in, and the balance sheet and profit and loss follow the UGB layout. Your accountant gets the ledger as a CSV file. There's no BMD export. Go through the first annual accounts together.",
+          text: "Accounts, balance sheet and profit and loss follow the Austrian UGB. Your accountant gets the ledger as a CSV file, not in BMD format.",
         },
         SK_MUJ: {
           title: "Bookkeeping",
-          text: "The Slovak chart of accounts is built in, with year-end closing and the statements for small businesses. Supplier invoices can come from a POHODA export. Go through the first annual accounts with your accountant.",
+          text: "The Slovak chart of accounts and the year-end for small businesses are built in. Go through the first one with your accountant.",
         },
         IFRS: {
           title: "Bookkeeping",
-          text: "You start with a general chart of accounts and adapt it to your country. It gives you a balance sheet and a profit and loss, which your accountant gets as CSV files. Your country's official chart isn't built in yet.",
+          text: "You start with a general chart of accounts and make it yours. Your country’s official chart isn’t built in yet.",
         },
       },
       vat: {
         DE_USTVA: {
           title: "ELSTER",
-          text: "{{name}} calculates your German VAT return, box by box. You get a file to upload to Mein ELSTER and submit it there yourself. For the annual return, you get the figures to type in.",
+          text: "{{name}} works out your German VAT return and gives you the file for Mein ELSTER. You submit it there yourself.",
         },
         AT_UVA: {
           title: "VAT return (UVA)",
-          text: "{{name}} calculates the figures for form U30, box by box. You type them into FinanzOnline yourself: there's no file to upload yet.",
+          text: "{{name}} works out every box of form U30. You type the figures into FinanzOnline yourself.",
         },
         SK_DPH: {
           title: "VAT return (DPH)",
-          text: "{{name}} calculates your VAT return line by line, and you copy it into the form. The control statement comes as a file, checked against the official schema. You upload it to the tax office yourself.",
+          text: "{{name}} works out your VAT return line by line. The control statement comes as a file. You submit both yourself.",
         },
         GENERIC: {
           title: "VAT return",
-          text: "You enter your country's tax rates. {{name}} adds up what you charged and what you paid, by rate, for any period. You copy the figures into your tax return yourself. It can't calculate US sales tax by state and city.",
+          text: "You enter your tax rates, {{name}} adds up the tax. You copy the figures into your return yourself.",
         },
       },
       audit: {
         GDPDU: {
           title: "GoBD",
-          text: "Invoices are numbered in sequence. Once issued, they can be cancelled but not changed. For a tax audit, you export a whole year as files, along with a draft of the process documentation. We don't have an audit certificate.",
+          text: "Once an invoice is issued, nobody can change it. For a tax audit, you export a whole year. We don’t have an audit certificate.",
         },
         NONE: {
           title: "Tax audit",
-          text: "Invoices are numbered in sequence. Once issued, they can be cancelled but not changed. For an audit, you hand over the ledger as a CSV file and the documents as PDFs. There's no export in your tax office's own format yet, and we don't have an audit certificate.",
+          text: "Once an invoice is issued, nobody can change it. For an audit, you hand over the ledger as a CSV file, not in your tax office’s own format.",
         },
       },
       people: {
         RATES: {
           title: "Wages and travel",
-          text: "Your payroll office calculates the wages, and you import the result. For business trips, {{name}} knows your country's daily allowance and mileage rate. Have your accountant check the rates once.",
+          text: "Your payroll office works out the wages, you import them. {{name}} knows your country’s daily allowance and mileage rate.",
         },
         NO_RATES: {
           title: "Wages and travel",
-          text: "Your payroll office calculates the wages, and you import the result. For business trips, you enter what you actually spent: your country's daily allowances aren't built in yet.",
+          text: "Your payroll office works out the wages, you import them. For trips, you enter what you really spent.",
         },
       },
       move: {
         DE: {
           title: "Moving your data",
-          text: "Bring your customers, suppliers and products over from lexoffice, sevdesk or an Excel list. You check every row before anything is saved, and you can undo the import. Account balances and bank statements can be imported as files too.",
+          text: "Customers, suppliers and products come over from lexoffice, sevdesk or Excel. You see every row before anything is saved.",
         },
         AT: {
           title: "Moving your data",
-          text: "Bring your customers, suppliers and products over from sevdesk or an Excel list. You check every row before anything is saved, and you can undo the import. Account balances and bank statements can be imported as files too.",
+          text: "Customers, suppliers and products come over from sevdesk or Excel. You see every row before anything is saved.",
         },
         SK: {
           title: "Moving your data",
-          text: "Bring your customers, suppliers and products over from an Excel list, and supplier invoices from POHODA. You check every row before anything is saved. Account balances and bank statements can be imported as files too.",
+          text: "Customers and products come over from Excel, suppliers’ invoices from POHODA. You see every row before anything is saved.",
         },
         XX: {
           title: "Moving your data",
-          text: "Bring your customers, suppliers and products over as an Excel or CSV list, whatever program they come from. You check every row before anything is saved, and you can undo the import. Account balances and bank statements can be imported as files too.",
+          text: "Customers, suppliers and products come over from an Excel or CSV list. You see every row before anything is saved.",
         },
       },
     },
     /** Goes on behind the text about wages and travel. */
     holidays: {
-      KNOWN:
-        "Your country's public holidays are built in, so nobody loses leave over them.",
-      NONE: "Your country's public holidays aren't built in yet, so you enter them yourself.",
+      KNOWN: "Public holidays are built in.",
+      NONE: "You enter public holidays yourself.",
     },
   },
   wish: {
@@ -474,16 +473,16 @@ export const translations = {
       siteReport: {
         sentence:
           "Every evening I want my team to enter [where they were], [how long] and [what they fitted].",
-        question: "Should they also note what's still to do?",
+        question: "Should they also note what’s still to do?",
       },
       snags: {
         sentence:
-          "Before handover I want every snag on one list: [which room], [what's missing] and [who fixes it].",
+          "Before handover I want every snag on one list: [which room], [what’s missing] and [who fixes it].",
         question: "Should each one have a date?",
       },
       keys: {
         sentence:
-          "I want to know [which key] is out, [who has it] and [when it's due back].",
+          "I want to know [which key] is out, [who has it] and [when it’s due back].",
         question: "Should I keep track of the deposit too?",
       },
       calls: {
@@ -498,7 +497,7 @@ export const translations = {
       },
     },
     title: "One sentence.\nOne more app.",
-    text: "Write down what's missing. The AI builds it, you try it out.",
+    text: "Write down what’s missing. The AI builds it. You try it out.",
     asks: "The AI has a question",
     yes: "Yes",
     no: "No",
@@ -506,11 +505,11 @@ export const translations = {
     left: "Fine, left out.",
     sample: "Ready-made example",
     own: "Write your own",
-    how: "Your setup includes {{hours}} hours for this. After that it's {{price}} an hour, and only if you ask for it.",
+    how: "Your setup includes {{hours}} hours for this. After that it’s {{price}} an hour, and only if you ask for it.",
   },
   job: {
     title: "Type it once.",
-    text: "Lindley Motors says yes to the quote. The quote becomes the order, the order becomes the invoice. And when the money comes in, the program knows what it's for.",
+    text: "Lindley Motors says yes to the quote. The quote becomes the order, the order becomes the invoice. And when the money comes in, the program knows what it’s for.",
     label: "One job, from quote to money",
     steps: {
       quote: "Quote",
@@ -537,7 +536,7 @@ export const translations = {
   },
   cost: {
     amount: "a month.\nFor all of you.",
-    text: "Plus {{setup}}, once, to set it up. You pay for the AI as you use it, never more than the budget you set. Prices exclude VAT. Cancel any time, and it ends with the month.",
+    text: "Plus {{setup}}, once, to set it up. You pay for the AI as you use it: a team of {{people}} might spend {{low}} to {{high}} a month, never more than your budget. Prices exclude VAT. Cancel any time, and it ends with the month.",
     term: "Cancel any time, to the end of the month",
     exit: {
       server: {
@@ -546,7 +545,7 @@ export const translations = {
       },
       word: {
         title: "You have the final say",
-        text: "You decide what the AI has to ask you first. And it never shows people anything they aren't allowed to see.",
+        text: "You decide what the AI has to ask you first. And it never shows people anything they aren’t allowed to see.",
       },
       source: {
         title: "The source code is open",
@@ -563,18 +562,16 @@ export const translations = {
         text: "Everyone gets their own login and sees only what they should.",
       },
       hours: {
-        title: "{{hours}} hours of work for you",
-        text: "Use them to move your data, say, or to build your first app. After that it's {{price}} an hour excluding VAT, and only if you ask for it.",
+        title: "{{hours}} hours of our work",
+        text: "Use them to move your data, say, or to build your first app. After that it’s {{price}} an hour excluding VAT, and only if you ask for it.",
       },
     },
-    usage:
-      "You pay for the AI as you use it, never more than the budget you set.",
     all: "See all prices",
   },
   prices: {
     metaTitle: "{{name}} pricing",
     text: "Three people or thirty, one app or all {{count}}: same price.",
-    start: "{{price}} to get started.\nHere's what you get:",
+    start: "{{price}} to get started.\nHere’s what you get:",
     terms:
       "Excluding VAT, on our server. Cancel any time, and it ends with the month.",
     perMonthNet: "a month, excl. VAT",
@@ -586,7 +583,7 @@ export const translations = {
       name: "On your server",
       text: "Everything runs in your building. We set it up and maintain it. Only what the AI needs for an answer goes to the model provider.",
       cta: "Get a quote",
-      enquiry: "We'd like to run {{name}} on our own server.",
+      enquiry: "We’d like to run {{name}} on our own server.",
     },
     self: {
       text: "Got your own IT people? The software behind {{name}} is open, so you can also set it up and run it yourself, for free.",
@@ -598,15 +595,15 @@ export const translations = {
       items: {
         backup: {
           title: "the server goes down?",
-          text: "If it's ours, we get it running again, at no extra cost. Your data comes back from the backup. Your quote says how often we make one and where we keep it. Before you start, we restore one to prove it works.",
+          text: "If it’s ours, we get it running again, at no extra cost. Your data comes back from the backup. Your quote says how often we make one and where we keep it. Before you start, we restore one to prove it works.",
         },
         help: {
-          title: "something doesn't work?",
-          text: "Send us an e-mail and we'll sort it out. We don't have a phone hotline.",
+          title: "something doesn’t work?",
+          text: "Send us an email and we’ll sort it out. We don’t have a phone hotline.",
         },
         leave: {
           title: "you want to leave?",
-          text: "Send us an e-mail, and it ends with the month. Want your data? You get all of it: the database and every file. We keep a copy for 90 days, then delete it.",
+          text: "Send us an email, and it ends with the month. Want your data? You get all of it: the database and every file. We keep a copy for 90 days, then delete it.",
         },
         gone: {
           title: "{{name}} closes down?",
@@ -618,7 +615,7 @@ export const translations = {
     details: {
       usage: {
         title: "What does the AI cost?",
-        text: "You pay for what you use, never more than the budget you set.",
+        text: "Say {{people}} people each ask it {{questions}} questions a day, {{days}} working days a month. With {{small}}, that’s about {{low}} a month. With {{large}}, about {{high}}. Both excluding VAT, and never more than the budget you set.",
       },
       pay: {
         title: "How do I pay?",
@@ -626,7 +623,7 @@ export const translations = {
       },
       who: {
         title: "Who can sign up?",
-        text: "Businesses and public offices. We don't sell to private individuals.",
+        text: "Businesses and public offices. We don’t sell to private individuals.",
       },
     },
   },
@@ -634,37 +631,37 @@ export const translations = {
     /** What the page was about decides what it asks at the end. */
     about: {
       desk: {
-        title: "What's still on your desk?",
-        text: "One sentence will do. We'll reply by e-mail, with questions or a quote.",
+        title: "What’s still on your desk?",
+        text: "One sentence will do. We’ll reply by the next working day.",
       },
       prices: {
         title: "What do you need?",
-        text: "One sentence will do. We'll reply by e-mail, with questions or a quote.",
+        text: "One sentence will do. We’ll reply by the next working day.",
       },
       technology: {
         title: "Anything left to ask?",
-        text: "Ask us, or send this to your IT team first. We answer by e-mail.",
+        text: "Ask us, or send this to your IT team first. We’ll reply by the next working day.",
       },
     },
-    direct: "Prefer e-mail?",
+    direct: "Prefer email?",
     reads: "The owner and Thea, our AI assistant, read your enquiry.",
-    plain: "I'm interested in {{name}}. Please get in touch.",
+    plain: "I’m interested in {{name}}. Please get in touch.",
     fields: {
       message: "Your sentence (optional)",
       name: "Your name",
-      email: "Your e-mail address",
+      email: "Your email address",
     },
     problems: {
       message: "The text is too long. Please shorten it.",
       name: "Please tell us your name.",
-      email: "Please enter a valid e-mail address so we can reply.",
+      email: "Please enter a valid email address so we can reply.",
     },
     send: "Send enquiry",
     failed:
-      "Your enquiry didn't get through. Please try again, or write to the address in the legal notice.",
+      "Your enquiry didn’t get through. Please try again, or write to the address in the legal notice.",
     sent: {
-      title: "Thank you. We've got it.",
-      text: "We'll read it and reply by e-mail.",
+      title: "Thank you. We’ve got it.",
+      text: "We’ll email you by the next working day.",
     },
   },
   footer: {
@@ -674,7 +671,7 @@ export const translations = {
   },
   missing: {
     metaTitle: "Page not found",
-    title: "This page\ndoesn't exist.",
+    title: "This page\ndoesn’t exist.",
     text: "It may have moved. All the apps and our prices are here:",
   },
   imprint: {
@@ -700,15 +697,15 @@ export const translations = {
     },
     form: {
       title: "When you write to us",
-      text: "We store your name, e-mail address and message, the time, and the page you sent the form from. We need this to answer you and prepare a quote (Art. 6(1)(b) GDPR).",
+      text: "We store your name, email address and message, the time, and the page you sent the form from. We need this to answer you and prepare a quote (Art. 6(1)(b) GDPR).",
     },
     readers: {
       title: "Who reads your enquiry",
-      text: "Your enquiry is stored in our database and goes by e-mail to two mailboxes on our mail server. One belongs to the operator, the other to our AI assistant Thea. When Thea reads it, the content goes to the provider of her language model in the USA, Anthropic or OpenAI.",
+      text: "Your enquiry is stored in our database and goes by email to two mailboxes on our mail server. One belongs to the operator, the other to our AI assistant Thea. When Thea reads it, the content goes to the provider of her language model in the USA, Anthropic or OpenAI.",
     },
     hosting: {
       title: "Where the data is kept",
-      text: "We rent our servers from Hostinger in data centres in Germany. Our mail server is at hosttech in Switzerland, which is covered by an EU adequacy decision. E-mails to addresses at Microsoft and Deutsche Telekom go out through Amazon SES in Sweden.",
+      text: "We rent our servers from Hostinger in data centres in Germany. Our mail server is at hosttech in Switzerland, which is covered by an EU adequacy decision. Emails to addresses at Microsoft and Deutsche Telekom go out through Amazon SES in Sweden.",
     },
     storage: {
       title: "How long we keep it",

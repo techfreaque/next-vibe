@@ -36,6 +36,7 @@ export function Window({
   icon,
   name,
   menus = [],
+  task,
   note,
   end,
   className,
@@ -44,6 +45,8 @@ export function Window({
   icon: ReactNode;
   name: string;
   menus?: readonly string[];
+  /** What the visitor opened it for, in the words of the note. */
+  task?: string;
   note: string;
   /** Stands at the right end of the bar, for example what closes the window. */
   end?: ReactNode;
@@ -62,6 +65,11 @@ export function Window({
           {icon}
           {name}
         </Span>
+        {task && (
+          <Span className="hidden min-w-0 truncate text-sm text-muted-foreground lg:block">
+            {task}
+          </Span>
+        )}
         {/* A menu without room drops out whole, it is never cut in half. */}
         <Div className="hidden h-5 min-w-0 flex-1 flex-wrap gap-x-5 overflow-hidden whitespace-nowrap text-muted-foreground lg:flex">
           {menus.length > 1 &&

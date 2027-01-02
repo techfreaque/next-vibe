@@ -6,6 +6,7 @@ import { Div } from "next-vibe/ui/components/div";
 import { Link } from "next-vibe/ui/components/link";
 import type { JSX } from "react";
 
+import { type AiMonth, readAiMonth } from "./_components/ai-month.server";
 import { AppWall } from "./_components/app-wall";
 import { Cost } from "./_components/cost";
 import { CountryDuties } from "./_components/duties";
@@ -33,13 +34,18 @@ interface Props {
 interface StartPageData {
   locale: CountryLanguage;
   apps: SiteApp[];
+  aiMonth: AiMonth;
 }
 
 export async function tanstackLoader({
   params,
 }: Props): Promise<StartPageData> {
   const { locale } = await params;
-  return { locale, apps: await readSiteApps(locale) };
+  return {
+    locale,
+    apps: await readSiteApps(locale),
+    aiMonth: readAiMonth(locale),
+  };
 }
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
@@ -57,7 +63,11 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   });
 }
 
-export function TanstackPage({ locale, apps }: StartPageData): JSX.Element {
+export function TanstackPage({
+  locale,
+  apps,
+  aiMonth,
+}: StartPageData): JSX.Element {
   const { t } = scopedTranslation.scopedT(locale);
   return (
     <SiteFrame locale={locale} contact>
@@ -99,7 +109,7 @@ export function TanstackPage({ locale, apps }: StartPageData): JSX.Element {
           <CountryDuties locale={locale} />
         </Band>
         <Band>
-          <Cost locale={locale} />
+          <Cost locale={locale} aiMonth={aiMonth} />
         </Band>
         <EnquirySection locale={locale} />
       </EnquiryDraftProvider>

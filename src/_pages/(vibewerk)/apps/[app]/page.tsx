@@ -8,12 +8,15 @@ import { notFound } from "next-vibe/ui/lib/not-found";
 import type { JSX } from "react";
 
 import { APP_FACTS } from "../../_components/app-facts";
+import { AppNote } from "../../_components/app-note";
+import { readAppNote } from "../../_components/app-note.server";
 import { AppRow } from "../../_components/app-wall";
 import { Duties } from "../../_components/duties";
 import type { Duty } from "../../_components/duty-list";
 import { EnquiryDraftProvider } from "../../_components/enquiry-draft";
 import { EnquirySection } from "../../_components/enquiry-section";
 import { SiteFrame } from "../../_components/frame";
+import type { DeskNote } from "../../_components/notes";
 import { PageHead } from "../../_components/page-head";
 import { Band, Headline } from "../../_components/section";
 import type { SiteApp } from "../../_components/site-app";
@@ -35,6 +38,8 @@ interface AppPageData {
   locale: CountryLanguage;
   app: SiteApp;
   apps: SiteApp[];
+  /** The small job to try it with, where the app has a good one. */
+  note?: DeskNote;
 }
 
 export async function tanstackLoader({ params }: Props): Promise<AppPageData> {
@@ -44,7 +49,7 @@ export async function tanstackLoader({ params }: Props): Promise<AppPageData> {
   if (!app) {
     notFound();
   }
-  return { locale, app, apps };
+  return { locale, app, apps, note: readAppNote(locale, app.key) };
 }
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
@@ -63,7 +68,12 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   });
 }
 
-export function TanstackPage({ locale, app, apps }: AppPageData): JSX.Element {
+export function TanstackPage({
+  locale,
+  app,
+  apps,
+  note,
+}: AppPageData): JSX.Element {
   const { t } = scopedTranslation.scopedT(locale);
   const { t: appsT } = appsTranslation.scopedT(locale);
   const facts = APP_FACTS[app.key];
@@ -93,7 +103,13 @@ export function TanstackPage({ locale, app, apps }: AppPageData): JSX.Element {
             </>
           }
           title={question}
+          size={note ? "page" : "desk"}
           text={answer}
+          beside={
+            note && (
+              <AppNote key={app.key} locale={locale} app={app} note={note} />
+            )
+          }
         />
 
         <Band className="md:pt-10 xl:pt-10 2xl:pt-16">
@@ -102,7 +118,6 @@ export function TanstackPage({ locale, app, apps }: AppPageData): JSX.Element {
             apps={apps}
             label={app.name}
             steps={things}
-            tryLabel={appsT("open")}
           />
         </Band>
 

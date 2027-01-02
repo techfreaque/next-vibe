@@ -9,6 +9,7 @@ import { Span } from "next-vibe/ui/components/span";
 import { P } from "next-vibe/ui/components/typography";
 import type { JSX } from "react";
 
+import { type AiMonth, readAiMonth } from "../_components/ai-month.server";
 import { BigAmount } from "../_components/cost";
 import {
   EnquiryButton,
@@ -40,13 +41,18 @@ interface Props {
 interface PricesPageData {
   locale: CountryLanguage;
   apps: SiteApp[];
+  aiMonth: AiMonth;
 }
 
 export async function tanstackLoader({
   params,
 }: Props): Promise<PricesPageData> {
   const { locale } = await params;
-  return { locale, apps: await readSiteApps(locale) };
+  return {
+    locale,
+    apps: await readSiteApps(locale),
+    aiMonth: readAiMonth(locale),
+  };
 }
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
@@ -63,7 +69,11 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   });
 }
 
-export function TanstackPage({ locale, apps }: PricesPageData): JSX.Element {
+export function TanstackPage({
+  locale,
+  apps,
+  aiMonth,
+}: PricesPageData): JSX.Element {
   const { t } = scopedTranslation.scopedT(locale);
   return (
     <SiteFrame
@@ -186,7 +196,7 @@ export function TanstackPage({ locale, apps }: PricesPageData): JSX.Element {
             ground="muted"
             items={DETAILS.map((item) => ({
               title: t(`prices.details.${item}.title`),
-              text: t(`prices.details.${item}.text`),
+              text: t(`prices.details.${item}.text`, aiMonth),
             }))}
           />
         </Band>

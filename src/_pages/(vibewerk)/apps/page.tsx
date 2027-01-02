@@ -4,13 +4,13 @@ import { metadataGenerator } from "next-vibe/core/i18n/core/metadata";
 import { toTranslatedKey } from "next-vibe/core/i18n/core/scoped-translation";
 import type { JSX } from "react";
 
-import { AppRow } from "../_components/app-wall";
+import { AppList } from "../_components/app-list";
 import { EnquiryDraftProvider } from "../_components/enquiry-draft";
 import { EnquirySection } from "../_components/enquiry-section";
 import { SiteFrame } from "../_components/frame";
 import { PageHead } from "../_components/page-head";
-import { Band, Headline } from "../_components/section";
-import { groupApps, type SiteApp } from "../_components/site-app";
+import { Band } from "../_components/section";
+import type { SiteApp } from "../_components/site-app";
 import { readSiteApps } from "../_components/site-apps.server";
 import { scopedTranslation } from "../i18n";
 import { APPS_PATH } from "../offer";
@@ -65,18 +65,9 @@ export function TanstackPage({ locale, apps }: AppsPageData): JSX.Element {
           size="page"
           text={appsT("text")}
         />
-        {groupApps(apps).map((group, index) => (
-          <Band
-            key={group.job}
-            ground={index % 2 === 1 ? "muted" : "plain"}
-            className="xl:py-20"
-          >
-            <Headline size="section" className="mb-7 text-center xl:mb-12">
-              {t(`jobs.names.${group.job}`)}
-            </Headline>
-            <AppRow locale={locale} apps={group.apps} />
-          </Band>
-        ))}
+        <Band>
+          <AppList locale={locale} apps={apps} />
+        </Band>
         <EnquirySection locale={locale} />
       </EnquiryDraftProvider>
     </SiteFrame>

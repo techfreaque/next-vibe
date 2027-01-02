@@ -6,6 +6,7 @@ import type { SiteLlms } from "next-vibe/core/site/llms";
 import { configScopedTranslation } from "@/env/i18n";
 import { defaultLlmsLocale, resolveLlmsLocale } from "@/seo/llms/locale";
 
+import { readAiMonth } from "./_components/ai-month.server";
 import { FIELD_FACTS, FIELDS } from "./_components/fields";
 import { readSiteApps } from "./_components/site-apps.server";
 import { appTexts } from "./apps/app-texts";
@@ -73,7 +74,10 @@ export async function buildVibewerkLlms(
     t("hero.text", { count: apps.length }),
     `${t("hero.price")}. ${t("cost.term")}. ${site.mail}`,
     `## ${t("nav.prices")}`,
-    [...offers, `- ${t("cost.term")}. ${t("cost.usage")}`].join("\n"),
+    [
+      ...offers,
+      `- ${t("cost.term")}. ${t("prices.details.usage.text", readAiMonth(locale))}`,
+    ].join("\n"),
     `## ${t("nav.apps")}`,
     appLines.join("\n"),
     `## ${t("nav.industries")}`,

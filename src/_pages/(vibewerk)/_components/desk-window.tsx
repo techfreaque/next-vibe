@@ -209,6 +209,7 @@ export function DeskWindow({
           <Window
             icon={<AppTile app={app} size="small" />}
             name={app.name}
+            task={"job" in start && onDone ? face : undefined}
             note={t("sample.note")}
             end={
               <Button

@@ -1,11 +1,10 @@
 /** Four fields: why they come, and one day there. */
 export const translations = {
-  pageTitle: "{{name}} for {{field}}",
   apps: "Apps that go with it",
   open: "Try it yourself",
   know: "Good to know",
   duties: "Your accountant and your data",
-  enquiry: "We'd like to see what {{name}} can do for us. We are: {{field}}.",
+  enquiry: "We’d like to see what {{name}} can do for us. We are: {{field}}.",
   /** Takes the place of a fact below where a country has its own rules. */
   country: {
     DE: {
@@ -20,19 +19,19 @@ export const translations = {
         },
         missing: {
           title: "What it cannot do yet",
-          text: "It can't import GAEB files or wholesale catalogues (DATANORM). There's no site measuring and no weekly planning board either. Your team enters hours as a daily total, without start, finish or breaks. If you need any of these, tell us in your enquiry.",
+          text: "It imports DATANORM 4 and 5 catalogues, but not GAEB files. There’s no site measuring and no weekly planning board either. If you need any of these, tell us in your enquiry.",
         },
       },
       townHall: {
         first: {
           title: "E-invoices from your suppliers",
-          text: "Import XRechnung files, or take them straight from an e-mail. The amount is filled in for you.",
+          text: "Import XRechnung files, or take them straight from an email. The amount is filled in for you.",
         },
       },
       office: {
         missing: {
           title: "What it cannot do yet",
-          text: "It can't calculate statutory fees for German lawyers or architects (RVG, HOAI), and it doesn't connect to the lawyers' mailbox beA.",
+          text: "It can’t calculate statutory fees for German lawyers or architects (RVG, HOAI), and it doesn’t connect to the lawyers’ mailbox beA.",
         },
       },
     },
@@ -48,12 +47,13 @@ export const translations = {
   items: {
     trade: {
       name: "Trades",
+      pageTitle: "{{name}} for the trades",
       hook: "The note was in the van.",
       text: "Quote, order, hours, materials, invoice: one job in one place, from the office to the site.",
       things: {
         first: {
           title: "First the quote",
-          text: "Lindley Motors gets it by e-mail and says yes right there. The quote becomes the order, and nobody types it again.",
+          text: "Lindley Motors gets it by email and says yes right there. The quote becomes the order, and nobody types it again.",
         },
         second: {
           title: "Then the hours",
@@ -71,18 +71,19 @@ export const translations = {
         },
         second: {
           title: "Invoices software can read",
-          text: "Every PDF invoice carries its own data, so your customer's software can read it and nobody has to type it in. Whether you have to send e-invoices depends on your country.",
+          text: "Every PDF invoice carries its own data, so your customer’s software can read it and nobody has to type it in. Whether you have to send e-invoices depends on your country.",
         },
         missing: {
           title: "What it cannot do yet",
-          text: "It can't import tender files or wholesale price lists. There's no site measuring and no weekly planning board either. Your team enters hours as a daily total, without start, finish or breaks. If you need any of these, tell us in your enquiry.",
+          text: "It can’t import tender files. There’s no site measuring and no weekly planning board either. If you need any of these, tell us in your enquiry.",
         },
       },
     },
     townHall: {
       name: "Town hall",
+      pageTitle: "{{name}} for town halls",
       hook: "So who actually has the key?",
-      text: "Decisions, contracts, keys: in every town hall, exactly one person knows. And they're on holiday.",
+      text: "Decisions, contracts, keys: in every town hall, exactly one person knows. And that person is on holiday.",
       things: {
         first: {
           title: "The council votes for a new lamp",
@@ -93,14 +94,14 @@ export const translations = {
           text: "She asks, you approve, done. The lamp is due before she goes, and the same list shows who else is away.",
         },
         third: {
-          title: "The lamp is up, and here's the bill",
+          title: "The lamp is up, and here’s the bill",
           text: "Light & Line gets paid once you approve it. Until then it waits here, with the amount and the due date.",
         },
       },
       know: {
         first: {
           title: "E-invoices from your suppliers",
-          text: "Import the file, or take it straight from an e-mail. The amount is filled in for you.",
+          text: "Import the file, or take it straight from an email. The amount is filled in for you.",
         },
         second: {
           title: "Where your data lives",
@@ -108,17 +109,18 @@ export const translations = {
         },
         missing: {
           title: "What it cannot do yet",
-          text: "It doesn't connect to municipal budget and treasury software, and there's no module for public tenders.",
+          text: "It doesn’t connect to municipal budget and treasury software, and there’s no module for public tenders.",
         },
       },
     },
     office: {
       name: "Office",
-      hook: "It's in the contract. Which one, though?",
+      pageTitle: "{{name}} for offices",
+      hook: "It’s in the contract. Which one, though?",
       text: "For planners, agencies, law firms and everyone else with more files than shelves.",
       things: {
         first: {
-          title: "It's in the contract. Right here.",
+          title: "It’s in the contract. Right here.",
           text: "Phone, copier, database: one list with the partner, the cost and the deadline. No folders, and nobody you have to ask first.",
         },
         second: {
@@ -127,7 +129,7 @@ export const translations = {
         },
         third: {
           title: "The deadline finds you",
-          text: "You get a message before the phone contract renews. Even in a week when nobody has it in mind.",
+          text: "You get a message before the phone contract renews. Even when nobody remembers.",
         },
       },
       know: {
@@ -141,26 +143,27 @@ export const translations = {
         },
         missing: {
           title: "What it cannot do yet",
-          text: "It can't calculate statutory fees for lawyers or architects, and it doesn't connect to court mailboxes.",
+          text: "It can’t calculate statutory fees for lawyers or architects, and it doesn’t connect to court mailboxes.",
         },
       },
     },
     security: {
       name: "IT security",
+      pageTitle: "{{name}} for IT security",
       hook: "The audit report is in a drawer.",
       text: "Here, every finding becomes a task with a name and a deadline. Nothing sits there until the next audit.",
       things: {
         first: {
           title: "Every finding gets a name",
-          text: "The audit report says: old administrator accounts. Emre Kaya is locking them. The date is right there, and everyone can see how far along it is.",
+          text: "The audit report says: old administrator accounts. Emre Kaya has to lock them. The date is right there, and everyone can see how far along it is.",
         },
         second: {
           title: "At seven, the AI checks",
-          text: "Every morning it goes through what's open. If the accounts still aren't locked, they're on the list.",
+          text: "Every morning it goes through what’s open. If the accounts still aren’t locked, they’re on the list.",
         },
         third: {
           title: "Then it reminds Emre Kaya",
-          text: "The e-mail is written and waiting for your OK. You decide what the AI has to ask you first. Try it.",
+          text: "The email is written and waiting for your OK. You decide what the AI has to ask you first. Try it.",
         },
       },
       know: {
@@ -174,7 +177,7 @@ export const translations = {
         },
         missing: {
           title: "What it cannot do yet",
-          text: "It doesn't import scanner results on its own. Tell us which scanner you use, and we'll build the import.",
+          text: "It doesn’t import scanner results on its own. Tell us which scanner you use, and we’ll build the import.",
         },
       },
     },

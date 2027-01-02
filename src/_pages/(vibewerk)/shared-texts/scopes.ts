@@ -1,3 +1,6 @@
+import type { translations as siteApps } from "@/_pages/(vibewerk)/apps/i18n/en";
+import type { translations as sitePages } from "@/_pages/(vibewerk)/i18n/en";
+import type { translations as siteIndustries } from "@/_pages/(vibewerk)/industries/i18n/en";
 import type { translations as datev } from "@/chart-of-accounts/datev/i18n/en";
 import type { translations as chartOfAccounts } from "@/chart-of-accounts/i18n/en";
 import type { translations as attention } from "@/companies/attention/i18n/en";
@@ -42,6 +45,10 @@ import type { translations as formErrors } from "@/vibe/unified-ui/hooks/i18n/en
 
 /** The shared texts this site may replace, by the name of their scope. */
 export interface SharedScopes {
+  /** The pages themselves, for the English of one country. */
+  "_pages/(vibewerk)": typeof sitePages;
+  "_pages/(vibewerk)/apps": typeof siteApps;
+  "_pages/(vibewerk)/industries": typeof siteIndustries;
   env: typeof env;
   "chart-of-accounts": typeof chartOfAccounts;
   "chart-of-accounts/datev": typeof datev;

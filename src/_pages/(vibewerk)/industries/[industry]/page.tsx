@@ -61,7 +61,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const name = industriesT(`items.${field}.name`);
   return metadataGenerator(locale, {
     path: `${INDUSTRIES_PATH}/${FIELD_FACTS[field].slug}`,
-    title: industriesT("pageTitle", { name: site.name, field: name }),
+    title: industriesT(`items.${field}.pageTitle`, site),
     description: industriesT(`items.${field}.text`),
     category: t("meta.category"),
     imageAlt: toTranslatedKey(site.name),

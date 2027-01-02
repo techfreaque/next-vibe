@@ -7,13 +7,20 @@ import type { JSX, ReactNode } from "react";
 
 import { scopedTranslation } from "../i18n";
 import { formatPrice, prices, PRICES_PATH } from "../offer";
+import type { AiMonth } from "./ai-month.server";
 import { Folded, FoldedList } from "./folded";
 import { Headline, Lead } from "./section";
 
 const EXIT = ["server", "word", "source"] as const;
 
 /** One number, what comes on top, and why nobody gets stuck with us. */
-export function Cost({ locale }: { locale: CountryLanguage }): JSX.Element {
+export function Cost({
+  locale,
+  aiMonth,
+}: {
+  locale: CountryLanguage;
+  aiMonth: AiMonth;
+}): JSX.Element {
   const { t } = scopedTranslation.scopedT(locale);
   return (
     <Div className="flex flex-col items-center text-center">
@@ -24,7 +31,10 @@ export function Cost({ locale }: { locale: CountryLanguage }): JSX.Element {
         {t("cost.amount")}
       </Headline>
       <Lead className="mt-4 max-w-[52rem] xl:mt-7 xl:text-2xl xl:leading-normal">
-        {t("cost.text", { setup: formatPrice(locale, prices.setup) })}
+        {t("cost.text", {
+          ...aiMonth,
+          setup: formatPrice(locale, prices.setup),
+        })}
       </Lead>
       <Link
         href={`/${locale}/${PRICES_PATH}`}

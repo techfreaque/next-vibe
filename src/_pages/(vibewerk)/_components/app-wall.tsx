@@ -93,7 +93,7 @@ function WallApp({
       href={`/${locale}/${APPS_PATH}/${app.slug}`}
       tone={appTileTone(app.key)}
       glyph={<Icon icon={app.icon} className={GLYPH} />}
-      name={app.key === "projects" ? t("tiles.projects") : app.name}
+      name={app.name}
       question={t(`items.${app.key}.question`)}
     />
   );

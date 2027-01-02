@@ -53,7 +53,7 @@ export const translations: typeof enTranslations = {
           },
           cable: {
             text: "Das Kabel reicht nicht mehr.",
-            done: "Der Bestellentwurf liegt bereit.",
+            done: "Bestellentwurf liegt bereit. Morgen nur noch absenden.",
           },
           leave: {
             text: "Lena möchte Urlaub.",
@@ -97,7 +97,7 @@ export const translations: typeof enTranslations = {
           },
           cable: {
             text: "Das Streusalz reicht nicht mehr.",
-            done: "Der Bestellentwurf liegt bereit.",
+            done: "Bestellentwurf liegt bereit. Morgen nur noch absenden.",
           },
           leave: {
             text: "Sabine Koller möchte Urlaub.",
@@ -119,7 +119,7 @@ export const translations: typeof enTranslations = {
           },
           cable: {
             text: "Das Kopierpapier geht aus.",
-            done: "Der Bestellentwurf liegt bereit.",
+            done: "Bestellentwurf liegt bereit. Morgen nur noch absenden.",
           },
           leave: {
             text: "Nora Feld möchte Urlaub.",
@@ -141,7 +141,7 @@ export const translations: typeof enTranslations = {
           },
           cable: {
             text: "Das Netzwerkkabel wird knapp.",
-            done: "Der Bestellentwurf liegt bereit.",
+            done: "Bestellentwurf liegt bereit. Morgen nur noch absenden.",
           },
           leave: {
             text: "Julia Beck möchte Urlaub.",
@@ -374,101 +374,100 @@ export const translations: typeof enTranslations = {
       eInvoice: {
         DE: {
           title: "E-Rechnung",
-          text: "Ihre Rechnungen gehen als ZUGFeRD-PDF raus oder als XRechnung. Rechnungen Ihrer Lieferanten lesen Sie in beiden Formaten ein, auch aus dem Anhang einer E-Mail. Den Versand über Peppol gibt es noch nicht.",
+          text: "Sie schreiben und lesen ZUGFeRD und XRechnung. Nur den Versand über Peppol gibt es noch nicht.",
         },
         AT: {
           title: "E-Rechnung",
-          text: "Ihre Rechnungen gehen als PDF raus, in dem die Rechnungsdaten schon stecken (ZUGFeRD), oder als Peppol-Datei. Auch E-Rechnungen Ihrer Lieferanten lesen Sie ein, sogar aus dem Anhang einer E-Mail. Weitergeben müssen Sie die Dateien selbst: Den Versand über Peppol gibt es noch nicht.",
+          text: "Sie schreiben und lesen ZUGFeRD und Peppol-Dateien. Verschicken müssen Sie die Dateien noch selbst.",
         },
         SK: {
           title: "eFaktúra",
-          text: "Ab dem {{from}} müssen sich Mehrwertsteuerzahler in der Slowakei E-Rechnungen schicken. {{name}} schreibt die Datei dafür und liest die ein, die Sie bekommen. Zustellen kann es sie nicht: Dafür brauchen Sie noch einen zertifizierten Zustelldienst.",
+          text: "Ab dem {{from}} ist sie in der Slowakei Pflicht. {{name}} schreibt und liest die Datei. Zustellen muss sie ein zertifizierter Dienst.",
         },
         XX: {
           title: "E-Rechnung",
-          text: "Ihre Rechnungen gehen als PDF raus, in dem die Rechnungsdaten schon stecken (Factur-X), oder als Peppol-Datei. An staatliche Plattformen wie KSeF in Polen oder SdI in Italien meldet {{name}} nichts. Verlangt Ihr Land das, schreiben Sie es in die Anfrage.",
+          text: "Ihre Rechnungen gehen als Factur-X oder als Peppol-Datei raus. An staatliche Plattformen wie KSeF oder SdI meldet {{name}} noch nichts.",
         },
       },
       books: {
         DE_HGB: {
           title: "DATEV",
-          text: "Die Konten nach SKR03 oder SKR04 sind da. Ihr Steuerbüro bekommt Buchungen, Kunden, Lieferanten und Belege als Dateien im DATEV-Format. Die Abschlussbuchungen importieren Sie danach wieder. Prüfen Sie die erste Übergabe zusammen mit Ihrem Steuerbüro.",
+          text: "Ihr Steuerbüro bekommt Buchungen und Belege im DATEV-Format, nach SKR03 oder SKR04. Was es zum Jahresabschluss bucht, lesen Sie wieder ein.",
         },
         AT_UGB: {
           title: "Buchhaltung",
-          text: "Ein österreichischer Kontenplan ist da, Bilanz und GuV folgen der Gliederung des UGB. Ihre Steuerberatung bekommt die Buchungen als CSV-Datei. Einen Export im BMD-Format gibt es nicht. Gehen Sie den ersten Jahresabschluss gemeinsam durch.",
+          text: "Kontenplan, Bilanz und GuV folgen dem UGB. Ihre Steuerberatung bekommt die Buchungen als CSV-Datei, nicht im BMD-Format.",
         },
         SK_MUJ: {
           title: "Buchhaltung",
-          text: "Der slowakische Kontenplan ist da, mit Jahresabschluss und den Aufstellungen für kleine Betriebe. Eingangsrechnungen kommen aus einem POHODA-Export. Gehen Sie den ersten Abschluss zusammen mit Ihrer Buchhalterin oder Ihrem Buchhalter durch.",
+          text: "Kontenplan und Jahresabschluss für kleine slowakische Betriebe sind da. Gehen Sie den ersten Abschluss mit Ihrer Buchhaltung durch.",
         },
         IFRS: {
           title: "Buchhaltung",
-          text: "Sie beginnen mit einem allgemeinen Kontenplan und passen ihn an Ihr Land an. Bilanz und GuV entstehen daraus, Ihre Steuerberatung bekommt sie als CSV-Datei. Den amtlichen Kontenplan Ihres Landes gibt es noch nicht.",
+          text: "Sie beginnen mit einem allgemeinen Kontenplan und passen ihn an. Den amtlichen Ihres Landes gibt es noch nicht.",
         },
       },
       vat: {
         DE_USTVA: {
           title: "ELSTER",
-          text: "{{name}} rechnet die Umsatzsteuer-Voranmeldung mit ihren Kennzahlen aus. Dazu bekommen Sie eine Datei, die Sie in Mein ELSTER hochladen. Abschicken müssen Sie dort selbst. Für die Jahreserklärung bekommen Sie die Zahlen zum Eintragen.",
+          text: "{{name}} rechnet die Voranmeldung aus und gibt Ihnen die Datei für Mein ELSTER. Abschicken müssen Sie sie dort selbst.",
         },
         AT_UVA: {
           title: "UVA",
-          text: "{{name}} rechnet die Zahlen für das Formular U30 aus, mit ihren Kennzahlen. In FinanzOnline tragen Sie sie selbst ein: Eine Datei zum Hochladen gibt es noch nicht.",
+          text: "{{name}} rechnet jede Kennzahl für das Formular U30 aus. In FinanzOnline tragen Sie sie selbst ein.",
         },
         SK_DPH: {
           title: "Mehrwertsteuer (DPH)",
-          text: "{{name}} rechnet die Zeilen der Mehrwertsteuererklärung aus, und Sie übertragen sie ins Formular. Die Kontrollmeldung bekommen Sie als Datei, geprüft gegen das amtliche Schema. Hochladen müssen Sie sie beim Finanzamt selbst.",
+          text: "{{name}} rechnet die Steuererklärung Zeile für Zeile aus. Die Kontrollmeldung kommt als Datei. Einreichen müssen Sie beides selbst.",
         },
         GENERIC: {
           title: "Umsatzsteuer",
-          text: "Die Steuersätze Ihres Landes tragen Sie ein. {{name}} rechnet zusammen, was Sie eingenommen und was Sie bezahlt haben, für jeden Satz und jeden Zeitraum. Ins Formular Ihres Finanzamts übertragen Sie die Zahlen selbst. Eine Sales Tax nach Bundesstaat und Stadt wie in den USA rechnet es nicht aus.",
+          text: "Sie tragen Ihre Steuersätze ein, {{name}} rechnet die Steuer zusammen. Ins Formular übertragen Sie die Zahlen selbst.",
         },
       },
       audit: {
         GDPDU: {
           title: "GoBD",
-          text: "Rechnungen werden fortlaufend nummeriert. Eine ausgestellte Rechnung ändert niemand mehr, sie wird storniert. Für die Betriebsprüfung exportieren Sie ein ganzes Jahr als Dateien, dazu gibt es einen Entwurf der Verfahrensdokumentation. Ein Prüfzertifikat haben wir nicht.",
+          text: "Eine ausgestellte Rechnung ändert niemand mehr. Für die Betriebsprüfung exportieren Sie ein ganzes Jahr. Ein Prüfzertifikat haben wir nicht.",
         },
         NONE: {
           title: "Betriebsprüfung",
-          text: "Rechnungen werden fortlaufend nummeriert. Eine ausgestellte Rechnung ändert niemand mehr, sie wird storniert. Für eine Prüfung geben Sie die Buchungen als CSV-Datei und die Belege als PDF weiter. Einen Export im Format Ihres Finanzamts gibt es noch nicht, ein Prüfzertifikat auch nicht.",
+          text: "Eine ausgestellte Rechnung ändert niemand mehr. Für eine Prüfung geben Sie die Buchungen als CSV weiter, nicht im Format Ihres Finanzamts.",
         },
       },
       people: {
         RATES: {
           title: "Löhne und Reisen",
-          text: "Die Löhne rechnet Ihr Lohnbüro aus, Sie lesen das Ergebnis ein. Für Dienstreisen kennt {{name}} das Tagegeld und das Kilometergeld Ihres Landes. Lassen Sie die Sätze einmal von Ihrer Steuerberatung prüfen.",
+          text: "Die Löhne rechnet Ihr Lohnbüro aus, Sie lesen sie ein. Tagegeld und Kilometergeld Ihres Landes kennt {{name}}.",
         },
         NO_RATES: {
           title: "Löhne und Reisen",
-          text: "Die Löhne rechnet Ihr Lohnbüro aus, Sie lesen das Ergebnis ein. Bei Dienstreisen tragen Sie die tatsächlichen Kosten ein: Die Tagegelder Ihres Landes gibt es noch nicht.",
+          text: "Die Löhne rechnet Ihr Lohnbüro aus, Sie lesen sie ein. Auf Reisen zählt, was Sie wirklich bezahlt haben.",
         },
       },
       move: {
         DE: {
           title: "Umzug Ihrer Daten",
-          text: "Kunden, Lieferanten und Artikel kommen aus lexoffice, sevdesk oder einer Excel-Liste. Sie sehen jede Zeile, bevor etwas gespeichert wird, und können den Import zurücknehmen. Auch Kontostände und Kontoauszüge lesen Sie als Datei ein.",
+          text: "Kunden, Lieferanten und Artikel kommen aus lexoffice, sevdesk oder Excel. Sie sehen jede Zeile, bevor etwas gespeichert wird.",
         },
         AT: {
           title: "Umzug Ihrer Daten",
-          text: "Kunden, Lieferanten und Artikel kommen aus sevdesk oder einer Excel-Liste. Sie sehen jede Zeile, bevor etwas gespeichert wird, und können den Import zurücknehmen. Auch Kontostände und Kontoauszüge lesen Sie als Datei ein.",
+          text: "Kunden, Lieferanten und Artikel kommen aus sevdesk oder Excel. Sie sehen jede Zeile, bevor etwas gespeichert wird.",
         },
         SK: {
           title: "Umzug Ihrer Daten",
-          text: "Kunden, Lieferanten und Artikel kommen aus einer Excel-Liste, Eingangsrechnungen aus POHODA. Sie sehen jede Zeile, bevor etwas gespeichert wird. Auch Kontostände und Kontoauszüge lesen Sie als Datei ein.",
+          text: "Kunden und Artikel kommen aus Excel, Eingangsrechnungen aus POHODA. Sie sehen jede Zeile, bevor etwas gespeichert wird.",
         },
         XX: {
           title: "Umzug Ihrer Daten",
-          text: "Kunden, Lieferanten und Artikel kommen aus einer Excel- oder CSV-Liste, egal aus welchem Programm. Sie sehen jede Zeile, bevor etwas gespeichert wird, und können den Import zurücknehmen. Auch Kontostände und Kontoauszüge lesen Sie als Datei ein.",
+          text: "Kunden, Lieferanten und Artikel kommen aus einer Excel- oder CSV-Liste. Sie sehen jede Zeile, bevor etwas gespeichert wird.",
         },
       },
     },
     /** Goes on behind the text about wages and travel. */
     holidays: {
-      KNOWN:
-        "Die gesetzlichen Feiertage Ihres Landes kennt das Programm und zieht dafür keinen Urlaub ab.",
-      NONE: "Die Feiertage Ihres Landes kennt das Programm noch nicht, Sie tragen sie selbst ein.",
+      KNOWN: "Die Feiertage sind auch drin.",
+      NONE: "Die Feiertage tragen Sie selbst ein.",
     },
   },
   wish: {
@@ -540,7 +539,7 @@ export const translations: typeof enTranslations = {
   },
   cost: {
     amount: "im Monat.\nFür alle zusammen.",
-    text: "Dazu einmalig {{setup}} für die Einrichtung. Die KI zahlen Sie nach Verbrauch, höchstens bis zu Ihrem Budget. Preise netto. Kündigen können Sie jeden Monat, zum Monatsende.",
+    text: "Dazu einmalig {{setup}} für die Einrichtung. Die KI zahlen Sie nach Verbrauch: {{people}} Leute brauchen zum Beispiel {{low}} bis {{high}} im Monat, nie mehr als Ihr Budget. Preise netto. Kündigen können Sie jeden Monat, zum Monatsende.",
     term: "Monatlich kündbar",
     exit: {
       server: {
@@ -570,7 +569,6 @@ export const translations: typeof enTranslations = {
         text: "Etwa für den Umzug Ihrer Daten oder die erste eigene App. Danach kostet die Stunde {{price}} netto, und nur, wenn Sie sie bestellen.",
       },
     },
-    usage: "Die KI zahlen Sie nach Verbrauch, höchstens bis zu Ihrem Budget.",
     all: "Alle Preise",
   },
   prices: {
@@ -619,7 +617,7 @@ export const translations: typeof enTranslations = {
     details: {
       usage: {
         title: "Was kostet die KI?",
-        text: "Sie zahlen, was Sie verbrauchen, höchstens bis zu dem Budget, das Sie festlegen.",
+        text: "Ein Beispiel: {{people}} Leute stellen ihr an {{days}} Arbeitstagen je {{questions}} Fragen. Das kostet mit {{small}} rund {{low}} im Monat, mit {{large}} rund {{high}}, netto. Mehr als das Budget, das Sie festlegen, wird es nie.",
       },
       pay: {
         title: "Wie bezahle ich?",
@@ -636,15 +634,15 @@ export const translations: typeof enTranslations = {
     about: {
       desk: {
         title: "Was liegt bei Ihnen noch?",
-        text: "Ein Satz genügt. Wir antworten per E-Mail, mit Fragen oder gleich mit einem Angebot.",
+        text: "Ein Satz genügt. Wir antworten spätestens am nächsten Werktag.",
       },
       prices: {
         title: "Was brauchen Sie?",
-        text: "Ein Satz genügt. Wir antworten per E-Mail, mit Fragen oder gleich mit einem Angebot.",
+        text: "Ein Satz genügt. Wir antworten spätestens am nächsten Werktag.",
       },
       technology: {
         title: "Ist noch etwas offen?",
-        text: "Fragen Sie uns, oder geben Sie die Seite erst Ihrer IT. Wir antworten per E-Mail.",
+        text: "Fragen Sie uns, oder geben Sie die Seite erst Ihrer IT. Wir antworten spätestens am nächsten Werktag.",
       },
     },
     direct: "Lieber direkt per E-Mail:",
@@ -666,7 +664,7 @@ export const translations: typeof enTranslations = {
       "Ihre Anfrage kam nicht an. Bitte versuchen Sie es noch einmal oder schreiben Sie an die Adresse im Impressum.",
     sent: {
       title: "Ihre Anfrage ist angekommen.",
-      text: "Wir lesen sie und antworten Ihnen per E-Mail.",
+      text: "Wir antworten spätestens am nächsten Werktag, per E-Mail.",
     },
   },
   footer: {

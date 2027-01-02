@@ -83,12 +83,19 @@ function isTranslationDict<T>(val: T): val is T & Record<string, NestedValue> {
 }
 
 /** What the active site says in this scope, in the language it shows there. */
-function siteTextsFor(
+function siteTextFor(
   scope: string,
-  language: Languages,
-): Record<string, NestedValue> | undefined {
-  const own = SITE_TEXTS[language] ?? SITE_TEXTS.en;
-  return own && resolveTranslation(own)[scope];
+  locale: CountryLanguage,
+  keys: string[],
+): NestedValue | undefined {
+  const american =
+    locale === "en-US" ? SITE_TEXTS["en-US"]?.[scope] : undefined;
+  const entry = SITE_TEXTS[getLanguageFromLocale(locale)] ?? SITE_TEXTS.en;
+  const own = entry && resolveTranslation(entry)[scope];
+  return (
+    (american && navigateTranslationObject(american, keys)) ??
+    (own && navigateTranslationObject(own, keys))
+  );
 }
 
 export function createScopedTranslation<
@@ -182,10 +189,10 @@ export function createScopedTranslation<
           // Navigate through the translation object using shared logic
           const keyStr: string = key;
           const keys = keyStr.split(".");
-          const ownTexts =
-            scope === undefined ? undefined : siteTextsFor(scope, language);
           let value =
-            (ownTexts && navigateTranslationObject(ownTexts, keys)) ??
+            (scope === undefined
+              ? undefined
+              : siteTextFor(scope, locale, keys)) ??
             navigateTranslationObject(languageTranslations, keys);
 
           // Try fallback language if value not found

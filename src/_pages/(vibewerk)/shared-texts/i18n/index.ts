@@ -2,6 +2,7 @@
 import type { SiteTexts } from "next-vibe/core/site/site-texts";
 
 import { translations as enTranslations } from "./en";
+import { translations as americanTranslations } from "./en-us";
 
 /**
  * The shared texts in the words of this site: "Sie", and nothing about chat or
@@ -10,5 +11,6 @@ import { translations as enTranslations } from "./en";
  */
 export const siteTexts: SiteTexts = {
   en: enTranslations,
+  "en-US": americanTranslations,
   de: () => require("./de").translations,
 };

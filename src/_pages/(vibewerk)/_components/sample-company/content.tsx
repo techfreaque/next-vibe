@@ -1,5 +1,6 @@
 "use client";
 
+import type { CreateApiEndpointAny } from "next-vibe/core/definition/endpoint-base";
 import { Methods } from "next-vibe/core/definition/enums";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import { Platform } from "next-vibe/platforms/platforms";
@@ -54,7 +55,7 @@ const FIRST_FIELD =
   "[data-sample-stage] form:not(.hidden *) :is(input:not([type=hidden]), textarea, [role=combobox]):not(:disabled)";
 /** The form is loaded with its page. */
 const FIELD_EVERY_MS = 100;
-const FIELD_TRIES = 20;
+const FIELD_TRIES = 12;
 
 /** Opens the record that waits. The list comes after it, for the way back. */
 function Opener({
@@ -218,18 +219,26 @@ function useTrail(
     );
   }, []);
   return useMemo(() => {
+    const kindOf = (endpoint?: CreateApiEndpointAny): string | undefined =>
+      endpoint?.scopedTranslation
+        .scopedT(locale)
+        .t(endpoint.titleShort ?? endpoint.title);
     const before = pages.at(-2);
-    const kind = before?.endpoint?.scopedTranslation
-      .scopedT(locale)
-      .t(before.endpoint.titleShort ?? before.endpoint.title);
+    const kind = kindOf(before?.endpoint);
+    const own = kindOf(pages.at(-1)?.endpoint);
+    const { t } = samplesTranslation.scopedT(locale);
+    // Two pages of one name: the kind tells them apart, or "Back".
+    const label = [before && titles[before.id], kind, t("frame.back")].find(
+      (name) => name && name !== own,
+    );
     return {
       onPageTitle,
       items:
-        before && kind
+        before && kind && label
           ? [
               {
                 id: before.id,
-                label: titles[before.id] ?? kind,
+                label,
                 kind,
                 onClick: () => pop(),
               },
@@ -252,11 +261,19 @@ function useFirstField({ stack }: UseNavigationStackReturn): void {
       return undefined;
     }
     let tries = 0;
+    let given: HTMLElement | null = null;
     const timer = setInterval(() => {
       tries += 1;
       const field = querySelector<HTMLElement>(FIRST_FIELD);
-      field?.focus({ preventScroll: true });
-      if (field || tries === FIELD_TRIES) {
+      // Fields that come later may stand above the first one found. Whoever has
+      // moved on already stays where they are.
+      if (given && !given.matches(":focus")) {
+        clearInterval(timer);
+      } else if (field && field !== given) {
+        field.focus({ preventScroll: true });
+        given = field;
+      }
+      if (tries === FIELD_TRIES) {
         clearInterval(timer);
       }
     }, FIELD_EVERY_MS);

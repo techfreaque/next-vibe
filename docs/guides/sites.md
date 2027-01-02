@@ -70,6 +70,7 @@ Sign-in, account pages and mails are shared. A site that speaks differently, for
 - `src/_pages/(<id>)/shared-texts/i18n/index.ts` exports `siteTexts` with `en` and `<language>: () => require("./<language>").translations`. Each language is an object: scope name, then the texts. `satisfies OwnScopeTexts<...>` checks them against the shared ones.
 - The name of a scope is the second argument of `createScopedTranslation`: the folder of its `i18n` folder without `src/`. Add it where it is missing.
 - A language the site has no file for shows the site's English texts. What is not replaced stays shared.
+- `"en-US"` beside `en` holds what Americans say differently. `internationalEnglish: "en-GB"` in the config writes dates the British way outside the United States.
 - `vibe gen` hands the texts to every translation, in the browser, on the server and in scheduled tasks. The code that shows them does not change.
 - `mail` is the sender of automatic mails and the default support address. Two sites can share one mailbox: give one a `ticketTag`, for example `Shop`. Its subjects then carry `Shop #T-12:` and the other site files no answer to them on its own ticket 12.
 - `logo.email` in the config is the logo in mails. Without it a mail shows the name only.

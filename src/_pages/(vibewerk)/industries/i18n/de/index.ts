@@ -2,7 +2,6 @@ import type { translations as enTranslations } from "../en";
 
 /** Four fields: why they come, and one day there. */
 export const translations: typeof enTranslations = {
-  pageTitle: "{{name}} für {{field}}",
   apps: "Diese Apps passen dazu",
   open: "Selbst ausprobieren",
   know: "Gut zu wissen",
@@ -22,7 +21,7 @@ export const translations: typeof enTranslations = {
         },
         missing: {
           title: "Das geht noch nicht",
-          text: "GAEB-Dateien und die Kataloge vom Großhandel (DATANORM) liest das Programm nicht ein. Ein Aufmaß und eine Plantafel für die Woche gibt es auch nicht. Stunden tragen Ihre Leute als Summe pro Tag ein, ohne Beginn, Ende und Pausen. Brauchen Sie etwas davon, schreiben Sie es in die Anfrage.",
+          text: "Kataloge im Format DATANORM 4 und 5 liest das Programm ein, GAEB-Dateien nicht. Ein Aufmaß und eine Plantafel für die Woche gibt es auch nicht. Brauchen Sie etwas davon, schreiben Sie es in die Anfrage.",
         },
       },
       townHall: {
@@ -50,6 +49,7 @@ export const translations: typeof enTranslations = {
   items: {
     trade: {
       name: "Handwerk",
+      pageTitle: "{{name}} fürs Handwerk",
       hook: "Der Zettel lag im Transporter.",
       text: "Angebot, Auftrag, Stunden, Material, Rechnung: ein Vorgang, vom Büro bis auf die Baustelle.",
       things: {
@@ -77,12 +77,13 @@ export const translations: typeof enTranslations = {
         },
         missing: {
           title: "Das geht noch nicht",
-          text: "Ausschreibungsdateien und die Kataloge vom Großhandel liest das Programm nicht ein. Ein Aufmaß und eine Plantafel für die Woche gibt es auch nicht. Stunden tragen Ihre Leute als Summe pro Tag ein, ohne Beginn, Ende und Pausen. Brauchen Sie etwas davon, schreiben Sie es in die Anfrage.",
+          text: "Ausschreibungsdateien liest das Programm nicht ein. Ein Aufmaß und eine Plantafel für die Woche gibt es auch nicht. Brauchen Sie etwas davon, schreiben Sie es in die Anfrage.",
         },
       },
     },
     townHall: {
       name: "Rathaus",
+      pageTitle: "{{name}} fürs Rathaus",
       hook: "Wer hat eigentlich den Schlüssel?",
       text: "Beschlüsse, Verträge, Schlüssel: Im Rathaus weiß das immer genau einer. Und der hat gerade Urlaub.",
       things: {
@@ -116,6 +117,7 @@ export const translations: typeof enTranslations = {
     },
     office: {
       name: "Büro",
+      pageTitle: "{{name}} fürs Büro",
       hook: "Steht im Vertrag. Nur in welchem?",
       text: "Für Planungsbüros, Agenturen, Kanzleien und alle, bei denen die Regale nicht mehr reichen.",
       things: {
@@ -129,7 +131,7 @@ export const translations: typeof enTranslations = {
         },
         third: {
           title: "Die Frist meldet sich von selbst",
-          text: "Bevor sich der Telefonvertrag verlängert, bekommen Sie eine Nachricht. Auch in der Woche, in der keiner daran denkt.",
+          text: "Bevor sich der Telefonvertrag verlängert, bekommen Sie eine Nachricht. Auch wenn gerade keiner daran denkt.",
         },
       },
       know: {
@@ -149,12 +151,13 @@ export const translations: typeof enTranslations = {
     },
     security: {
       name: "IT-Sicherheit",
+      pageTitle: "{{name}} für die IT-Sicherheit",
       hook: "Der Prüfbericht liegt in der Schublade.",
       text: "Hier wird aus jedem Befund eine Aufgabe, mit Frist und Namen. So bleibt keiner bis zur nächsten Prüfung liegen.",
       things: {
         first: {
           title: "Ein Befund bekommt einen Namen",
-          text: "Alte Administratorkonten, steht im Prüfbericht. Hier sperrt sie Emre Kaya, der Termin steht daneben, und jeder sieht, wie weit er ist.",
+          text: "Im Prüfbericht stehen alte Administratorkonten. Emre Kaya soll sie sperren. Der Termin steht dabei, und jeder sieht, wie weit es ist.",
         },
         second: {
           title: "Um sieben sieht die KI nach",

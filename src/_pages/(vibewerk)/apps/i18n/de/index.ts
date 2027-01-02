@@ -8,8 +8,6 @@ export const translations: typeof enTranslations = {
   metaDescription:
     "{{count}} Apps für Rechnungen, Buchhaltung, Einkauf, Lager, Projekte und Personal. Alle im Preis enthalten, für beliebig viele Mitarbeiter.",
   pageTitle: "{{app}}: {{question}}",
-  /** On its tile, the app also names what people look for in it. */
-  tiles: { projects: "Projekte und Stunden" },
   open: "Selbst ausprobieren",
   all: "Alle Apps",
   worksWith: "Arbeitet zusammen mit",
@@ -42,6 +40,49 @@ export const translations: typeof enTranslations = {
         title: "Die Steuererklärung ausrechnen",
         text: "Eingenommene Steuer, bezahlte Steuer, Unterschied, Zeile für Zeile wie im Formular. Dazu die Kontrollmeldung als Datei.",
       },
+    },
+  },
+  /** The note on the page of an app that lies on no desk. */
+  notes: {
+    cancel: {
+      text: "Der Telefonvertrag muss weg.",
+      done: "Kündigung vermerkt. Der Brief muss noch raus.",
+    },
+    cash: {
+      text: "Bäckerei Sommer hat bar bezahlt.",
+      done: "Die Zahlung ist eingetragen.",
+    },
+    delivery: {
+      text: "Das Kabel ist da. Ist auch alles dabei?",
+      done: "Was da ist, steht im Lager.",
+    },
+    expense: {
+      text: "Jonas hat den Diesel ausgelegt.",
+      done: "Der Diesel ist freigegeben.",
+    },
+    handover: {
+      text: "Das Steuerbüro wartet auf die Buchhaltung.",
+      done: "Die Datei fürs Steuerbüro ist fertig.",
+    },
+    logHours: {
+      text: "Jonas war 3 Stunden bei Frau Berger. Das steht noch nirgends.",
+      done: "3 Stunden sind eingetragen.",
+    },
+    newNumber: {
+      text: "Kabel Nord hat eine neue Nummer: {{phone}}.",
+      done: "Die neue Nummer ist gespeichert.",
+    },
+    nextCall: {
+      text: "Hofladen Maier hat angerufen. Bevor Sie es vergessen …",
+      done: "Der Anruf ist notiert.",
+    },
+    payBill: {
+      text: "Kabel Nord ist bezahlt. Das weiß nur die Bank.",
+      done: "Als bezahlt eingetragen.",
+    },
+    price: {
+      text: "Die weiße Steckdose wird teurer.",
+      done: "Der neue Preis steht.",
     },
   },
   items: {
@@ -341,7 +382,7 @@ export const translations: typeof enTranslations = {
       things: {
         first: {
           title: "Urlaub freigeben",
-          text: "Antrag stellen, freigeben, fertig. Bevor Sie einteilen, sehen Sie, wer fehlt.",
+          text: "Jemand fragt, Sie geben frei. Bevor Sie einteilen, sehen Sie, wer fehlt.",
         },
         second: {
           title: "Alle Mitarbeiter in einer Liste",

@@ -6,6 +6,7 @@ import type { SiteTexts } from "../../site/site-texts";
 
 const siteTexts: SiteTexts = {
   en: { "shop/cart": { title: "Your order" } },
+  "en-US": { "shop/cart": { empty: "Your cart is empty" } },
   de: () => ({ "shop/cart": { title: "Ihre Bestellung, {{name}}" } }),
 };
 mock.module("@/generated/site/texts", () => ({ SITE_TEXTS: siteTexts }));
@@ -31,6 +32,15 @@ test("a language the site has no texts in shows its English ones", async () => {
   const { t } = createScopedTranslation(shared, "shop/cart").scopedT("fr-FR");
   expect(String(t("title"))).toBe("Your order");
   expect(String(t("empty"))).toBe("Vide");
+});
+
+test("American texts are for the United States only", async () => {
+  const { createScopedTranslation } = await load();
+  const cart = createScopedTranslation(shared, "shop/cart");
+  const american = cart.scopedT("en-US");
+  expect(String(american.t("empty"))).toBe("Your cart is empty");
+  expect(String(american.t("title"))).toBe("Your order");
+  expect(String(cart.scopedT("en-GB").t("empty"))).toBe("Nothing here");
 });
 
 test("a scope without a name, or with another one, is never touched", async () => {

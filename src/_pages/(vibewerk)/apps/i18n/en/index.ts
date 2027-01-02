@@ -1,14 +1,12 @@
 /** Each app: the question it answers, the answer in one line, three things. */
 export const translations = {
   title: "{{count}} apps.\nAnd room for your own.",
-  text: "They're all there from day one, at no extra cost. Switch off the ones you don't need.",
+  text: "They’re all there from day one, at no extra cost. Switch off the ones you don’t need.",
   metaTitle: "All {{name}} apps",
   metaDescription:
     "{{count}} apps for invoices, accounting, purchasing, stock, projects and staff. All included, however many people you are.",
   pageTitle: "{{app}}: {{question}}",
-  /** On its tile, the app also names what people look for in it. */
-  tiles: { projects: "Projects and hours" },
-  /** On the button that opens the screen of the app to use it. */
+  /** On the note or button that opens the app to use it. */
   open: "Try it yourself",
   all: "All apps",
   worksWith: "Works with",
@@ -19,7 +17,7 @@ export const translations = {
     accounting: {
       DE_HGB: {
         title: "Hand it all to your accountant",
-        text: "One download in DATEV format, entries and documents included. It tells you first what's still missing.",
+        text: "One download in DATEV format, entries and documents included. It tells you first what’s still missing.",
       },
     },
     tax: {
@@ -40,21 +38,64 @@ export const translations = {
       },
     },
   },
+  /** The note on the page of an app that lies on no desk. */
+  notes: {
+    cancel: {
+      text: "The phone contract has to go.",
+      done: "Cancellation noted. The letter still has to go out.",
+    },
+    cash: {
+      text: "Sunrise Bakery paid in cash.",
+      done: "Payment recorded.",
+    },
+    delivery: {
+      text: "The cable is here. Is it all there, though?",
+      done: "What arrived is in stock.",
+    },
+    expense: {
+      text: "James paid for the diesel himself.",
+      done: "Diesel approved.",
+    },
+    handover: {
+      text: "The accountant is waiting for the books.",
+      done: "The file for the accountant is ready.",
+    },
+    logHours: {
+      text: "James spent 3 hours at Nora Bennett’s. Nobody has written it down.",
+      done: "3 hours logged.",
+    },
+    newNumber: {
+      text: "Northern Cable has a new number: {{phone}}.",
+      done: "New number saved.",
+    },
+    nextCall: {
+      text: "Hollow Farm Shop called. Before you forget …",
+      done: "Call noted.",
+    },
+    payBill: {
+      text: "Northern Cable has been paid. Only the bank knows.",
+      done: "Marked as paid.",
+    },
+    price: {
+      text: "The white socket is getting more expensive.",
+      done: "The new price is set.",
+    },
+  },
   items: {
     businessDocuments: {
       question: "Who still owes you money?",
-      answer: "Write invoices, see who hasn't paid and send a polite nudge.",
+      answer: "Write invoices, see who hasn’t paid and send a polite nudge.",
       things: {
         first: {
-          title: "See what's unpaid",
-          text: "Every invoice with its amount, its due date and what's still owed. The late ones stand out.",
+          title: "See what’s unpaid",
+          text: "Every invoice with its amount, its due date and what’s still owed. The late ones stand out.",
         },
         second: {
           title: "Send a friendly reminder",
           text: "The AI writes it. You read it and say yes.",
         },
         third: {
-          title: "Know what's been paid",
+          title: "Know what’s been paid",
           text: "When the money comes in, you match it to the invoice. Part payment? The rest stays open.",
         },
       },
@@ -62,15 +103,15 @@ export const translations = {
     bills: {
       question: "What do you have to pay this week?",
       answer:
-        "All your suppliers' bills, from the day they arrive to the day you pay.",
+        "All your suppliers’ bills, from the day they arrive to the day you pay.",
       things: {
         first: {
           title: "Never miss a bill",
-          text: "Every supplier, every amount, every date. What's due next is right there.",
+          text: "Every supplier, every amount, every date. What’s due next is right there.",
         },
         second: {
           title: "Start from the order",
-          text: "Turn a purchase order into the bill without typing it again. If the two don't match, you'll see it.",
+          text: "Turn a purchase order into the bill without typing it again. If the two don’t match, you’ll see it.",
         },
         third: {
           title: "Match your payments",
@@ -89,17 +130,17 @@ export const translations = {
         },
         second: {
           title: "Match money coming in",
-          text: "A customer only paid part of it? Their invoice shows what's still owed.",
+          text: "A customer only paid part of it? Their invoice shows what’s still owed.",
         },
         third: {
           title: "Explain money going out",
-          text: "The wholesaler's bill, and the payment for it. Here you see both.",
+          text: "The wholesaler’s bill, and the payment for it. Here you see both.",
         },
       },
     },
     accounting: {
-      question: "What's left at the end?",
-      answer: "Revenue, costs and profit, from what you've booked.",
+      question: "What’s left at the end?",
+      answer: "Revenue, costs and profit, from the entries in your books.",
       things: {
         first: {
           title: "See profit and loss",
@@ -107,7 +148,7 @@ export const translations = {
         },
         second: {
           title: "Match the bank transactions",
-          text: "Go through the transactions and match them. That's your bookkeeping done.",
+          text: "Go through the transactions and match them. That’s your bookkeeping done.",
         },
         third: {
           title: "Hand it all to your accountant",
@@ -128,7 +169,7 @@ export const translations = {
           text: "What you charge your customers is already counted.",
         },
         third: {
-          title: "VAT from your suppliers' bills",
+          title: "VAT from your suppliers’ bills",
           text: "So is what your suppliers charge you.",
         },
       },
@@ -143,7 +184,7 @@ export const translations = {
         },
         second: {
           title: "Track down card payments",
-          text: "The petrol station is on the statement, but where's the receipt? Here you see what's missing.",
+          text: "The petrol station is on the statement, but where’s the receipt? Here you see what’s missing.",
         },
         third: {
           title: "See what costs what",
@@ -152,12 +193,12 @@ export const translations = {
       },
     },
     sales: {
-      question: "Who still hasn't answered your quote?",
+      question: "Who still hasn’t answered your quote?",
       answer: "Quote, order, delivery, invoice: one leads to the next.",
       things: {
         first: {
           title: "Follow up on quotes",
-          text: "See who said yes, and which quote is about to run out. Your customer can accept straight from the e-mail.",
+          text: "See who said yes, and which quote is about to run out. Your customer can accept straight from the email.",
         },
         second: {
           title: "Bill what you delivered",
@@ -165,7 +206,7 @@ export const translations = {
         },
         third: {
           title: "Check the stock before you promise",
-          text: "See what's free and what's already set aside for other orders.",
+          text: "See what’s free and what’s already set aside for other orders.",
         },
       },
     },
@@ -179,7 +220,7 @@ export const translations = {
         },
         second: {
           title: "Already know the customer",
-          text: "Address and payment terms are saved with the contact, so you don't type them again for the quote.",
+          text: "Address and payment terms are saved with the contact, so you don’t type them again for the quote.",
         },
         third: {
           title: "Write down the next step",
@@ -206,7 +247,7 @@ export const translations = {
       },
     },
     messenger: {
-      question: "What's new today?",
+      question: "What’s new today?",
       answer: "News from all your apps, in one list.",
       things: {
         first: {
@@ -215,7 +256,7 @@ export const translations = {
         },
         second: {
           title: "Go straight to the contract",
-          text: "One tap takes you to what it's about.",
+          text: "One tap takes you to what it’s about.",
         },
         third: {
           title: "Approve payments",
@@ -237,12 +278,12 @@ export const translations = {
         },
         third: {
           title: "Turn it into the bill",
-          text: "The order becomes the supplier's bill. Nobody types it again.",
+          text: "The order becomes the supplier’s bill. Nobody types it again.",
         },
       },
     },
     contracts: {
-      question: "When's the last day to cancel?",
+      question: "When’s the last day to cancel?",
       answer:
         "Every contract with its term, its deadline and its monthly cost.",
       things: {
@@ -256,13 +297,13 @@ export const translations = {
         },
         third: {
           title: "Bill for maintenance",
-          text: "Write it once if it's the same every month. From then on, it goes out as a recurring invoice.",
+          text: "Write it once if it’s the same every month. From then on, it goes out as a recurring invoice.",
         },
       },
     },
     inventory: {
       question: "Have we got enough cable?",
-      answer: "What's there, what's set aside and what's on its way.",
+      answer: "What’s there, what’s set aside and what’s on its way.",
       things: {
         first: {
           title: "Know what you have",
@@ -273,8 +314,8 @@ export const translations = {
           text: "When something runs low, it shows up here with the quantity, supplier and price. All you do is order.",
         },
         third: {
-          title: "Know what's on its way",
-          text: "The order shows the delivery date. When the goods arrive, you book them in.",
+          title: "Know what’s on its way",
+          text: "The order shows the delivery date. When the goods arrive, you add them to your stock.",
         },
       },
     },
@@ -297,7 +338,7 @@ export const translations = {
       },
     },
     projects: {
-      question: "Who's doing what, and by when?",
+      question: "Who’s doing what, and by when?",
       answer: "Tasks with a name, a date and the hours worked.",
       things: {
         first: {
@@ -315,7 +356,7 @@ export const translations = {
       },
     },
     documents: {
-      question: "Where's the delivery note?",
+      question: "Where’s the delivery note?",
       answer: "Where it belongs: with its order or its bill.",
       things: {
         first: {
@@ -327,18 +368,18 @@ export const translations = {
           text: "The delivery note is attached to its bill.",
         },
         third: {
-          title: "File what's been signed",
+          title: "File what’s been signed",
           text: "The signed order confirmation is attached to the order, not pinned to the wall.",
         },
       },
     },
     hr: {
-      question: "Who's in on Monday?",
-      answer: "Holidays, college days, new requests: you see who's away.",
+      question: "Who’s in on Monday?",
+      answer: "Holidays, college days, new requests: you see who’s away.",
       things: {
         first: {
           title: "Approve time off",
-          text: "They ask, you approve, done. You see who's away before you plan the day.",
+          text: "Someone asks, you approve. You see who’s away before you plan the day.",
         },
         second: {
           title: "Know your people",
@@ -346,7 +387,7 @@ export const translations = {
         },
         third: {
           title: "See their pay too",
-          text: "Import the payroll run from your payroll office. Gross, net and what's still unpaid, month by month.",
+          text: "Import the payroll run from your payroll office. Gross, net and what’s still unpaid, month by month.",
         },
       },
     },
@@ -361,11 +402,11 @@ export const translations = {
         },
         second: {
           title: "See wages next to your other costs",
-          text: "In your profit and loss, they're right below materials.",
+          text: "In your profit and loss, they’re right below materials.",
         },
         third: {
-          title: "Know who's on the team",
-          text: "Who's joining and who's leaving: it's in the staff list.",
+          title: "Know who’s on the team",
+          text: "Who’s joining and who’s leaving: it’s in the staff list.",
         },
       },
     },
@@ -380,11 +421,11 @@ export const translations = {
         },
         second: {
           title: "You have the final say",
-          text: "You decide where the AI has to ask first. Here it's waiting for your yes. Try it.",
+          text: "You decide where the AI has to ask first. Here it’s waiting for your yes. Try it.",
         },
         third: {
-          title: "Every morning, what's due",
-          text: "Anything that repeats runs on a schedule, even when nobody has it in mind.",
+          title: "Every morning, what’s due",
+          text: "Anything that repeats runs on a schedule, even when nobody remembers.",
         },
       },
     },
