@@ -25,12 +25,11 @@ import { TimeFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/time-f
 import { SubmitButtonWidget } from "next-vibe/unified-ui/widgets/interactive/submit-button/widget";
 import { type JSX, useEffect, useMemo } from "react";
 
-import employeeList from "@/hr/employee/list/definition";
-import { HrStatusFilter } from "@/hr/enum";
 import { formatWeekday } from "@/hr/shared/format";
 
 import projectDefinition from "../../project/[projectId]/get/definition";
 import { ProjectsBackButton } from "../../shared/widget-parts";
+import { useCompanyEmployees } from "../shared/employees";
 import { PlanJobs } from "../shared/jobs";
 import type definition from "./definition";
 
@@ -48,6 +47,7 @@ export function PlanAddWidget({
   const user = useWidgetUser();
   const c = field.children;
   const projectId = form.watch("projectId");
+  const planCompanyId = form.watch("companyId");
   const chosen = form.watch("employeeIds") ?? [];
 
   const projectOptions = useMemo(
@@ -61,22 +61,7 @@ export function PlanAddWidget({
   );
   const companyId = useEndpoint(projectDefinition, projectOptions, logger, user)
     .read?.data?.companyId;
-  const employeeOptions = useMemo(
-    () => ({
-      read: {
-        initialState: {
-          companyId,
-          status: HrStatusFilter.ACTIVE,
-          page: 1,
-          pageSize: 200,
-        },
-        queryOptions: { enabled: Boolean(companyId) },
-      },
-    }),
-    [companyId],
-  );
-  const employees = useEndpoint(employeeList, employeeOptions, logger, user)
-    .read?.data?.employees;
+  const employees = useCompanyEmployees(companyId);
 
   // A usual working day, until other times are entered.
   useEffect(() => {
@@ -156,6 +141,7 @@ export function PlanAddWidget({
         <EntityPickerFieldWidget
           fieldName="projectId"
           field={c.projectId}
+          listData={planCompanyId ? { companyId: planCompanyId } : undefined}
           onValueChange={() => {
             form.setValue("taskId", null, { shouldDirty: true });
           }}

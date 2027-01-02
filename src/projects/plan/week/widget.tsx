@@ -113,6 +113,7 @@ export function WeekPlanWidget({
     void import("../add/definition").then(({ default: add }) =>
       navigation.push(add.POST, {
         data: {
+          companyId: data?.selectedCompanyId ?? undefined,
           date: new Date(day),
           employeeIds: employeeId ? [employeeId] : [],
         },

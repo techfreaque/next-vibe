@@ -25,6 +25,7 @@ import {
   projectsDateSchema,
   projectsErrorTypes,
 } from "../../shared/definition-shared";
+import { projectsCompanyFilterField } from "../../shared/list-fields";
 import {
   PLAN_EXAMPLE_ASSIGNMENT,
   planAssignmentSchema,
@@ -68,6 +69,8 @@ const { POST } = createEndpoint({
     render: PlanAddWidgetLazy,
     usage: { request: "data", response: true },
     children: {
+      /** Which company's projects the form offers. */
+      companyId: projectsCompanyFilterField,
       date: requestField(scopedTranslation, {
         type: WidgetType.FORM_FIELD,
         fieldType: FieldDataType.DATE,

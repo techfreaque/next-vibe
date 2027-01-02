@@ -7,21 +7,27 @@ import { withValue } from "next-vibe/unified-ui/_shared/field-helpers";
 import {
   useWidgetForm,
   useWidgetLocale,
+  useWidgetLogger,
   useWidgetNavigation,
   useWidgetTranslation,
+  useWidgetUser,
   useWidgetValue,
 } from "next-vibe/unified-ui/_shared/use-widget-context";
+import { useEndpoint } from "next-vibe/unified-ui/hooks/use-endpoint";
 import { AdminForm } from "next-vibe/unified-ui/widgets/containers/admin-form/widget";
 import { DateFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/date-field/widget";
 import { EntityPickerFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/entity-picker-field/widget";
 import { TextFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/text-field/widget";
 import { TimeFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/time-field/widget";
 import { SubmitButtonWidget } from "next-vibe/unified-ui/widgets/interactive/submit-button/widget";
-import type { JSX } from "react";
+import { type JSX, useMemo } from "react";
 
 import { formatWeekday } from "@/hr/shared/format";
 
+import projectDefinition from "../../../project/[projectId]/get/definition";
 import { ProjectsBackButton } from "../../../shared/widget-parts";
+import taskDefinition from "../../../task/[taskId]/get/definition";
+import { useCompanyEmployees } from "../../shared/employees";
 import { PlanJobs } from "../../shared/jobs";
 import type definition from "./definition";
 
@@ -38,6 +44,38 @@ export function PlanUpdateWidget({
   const locale = useWidgetLocale();
   const c = field.children;
   const projectId = form.watch("projectId");
+  // The pickers offer the projects and people of the job's company.
+  const logger = useWidgetLogger();
+  const user = useWidgetUser();
+  const projectOptions = useMemo(
+    () => ({
+      read: {
+        urlPathParams: { projectId: projectId ?? "" },
+        queryOptions: { enabled: Boolean(projectId) },
+      },
+    }),
+    [projectId],
+  );
+  const project = useEndpoint(projectDefinition, projectOptions, logger, user)
+    .read?.data;
+  const companyId = project?.companyId;
+  const ofCompany = companyId ? { companyId } : undefined;
+  const employeeId = form.watch("employeeId");
+  const employeeName = useCompanyEmployees(companyId)?.find(
+    (entry) => entry.id === employeeId,
+  )?.name;
+  const taskId = form.watch("taskId");
+  const taskOptions = useMemo(
+    () => ({
+      read: {
+        urlPathParams: { taskId: taskId ?? "" },
+        queryOptions: { enabled: Boolean(taskId) },
+      },
+    }),
+    [taskId],
+  );
+  const task = useEndpoint(taskDefinition, taskOptions, logger, user).read
+    ?.data;
 
   const remove = (): void => {
     const assignmentId = form.getValues("assignmentId");
@@ -100,6 +138,8 @@ export function PlanUpdateWidget({
         <EntityPickerFieldWidget
           fieldName="employeeId"
           field={withValue(c.employeeId, undefined, null)}
+          listData={ofCompany}
+          selectedLabel={employeeName}
           showPrefilled
         />
         <TimeFieldWidget
@@ -113,6 +153,8 @@ export function PlanUpdateWidget({
         <EntityPickerFieldWidget
           fieldName="projectId"
           field={withValue(c.projectId, undefined, null)}
+          listData={ofCompany}
+          selectedLabel={project?.name}
           onValueChange={() => {
             form.setValue("taskId", null, { shouldDirty: true });
           }}
@@ -123,6 +165,7 @@ export function PlanUpdateWidget({
             fieldName="taskId"
             field={withValue(c.taskId, undefined, null)}
             listData={{ projectId }}
+            selectedLabel={task?.id === taskId ? task?.title : undefined}
             showPrefilled
           />
         ) : null}
