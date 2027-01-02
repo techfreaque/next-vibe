@@ -24,9 +24,12 @@ export NEXT_PUBLIC_VIBE_MODE=dev
 export CHROME_REMOTE_DEBUG_PORT=3170 CHROME_EXECUTABLE_PATH=/nonexistent/no-browser-in-replays
 # The browser aborts speech generation. A fixture key lets the app render the voice form.
 export ELEVENLABS_API_KEY=local-replay-fixture
-# The chat suites answer from recordings of these two providers. Without a key the
-# app offers no model at all, so nothing can be sent.
+# The suites answer from recordings of these providers. Without a key the app does
+# not offer a provider's models or tools, so there is nothing to replay into.
 export OPENROUTER_API_KEY=local-replay-fixture UNCENSORED_AI_API_KEY=local-replay-fixture
+export VENICE_AI_API_KEY=local-replay-fixture MODELSLAB_API_KEY=local-replay-fixture
+export EDEN_AI_API_KEY=local-replay-fixture BRAVE_SEARCH_API_KEY=local-replay-fixture
+export SCRAPPEY_API_KEY=local-replay-fixture NANO_GPT_API_KEY=local-replay-fixture
 
 # run-release.sh already migrated and seeded the caller. Clone it for the peer
 # before either server opens a pool.
