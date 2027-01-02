@@ -274,13 +274,13 @@ export function SampleTool({
               caller: officeT("names.huber"),
               about: t("tools.calls.entries.first.about"),
               who: officeT("names.lang"),
-              due: day(0),
+              due: day(1),
             },
             {
               caller: officeT("names.berger"),
               about: t("tools.calls.entries.second.about"),
               who: officeT("names.hofer"),
-              due: day(1),
+              due: day(4),
             },
           ]}
           describe={({ caller, about, who, due }) => ({
