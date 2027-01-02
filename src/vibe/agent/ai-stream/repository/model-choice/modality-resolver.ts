@@ -6,6 +6,7 @@ import "server-only";
 
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import {
+  type ErrorResponseType,
   ErrorResponseTypes,
   fail,
   type ResponseType,
@@ -23,6 +24,7 @@ import { z } from "zod";
 
 import { type AgentEnvAvailability } from "../../../availability/env-availability";
 import { getEnvAvailability } from "../../../availability/env-availability";
+import type { EndedRoute } from "../../../availability/route-availability";
 import { isUuid, parseSkillId } from "../../../chat/slugify";
 import { DEFAULT_IMAGE_GEN_MODEL_SELECTION } from "../../../media/image-generation/constants";
 import type { ImageGenModelSelection } from "../../../media/image-generation/models";
@@ -552,16 +554,28 @@ export async function resolveModelSkill(params: {
   });
 }
 
-function retiredModelError(
+/** Typed, so that the log keeps one group for it and not one per caller. */
+export function retiredModelError(
   model: ChatModelId,
   locale: CountryLanguage,
   user: JwtPayloadType,
   availability: AgentEnvAvailability,
-): ResponseType<never> {
-  return fail({
-    message: retiredChatModelMessage(model, locale, user, availability),
-    errorType: ErrorResponseTypes.VALIDATION_ERROR,
-  });
+  ended?: EndedRoute,
+): ErrorResponseType {
+  return withRouteFailureSource(
+    fail({
+      message: retiredChatModelMessage(
+        model,
+        locale,
+        user,
+        availability,
+        ended,
+      ),
+      errorType: ErrorResponseTypes.VALIDATION_ERROR,
+    }),
+    "handler-result",
+    "chat-model-retired",
+  );
 }
 
 /** Compares a catalog id with a role-pool id (different enums, same values). */

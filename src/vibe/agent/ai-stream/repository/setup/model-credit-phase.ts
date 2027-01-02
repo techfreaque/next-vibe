@@ -36,10 +36,7 @@ import {
   ApiProvider,
   PRICE_REFERENCE_INPUT_TOKENS,
 } from "../../../models/models";
-import {
-  endedChatModelRoute,
-  retiredChatModelMessage,
-} from "../../../models/selection/model-retirement";
+import { endedChatModelRoute } from "../../../models/selection/model-retirement";
 import { unavailableModelMessage } from "../../../models/selection/unavailable-model-message";
 import {
   chatModelDefinitions,
@@ -80,6 +77,7 @@ import {
   type SetupCreditRefusal,
 } from "../billing/credit-validator-handler";
 import { estimateTextTokens } from "../billing/token-estimator";
+import { retiredModelError } from "../model-choice/modality-resolver";
 import {
   activeFamilyHoldForModel,
   modelDownMessage,
@@ -280,16 +278,7 @@ export async function runModelCreditPhase(params: {
   }
   const ended = endedChatModelRoute(data.model, availability, user);
   if (isRetiredChatModel(data.model) || ended) {
-    return fail({
-      message: retiredChatModelMessage(
-        data.model,
-        locale,
-        user,
-        availability,
-        ended,
-      ),
-      errorType: ErrorResponseTypes.VALIDATION_ERROR,
-    });
+    return retiredModelError(data.model, locale, user, availability, ended);
   }
   // Per-user provider: admins may get an admin-only provider (Claude Code)
   // when it is enabled here; everyone else gets the cheapest public one.

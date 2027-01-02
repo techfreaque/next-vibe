@@ -520,4 +520,7 @@ it("names the replacement when a send asks for a retired model", async () => {
           .name,
     }),
   });
+  expect(!result.success && httpFailureSource(result)?.denialCode).toBe(
+    "chat-model-retired",
+  );
 });
