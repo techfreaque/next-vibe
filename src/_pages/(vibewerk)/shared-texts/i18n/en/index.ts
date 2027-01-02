@@ -147,4 +147,9 @@ export const translations = {
     regionHint: "Shows what fits your country.",
     noResults: "No country found. Please try another name.",
   },
+  "products/catalog/[productId]/update": {
+    patch: {
+      productDescription: { placeholder: "What the customer should know" },
+    },
+  },
 } satisfies OwnScopeTexts<SharedScopes>;

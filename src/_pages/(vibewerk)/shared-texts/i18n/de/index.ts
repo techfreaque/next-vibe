@@ -1717,6 +1717,7 @@ export const translations = {
   },
   "products/catalog/[productId]/update": {
     patch: {
+      productDescription: { placeholder: "Was der Kunde wissen soll" },
       purchasePrice: {
         description:
           "Tragen Sie ein, was Sie pro Einheit ohne Umsatzsteuer zahlen. Damit schätzen wir fehlende Einkaufskosten in der Rangliste.",

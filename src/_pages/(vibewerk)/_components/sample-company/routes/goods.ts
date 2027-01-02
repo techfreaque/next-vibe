@@ -80,8 +80,11 @@ export const goodsAnswers = [
     const since = noon(sampleCalendar().yearsAgo(6, "04-01"));
     const today = sampleCalendar().day(0);
     const now = profile.vatRates.filter(
-      ({ validFrom, validTo }) =>
-        (!validFrom || validFrom <= today) && (!validTo || validTo >= today),
+      (row) =>
+        (!row.validFrom || row.validFrom <= today) &&
+        (!row.validTo || row.validTo >= today) &&
+        // The general rates of 10 and 20 % mean nothing to an American.
+        (country !== "US" || row.rate === rate),
     );
     const own = now.some((row) => row.rate === rate)
       ? now
