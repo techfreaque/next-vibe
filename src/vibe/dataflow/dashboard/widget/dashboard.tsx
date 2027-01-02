@@ -274,6 +274,7 @@ export function SenseDashboardWidget({
     return <></>;
   }
   const customize = inline &&
+    !view.fixed &&
     controls &&
     interactive &&
     !embedded &&
@@ -324,11 +325,15 @@ export function SenseDashboardWidget({
                 <ControlPanelActionsMenu
                   locale={locale}
                   actions={[
-                    {
-                      id: "customize",
-                      label: editing ? t("edit.done") : t("edit.start"),
-                      run: () => setEditing(!editing),
-                    },
+                    ...(view.fixed
+                      ? []
+                      : [
+                          {
+                            id: "customize",
+                            label: editing ? t("edit.done") : t("edit.start"),
+                            run: (): void => setEditing(!editing),
+                          },
+                        ]),
                     ...overflowActions.map((link) => ({
                       id: link.tool,
                       label: link.label ?? link.tool,
@@ -354,14 +359,16 @@ export function SenseDashboardWidget({
               </Div>
             ) : (
               <Div className="flex flex-wrap items-center gap-2">
-                <Button
-                  type="button"
-                  size="sm"
-                  variant={editing ? "secondary" : "outline"}
-                  onClick={() => setEditing(!editing)}
-                >
-                  {editing ? t("edit.done") : t("edit.start")}
-                </Button>
+                {!view.fixed && (
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant={editing ? "secondary" : "outline"}
+                    onClick={() => setEditing(!editing)}
+                  >
+                    {editing ? t("edit.done") : t("edit.start")}
+                  </Button>
+                )}
                 {view.actions.map((link, index) => (
                   <Button
                     key={link.tool}
@@ -402,7 +409,7 @@ export function SenseDashboardWidget({
               title={t("view.noBlocks")}
               message={t("view.noBlocksHint")}
               action={
-                embedded && controls
+                embedded && controls && !view.fixed
                   ? { label: t("edit.start"), onClick: () => setEditing(true) }
                   : undefined
               }

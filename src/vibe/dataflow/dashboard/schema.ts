@@ -374,6 +374,8 @@ export const dashboardViewSchema = z.object({
   origin: z.enum(LAYOUT_ORIGINS),
   /** May set the layout everyone in the company sees. */
   canShare: z.boolean(),
+  /** The layout stays as it is for this viewer. */
+  fixed: z.literal(true).optional(),
   period: sensePeriodSchema.nullable(),
   range: senseIntervalSchema.nullable(),
   /** When the oldest figure was read. Missing: all were read just now. */

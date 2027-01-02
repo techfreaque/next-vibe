@@ -382,6 +382,7 @@ function bank(own: Business): AppSamples["bank"] {
       companyId: company.companyId,
       origin: "default",
       canShare: false,
+      fixed: true,
       period: null,
       range: null,
       actions: [],
