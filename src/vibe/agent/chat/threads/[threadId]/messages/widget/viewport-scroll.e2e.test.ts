@@ -324,7 +324,8 @@ for (const engine of ["Chromium", "WebKit"]) {
           .getByRole("button")
           .filter({ hasText: /\w/ })
           .first()
-          .tap();
+          // The price in the middle of the row opens its own card.
+          .tap({ position: { x: 8, y: 8 } });
         await dialog.waitFor({ state: "hidden" });
         expect(await trigger.textContent()).not.toBe(beforeChoice);
         expect(await readScroll(scroller)).toEqual(middle);
