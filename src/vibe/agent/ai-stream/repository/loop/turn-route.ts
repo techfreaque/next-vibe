@@ -265,6 +265,8 @@ export class TurnRoute {
       messagesHaveImageInput(messages),
       this.p.shownPrice,
       inputTokens,
+      // A host below our margin comes last, and the log names it.
+      { dearHost: "last", logger: this.p.logger },
     );
     if (!next) {
       return undefined;

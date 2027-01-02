@@ -30,7 +30,8 @@ import {
 
 const logger = createEndpointLogger(false, defaultLocale);
 const PRICE = { inputTokenCost: 0.2, outputTokenCost: 16 };
-const LIMIT = {
+const LIMIT = { prompt: 0.2, completion: 16 };
+const DEAR = {
   prompt: 0.2 * HOST_PRICE_LIMIT_FACTOR,
   completion: 16 * HOST_PRICE_LIMIT_FACTOR,
 };
@@ -105,17 +106,19 @@ describe("OpenRouter price limit", () => {
   });
 
   it.each([404, 429, 502, 503])(
-    "sends once more without the limit after a %d",
+    "asks dearer hosts only after a %d at the shown price, then any host",
     async (status) => {
       const body = limited({ ignore: ["Wafer"] });
-      const { response, sent } = await send(
-        [new Response("refused", { status }), new Response("dear")],
-        body,
-      );
-      expect(await response.text()).toBe("dear");
-      expect(sent[0]).toHaveProperty("max_price");
+      const refused = (): Response => new Response("refused", { status });
+      const second = await send([refused(), new Response("dear")], body);
+      expect(await second.response.text()).toBe("dear");
+      expect(second.sent.map((p) => p?.["max_price"])).toEqual([LIMIT, DEAR]);
+
+      const third = await send([refused(), refused(), new Response("any")], body);
+      expect(await third.response.text()).toBe("any");
+      expect(third.sent).toHaveLength(3);
       // The host that failed before stays skipped.
-      expect(sent[1]).toEqual({
+      expect(third.sent[2]).toEqual({
         ignore: ["Wafer"],
         sort: "price",
         allow_fallbacks: true,
@@ -135,10 +138,11 @@ describe("OpenRouter price limit", () => {
     }
   });
 
-  it("drops the limit, never the length, while the balance does not cover it", async () => {
-    // A long answer costs what the balance has; the limit doubles the reserve.
+  it("drops a limit, never the length, while the balance does not cover it", async () => {
+    // A long answer costs what the balance has; a limit sets aside its price.
     let balance = 10;
-    const sent: { limited: boolean; maxTokens: JsonRecord[string] }[] = [];
+    let cheapHostFull = false;
+    const sent: { limit: string; maxTokens: JsonRecord[string] }[] = [];
     const hosts = Object.assign(
       (input: RequestInfo | URL, init?: RequestInit): Promise<Response> => {
         expect(input).toBe("https://openrouter.test");
@@ -146,11 +150,19 @@ describe("OpenRouter price limit", () => {
         if (!isJsonRecord(wire) || !isJsonRecord(wire["provider"])) {
           expect.unreachable("the request names its provider");
         }
-        const isLimited = "max_price" in wire["provider"];
-        sent.push({ limited: isLimited, maxTokens: wire["max_tokens"] ?? null });
+        const max = wire["provider"]["max_price"];
+        const limit = !isJsonRecord(max)
+          ? "free"
+          : max["prompt"] === LIMIT.prompt
+            ? "shown"
+            : "dear";
+        sent.push({ limit, maxTokens: wire["max_tokens"] ?? null });
+        if (balance < { shown: 8, dear: 20, free: 10 }[limit]) {
+          return Promise.resolve(new Response("can only", { status: 402 }));
+        }
         return Promise.resolve(
-          balance < (isLimited ? 20 : 10)
-            ? new Response("can only afford 690000", { status: 402 })
+          limit === "shown" && cheapHostFull
+            ? new Response("full", { status: 429 })
             : new Response("answer"),
         );
       },
@@ -167,25 +179,27 @@ describe("OpenRouter price limit", () => {
         "https://openrouter.test",
         bindProviderRequestBody({}, JSON.stringify(body), body),
       );
-      return `${response.status} ${sent.map((s) => (s.limited ? "limit" : "free")).join(" ")}`;
+      return `${response.status} ${sent.map((s) => s.limit).join(" ")}`;
     };
-    // First request, tool step, switch to another host.
-    expect(await step()).toBe("200 limit free");
-    expect(sent.map(({ maxTokens }) => maxTokens)).toEqual([943_718, 943_718]);
-    expect(await step()).toBe("200 free");
-    expect(await step({ ignore: ["Wafer"] })).toBe("200 free");
-    // It drops further: the caller sees the refusal, as without a limit.
+    expect(await step()).toBe("200 shown");
+    // The wider limit is not covered: it rests, the shown price is still asked.
+    cheapHostFull = true;
+    expect(await step()).toBe("200 shown dear free");
+    expect(sent.map(({ maxTokens }) => maxTokens)).toEqual([
+      943_718, 943_718, 943_718,
+    ]);
+    expect(await step({ ignore: ["Wafer"] })).toBe("200 shown free");
+    // Not even the shown price is covered: every limit rests.
+    cheapHostFull = false;
     balance = 5;
+    expect(await step()).toBe("402 shown free");
     expect(await step()).toBe("402 free");
-    // Topped up: the limit is back after the rest and stays.
+    // Topped up: the limits are back after the rest.
     balance = 50;
     expect(await step()).toBe("200 free");
     setSystemTime(new Date(Date.now() + LIMIT_REST_MS + 1));
-    expect(await step()).toBe("200 limit");
-    // It drops between two steps.
-    balance = 10;
-    expect(await step()).toBe("200 limit free");
-    expect(await step()).toBe("200 free");
+    cheapHostFull = true;
+    expect(await step()).toBe("200 shown dear");
   });
 
   it("does not send again for someone who stopped the answer", async () => {
@@ -228,7 +242,7 @@ describe("OpenRouter price limit", () => {
         bindProviderRequestBody({}, JSON.stringify(body), body),
       );
       expect(await response.text()).toBe("long answer");
-      expect(wires).toHaveLength(turn * 2);
+      expect(wires).toHaveLength(turn * 3);
       // The whole prompt goes out again, only the limit is gone.
       expect(wires.at(-1)?.includes(content)).toBe(true);
     }

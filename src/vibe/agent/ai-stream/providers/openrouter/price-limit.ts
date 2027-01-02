@@ -3,16 +3,17 @@
  * hosts of the same model ask up to 16 times as much. `sort: "price"` is an
  * order, not a limit: a request can land on any of them.
  *
- * Two steps: the request first names the most it may cost per token. Only when
- * no host serves it under that limit it goes out once more without one, so the
- * person still gets an answer. OpenRouter refuses the first one within about
- * 0.1 s when no host is under the limit.
+ * Three steps, so every host that earns our margin is asked before a dearer one:
+ * the shown price, then HOST_PRICE_LIMIT_FACTOR times it, then no limit, so the
+ * person still gets an answer. OpenRouter refuses a step within about 0.1 s
+ * when no host is under its limit. `sort: "price"` alone did not do this (prod
+ * 2027-01-01: a host at 1.8x the shown input price served hundreds of calls).
  *
  * The limit also raises what OpenRouter sets aside: the longest answer at the
  * highest price allowed. When the balance does not cover that (402), the
- * request goes out again at its full length without the limit, and the model
- * stays without one for a while, or every step would be refused once first
- * (prod 2026-12-28: 14 of 15 Kimi K3 requests, 0.8 s each).
+ * request goes out again at its full length without a limit, and the model
+ * skips the refused step for a while, or every request would be refused once
+ * first (prod 2026-12-28: 14 of 15 Kimi K3 requests, 0.8 s each).
  */
 
 import "server-only";
@@ -35,7 +36,7 @@ import {
   recordGoneCatalogEndpoint,
 } from "./routing";
 
-/** Most a host may ask per token, as a multiple of the shown price. */
+/** Most a host may ask per token in the second step, times the shown price. */
 export const HOST_PRICE_LIMIT_FACTOR = 2;
 
 /** No host under the limit, or every one of them was full or down. */
@@ -43,27 +44,52 @@ const UNSERVED_STATUS: ReadonlySet<number> = new Set([404, 429, 502, 503]);
 
 /** The balance did not cover the limit; try it again after this. */
 export const LIMIT_REST_MS = 30 * 60 * 1000;
+/** Per model: every limit rests, or only the wider one. */
 const restingUntil = new Map<string, number>();
+const widerRestingUntil = new Map<string, number>();
 
 /** Test helper: every model may have its limit again. */
 export function clearRestingLimits(): void {
   restingUntil.clear();
+  widerRestingUntil.clear();
 }
 
-function withoutLimit(body: JsonRecord): JsonRecord | null {
+/** The request with its limit at the second step's price, and without one. */
+function wider(
+  body: JsonRecord,
+): { dear: JsonRecord; free: JsonRecord } | null {
   const provider = body["provider"];
-  if (!isJsonRecord(provider) || provider["max_price"] === undefined) {
+  if (!isJsonRecord(provider)) {
     return null;
   }
   const { max_price: limit, ...rest } = provider;
-  return limit === undefined ? null : { ...body, provider: rest };
+  if (
+    !isJsonRecord(limit) ||
+    typeof limit["prompt"] !== "number" ||
+    typeof limit["completion"] !== "number"
+  ) {
+    return null;
+  }
+  return {
+    dear: {
+      ...body,
+      provider: {
+        ...rest,
+        max_price: {
+          prompt: limit["prompt"] * HOST_PRICE_LIMIT_FACTOR,
+          completion: limit["completion"] * HOST_PRICE_LIMIT_FACTOR,
+        },
+      },
+    },
+    free: { ...body, provider: rest },
+  };
 }
 
 type ShownPrice = Partial<
   Pick<ModelOptionTokenBased, "inputTokenCost" | "outputTokenCost">
 >;
 
-/** Set the limit in place. A pinned host is a choice already made. */
+/** Set the first limit in place. A pinned host is a choice already made. */
 export function applyPriceLimit(body: JsonRecord, price: ShownPrice): void {
   const provider = body["provider"];
   if (
@@ -80,13 +106,13 @@ export function applyPriceLimit(body: JsonRecord, price: ShownPrice): void {
   body["provider"] = {
     ...provider,
     max_price: {
-      prompt: price.inputTokenCost * HOST_PRICE_LIMIT_FACTOR,
-      completion: price.outputTokenCost * HOST_PRICE_LIMIT_FACTOR,
+      prompt: price.inputTokenCost,
+      completion: price.outputTokenCost,
     },
   };
 }
 
-/** Sends a request that was not served under its limit once more without it. */
+/** Sends a request that was not served under its limit with a wider one. */
 export function withPriceLimitFallback(
   fetchImpl: typeof globalThis.fetch,
   {
@@ -100,29 +126,52 @@ export function withPriceLimitFallback(
   return Object.assign(
     async (input: RequestInfo | URL, init?: RequestInit): Promise<Response> => {
       const body = readProviderRequestBody(init);
-      const next = body ? withoutLimit(body) : null;
-      if (!body || !next) {
+      const steps = body ? wider(body) : null;
+      if (!body || !steps) {
         return fetchImpl(input, init);
       }
       const model = typeof body["model"] === "string" ? body["model"] : "";
-      const sendWithout = (): Promise<Response> =>
+      const sendAs = (next: JsonRecord): Promise<Response> =>
         fetchImpl(input, bindProviderRequestBody(init, serialize(next), next));
-      if ((restingUntil.get(model) ?? 0) > Date.now()) {
-        return sendWithout();
+      const rests = (until: Map<string, number>): boolean =>
+        (until.get(model) ?? 0) > Date.now();
+      /** Whether a wider limit may serve what this answer refused. */
+      const isUnserved = (response: Response): boolean =>
+        (response.status === 402 || UNSERVED_STATUS.has(response.status)) &&
+        !init?.signal?.aborted;
+
+      if (rests(restingUntil)) {
+        return sendAs(steps.free);
       }
-      const response = await fetchImpl(input, init);
-      const uncovered = response.status === 402;
-      if (
-        (!uncovered && !UNSERVED_STATUS.has(response.status)) ||
-        init?.signal?.aborted
-      ) {
+      let response = await fetchImpl(input, init);
+      if (!isUnserved(response)) {
         return response;
       }
+      let uncovered = response.status === 402;
       if (uncovered) {
         restingUntil.set(model, Date.now() + LIMIT_REST_MS);
+      } else if (!rests(widerRestingUntil)) {
+        const refusedStatus = response.status;
+        await response.body?.cancel();
+        response = await sendAs(steps.dear);
+        if (!isUnserved(response)) {
+          logger.info("[OpenRouter] Not served at the shown price", {
+            model,
+            refusedStatus,
+            status: response.status,
+            generationId: readGenerationId(
+              response.headers.get("x-generation-id"),
+            ),
+          });
+          return response;
+        }
+        uncovered = response.status === 402;
+        if (uncovered) {
+          widerRestingUntil.set(model, Date.now() + LIMIT_REST_MS);
+        }
       }
       await response.body?.cancel();
-      const served = await sendWithout();
+      const served = await sendAs(steps.free);
       // provider_generation_attempts names host and cost of this generation.
       logger.info(
         "[OpenRouter] Not served under the price limit, sent without",
