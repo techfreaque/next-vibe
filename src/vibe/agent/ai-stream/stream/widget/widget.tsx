@@ -342,7 +342,7 @@ function AiStreamLayout(): JSX.Element {
   const logger = useWidgetLogger();
   const locale = useWidgetLocale();
   const widgetPlatform = useWidgetPlatform();
-  const { initialPublicFeedData } = useChatBootContext();
+  const { initialPublicFeedData, sharedLinkThreadId } = useChatBootContext();
 
   const currentRootFolderId = useChatNavigationStore(
     (s) => s.currentRootFolderId,
@@ -389,7 +389,10 @@ function AiStreamLayout(): JSX.Element {
     routeChat.initialThreadId !== null &&
     routeChat.initialThreadId !== NEW_MESSAGE_ID;
   // Gate only a genuine link to a thread in a restricted folder.
-  const showSignInGate = isRestrictedFolder && hasRealRouteThread;
+  const showSignInGate =
+    isRestrictedFolder &&
+    hasRealRouteThread &&
+    routeChat.initialThreadId !== sharedLinkThreadId;
   // A bare restricted folder (or /threads root, or /new there) -> incognito once.
   const shouldRedirect = isRestrictedFolder && !hasRealRouteThread;
   // useRouter() returns a new object every render - keep it out of the deps,
