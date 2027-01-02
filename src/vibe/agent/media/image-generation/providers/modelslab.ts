@@ -904,6 +904,18 @@ export async function generateImageWithModelsLab(params: {
       );
       return markMediaFailureLogged(first.result);
     }
+    // The vendor asks for another picture or prompt: the same order ends the
+    // same way (prod 12-29 gq_8dcvC, IMAGE_OTHER twice) and doubles the wait.
+    // The caller reads that advice and can change the request.
+    if (/\badjust the image or prompt\b/i.test(first.evidence.message ?? "")) {
+      logger.error("[ModelsLab Image] Provider rejected the request", {
+        providerModel,
+        outcome: "needs-another-request",
+        attempts: [first.evidence],
+        elapsedMs: Math.round(performance.now() - startedAt),
+      });
+      return markMediaFailureLogged(first.result);
+    }
     // "provider_error" / "Request failed, try new API call" is ModelsLab's
     // upstream (e.g. BlackForestLabs) failing this one job, not our request:
     // a fresh submit usually works (prod 2026-11-29, flux-pro-1.1). Nothing

@@ -880,3 +880,25 @@ test("rejects unknown models and unsupported reference modes before starting a j
   expect(unknown.calls).toHaveLength(0);
   expect(unsupportedReference.calls).toHaveLength(0);
 });
+
+test("does not resubmit when ModelsLab asks for another picture or prompt (prod 2026-12-29)", async () => {
+  using error = spyOn(logger, "error").mockImplementation(() => undefined);
+  const { result, calls } = run("nano-banana-pro", [
+    Response.json({
+      status: "error",
+      code: "provider_error",
+      message:
+        "The image could not be generated (reason: IMAGE_OTHER). Please adjust the image or prompt and try again.",
+    }),
+  ]);
+  expect(await result).toMatchObject({
+    success: false,
+    message: expect.stringContaining("adjust the image or prompt"),
+  });
+  expect(calls).toHaveLength(1);
+  expect(error).toHaveBeenCalledTimes(1);
+  expect(error).toHaveBeenCalledWith(
+    "[ModelsLab Image] Provider rejected the request",
+    expect.objectContaining({ outcome: "needs-another-request" }),
+  );
+});
