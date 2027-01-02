@@ -189,13 +189,13 @@ export const translations: typeof enTranslations = {
          * words, not values, so they belong inside the sentence.
          */
         insufficientRoles:
-          "L'utente {{userId}} non ha ruoli richiesti: {{requiredRoles}} (ha: {{userRoles}})",
+          "L'utente {{userId}} non ha ruoli richiesti: {{requiredRoles}} (ha: {{userRoles}}). Ripetere la chiamata dà la stessa risposta.",
         insufficientRolesNoRoles:
-          "L'utente {{userId}} non ha ruoli richiesti: {{requiredRoles}} (has: noe)",
+          "L'utente {{userId}} non ha ruoli richiesti: {{requiredRoles}} (ha: nessuno). Ripetere la chiamata dà la stessa risposta.",
         insufficientRolesPublic:
           "Il pubblico dell'utente non ha ruoli richiesti: {{requiredRoles}} (has: {{userRoles}})",
         insufficientRolesPublicNoRoles:
-          "Il pubblico dell'utente non ha ruoli richiesti: {{requiredRoles}} (has: noe)",
+          "Il pubblico dell'utente non ha ruoli richiesti: {{requiredRoles}} (ha: nessuno)",
       },
     },
     endpoints: {

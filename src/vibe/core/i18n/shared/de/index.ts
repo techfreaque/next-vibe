@@ -170,9 +170,9 @@ export const translations: typeof enTranslations = {
             "Zugriff auf {{platform}} verweigert: dieser Endpunkt ist auf MCP nicht gelistet",
         },
         insufficientRoles:
-          "Benutzer {{userId}} fehlen erforderliche Rollen: {{requiredRoles}} (vorhanden: {{userRoles}})",
+          "Benutzer {{userId}} fehlen erforderliche Rollen: {{requiredRoles}} (vorhanden: {{userRoles}}). Derselbe Aufruf ergibt dieselbe Antwort.",
         insufficientRolesNoRoles:
-          "Benutzer {{userId}} fehlen erforderliche Rollen: {{requiredRoles}} (vorhanden: keine)",
+          "Benutzer {{userId}} fehlen erforderliche Rollen: {{requiredRoles}} (vorhanden: keine). Derselbe Aufruf ergibt dieselbe Antwort.",
         insufficientRolesPublic:
           "Öffentlichem Zugriff fehlen erforderliche Rollen: {{requiredRoles}} (vorhanden: {{userRoles}})",
         insufficientRolesPublicNoRoles:

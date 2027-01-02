@@ -693,9 +693,12 @@ export const mediaCapabilitiesFragment: SystemPromptFragment = {
     const inputTools: Array<[toolAlias: string, guidance: string]> = [
       [
         DESCRIBE_IMAGE_ALIAS,
-        "Inspect an image using the configured vision model. Use `context` to focus the inspection. For PDFs, use extracted text or ask for a page image.",
+        "Inspect an image using the configured vision model. Every call names the image in `fileUrl`. Use `context` to focus the inspection. For PDFs, use extracted text or ask for a page image.",
       ],
-      [DESCRIBE_VIDEO_ALIAS, "Inspect a video file using `fileUrl`."],
+      [
+        DESCRIBE_VIDEO_ALIAS,
+        "Inspect a video file using `fileUrl`. The vision model comes from the settings; there is no `model` field.",
+      ],
       [
         DESCRIBE_AUDIO_ALIAS,
         "Inspect audio and check speech clips before joining them. Pass the file in `fileUrl`.",

@@ -119,7 +119,8 @@ const VIDEO_JOB_FLOOR_MS = 70_000;
 const VIDEO_DESCRIPTION_FLOOR_MS = 80_000;
 
 /**
- * Normal time of one image description (describe_image): the vision model
+ * Normal time of one image description (describe_image, and a long
+ * describe_video): the vision model
  * writes the whole description before the non-streaming call returns, so the
  * time grows with its length. NanoGPT's DeepSeek V4.1 Flash 1214 (the default
  * describer) on single-attempt chat turns of 450-700 output tokens, 4 days to
@@ -131,6 +132,14 @@ const VIDEO_DESCRIPTION_FLOOR_MS = 80_000;
  */
 const IMAGE_DESCRIPTION_BASE_MS = 8_000;
 const IMAGE_DESCRIPTION_MS_PER_OUTPUT_TOKEN = 40;
+
+/** A description is written whole before the call returns. */
+function descriptionMs(outputTokens: number): number {
+  return (
+    IMAGE_DESCRIPTION_BASE_MS +
+    outputTokens * IMAGE_DESCRIPTION_MS_PER_OUTPUT_TOKEN
+  );
+}
 
 /**
  * Speech takes its text's length: ElevenLabs needed 19-22 ms per character
@@ -210,10 +219,12 @@ export function expectedMediaAttemptMs(
       (tool === "generate_video"
         ? VIDEO_JOB_FLOOR_MS
         : tool === "describe_video"
-          ? VIDEO_DESCRIPTION_FLOOR_MS
+          ? Math.max(
+              VIDEO_DESCRIPTION_FLOOR_MS,
+              descriptionMs(attempt.outputTokens ?? 0),
+            )
           : tool === "describe_image" && attempt.outputTokens !== undefined
-            ? IMAGE_DESCRIPTION_BASE_MS +
-              attempt.outputTokens * IMAGE_DESCRIPTION_MS_PER_OUTPUT_TOKEN
+            ? descriptionMs(attempt.outputTokens)
             : attempt.textChars !== undefined
               ? SPEECH_BASE_MS + attempt.textChars * SPEECH_MS_PER_CHAR
               : 0),

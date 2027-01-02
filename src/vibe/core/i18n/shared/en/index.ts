@@ -182,9 +182,9 @@ export const translations = {
          * words, not values, so they belong inside the sentence.
          */
         insufficientRoles:
-          "User {{userId}} lacks required roles: {{requiredRoles}} (has: {{userRoles}})",
+          "User {{userId}} lacks required roles: {{requiredRoles}} (has: {{userRoles}}). The same call gets the same answer.",
         insufficientRolesNoRoles:
-          "User {{userId}} lacks required roles: {{requiredRoles}} (has: none)",
+          "User {{userId}} lacks required roles: {{requiredRoles}} (has: none). The same call gets the same answer.",
         insufficientRolesPublic:
           "User public lacks required roles: {{requiredRoles}} (has: {{userRoles}})",
         insufficientRolesPublicNoRoles:

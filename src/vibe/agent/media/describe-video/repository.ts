@@ -5,7 +5,11 @@
 
 import "server-only";
 
-import { generateText as aiGenerateText, type UserContent } from "ai";
+import {
+  generateText as aiGenerateText,
+  type LanguageModelUsage,
+  type UserContent,
+} from "ai";
 import { isOwnerMetered } from "next-vibe/agent/usage-meter/policy";
 import type { ToolExecutionContext } from "next-vibe/core/execution-context";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
@@ -453,6 +457,7 @@ export class DescribeVideoRepository {
         const requestStartedAt = new Date().toISOString();
         let requestId: string | undefined;
         let responseHeaders: Readonly<Record<string, string>> | undefined;
+        let usage: LanguageModelUsage | undefined;
         try {
           const result = await aiGenerateText({
             model: languageModel,
@@ -461,6 +466,7 @@ export class DescribeVideoRepository {
             ...describeMediaOptions(model, mediaType),
           });
           responseHeaders = result.response.headers;
+          usage = result.usage;
           requestId = extractLanguageModelRequestId(
             result.response,
             result.providerMetadata,
@@ -474,6 +480,9 @@ export class DescribeVideoRepository {
             requestId,
             requestStartedAt,
             ...mediaResponseReceipt(responseHeaders),
+            inputTokens: usage?.inputTokens,
+            outputTokens: usage?.outputTokens,
+            reasoningTokens: usage?.outputTokenDetails.reasoningTokens,
           });
           await billing.settleWire(languageModel, model);
         }

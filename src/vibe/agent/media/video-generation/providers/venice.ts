@@ -660,6 +660,11 @@ export async function generateVideoWithVenice(params: {
       jobTiming.providerGenerationTime =
         statusData.execution_duration ?? jobTiming.providerGenerationTime;
       pollEvidence.p80ExecutionMs = statusData.average_execution_time ?? null;
+      // Venice's own estimate for this model: a render inside it is not slow.
+      if (statusData.average_execution_time !== undefined) {
+        jobTiming.initialEtaSeconds ??=
+          statusData.average_execution_time / 1000;
+      }
       logger.debug("[Venice Video] Poll status", {
         attempt,
         status: statusData.status,

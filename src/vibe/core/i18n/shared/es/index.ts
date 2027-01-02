@@ -188,9 +188,9 @@ export const translations: typeof enTranslations = {
          * words, not values, so they belong inside the sentence.
          */
         insufficientRoles:
-          "El usuario {{userId}} carece de los roles necesarios: {{requiredRoles}} (tiene: {{userRoles}})",
+          "El usuario {{userId}} carece de los roles necesarios: {{requiredRoles}} (tiene: {{userRoles}}). Repetir la llamada da la misma respuesta.",
         insufficientRolesNoRoles:
-          "El usuario {{userId}} carece de los roles necesarios: {{requiredRoles}} (tiene: ninguno)",
+          "El usuario {{userId}} carece de los roles necesarios: {{requiredRoles}} (tiene: ninguno). Repetir la llamada da la misma respuesta.",
         insufficientRolesPublic:
           "Faltas públicas del usuario roles necesarios: {{requiredRoles}} (tiene: {{userRoles}})",
         insufficientRolesPublicNoRoles:

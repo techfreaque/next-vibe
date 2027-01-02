@@ -186,9 +186,9 @@ export const translations: typeof enTranslations = {
          * words, not values, so they belong inside the sentence.
          */
         insufficientRoles:
-          "Pengguna {{userId}} tidak memiliki peran yang diwajibkan: {{requiredRoles}} (peran saat ini: {{userRoles}})",
+          "Pengguna {{userId}} tidak memiliki peran yang diwajibkan: {{requiredRoles}} (peran saat ini: {{userRoles}}). Panggilan yang sama akan dijawab sama.",
         insufficientRolesNoRoles:
-          "Pengguna {{userId}} tidak memiliki peran yang diwajibkan: {{requiredRoles}} (peran saat ini: tidak ada)",
+          "Pengguna {{userId}} tidak memiliki peran yang diwajibkan: {{requiredRoles}} (peran saat ini: tidak ada). Panggilan yang sama akan dijawab sama.",
         insufficientRolesPublic:
           "Pengguna tamu tidak memiliki peran yang diwajibkan: {{requiredRoles}} (peran saat ini: {{userRoles}})",
         insufficientRolesPublicNoRoles:

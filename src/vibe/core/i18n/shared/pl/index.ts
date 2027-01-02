@@ -167,9 +167,9 @@ export const translations: typeof enTranslations = {
             "Odmowa dostępu na {{platform}}: ten punkt końcowy nie jest wystawiony na MCP",
         },
         insufficientRoles:
-          "Użytkownik {{userId}} nie ma wymaganych ról: {{requiredRoles}} (posiada: {{userRoles}})",
+          "Użytkownik {{userId}} nie ma wymaganych ról: {{requiredRoles}} (posiada: {{userRoles}}). Ponowne wywołanie da tę samą odpowiedź.",
         insufficientRolesNoRoles:
-          "Użytkownik {{userId}} nie ma wymaganych ról: {{requiredRoles}} (posiada: brak)",
+          "Użytkownik {{userId}} nie ma wymaganych ról: {{requiredRoles}} (posiada: brak). Ponowne wywołanie da tę samą odpowiedź.",
         insufficientRolesPublic:
           "Dostęp publiczny nie ma wymaganych ról: {{requiredRoles}} (posiada: {{userRoles}})",
         insufficientRolesPublicNoRoles:

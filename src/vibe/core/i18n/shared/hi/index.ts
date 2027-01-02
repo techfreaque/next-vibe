@@ -166,9 +166,9 @@ export const translations: typeof enTranslations = {
             "{{platform}} पर एक्सेस नहीं मिला: यह एंडपॉइंट MCP पर लिस्टेड नहीं है",
         },
         insufficientRoles:
-          "यूज़र {{userId}} के पास ज़रूरी रोल नहीं हैं: {{requiredRoles}} (मौजूदा: {{userRoles}})",
+          "यूज़र {{userId}} के पास ज़रूरी रोल नहीं हैं: {{requiredRoles}} (मौजूदा: {{userRoles}})। दोबारा कॉल करने पर भी यही जवाब मिलेगा।",
         insufficientRolesNoRoles:
-          "यूज़र {{userId}} के पास ज़रूरी रोल नहीं हैं: {{requiredRoles}} (मौजूदा: कोई नहीं)",
+          "यूज़र {{userId}} के पास ज़रूरी रोल नहीं हैं: {{requiredRoles}} (मौजूदा: कोई नहीं)। दोबारा कॉल करने पर भी यही जवाब मिलेगा।",
         insufficientRolesPublic:
           "पब्लिक यूज़र के पास ज़रूरी रोल नहीं हैं: {{requiredRoles}} (मौजूदा: {{userRoles}})",
         insufficientRolesPublicNoRoles:

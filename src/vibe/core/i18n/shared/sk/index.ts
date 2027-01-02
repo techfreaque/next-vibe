@@ -167,9 +167,9 @@ export const translations: typeof enTranslations = {
             "Prístup z platformy {{platform}} bol zamietnutý. Koncový bod nie je v zozname nástrojov MCP.",
         },
         insufficientRoles:
-          "Používateľ {{userId}} nemá požadované roly: {{requiredRoles}} (pridelené: {{userRoles}})",
+          "Používateľ {{userId}} nemá požadované roly: {{requiredRoles}} (pridelené: {{userRoles}}). Opakované volanie dá rovnakú odpoveď.",
         insufficientRolesNoRoles:
-          "Používateľ {{userId}} nemá požadované roly: {{requiredRoles}} (pridelené: žiadne)",
+          "Používateľ {{userId}} nemá požadované roly: {{requiredRoles}} (pridelené: žiadne). Opakované volanie dá rovnakú odpoveď.",
         insufficientRolesPublic:
           "Pri verejnom prístupe chýbajú požadované roly: {{requiredRoles}} (pridelené: {{userRoles}})",
         insufficientRolesPublicNoRoles:

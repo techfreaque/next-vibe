@@ -169,9 +169,9 @@ export const translations: typeof enTranslations = {
             "Accès refusé sur {{platform}} : cet endpoint n'est pas listé sur MCP",
         },
         insufficientRoles:
-          "Il manque à l'utilisateur {{userId}} les rôles requis : {{requiredRoles}} (rôles actuels : {{userRoles}})",
+          "Il manque à l'utilisateur {{userId}} les rôles requis : {{requiredRoles}} (rôles actuels : {{userRoles}}). Le même appel recevra la même réponse.",
         insufficientRolesNoRoles:
-          "Il manque à l'utilisateur {{userId}} les rôles requis : {{requiredRoles}} (rôles actuels : aucun)",
+          "Il manque à l'utilisateur {{userId}} les rôles requis : {{requiredRoles}} (rôles actuels : aucun). Le même appel recevra la même réponse.",
         insufficientRolesPublic:
           "Il manque à l'utilisateur public les rôles requis : {{requiredRoles}} (rôles actuels : {{userRoles}})",
         insufficientRolesPublicNoRoles:
