@@ -26,6 +26,8 @@ const PYODIDE_PACKAGES = [
   "pillow",
   // Also what pypdf needs to open AES-protected PDFs.
   "cryptography",
+  // `import Crypto`: what scripts commonly write for AES and hashes.
+  "pycryptodome",
 ] as const;
 
 interface PinnedWheel {

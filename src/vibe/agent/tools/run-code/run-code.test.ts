@@ -124,6 +124,29 @@ describe("run_code sandbox isolation", () => {
     });
   }, 35_000);
 
+  it("decrypts AES through Crypto (prod QO6FV-rK)", async () => {
+    const outcome = await runInSandbox(
+      {
+        code: [
+          "import base64, json",
+          "from Crypto.Cipher import AES",
+          "key = bytes(16)",
+          'sealed, tag = AES.new(key, AES.MODE_GCM, nonce=bytes(12)).encrypt_and_digest(json.dumps({"a": 1}).encode())',
+          "plain = AES.new(key, AES.MODE_GCM, nonce=bytes(12)).decrypt_and_verify(sealed, tag)",
+          "print(base64.b64encode(plain).decode())",
+        ].join("\n"),
+        cwd: "/work",
+        files: [],
+        writableRoots: [],
+      },
+      logger,
+    );
+    expect(outcome).toMatchObject({
+      ok: true,
+      result: { ok: true, error: null, stdout: "eyJhIjogMX0=" },
+    });
+  }, 35_000);
+
   it("writes a PDF with a table and Polish letters through reportlab (prod gQs0aIKW)", async () => {
     const outcome = await runInSandbox(
       {
