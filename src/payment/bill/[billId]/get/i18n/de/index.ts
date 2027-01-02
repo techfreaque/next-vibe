@@ -157,7 +157,6 @@ export const translations: typeof enTranslations = {
     qty: "Menge",
     unitPrice: "Einzelpreis",
     tax: "Umsatzsteuer",
-    net: "Netto",
     total: "Gesamt",
     subtotal: "Betrag ohne Steuer",
     approveBill: "Rechnung freigeben",

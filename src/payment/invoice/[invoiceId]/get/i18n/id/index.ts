@@ -176,7 +176,6 @@ export const translations: typeof enTranslations = {
     qty: "Jml.",
     unitPrice: "Harga satuan",
     tax: "Pajak",
-    net: "Neto",
     total: "Total",
     subtotal: "Subtotal",
     addLine: "Tambah item",

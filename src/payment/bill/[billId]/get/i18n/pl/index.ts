@@ -156,7 +156,6 @@ export const translations: typeof enTranslations = {
     qty: "Ilość",
     unitPrice: "Cena jedn.",
     tax: "VAT",
-    net: "Netto",
     total: "Razem",
     subtotal: "Netto",
     approveBill: "Zatwierdź fakturę",

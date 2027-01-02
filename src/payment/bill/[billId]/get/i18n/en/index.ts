@@ -143,7 +143,6 @@ export const translations = {
     qty: "Qty",
     unitPrice: "Unit price",
     tax: "Tax",
-    net: "Net",
     total: "Total",
     subtotal: "Subtotal",
     approveBill: "Approve bill",

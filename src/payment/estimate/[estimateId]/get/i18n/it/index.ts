@@ -86,7 +86,6 @@ export const translations: typeof enTranslations = {
     qty: "Qtà",
     unitPrice: "Prezzo unitario",
     tax: "IVA",
-    net: "Imponibile",
     total: "Totale",
     subtotal: "Totale parziale",
     sendEstimate: "Invia",

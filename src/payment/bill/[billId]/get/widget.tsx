@@ -946,7 +946,7 @@ export function BillGetWidget({
               quantity: t("widget.qty"),
               unitPrice: t("widget.unitPrice"),
               tax: t("widget.tax"),
-              total: t("widget.net"),
+              total: t("widget.total"),
             }}
             money={money}
             sums={sums}

@@ -173,7 +173,6 @@ export const translations: typeof enTranslations = {
     qty: "Qtd.",
     unitPrice: "Preço unitário",
     tax: "Imposto",
-    net: "Valor líquido",
     total: "Total",
     subtotal: "Subtotal",
     addLine: "Adicionar item",
