@@ -3,7 +3,6 @@
 import { Button } from "next-vibe/ui/components/button";
 import { Div } from "next-vibe/ui/components/div";
 import { ChevronLeft } from "next-vibe/ui/components/icons/ChevronLeft";
-import { SectionGroup } from "next-vibe/ui/components/section-group";
 import { AdminRecordDetail } from "next-vibe/unified-ui/_shared/admin-record-detail";
 import { withValue } from "next-vibe/unified-ui/_shared/field-helpers";
 import {
@@ -21,6 +20,7 @@ import {
   useWidgetUser,
 } from "next-vibe/unified-ui/_shared/use-widget-context";
 import { useApiQuery } from "next-vibe/unified-ui/hooks/use-api-query";
+import { AdminFormMore } from "next-vibe/unified-ui/widgets/containers/admin-form/more";
 import { DateFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/date-field/widget";
 import { EntityPickerFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/entity-picker-field/widget";
 import { SelectFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/select-field/widget";
@@ -206,64 +206,62 @@ export function EstimateDraftForm({
             })
           }
         />
-        <SectionGroup
-          title={t("post.widget.more")}
-          collapsible
-          defaultOpen={false}
-        >
-          <Div className="grid min-w-0 gap-4 @md:grid-cols-2 @2xl:grid-cols-[2fr_1fr_1fr]">
-            <Div className="min-w-0 @md:col-span-2 @2xl:col-span-1">
-              <DocumentField label={t("title.label")}>
-                <TextFieldWidget
-                  fieldName="title"
+        <AdminFormMore title={t("post.widget.more")}>
+          <Div className="col-span-full flex min-w-0 flex-col gap-4">
+            <Div className="grid min-w-0 gap-4 @md:grid-cols-2 @2xl:grid-cols-[2fr_1fr_1fr]">
+              <Div className="min-w-0 @md:col-span-2 @2xl:col-span-1">
+                <DocumentField label={t("title.label")}>
+                  <TextFieldWidget
+                    fieldName="title"
+                    field={{
+                      ...withValue(fields.title, undefined, null),
+                      label: undefined,
+                      description: undefined,
+                    }}
+                  />
+                </DocumentField>
+              </Div>
+              <DocumentField label={t("validUntil.label")}>
+                <DateFieldWidget
+                  fieldName="validUntil"
+                  utcCalendarDay
                   field={{
-                    ...withValue(fields.title, undefined, null),
+                    ...withValue(fields.validUntil, undefined, null),
+                    label: undefined,
+                    description: undefined,
+                  }}
+                />
+              </DocumentField>
+              <DocumentField label={t("currency.label")}>
+                <SelectFieldWidget
+                  fieldName="currency"
+                  field={{
+                    ...fields.currency,
                     label: undefined,
                     description: undefined,
                   }}
                 />
               </DocumentField>
             </Div>
-            <DocumentField label={t("validUntil.label")}>
-              <DateFieldWidget
-                fieldName="validUntil"
-                utcCalendarDay
-                field={{
-                  ...withValue(fields.validUntil, undefined, null),
-                  label: undefined,
-                  description: undefined,
-                }}
+            <Div className="grid min-w-0 gap-4 @md:grid-cols-2">
+              <EntityPickerFieldWidget
+                fieldName="projectId"
+                field={withValue(fields.projectId, undefined, null)}
+                listData={companyId ? { companyId } : undefined}
               />
-            </DocumentField>
-            <DocumentField label={t("currency.label")}>
-              <SelectFieldWidget
-                fieldName="currency"
-                field={{
-                  ...fields.currency,
-                  label: undefined,
-                  description: undefined,
-                }}
+            </Div>
+            <Div className="grid min-w-0 gap-4 @md:grid-cols-2">
+              <TextFieldWidget
+                fieldName="notes"
+                field={withValue(fields.notes, undefined, null)}
               />
-            </DocumentField>
+              <TextFieldWidget
+                fieldName="terms"
+                field={withValue(fields.terms, undefined, null)}
+              />
+            </Div>
           </Div>
-          <Div className="grid min-w-0 gap-4 @md:grid-cols-2">
-            <EntityPickerFieldWidget
-              fieldName="projectId"
-              field={withValue(fields.projectId, undefined, null)}
-              listData={companyId ? { companyId } : undefined}
-            />
-          </Div>
-          <Div className="grid min-w-0 gap-4 @md:grid-cols-2">
-            <TextFieldWidget
-              fieldName="notes"
-              field={withValue(fields.notes, undefined, null)}
-            />
-            <TextFieldWidget
-              fieldName="terms"
-              field={withValue(fields.terms, undefined, null)}
-            />
-          </Div>
-        </SectionGroup>
+        </AdminFormMore>
       </Div>
     </AdminRecordDetail>
   );
