@@ -90,6 +90,11 @@ const MEDIA_TIMING_P99 = new Map<string, number>([
   ["openrouter:qwen/qwen-image-3", 87_300],
   // Same, 14 days to 2027-01-01, n=12: p50 105 s, max 226 s.
   ["openrouter:qwen/qwen-image-3-pro", 226_100],
+  // Completed chat video jobs, prod to 2027-01-02 (media_call_jobs), wan-2-2
+  // n=11: p50 91 s, max 251 s (fyxSWdYT). wan-3-0 text-to-video, 15 s clips,
+  // n=3: 266-316 s.
+  ["venice-ai:wan-2-2-enhanced-image-to-video", 251_000],
+  ["venice-ai:wan-3-0-text-to-video", 316_000],
   // Delivered renders, prod and dev 2027-01-01/02, n=11: 12-64 s.
   ["venice-ai:qwen-image-3-5", 64_000],
   // One song, prod and dev 2027-01-02, n=6: 32-44 s.
