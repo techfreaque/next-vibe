@@ -18,37 +18,49 @@ export const translations: typeof enTranslations = {
     account: "Ihr Konto",
   },
   hero: {
-    title: "Ein Programm\nfür den ganzen Betrieb.",
-    text: "{{count}} Apps für Rechnungen, Lager, Einkauf und Stunden. Für Handwerksbetriebe, Büros und Rathäuser. Fehlt Ihnen eine, sagen Sie es, und die KI baut sie dazu.",
+    title: "Mit leerem Schreibtisch\nnach Hause.",
+    text: "Rechnungen, Stunden, Lager, Personal: Vibewerk ist ein Programm für den ganzen Betrieb. Nehmen Sie einen Zettel.",
     action: "Angebot anfragen",
     price: "Ein Preis für alle, nicht pro Mitarbeiter",
-    terms: "Monatlich kündbar. Open Source.",
   },
-  program: {
-    try: "Wählen Sie eine App.",
-    back: "Alle Apps",
-    more: "Mehr zu dieser App",
+  /** An evening at the sample company. Each note opens the real app. */
+  desk: {
+    sample:
+      "Ein Abend bei Elektro Weidner, 12 Leute. Beispiel mit Musterdaten.",
+    left: "Noch {{count}} Zettel.",
+    lastOne: "Noch ein Zettel.",
+    clear: "Der Tisch ist leer.",
+    again: "Zettel wieder hinlegen",
+    back: "Zettel zurücklegen",
+    yours: "Und was liegt bei Ihnen?",
+    notes: {
+      reminder: {
+        text: "Praxis Dr. Vogel hat nicht bezahlt.",
+        done: "Die Erinnerung ist raus.",
+      },
+      payment: {
+        text: "Pension Huber hat bezahlt. Nur welche Rechnung?",
+        done: "Bank und Rechnung stimmen überein.",
+      },
+      cable: {
+        text: "Das Kabel reicht nicht mehr.",
+        done: "Der Bestellentwurf liegt bereit.",
+      },
+      leave: {
+        text: "Lena möchte Urlaub.",
+        done: "Lenas Urlaub ist genehmigt.",
+      },
+    },
+  },
+  wall: {
+    title: "{{count}} Apps sind schon da.\nDie nächste ist Ihre.",
+    text: "Alle sind im Preis enthalten. Was Sie nicht brauchen, schalten Sie ab.",
+    yours: { name: "Ihre App", question: "Was fehlt Ihnen noch?" },
   },
   day: {
-    title: "Das bleibt sonst liegen.",
-    label: "Momente aus einem Arbeitstag",
     letter: "So kann sie raus:",
     approve: "Passt, senden",
     decline: "Nein, nicht senden",
-    moments: {
-      remind: {
-        title: "Praxis Dr. Vogel hat nicht bezahlt.",
-        text: "Die KI schreibt die Erinnerung. Sie lesen kurz drüber und geben sie frei.",
-      },
-      stock: {
-        title: "Das Kabel wird knapp.",
-        text: "Sie sehen, was noch da ist, was reserviert ist und was schon bestellt ist.",
-      },
-      tasks: {
-        title: "Wer fährt zu Monika Berger?",
-        text: "Jede Aufgabe hat einen Namen und einen Termin.",
-      },
-    },
   },
   jobs: {
     names: {

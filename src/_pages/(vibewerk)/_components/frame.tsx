@@ -37,14 +37,16 @@ const MENU = [
 ] as const;
 
 export const CONTACT_ID = "contact";
+/** The section where the yellow note becomes an app. */
+export const YOURS_ID = "your-app";
 
 /**
  * The look of this site: petrol, and yellow for what belongs to the visitor:
  * their sentence and the app built from it. The other tokens are the ones of
  * the shared components, so everything inside follows them.
  */
-const THEME = cn(
-  "[--site-yours:#ffc72c] [--site-ground:#0b4350] [--site-ground-line:#2b6570] dark:[--site-yours:#dba81f] dark:[--site-ground:#0d3640] dark:[--site-ground-line:#28535d]",
+export const THEME = cn(
+  "[--site-yours:#ffc72c] [--site-ground:#0b4350] [--site-ground-line:#2b6570] [--site-paper:#ffffff] dark:[--site-yours:#f2bb2e] dark:[--site-ground:#0c323c] dark:[--site-ground-line:#28535d] dark:[--site-paper:#eceeec]",
   "[--color-background:#fcfcfb] [--color-foreground:#191b1c] [--color-card:#ffffff] [--color-card-foreground:#191b1c] [--color-popover:#ffffff] [--color-popover-foreground:#191b1c]",
   "[--color-muted:#f2f2f0] [--color-muted-foreground:#5b6062] [--color-border:#dcddda] [--color-input:#c9cbc7]",
   "[--color-primary:#0b5563] [--background-color-primary:#0b5563] [--color-primary-foreground:#ffffff] [--color-ring:#0b5563]",

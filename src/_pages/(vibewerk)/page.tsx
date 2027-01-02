@@ -2,24 +2,27 @@ import type { Metadata } from "next";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import { metadataGenerator } from "next-vibe/core/i18n/core/metadata";
 import { toTranslatedKey } from "next-vibe/core/i18n/core/scoped-translation";
+import { Div } from "next-vibe/ui/components/div";
+import { Link } from "next-vibe/ui/components/link";
 import type { JSX } from "react";
 
+import { AppWall } from "./_components/app-wall";
 import { Cost } from "./_components/cost";
-import { Day } from "./_components/day";
 import { Duties } from "./_components/duties";
 import { EnquiryDraftProvider } from "./_components/enquiry-draft";
 import { EnquirySection } from "./_components/enquiry-section";
-import { SiteFrame } from "./_components/frame";
+import { SiteFrame, YOURS_ID } from "./_components/frame";
 import { Hero } from "./_components/hero";
 import { IndustryCards } from "./_components/industry-cards";
 import { ProductData } from "./_components/product-data";
-import { Band, Headline } from "./_components/section";
-import type { SiteApp } from "./_components/site-app";
+import { Band, Headline, Lead } from "./_components/section";
+import { mixApps, type SiteApp } from "./_components/site-app";
 import { readSiteApps } from "./_components/site-apps.server";
 import { Trust } from "./_components/trust";
 import { Wishes } from "./_components/wish";
 import { scopedTranslation } from "./i18n";
 import { scopedTranslation as industriesTranslation } from "./industries/i18n";
+import { APPS_PATH } from "./offer";
 import { site } from "./site";
 
 export const dynamic = "force-static";
@@ -68,9 +71,28 @@ export function TanstackPage({ locale, apps }: StartPageData): JSX.Element {
       <EnquiryDraftProvider>
         <Hero locale={locale} apps={apps} />
         <Band>
-          <Day locale={locale} apps={apps} />
+          <Div className="mb-10 flex flex-col items-center text-center xl:mb-20">
+            <Headline size="page">
+              {t("wall.title", { count: apps.length })}
+            </Headline>
+            <Lead className="mt-4 max-w-none xl:mt-6 xl:text-2xl">
+              {t("wall.text")}
+            </Lead>
+          </Div>
+          <AppWall
+            locale={locale}
+            apps={mixApps(apps)}
+            yoursHref={`#${YOURS_ID}`}
+            short
+          />
+          <Link
+            href={`/${locale}/${APPS_PATH}`}
+            className="mt-7 flex min-h-12 items-center justify-center text-lg font-semibold underline underline-offset-4 sm:hidden"
+          >
+            {t("jobs.all", { count: apps.length })}
+          </Link>
         </Band>
-        <Band ground="yours">
+        <Band id={YOURS_ID} ground="yours">
           <Wishes locale={locale} />
         </Band>
         <Band>

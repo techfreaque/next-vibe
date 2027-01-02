@@ -1,0 +1,217 @@
+"use client";
+
+import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
+import { AppTile } from "next-vibe/help-tool/apps/tile";
+import { appTileTone } from "next-vibe/help-tool/shell/app-tones";
+import { Button } from "next-vibe/ui/components/button";
+import {
+  Dialog,
+  DialogContent,
+  DialogTitle,
+} from "next-vibe/ui/components/dialog";
+import { Div } from "next-vibe/ui/components/div";
+import { X } from "next-vibe/ui/components/icons/X";
+import { MotionDiv } from "next-vibe/ui/components/motion";
+import { Span } from "next-vibe/ui/components/span";
+import { useLogger } from "next-vibe/ui/hooks/use-logger";
+import { useReducedMotion } from "next-vibe/ui/hooks/use-reduced-motion";
+import { getScreenHeight, getScreenWidth } from "next-vibe/ui/lib/screen";
+import { cn } from "next-vibe/unified-ui/_shared/cn";
+import { Icon } from "next-vibe/unified-ui/widgets/form-fields/icon-field/icon-component";
+import type { JSX } from "react";
+import { useCallback, useEffect, useState } from "react";
+
+import { scopedTranslation } from "../i18n";
+import type { Screen } from "./app-facts";
+import { AppScreenBody } from "./app-screen";
+import { Window } from "./app-window";
+import { THEME } from "./frame";
+import { COMPANY_JOBS, type SampleJob } from "./sample-company/jobs";
+import { SampleStage } from "./sample-company/stage";
+import type { SiteApp } from "./site-app";
+
+/** The middle of a note on the screen, and how wide it is. */
+export interface Place {
+  x: number;
+  y: number;
+  width: number;
+}
+
+/** Shown until the company can really do the job. */
+const STILLS: Partial<Record<SampleJob, Screen>> = {
+  reminder: "reminder",
+  payment: "bank",
+  cable: "replenishment",
+  leave: "timeOff",
+};
+
+/** A letter needs less room than a table. */
+const SIZES = {
+  letter: {
+    width: 800,
+    className:
+      "md:h-[min(37rem,calc(100dvh-4rem))] md:w-[min(50rem,calc(100vw-4rem))]",
+  },
+  table: {
+    width: 1120,
+    className:
+      "md:h-[min(47rem,calc(100dvh-4rem))] md:w-[min(70rem,calc(100vw-4rem))]",
+  },
+} as const;
+/** From here up the window floats, below it fills the screen. */
+const FLOATS_FROM = 768;
+
+/** Time to read what the app says before the window goes. */
+const READ_MS = 1600;
+const FLIGHT_S = 0.42;
+
+/**
+ * A note grown to the window of its app. It starts where the note lies, and
+ * when the job is done it shrinks back there, with the colour of the app.
+ */
+export function DeskWindow({
+  locale,
+  app,
+  job,
+  from,
+  face,
+  onDone,
+  onClose,
+}: {
+  locale: CountryLanguage;
+  app: SiteApp;
+  job: SampleJob;
+  from: Place;
+  /** What stands on the note. */
+  face: string;
+  onDone: () => void;
+  onClose: (finished: boolean) => void;
+}): JSX.Element {
+  const { t } = scopedTranslation.scopedT(locale);
+  const logger = useLogger();
+  const still = useReducedMotion();
+  const [finished, setFinished] = useState(false);
+  const [leaving, setLeaving] = useState(false);
+  const leave = useCallback((): void => setLeaving(true), []);
+
+  useEffect(() => {
+    if (!finished) {
+      return undefined;
+    }
+    const timer = setTimeout(leave, READ_MS);
+    return (): void => clearTimeout(timer);
+  }, [finished, leave]);
+  useEffect(() => {
+    if (!leaving) {
+      return undefined;
+    }
+    const timer = setTimeout(
+      () => {
+        if (finished) {
+          onDone();
+        }
+        onClose(finished);
+      },
+      still ? 0 : FLIGHT_S * 1000,
+    );
+    return (): void => clearTimeout(timer);
+  }, [leaving, finished, still, onDone, onClose]);
+
+  const size = job === "reminder" ? SIZES.letter : SIZES.table;
+  const screenWidth = getScreenWidth(logger);
+  const width =
+    screenWidth < FLOATS_FROM
+      ? screenWidth
+      : Math.min(size.width, screenWidth - 64);
+  const note = {
+    x: from.x - screenWidth / 2,
+    y: from.y - getScreenHeight(logger) / 2,
+    scale: from.width / width,
+  };
+  const open = { x: 0, y: 0, scale: 1, opacity: 1 };
+  const away = finished ? { ...note, scale: note.scale / 3 } : note;
+  const flight = {
+    duration: still ? 0 : FLIGHT_S,
+    ease: [0.3, 0, 0.1, 1] as [number, number, number, number],
+  };
+  const real = COMPANY_JOBS.trade.includes(job);
+  const picture = STILLS[job];
+  return (
+    <Dialog open onOpenChange={leave}>
+      <DialogContent
+        overlayClassName={cn(
+          "bg-[#04222a]/75 transition-opacity duration-300",
+          leaving && "opacity-0",
+        )}
+        startOnDialog
+        // The place around the window belongs to the backdrop: a tap there closes.
+        className={cn(
+          THEME,
+          "!pointer-events-none top-0 left-0 flex h-dvh max-w-none translate-x-0 translate-y-0 items-center justify-center border-0 bg-transparent p-0 shadow-none !animate-none sm:rounded-none [&>button]:hidden",
+        )}
+      >
+        <MotionDiv
+          initial={still ? open : { ...note, opacity: 1 }}
+          animate={leaving && !still ? { ...away, opacity: 1 } : open}
+          transition={flight}
+          className={cn(
+            "pointer-events-auto relative h-full w-full",
+            size.className,
+          )}
+        >
+          <Window
+            icon={<AppTile app={app} size="small" />}
+            name={app.name}
+            note={t("sample.note")}
+            end={
+              <Button
+                variant="ghost"
+                aria-label={t("desk.back")}
+                onClick={leave}
+                className="-mr-2 size-11 shrink-0 p-0"
+              >
+                <X className="size-5" />
+              </Button>
+            }
+            className="flex h-full flex-col border-0 max-md:rounded-none"
+          >
+            <DialogTitle className="sr-only">{face}</DialogTitle>
+            {real || !picture ? (
+              <SampleStage
+                locale={locale}
+                start={{ job }}
+                onDone={() => setFinished(true)}
+                className="flex-1"
+              />
+            ) : (
+              <Div className="min-h-0 flex-1 overflow-y-auto">
+                <AppScreenBody locale={locale} screen={picture} />
+              </Div>
+            )}
+          </Window>
+          {/* The note itself, over the window while it grows or shrinks. */}
+          <MotionDiv
+            initial={{ opacity: still ? 0 : 1 }}
+            animate={{ opacity: leaving && !still ? 1 : 0 }}
+            transition={{ duration: still ? 0 : FLIGHT_S * 0.6 }}
+            className={cn(
+              "pointer-events-none absolute inset-0 grid place-items-center overflow-hidden md:rounded-xl",
+              finished ? appTileTone(app.key) : "bg-[var(--site-paper)]",
+            )}
+          >
+            {finished ? (
+              <Icon icon={app.icon} className="size-1/3" />
+            ) : (
+              <Span
+                aria-hidden={true}
+                className="p-[8%] text-[2.6rem] leading-[1.08] font-bold tracking-[-0.02em] text-balance text-[#191b1c] md:text-[5.5rem] [font-family:'Bricolage_Grotesque_Variable',var(--font-sans)]"
+              >
+                {face}
+              </Span>
+            )}
+          </MotionDiv>
+        </MotionDiv>
+      </DialogContent>
+    </Dialog>
+  );
+}

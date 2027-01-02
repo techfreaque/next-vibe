@@ -31,3 +31,15 @@ export function groupApps(
     apps: pickApps(apps, keys),
   }));
 }
+
+/** One app of every job in turn, so that the first ones show the whole range. */
+export function mixApps(apps: readonly SiteApp[]): SiteApp[] {
+  const groups = groupApps(apps).map((group) => group.apps);
+  const longest = groups.reduce(
+    (most, { length }) => Math.max(most, length),
+    0,
+  );
+  return [...Array(longest).keys()].flatMap((turn) =>
+    groups.flatMap((group) => group[turn] ?? []),
+  );
+}

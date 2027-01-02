@@ -79,6 +79,12 @@ export function HeadActions({
   );
 }
 
+/** The way to send a wish: the one button in the colour of the visitor. */
+export const YELLOW_BUTTON = cn(
+  BUTTON,
+  "bg-[var(--site-yours)] text-[#191b1c] hover:bg-[var(--site-yours)]/90",
+);
+
 /** The one button of a head, and the quieter link beside it. */
 export function YellowActions({
   locale,
@@ -90,13 +96,7 @@ export function YellowActions({
   const { t } = scopedTranslation.scopedT(locale);
   return (
     <Div className="flex flex-col gap-x-6 gap-y-1 sm:flex-row sm:items-center">
-      <Button
-        asChild
-        className={cn(
-          BUTTON,
-          "bg-[var(--site-yours)] text-[#191b1c] hover:bg-[var(--site-yours)]/90",
-        )}
-      >
+      <Button asChild className={YELLOW_BUTTON}>
         <Link href={`#${CONTACT_ID}`}>{t("hero.action")}</Link>
       </Button>
       {children}

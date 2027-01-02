@@ -16,37 +16,49 @@ export const translations = {
     account: "Account",
   },
   hero: {
-    title: "One program\nfor the whole business.",
-    text: "{{count}} apps for invoices, stock, purchasing and hours. For trades, offices and town halls. If one is missing, say so, and the AI adds it.",
+    title: "Go home\nwith a clear desk.",
+    text: "Invoices, hours, stock, staff: Vibewerk is one program for the whole business. Pick up a note.",
     action: "Ask for a quote",
     price: "One price for everyone, not per person",
-    terms: "Cancel any month. Open source.",
   },
-  program: {
-    try: "Click an app to open it.",
-    back: "All apps",
-    more: "More on this app",
+  /** An evening at the sample company. Each note opens the real app. */
+  desk: {
+    sample:
+      "An evening at Whitfield Electric, 12 people. Example with sample data.",
+    left: "{{count}} notes left.",
+    lastOne: "One note left.",
+    clear: "The desk is clear.",
+    again: "Put the notes back",
+    back: "Put the note back",
+    yours: "And what is on yours?",
+    notes: {
+      reminder: {
+        text: "Dr Marsh's practice hasn't paid.",
+        done: "The reminder is out.",
+      },
+      payment: {
+        text: "Harbour Guest House has paid. But which invoice?",
+        done: "Bank and invoice agree.",
+      },
+      cable: {
+        text: "The cable is running out.",
+        done: "The draft order is ready.",
+      },
+      leave: {
+        text: "Lena wants time off.",
+        done: "Lena's leave is approved.",
+      },
+    },
+  },
+  wall: {
+    title: "{{count}} apps are already here.\nThe next one is yours.",
+    text: "All are included in the price. Switch off what you don't need.",
+    yours: { name: "Your app", question: "What else do you need?" },
   },
   day: {
-    title: "The jobs that keep waiting.",
-    label: "Moments from a working day",
     letter: "Here is the reminder:",
     approve: "Looks good, send it",
     decline: "No, don't send it",
-    moments: {
-      remind: {
-        title: "Dr Marsh's practice hasn't paid.",
-        text: "The AI writes the reminder. You read it over and approve it.",
-      },
-      stock: {
-        title: "The cable is running low.",
-        text: "See what is left, what is reserved and what is already on order.",
-      },
-      tasks: {
-        title: "Who is going to Nora Bennett?",
-        text: "Every task has a name and a date.",
-      },
-    },
   },
   jobs: {
     names: {

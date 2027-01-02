@@ -1,17 +1,17 @@
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
+import { Button } from "next-vibe/ui/components/button";
 import { Div } from "next-vibe/ui/components/div";
 import { Link } from "next-vibe/ui/components/link";
-import { P } from "next-vibe/ui/components/typography";
 import type { JSX } from "react";
 
 import { scopedTranslation } from "../i18n";
-import { APPS_PATH } from "../offer";
-import { HeadActions, HeadGrid } from "./page-head";
-import { Program } from "./program";
+import { Desk } from "./desk";
+import { CONTACT_ID } from "./frame";
+import { YELLOW_BUTTON } from "./page-head";
 import { Band, Headline, Lead } from "./section";
 import type { SiteApp } from "./site-app";
 
-/** What it is, for whom, what to do next, and the program itself. */
+/** What it is, what to do next, and a desk full of notes to clear. */
 export function Hero({
   locale,
   apps,
@@ -21,29 +21,24 @@ export function Hero({
 }): JSX.Element {
   const { t } = scopedTranslation.scopedT(locale);
   return (
-    <Band ground="petrol" className="py-10 md:py-14 xl:py-16">
-      <HeadGrid
-        title={
-          <Headline size="hero" first>
-            {t("hero.title")}
-          </Headline>
-        }
-      >
-        <Lead className="text-white/90">
-          {t("hero.text", { count: apps.length })}
+    <Band
+      ground="petrol"
+      className="pt-7 pb-8 md:pt-14 md:pb-16 xl:pt-11 xl:pb-16 2xl:pt-20 2xl:pb-24"
+    >
+      <Div className="flex flex-col items-center text-center">
+        <Headline size="desk" first>
+          {t("hero.title")}
+        </Headline>
+        <Lead className="mt-4 max-w-[46rem] text-white/90 xl:mt-6 xl:text-2xl xl:leading-normal">
+          {t("hero.text")}
         </Lead>
-        <Div>
-          <HeadActions locale={locale} />
-          <P className="mt-2 text-base text-white/90">{t("hero.terms")}</P>
-        </Div>
-      </HeadGrid>
-      <Program locale={locale} apps={apps} />
-      <Link
-        href={`/${locale}/${APPS_PATH}`}
-        className="mt-5 inline-flex min-h-11 items-center text-lg font-semibold underline underline-offset-4"
-      >
-        {t("jobs.all", { count: apps.length })}
-      </Link>
+        <Button asChild className={`${YELLOW_BUTTON} mt-5 xl:mt-7`}>
+          <Link href={`#${CONTACT_ID}`}>{t("hero.action")}</Link>
+        </Button>
+      </Div>
+      <Div className="mt-7 xl:mt-10 2xl:mt-16">
+        <Desk locale={locale} apps={apps} />
+      </Div>
     </Band>
   );
 }

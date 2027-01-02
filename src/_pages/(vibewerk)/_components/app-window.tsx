@@ -37,6 +37,7 @@ export function Window({
   name,
   menus = [],
   note,
+  end,
   className,
   children,
 }: {
@@ -44,6 +45,8 @@ export function Window({
   name: string;
   menus?: readonly string[];
   note: string;
+  /** Stands at the right end of the bar, for example what closes the window. */
+  end?: ReactNode;
   className?: string;
   children: ReactNode;
 }): JSX.Element {
@@ -67,6 +70,7 @@ export function Window({
         <Span className="ml-auto shrink-0 text-xs text-muted-foreground">
           {note}
         </Span>
+        {end}
       </Div>
       {children}
     </Div>
