@@ -401,13 +401,17 @@ export const translations = {
     privacy: "Privacy",
     technology: "Technology",
   },
+  missing: {
+    metaTitle: "Page not found",
+    title: "Nothing here.\nPlenty over there.",
+    text: "This page does not exist, or no longer does. You find all apps and the prices here:",
+  },
   imprint: {
     title: "Legal notice",
     description: "Provider details of {{name}}.",
     provider: "Provider",
     contact: "Contact",
     responsible: "Responsible for the content",
-    relation: "{{name}} and unbottled.ai have the same operator.",
   },
   privacy: {
     title: "Privacy",

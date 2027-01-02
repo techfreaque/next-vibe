@@ -122,7 +122,7 @@ export function Program({
               <P className="px-4 pb-4 text-base font-semibold sm:px-8">
                 {t("program.try")}
               </P>
-              <Div className="grid grid-cols-3 gap-x-2 gap-y-3 px-2 hyphens-auto max-sm:[&>*:nth-child(n+13)]:hidden sm:grid-cols-5 sm:gap-y-5 sm:px-6 lg:grid-cols-7 xl:grid-cols-10">
+              <Div className="grid grid-cols-3 gap-x-2 gap-y-3 px-2 hyphens-auto max-sm:[&>*:nth-child(n+10)]:hidden sm:grid-cols-5 sm:gap-y-5 sm:px-6 lg:grid-cols-7 xl:grid-cols-10">
                 {apps.map((app) => (
                   <Span key={app.key} className="grid min-w-0">
                     <LauncherAppTile

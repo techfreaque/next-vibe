@@ -402,13 +402,17 @@ export const translations: typeof enTranslations = {
     privacy: "Datenschutz",
     technology: "Technik",
   },
+  missing: {
+    metaTitle: "Seite nicht gefunden",
+    title: "Hier ist nichts.\nDort schon.",
+    text: "Diese Seite gibt es nicht oder nicht mehr. Alle Apps und die Preise finden Sie hier:",
+  },
   imprint: {
     title: "Impressum",
     description: "Anbieterkennzeichnung von {{name}}.",
     provider: "Anbieter",
     contact: "Kontakt",
     responsible: "Verantwortlich für den Inhalt",
-    relation: "{{name}} und unbottled.ai haben denselben Betreiber.",
   },
   privacy: {
     title: "Datenschutz",

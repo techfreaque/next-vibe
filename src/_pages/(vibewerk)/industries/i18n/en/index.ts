@@ -50,20 +50,6 @@ export const translations = {
       quote: "“My people should enter where they were and for how long.”",
       question: "Should they also report what is still missing?",
       reply: "Yes, then I can order it right away.",
-      tasks: {
-        first: {
-          title: "Connect the wall charger at the Bergers",
-          project: "Electrics",
-        },
-        second: {
-          title: "Replace radiators at Pension Huber",
-          project: "Heating",
-        },
-        third: {
-          title: "Order cable for Autohaus Lindner",
-          project: "Purchasing",
-        },
-      },
     },
     townHall: {
       name: "Town hall",
@@ -72,16 +58,16 @@ export const translations = {
       text: "Decisions, contracts, keys: in a town hall exactly one person knows. And they are on holiday.",
       things: {
         first: {
-          title: "Decisions become tasks",
-          text: "Each has a name and a date. At the next meeting you know what is done.",
+          title: "The council wants a new lamp",
+          text: "The playground is dark. The decision becomes a task with a name and a date, and at the next meeting you know whether the lamp is up.",
         },
         second: {
-          title: "Leave without a circular",
-          text: "Request it, approve it, done. You see at once who else is away.",
+          title: "Sabine Koller wants a holiday",
+          text: "Request it, approve it, done. The lamp is due before that. Whoever else is away is in the same list.",
         },
         third: {
-          title: "No bill gets lost",
-          text: "Each one is here with supplier, amount and date. Only what is approved gets paid.",
+          title: "The lamp is up, the bill is in",
+          text: "Licht & Leitung gets paid once the bill is approved. Until then it waits here, with its amount and date.",
         },
       },
       know: {
@@ -124,16 +110,16 @@ export const translations = {
       text: "For law firms, planners and everyone with more files than shelves.",
       things: {
         first: {
-          title: "The next step for every file",
-          text: "Who does what, and by when? It stands with the task and not in one colleague's head.",
+          title: "It's in the contract. And that is here.",
+          text: "Phone, copier, database: one list with partner, cost and deadline. No folder, no colleague to ask first.",
         },
         second: {
-          title: "Ask instead of searching",
-          text: "Write what you want to know. The AI looks it up and shows where the answer comes from.",
+          title: "How long can we still get out?",
+          text: "You ask when you can cancel the phone. The AI checks the list and shows where the answer comes from.",
         },
         third: {
-          title: "The month goes to your accountant",
-          text: "One download in DATEV format, with entries and documents. You see beforehand what is still missing.",
+          title: "The deadline speaks up by itself",
+          text: "Before the phone contract renews, you get a message. Even in the week when nobody thinks of it.",
         },
       },
       know: {
@@ -155,18 +141,16 @@ export const translations = {
       quote: "“For every case I need the other side and the limitation date.”",
       question: "Should I also record when the claim expires?",
       reply: "Yes, always.",
-      tasks: {
-        first: {
-          title: "File the claim for Autohaus Lindner",
-          project: "Sales law",
+      contracts: {
+        copier: {
+          title: "Copier",
+          partner: "Bürotechnik Nord",
+          news: "Copier: cancel by {{date}}",
         },
-        second: {
-          title: "Request the file in the Huber case",
-          project: "Building law",
-        },
-        third: {
-          title: "Send the invoice to Monika Berger",
-          project: "Billing",
+        database: {
+          title: "Legal database",
+          partner: "Verlag Recht & Praxis",
+          news: "Legal database ends on {{date}}",
         },
       },
     },
@@ -177,16 +161,16 @@ export const translations = {
       text: "Here every finding becomes a task with a deadline and a name. None of them waits for the next audit.",
       things: {
         first: {
-          title: "Every finding becomes a task",
-          text: "Who does it, by when, and how far along is it? One line tells you.",
+          title: "A finding gets a name",
+          text: "Old administrator accounts, says the audit report. Here Emre Kaya locks them, the date is next to it, and everyone sees how far along it is.",
         },
         second: {
-          title: "Know what is open every morning",
-          text: "The AI goes through the open tasks at 7. Nobody has to remember it.",
+          title: "At seven the AI takes a look",
+          text: "Every morning it goes through what is open. If the accounts are still not locked, they are on the list.",
         },
         third: {
-          title: "The AI asks before it acts",
-          text: "You decide what it needs a yes for. Here it wants to send an e-mail and waits. Try it.",
+          title: "Then it reminds Emre Kaya",
+          text: "The e-mail is written and waits for your yes. You decide what the AI has to ask for first. Try it.",
         },
       },
       know: {

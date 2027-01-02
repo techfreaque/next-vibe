@@ -53,20 +53,6 @@ export const translations: typeof enTranslations = {
         "„Meine Leute sollen abends eintragen, wo sie waren und wie lange.“",
       question: "Sollen sie auch melden, was noch fehlt?",
       reply: "Ja, dann kann ich es gleich bestellen.",
-      tasks: {
-        first: {
-          title: "Wallbox bei Familie Berger anschließen",
-          project: "Elektro",
-        },
-        second: {
-          title: "Heizkörper in der Pension Huber tauschen",
-          project: "Heizung",
-        },
-        third: {
-          title: "Kabel für Autohaus Lindner bestellen",
-          project: "Einkauf",
-        },
-      },
     },
     townHall: {
       name: "Rathaus",
@@ -75,16 +61,16 @@ export const translations: typeof enTranslations = {
       text: "Beschlüsse, Verträge, Schlüssel: Im Rathaus weiß das immer genau einer. Und der hat gerade Urlaub.",
       things: {
         first: {
-          title: "Aus Beschlüssen werden Aufgaben",
-          text: "Jede hat einen Namen und einen Termin. In der nächsten Sitzung wissen Sie, was erledigt ist.",
+          title: "Der Rat beschließt eine neue Lampe",
+          text: "Am Spielplatz ist es dunkel. Aus dem Beschluss wird eine Aufgabe mit Namen und Termin, und zur nächsten Sitzung wissen Sie, ob die Lampe hängt.",
         },
         second: {
-          title: "Urlaub ohne Umlaufmappe",
-          text: "Antrag stellen, freigeben, fertig. Sie sehen gleich, wer in der Zeit noch fehlt.",
+          title: "Sabine Koller will in den Urlaub",
+          text: "Antrag stellen, freigeben, fertig. Die Lampe ist vorher fällig. Wer sonst noch fehlt, steht in derselben Liste.",
         },
         third: {
-          title: "Rechnungen gehen nicht unter",
-          text: "Jede steht hier mit Lieferant, Betrag und Termin. Bezahlt wird erst, was freigegeben ist.",
+          title: "Die Lampe hängt, die Rechnung ist da",
+          text: "Licht & Leitung bekommt sein Geld, sobald die Rechnung freigegeben ist. Bis dahin steht sie hier, mit Betrag und Termin.",
         },
       },
       know: {
@@ -128,16 +114,16 @@ export const translations: typeof enTranslations = {
       text: "Für Kanzleien, Planungsbüros und alle, bei denen die Regale nicht mehr reichen.",
       things: {
         first: {
-          title: "Zu jeder Akte der nächste Schritt",
-          text: "Wer macht was, und bis wann? Das steht bei der Aufgabe und nicht im Kopf einer Kollegin.",
+          title: "Steht im Vertrag. Und der steht hier.",
+          text: "Telefon, Kopierer, Datenbank: eine Liste mit Partner, Kosten und Frist. Kein Ordner, kein Kollege, den Sie erst fragen müssen.",
         },
         second: {
-          title: "Fragen statt suchen",
-          text: "Sie schreiben, was Sie wissen wollen. Die KI sieht nach und zeigt, woher die Antwort kommt.",
+          title: "Bis wann kommen wir da raus?",
+          text: "Sie fragen, wann Sie das Telefon kündigen können. Die KI sieht in der Liste nach und zeigt, woher die Antwort kommt.",
         },
         third: {
-          title: "Der Monat geht ans Steuerbüro",
-          text: "Ein Download im DATEV-Format, mit Buchungen und Belegen. Was noch fehlt, sehen Sie vorher.",
+          title: "Die Frist meldet sich von selbst",
+          text: "Bevor sich der Telefonvertrag verlängert, bekommen Sie eine Nachricht. Auch in der Woche, in der keiner daran denkt.",
         },
       },
       know: {
@@ -159,18 +145,16 @@ export const translations: typeof enTranslations = {
       quote: "„Bei jedem Mandat brauche ich Gegenseite und Verjährung.“",
       question: "Soll ich auch festhalten, wann der Anspruch verjährt?",
       reply: "Ja, unbedingt.",
-      tasks: {
-        first: {
-          title: "Klage für Autohaus Lindner einreichen",
-          project: "Kaufrecht",
+      contracts: {
+        copier: {
+          title: "Kopierer",
+          partner: "Bürotechnik Nord",
+          news: "Kopierer: kündbar bis {{date}}",
         },
-        second: {
-          title: "Akte im Fall Huber anfordern",
-          project: "Baurecht",
-        },
-        third: {
-          title: "Rechnung an Monika Berger schicken",
-          project: "Abrechnung",
+        database: {
+          title: "Fachdatenbank",
+          partner: "Verlag Recht & Praxis",
+          news: "Fachdatenbank endet am {{date}}",
         },
       },
     },
@@ -181,16 +165,16 @@ export const translations: typeof enTranslations = {
       text: "Hier wird aus jedem Befund eine Aufgabe, mit Frist und Namen. So bleibt keiner bis zur nächsten Prüfung liegen.",
       things: {
         first: {
-          title: "Aus jedem Befund wird eine Aufgabe",
-          text: "Wer macht es, bis wann, und wie weit ist es? Das steht in einer Zeile.",
+          title: "Ein Befund bekommt einen Namen",
+          text: "Alte Administratorkonten, steht im Prüfbericht. Hier sperrt sie Emre Kaya, der Termin steht daneben, und jeder sieht, wie weit er ist.",
         },
         second: {
-          title: "Jeden Morgen wissen, was offen ist",
-          text: "Die KI geht die offenen Aufgaben um 7 Uhr durch. Niemand muss daran denken.",
+          title: "Um sieben sieht die KI nach",
+          text: "Jeden Morgen geht sie durch, was offen ist. Sind die Konten noch nicht gesperrt, stehen sie mit auf der Liste.",
         },
         third: {
-          title: "Die KI fragt, bevor sie etwas tut",
-          text: "Sie legen fest, wofür sie ein Ja braucht. Hier wartet eine E-Mail auf Ihre Freigabe. Probieren Sie es aus.",
+          title: "Dann erinnert sie Emre Kaya",
+          text: "Die E-Mail ist geschrieben und wartet auf Ihr Ja. Wofür die KI erst fragen muss, legen Sie fest. Probieren Sie es aus.",
         },
       },
       know: {

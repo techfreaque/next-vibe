@@ -2,7 +2,6 @@ import type { Metadata } from "next";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import { metadataGenerator } from "next-vibe/core/i18n/core/metadata";
 import { toTranslatedKey } from "next-vibe/core/i18n/core/scoped-translation";
-import { P } from "next-vibe/ui/components/typography";
 import type { JSX } from "react";
 
 import { OperatorAddress, OperatorMail } from "../_components/operator";
@@ -52,12 +51,7 @@ export function TanstackPage({ locale }: ImprintPageData): JSX.Element {
       sections={[
         {
           title: t("imprint.provider"),
-          content: (
-            <>
-              <OperatorAddress locale={locale} />
-              <P className="mt-3">{t("imprint.relation", site)}</P>
-            </>
-          ),
+          content: <OperatorAddress locale={locale} />,
         },
         {
           title: t("imprint.contact"),

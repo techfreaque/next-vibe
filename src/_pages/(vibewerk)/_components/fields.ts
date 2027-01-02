@@ -52,14 +52,14 @@ export const FIELD_FACTS: Record<Field, FieldFacts> = {
   },
   office: {
     slug: "office",
-    screens: { first: "projects", second: "chat", third: "taxAdviser" },
+    screens: { first: "contracts", second: "chat", third: "notifications" },
     apps: [
       "contracts",
       "aiChat",
       "businessDocuments",
+      "messenger",
       "documents",
       "projects",
-      "contacts",
       "bank",
       "accounting",
     ],

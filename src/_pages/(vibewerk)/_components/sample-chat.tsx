@@ -35,7 +35,9 @@ import { scopedTranslation } from "../i18n";
 import { scopedTranslation as industriesTranslation } from "../industries/i18n";
 import { prices } from "../offer";
 import {
+  inWords,
   morningSchedule,
+  officeContracts,
   openJobs,
   PEOPLE,
   scheduleRequest,
@@ -310,14 +312,6 @@ export function FindingSample({
   );
 }
 
-function inWords(locale: CountryLanguage, day: Date): string {
-  return new Intl.DateTimeFormat(toIntlLocale(locale), {
-    day: "numeric",
-    month: "long",
-    timeZone: "UTC",
-  }).format(day);
-}
-
 function formatAmount(
   locale: CountryLanguage,
   amount: number,
@@ -386,9 +380,9 @@ export function ContractChatSample({
 }): JSX.Element {
   const { t } = scopedTranslation.scopedT(locale);
   const { tool, deadline } = useMemo(() => {
-    const { contracts: result } = appSamples(
-      samplesTranslation.scopedT(locale).t,
-      locale,
+    const result = officeContracts(
+      industriesTranslation.scopedT(locale).t,
+      appSamples(samplesTranslation.scopedT(locale).t, locale).contracts,
     );
     return {
       deadline: result.contracts.find(({ id }) => id === PHONE_CONTRACT_ID)

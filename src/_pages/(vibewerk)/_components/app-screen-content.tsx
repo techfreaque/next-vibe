@@ -16,7 +16,13 @@ import {
   ReminderSample,
   ScheduleChatSample,
 } from "./sample-chat";
-import { absencesOf, billsOf, openJobs } from "./sample-data";
+import {
+  officeContracts,
+  officeNews,
+  openJobs,
+  townHallAbsences,
+  townHallBills,
+} from "./sample-data";
 import { appSamples } from "./samples/app-samples";
 import { scopedTranslation as samplesTranslation } from "./samples/i18n";
 
@@ -40,18 +46,37 @@ export default function AppScreenContent({
       rows,
     );
     const { t: industriesT } = industriesTranslation.scopedT(locale);
-    return field
-      ? {
+    switch (field) {
+      case "townHall":
+        return {
           ...all,
           projects: openJobs(industriesT, field),
-          // The trade is the company of all other samples.
-          bills: field === "trade" ? all.bills : billsOf(field, all.bills),
-          timeOff:
-            all.timeOff && field !== "trade"
-              ? absencesOf(field, all.timeOff)
-              : all.timeOff,
-        }
-      : all;
+          bills: townHallBills(all.bills),
+          timeOff: all.timeOff && townHallAbsences(all.timeOff),
+        };
+      case "security":
+        return { ...all, projects: openJobs(industriesT, field) };
+      case "office": {
+        // The messages name contracts a short list leaves out.
+        const contracts = officeContracts(
+          industriesT,
+          appSamples(samplesTranslation.scopedT(locale).t, locale).contracts,
+        );
+        return {
+          ...all,
+          contracts,
+          notifications: officeNews(
+            industriesT,
+            locale,
+            contracts.contracts,
+            all.notifications,
+          ),
+        };
+      }
+      // The trade is the company of all other samples.
+      default:
+        return all;
+    }
   }, [locale, field, rows]);
   switch (screen) {
     case "chat":

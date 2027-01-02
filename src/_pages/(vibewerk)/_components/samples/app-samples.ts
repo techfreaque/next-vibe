@@ -70,7 +70,7 @@ function id(n: number): string {
   return `00000000-0000-4000-8000-${String(n).padStart(12, "0")}`;
 }
 
-function noon(date: string): Date {
+export function noon(date: string): Date {
   return new Date(`${date}T12:00:00Z`);
 }
 
@@ -142,7 +142,7 @@ function bills(calendar: SampleCalendar, count?: number): AppSamples["bills"] {
   const rows = (
     [
       ["KN-5521", KABEL, 1184, 1184, APPROVED, -4, 7],
-      ["LL-0318", LICHT, 742, 742, APPROVED, -6, 14],
+      [LAMP_BILL_NUMBER, LICHT, 742, 742, APPROVED, -6, 14],
       ["WK-2290", KRAEMER, 219, 219, APPROVED, -7, 21],
       ["KN-5480", KABEL, 960, 0, PAID, -26, 14],
       ["LL-0297", LICHT, 388, 0, PAID, -33, 14],
@@ -690,6 +690,10 @@ function purchasing(
   };
 }
 
+export const LAMP_BILL_NUMBER = "LL-0318";
+export const CARE_CONTRACT_ID = id(1010);
+export const CHECK_CONTRACT_ID = id(1011);
+export const VAN_CONTRACT_ID = id(1012);
 /** The contract the AI is asked about. */
 export const PHONE_CONTRACT_ID = id(1013);
 
@@ -705,10 +709,18 @@ function contracts(
   const { CUSTOMER, VENDOR } = ContractKind;
   const rows = (
     [
-      ["care", CUSTOMER, LINDNER, 240, 11, 8],
-      ["check", CUSTOMER, SOMMER, 85, CHECK_ENDS_IN_MONTHS, 2],
-      ["van", VENDOR, t("leasing"), 389, 7, NOTICE_IN_MONTHS],
-      ["phone", VENDOR, "Netz Süd", 64, 4, NOTICE_IN_MONTHS],
+      [CARE_CONTRACT_ID, "care", CUSTOMER, LINDNER, 240, 11, 8],
+      [
+        CHECK_CONTRACT_ID,
+        "check",
+        CUSTOMER,
+        SOMMER,
+        85,
+        CHECK_ENDS_IN_MONTHS,
+        2,
+      ],
+      [VAN_CONTRACT_ID, "van", VENDOR, t("leasing"), 389, 7, NOTICE_IN_MONTHS],
+      [PHONE_CONTRACT_ID, "phone", VENDOR, "Netz Süd", 64, 4, NOTICE_IN_MONTHS],
     ] as const
   ).slice(0, count);
   return {
@@ -717,12 +729,12 @@ function contracts(
     active: rows.length,
     actNow: 0,
     kindCounts: {
-      customer: rows.filter(([, kind]) => kind === CUSTOMER).length,
-      vendor: rows.filter(([, kind]) => kind === VENDOR).length,
+      customer: rows.filter(([, , kind]) => kind === CUSTOMER).length,
+      vendor: rows.filter(([, , kind]) => kind === VENDOR).length,
     },
     contracts: rows.map(
-      ([key, kind, partnerName, monthly, end, notice], index) => ({
-        id: id(1010 + index),
+      ([contractId, key, kind, partnerName, monthly, end, notice], index) => ({
+        id: contractId,
         contractNumber: `V-${String(31 - index)}`,
         title: t(`contracts.${key}`),
         kind,

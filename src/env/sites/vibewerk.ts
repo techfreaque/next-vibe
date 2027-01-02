@@ -31,6 +31,7 @@ export const site = defineSite({
     "/technology",
     "/imprint",
     "/privacy",
+    "/[...notFound]",
     "/tools/*",
     "/user/login",
     "/user/reset-password/*",

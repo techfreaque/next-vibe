@@ -8,6 +8,7 @@ import { Div } from "next-vibe/ui/components/div";
 import { ListItem } from "next-vibe/ui/components/list-item";
 import { H3, P } from "next-vibe/ui/components/typography";
 import { useLogger } from "next-vibe/ui/hooks/use-logger";
+import { cn } from "next-vibe/unified-ui/_shared/cn";
 import type { EndpointFormValues } from "next-vibe/unified-ui/_shared/react-types";
 import { createFormResolver } from "next-vibe/unified-ui/hooks/form-resolver";
 import { NavigationStackProvider } from "next-vibe/unified-ui/hooks/use-navigation-stack";
@@ -60,7 +61,13 @@ function Tool<TEndpoint extends CreateApiEndpointAny>({
   const refused = Object.keys(form.formState.errors).length > 0;
   return (
     <Div className="grid grid-cols-[minmax(0,1fr)] lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
-      <Div className="border-border p-5 max-lg:order-last max-lg:border-t sm:p-6 lg:border-r">
+      {/* On a phone the form says enough, until there is an own entry. */}
+      <Div
+        className={cn(
+          "border-border p-5 max-lg:order-last max-lg:border-t sm:p-6 lg:border-r",
+          added.length === 0 && "max-sm:hidden",
+        )}
+      >
         <H3 className="mb-4 text-lg font-semibold tracking-tight">
           {listTitle}
         </H3>
