@@ -35,6 +35,7 @@ import {
   scanToolCalls,
   stripEchoedToolResults,
   type ToolCallHoldKind,
+  unreadCallTags,
 } from "./prompt-tool-call-parser";
 import {
   hasStreamFailureReceipt,
@@ -1125,6 +1126,19 @@ export async function processStreamingResponseWithToolCalls(
               : []),
           ]
         : undefined;
+
+    // A new call format shows up here before a customer has to report it.
+    const unread =
+      allowToolCalls && toolIndex && !hasDetectedToolCalls
+        ? unreadCallTags(accumulatedContent, toolIndex)
+        : null;
+    if (unread) {
+      logger.warn("[PromptTools] Tool-call markup was shown as text", {
+        provider: providerName,
+        model,
+        tags: unread,
+      });
+    }
 
     // Release visible text not streamed yet: a held-back partial tag that
     // never became `<tool_calls>` ("... <" at the very end), or text that

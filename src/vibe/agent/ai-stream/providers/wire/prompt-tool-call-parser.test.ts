@@ -18,6 +18,7 @@ import {
   parseToolCalls,
   stripEchoedToolResults,
   tryParseToolCallsJson,
+  unreadCallTags,
 } from "./prompt-tool-call-parser";
 import { processStreamingResponseWithToolCalls } from "./streaming-tool-call-processor";
 import {
@@ -1114,6 +1115,24 @@ describe("namespaced calls behind a recipient header (prod 2027-01-02, Arya)", (
       const result = await stream(chunks(content, 4));
       expect(result.text).toBe(content);
       expect(result.calls).toEqual([]);
+    }
+  });
+});
+
+describe("call markup in a format nobody taught the parser", () => {
+  it("names the tags of an unread call, and no ordinary answer", () => {
+    expect(
+      unreadCallTags(
+        'run<x:call name="execute-tool"><x:arg name="toolName">secret</x:arg></x:call>',
+        indexPromptTools(TOOLS) ?? new Map(),
+      ),
+    ).toEqual(["x:call[name]", "x:arg[name]"]);
+    for (const content of [
+      'Write <call name="execute-tool"> to start one.',
+      '<input name="email"></form>',
+      "a < b",
+    ]) {
+      expect(unreadCallTags(content, indexPromptTools(TOOLS) ?? new Map())).toBeNull();
     }
   });
 });

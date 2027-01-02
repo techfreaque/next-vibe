@@ -681,6 +681,28 @@ export function maskedMarkupTailShape(body: string): string {
 }
 
 /**
+ * Tags of an answer that names an offered tool in a tag and ends on a closing
+ * tag, yet was read as no call: a format this parser does not know, which the
+ * user gets as text. null = an ordinary answer.
+ */
+export function unreadCallTags(
+  content: string,
+  tools: PromptToolIndex,
+): string[] | null {
+  if (!/<\/[^<>]{1,40}>\s*$/.test(content)) {
+    return null;
+  }
+  for (const match of content.matchAll(
+    /<[^<>]{1,40}\sname\s*=\s*["']([\w.:-]{1,64})["']/g,
+  )) {
+    if (tools.has(match[1])) {
+      return markupTagNames(content.slice(match.index));
+    }
+  }
+  return null;
+}
+
+/**
  * Tags of the block with the names of their attributes, without any value:
  * `invoke[name]`. The masked shape alone cannot say which format it was.
  */
