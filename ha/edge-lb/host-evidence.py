@@ -2399,10 +2399,11 @@ def collect_journald(db, private, env, cfg, start, end):
         if message == "Docker DNS resolver query failed":
             query = docker_dns_query_key(entry)
             parts = docker_dns_question_parts(query[1]) if query else None
-            if parts and parts[1] == "MX":
-                # MX lookups come from the app's signup address check, i.e. a
-                # domain a visitor typed. A dead domain is that visitor's
-                # input, not our resolver path; one dig per upstream proves it.
+            if parts:
+                # The app looks up names it is handed: a signup address, a page
+                # to fetch. A domain whose own DNS is dead fails everywhere
+                # (prod 2027-01-02, 18 A/AAAA timeouts for one such name), not
+                # on our resolver path; one dig per upstream proves it.
                 if parts not in dns_rechecked and len(dns_rechecked) < DNS_RECHECK_LIMIT:
                     dns_rechecked[parts] = dns_domain_is_dead(
                         parts[0], parts[1], docker_dns_upstreams()
