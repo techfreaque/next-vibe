@@ -3854,3 +3854,31 @@ it("counts identity refusals of foreign documents and keeps those of our own pag
     );
   }
 });
+
+it("counts a preview bot opening a shared Cortex download link", async () => {
+  useProxyAttestedCallers();
+  const logger = serverLogger.createEndpointLogger(false, defaultLocale);
+  const warn = mock<EndpointLogger["warn"]>();
+  const info = mock<EndpointLogger["info"]>();
+  spyOn(serverLogger, "createEndpointLogger").mockReturnValue({
+    ...logger,
+    warn,
+    info,
+  });
+  // Prod j2vjoA 2027-01-02: a messenger fetching a shared file link.
+  const preview = request(
+    `/api/${defaultLocale}/vibe/agent/cortex/read?path=%2Fdocuments%2Fa.pdf&download=true`,
+    "GET",
+    "consent=1",
+  );
+  preview.headers.set("user-agent", "TelegramBot (like TwitterBot)");
+  preview.headers.set(HTTP_CALLER_ADDRESS_HEADER, "ha-edge:192.0.2.231");
+  preview.headers.set("x-forwarded-for", "192.0.2.231");
+
+  expect((await middleware(preview, options)).status).toBe(401);
+  expect(info).toHaveBeenCalledWith(
+    OperationalOutcome.EXTERNAL_FETCHER_ATTACHMENT_REFUSED,
+    expect.objectContaining({ method: "GET" }),
+  );
+  expect(warn).not.toHaveBeenCalled();
+});

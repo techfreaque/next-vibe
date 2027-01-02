@@ -1578,7 +1578,11 @@ export async function middleware(
           httpCaller: externalCaller,
           refusalGuardEvidence: guardEvidence,
           attachmentTargetTag: createHash("sha256")
-            .update(routeSegments.slice(-2).join("/"))
+            .update(
+              attachmentRequest
+                ? routeSegments.slice(-2).join("/")
+                : (request.nextUrl.searchParams.get("path") ?? ""),
+            )
             .digest("base64url")
             .slice(0, 12),
         });
@@ -1729,15 +1733,20 @@ export async function middleware(
         botLikeCaller && caller.ipSource === "ha-edge"
           ? await verifyCrawler(userAgent, caller.ip)
           : null;
+      const cortexDownload =
+        routePath === "vibe/agent/cortex/read" &&
+        request.method === "GET" &&
+        request.nextUrl.searchParams.get(CORTEX_DOWNLOAD_PARAM) === "true";
       if (
-        attachment &&
+        (attachment || cortexDownload) &&
         botLikeCaller &&
         leadIdCheck === LeadIdCheckResult.MISSING &&
         authHeader === null &&
-        !request.headers.has("cookie")
+        applicationCookiesAbsent
       ) {
         // A crawler or link-preview bot (declared by its user agent) opening
-        // a private thread file link someone pasted elsewhere: bots never
+        // a private file link someone pasted elsewhere (also a Cortex
+        // download, prod j2vjoA TelegramBot 2027-01-02): bots never
         // hold a session or lead cookie, so there is nothing of ours to
         // recover (prod j0n461orP0hAqWSU: Meta link-preview fetcher
         // navigating a thread file link, no cookie, first route of its IP).
