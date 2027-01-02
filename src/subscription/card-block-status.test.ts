@@ -33,6 +33,7 @@ void mock.module("@/payment/providers/nowpayments/min-amounts", () => ({
 }));
 void mock.module("@/payment/checkout/unpaid", () => ({
   findUnpaidCheckout: async (): Promise<null> => null,
+  findRefundedPaymentIds: async (): Promise<string[]> => [],
 }));
 let SubscriptionRepository: typeof SubscriptionRepo;
 let cardBlockState: typeof CardBlock;
