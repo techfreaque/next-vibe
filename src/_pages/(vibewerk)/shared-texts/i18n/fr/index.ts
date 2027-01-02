@@ -40,6 +40,19 @@ export const translations = {
       },
     },
   },
+  "vibe/agent/chat/threads/[threadId]/messages": {
+    widget: {
+      steps: {
+        usedTools_one: "Vérifié dans le programme",
+        usedTools_other: "Vérifié dans le programme",
+        usedToolsIn_one: "Vérifié dans le programme",
+        usedToolsIn_other: "Vérifié dans le programme",
+      },
+    },
+  },
+  "vibe/unified-ui/hooks": {
+    widgets: { toolCall: { status: { complete: "Terminé" } } },
+  },
   "messenger/greeting": {
     hey: "Bonjour,",
     heyNamed: "Bonjour {{fullName}},",

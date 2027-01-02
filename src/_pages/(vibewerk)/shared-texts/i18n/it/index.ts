@@ -49,6 +49,16 @@ export const translations = {
       },
     },
   },
+  "vibe/agent/chat/threads/[threadId]/messages": {
+    widget: {
+      steps: {
+        usedTools_one: "Controllato nel programma",
+        usedTools_other: "Controllato nel programma",
+        usedToolsIn_one: "Controllato nel programma",
+        usedToolsIn_other: "Controllato nel programma",
+      },
+    },
+  },
   "messenger/greeting": {
     hey: "Buongiorno,",
     heyNamed: "Buongiorno {{fullName}},",
@@ -1299,6 +1309,7 @@ export const translations = {
     },
   },
   "vibe/unified-ui/hooks": {
+    widgets: { toolCall: { status: { complete: "Fatto" } } },
     formErrors: {
       email: "Inserisca un indirizzo e-mail valido.",
     },
