@@ -46,6 +46,13 @@ const claudeCodeEnabled = resolveClaudeCodeEnabled();
 
 // Base fields shared by both storage types
 const baseFields = {
+  DEAR_HOST_MAX_LOSS_USD_PER_DAY: {
+    schema: z.coerce.number().finite().nonnegative().default(0),
+    example: "0",
+    commented: true,
+    comment:
+      "When every host of a model that earns our margin is down: the most we may lose per UTC day (USD) on dearer hosts that answer instead. 0 = off",
+  },
   CLAUDE_CODE_ENABLED: {
     schema: z
       .string()

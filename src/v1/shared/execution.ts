@@ -66,7 +66,10 @@ import { providerErrorTranslationKey } from "next-vibe/agent/ai-stream/repositor
 import { cutOffPrompt } from "next-vibe/agent/ai-stream/repository/loop/cut-off-prompt";
 import { summarizePromptToolHistory } from "next-vibe/agent/ai-stream/repository/loop/prompt-size";
 import { absorbProviderCutStep } from "next-vibe/agent/ai-stream/repository/loop/provider-cut";
-import { nextRouteAfter } from "next-vibe/agent/ai-stream/repository/model-choice/route-refusal-failover";
+import {
+  type DearHostRule,
+  nextRouteAfter,
+} from "next-vibe/agent/ai-stream/repository/model-choice/route-refusal-failover";
 import {
   AbortReason,
   StreamAbortError,
@@ -353,11 +356,10 @@ export interface V1Call {
   /**
    * The same call prepared on the model's next route (same selection as chat
    * turns: another provider, not held, none that failed this request), for an
-   * upstream availability failure before any output. `hostFailed`: the host
-   * itself failed, so the next one has to keep our margin.
+   * upstream availability failure before any output.
    */
   nextRoute?:
-    | ((hostFailed: boolean) => Promise<V1Call | FailoverBlock>)
+    | ((dearHost: DearHostRule | undefined) => Promise<V1Call | FailoverBlock>)
     | undefined;
 }
 
@@ -775,7 +777,7 @@ export async function prepareV1Call(
     };
   };
   const findNext = (
-    hostFailed: boolean,
+    dearHost: DearHostRule | undefined,
     nextLogger?: EndpointLogger,
   ): Promise<ChatModelOption | undefined> =>
     nextRouteAfter(
@@ -785,9 +787,16 @@ export async function prepareV1Call(
       needsImageInput,
       shownPrice,
       estimatedInputTokens,
-      { tried, keepsMargin: hostFailed, logger: nextLogger },
+      {
+        tried,
+        dearHost:
+          dearHost === "last" && tried.length > 0
+            ? "within-daily-loss"
+            : dearHost,
+        logger: nextLogger,
+      },
     );
-  if (await findNext(true)) {
+  if (await findNext("never")) {
     // The next host answers sooner than a second try here (2 s, then 4 s).
     inference.maxRetries = 0;
   }
@@ -805,8 +814,8 @@ export async function prepareV1Call(
       release,
       outcome,
       requestSignal: input.request?.signal,
-      nextRoute: async (hostFailed) => {
-        const next = await findNext(hostFailed, logger);
+      nextRoute: async (dearHost) => {
+        const next = await findNext(dearHost, logger);
         if (!next) {
           return "no-eligible-route";
         }
@@ -1442,6 +1451,11 @@ function logUpstreamRateLimit(
   return providerAccountHeld;
 }
 
+const OVERLOADED_CLASS = "upstream_model_overloaded";
+const HOST_OUT_CLASSES: ReadonlySet<string> = new Set([
+  OVERLOADED_CLASS,
+  "upstream_stream_busy",
+]);
 /** Our account at the provider was found empty before this call was sent. */
 const ACCOUNT_HELD_CLASS = "provider_account_held";
 
@@ -1451,8 +1465,19 @@ function isHostDown(failureClass: string): boolean {
   return status
     ? hostFailureKind(Number(status)) !== null
     : failureClass === UPSTREAM_UNREACHABLE ||
-        failureClass === "upstream_stream_busy" ||
-        failureClass === ACCOUNT_HELD_CLASS;
+        failureClass === ACCOUNT_HELD_CLASS ||
+        HOST_OUT_CLASSES.has(failureClass);
+}
+
+/** A dear host comes last, after a host that stayed out through its retries. */
+function dearHostRule(failureClass: string): DearHostRule | undefined {
+  if (!isHostDown(failureClass)) {
+    return undefined;
+  }
+  return HOST_OUT_CLASSES.has(failureClass) ||
+    /^upstream_(?:stream_)?http_5\d\d$/.test(failureClass)
+    ? "last"
+    : "within-daily-loss";
 }
 
 /**
@@ -1507,7 +1532,7 @@ async function failoverCall(
   if (!call.nextRoute) {
     return "no-eligible-route";
   }
-  const next = await call.nextRoute(isHostDown(failureClass));
+  const next = await call.nextRoute(dearHostRule(failureClass));
   if (typeof next === "string") {
     return next;
   }
@@ -1708,7 +1733,7 @@ export async function runV1Generate(
       if (!aborted && !callerHungUp()) {
         const next = await failoverCall(
           call,
-          RATE_LIMITED_CLASS,
+          rateLimit.modelOverloaded ? OVERLOADED_CLASS : RATE_LIMITED_CLASS,
           "completion",
           receipt,
         );
@@ -1963,7 +1988,9 @@ export async function runV1Stream(
     if (!abort.signal.aborted) {
       const next = await failoverCall(
         call,
-        RATE_LIMITED_CLASS,
+        openingRateLimit.modelOverloaded
+          ? OVERLOADED_CLASS
+          : RATE_LIMITED_CLASS,
         "opening-stream",
         initialFailureReceipt,
       );

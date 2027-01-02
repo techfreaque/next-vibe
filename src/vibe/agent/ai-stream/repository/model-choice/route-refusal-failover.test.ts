@@ -293,6 +293,7 @@ it("keeps native video off a same-model route which only accepts text and images
       "provider-unreachable",
       context,
       () => undefined,
+      new TypeError("fetch failed"),
       {
         prompt: [{
           role: "user",

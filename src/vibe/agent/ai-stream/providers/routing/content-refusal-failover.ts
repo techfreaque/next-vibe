@@ -62,7 +62,10 @@ import {
 import { pauseBeforeSameHost } from "../wire/same-host-pause";
 import { UPSTREAM_COMPLETION_MISSING } from "../wire/tool-call-delta-buffer";
 import { readNanoGptStreamReceiptId } from "../wire/upstream-cost";
-import { parseContentPolicyRefusal } from "../wire/upstream-error";
+import {
+  OVERLOADED_MODEL_CODES,
+  parseContentPolicyRefusal,
+} from "../wire/upstream-error";
 import { endedRouteCode } from "./ended-route-code";
 
 const unsupportedModelErrorSchema = z.object({
@@ -84,6 +87,10 @@ const familyRestrictionErrorSchema = z.object({
 // is left. The user's request is fine: same class as an empty balance.
 const keySpendCapErrorSchema = z.object({
   error: z.object({ code: z.literal("api_key_usd_limit") }),
+});
+
+const overloadedErrorSchema = z.object({
+  error: z.object({ code: z.enum(OVERLOADED_MODEL_CODES) }),
 });
 
 const serviceUnavailableErrorSchema = z.object({
@@ -342,6 +349,25 @@ export function hostFailureKind(
     : null;
 }
 
+/**
+ * Whether the host itself says that asking it again is useless: it named why
+ * it is out, or its wrapper has spent the tries it allows. Only then may the
+ * request go to a host below our margin, which comes last.
+ */
+export function hostGaveUp(error: Error): boolean {
+  if (!APICallError.isInstance(error)) {
+    // An in-stream refusal. A lost connection is worth another try.
+    return !(error instanceof TypeError || isAbortError(error));
+  }
+  if (
+    error.statusCode === 502 ||
+    error.responseBody?.includes("model_temporarily_unavailable")
+  ) {
+    return !error.isRetryable;
+  }
+  return namedRouteRefusal(error) !== null;
+}
+
 /** A stop, never a failure. A host's own timeout carries an abort's name too. */
 function isStop(error: Error): boolean {
   return (
@@ -406,7 +432,10 @@ function namedRouteRefusal(error: APICallError): RouteRefusalKind | null {
       return keySpendCapErrorSchema.safeParse(JSON.parse(error.responseBody))
         .success
         ? "insufficient-balance"
-        : null;
+        : overloadedErrorSchema.safeParse(JSON.parse(error.responseBody))
+              .success
+          ? "upstream-overloaded"
+          : null;
     } catch {
       return null;
     }
@@ -922,16 +951,19 @@ export function withContentRefusalFailover(
     failedOver = true;
     const next = await resolveNext(kind, options, outcome.error);
     if (!next || options.abortSignal?.aborted) {
+      const sdkRetries =
+        outcome.refused === undefined &&
+        !options.abortSignal?.aborted &&
+        APICallError.isInstance(outcome.error) &&
+        outcome.error.isRetryable;
+      // The next try of this host is watched like the first one.
+      failedOver = !sdkRetries;
       onOutcome?.({
         kind,
         recovered: false,
         ending: "no-other-route",
         error: outcome.error,
-        sdkRetries:
-          outcome.refused === undefined &&
-          !options.abortSignal?.aborted &&
-          APICallError.isInstance(outcome.error) &&
-          outcome.error.isRetryable,
+        sdkRetries,
         nextError: null,
       });
       return outcome.refused !== undefined

@@ -742,7 +742,7 @@ it("prepares every further host once, and none below our margin after a host fai
       : expect.unreachable(`no OpenRouter call of ${id}`);
   };
   const after = async (call: V1Call): Promise<V1Call> => {
-    const next = await call.nextRoute?.(true);
+    const next = await call.nextRoute?.("within-daily-loss");
     return typeof next === "object" ? next : expect.unreachable("no next host");
   };
   try {
@@ -760,12 +760,14 @@ it("prepares every further host once, and none below our margin after a host fai
       0,
       undefined,
     ]);
-    expect(await third.nextRoute?.(true)).toBe("no-eligible-route");
+    expect(await third.nextRoute?.("within-daily-loss")).toBe("no-eligible-route");
 
     const dear = await prepare(ChatModelId.DEEPSEEK_V4_1_FLASH_1214);
     expect(dear.inference.maxRetries).toBeUndefined();
-    expect(await dear.nextRoute?.(true)).toBe("no-eligible-route");
-    expect(await dear.nextRoute?.(false)).toBeObject();
+    expect(await dear.nextRoute?.("within-daily-loss")).toBe(
+      "no-eligible-route",
+    );
+    expect(await dear.nextRoute?.("last")).toBeObject();
   } finally {
     gate.mockRestore();
     validate.mockRestore();

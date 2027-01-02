@@ -54,11 +54,13 @@ import {
   classifyRouteRefusalPart,
   type ContentRefusalFailoverTarget,
   endsOnContentRefusal,
+  hostGaveUp,
   isHostFailure,
   type RouteRefusalKind,
   type RouteRefusalOutcome,
   withContentRefusalFailover,
 } from "../../providers/routing/content-refusal-failover";
+import { dearHostLossLeft } from "../../providers/routing/dear-host-budget";
 import { endedRouteCode } from "../../providers/routing/ended-route-code";
 import { isQuotaRouteShort } from "../../providers/routing/quota-routes";
 import {
@@ -119,6 +121,12 @@ interface RouteRefusalContext {
 }
 
 /**
+ * What may happen with a next host below TARGET_NET_MARGIN at the price shown.
+ * It always comes after every host that keeps the margin.
+ */
+export type DearHostRule = "never" | "within-daily-loss" | "last";
+
+/**
  * The model's next configured route after `failed` refused or failed, for this
  * user: another provider whose route is not held (stall breaker, quota). Shared
  * by chat turns, compaction and /v1 calls (src/v1/shared/execution.ts), so all
@@ -133,14 +141,14 @@ export async function nextRouteAfter(
   inputTokens?: number,
   {
     tried = [],
-    keepsMargin = false,
+    dearHost,
     logger,
   }: {
     /** Hosts that failed this request before `failed`. */
     tried?: readonly ChatModelOption[];
-    /** Only a host that keeps TARGET_NET_MARGIN at the price shown. */
-    keepsMargin?: boolean;
-    /** Names a host passed over for its margin. */
+    /** Absent: the margin orders the hosts and refuses none. */
+    dearHost?: DearHostRule;
+    /** Names a host below our margin, taken or not. */
     logger?: EndpointLogger;
   } = {},
 ): Promise<ChatModelOption | undefined> {
@@ -171,21 +179,26 @@ export async function nextRouteAfter(
     compareRouteRequestCost(tokens),
     compareRouteMargin(shown, tokens),
   );
-  if (next && keepsMargin && !keepsMarginAtShownPrice(next, shown, tokens)) {
-    logger?.warn(
-      "[Route failover] Next host not asked: below our margin at the price shown",
-      {
-        model: failed.id,
-        failedProvider: failed.apiProvider,
-        skippedProvider: next.apiProvider,
-        skippedProviderModel: next.providerModel,
-        shownProvider: shown.apiProvider,
-        threadId,
-      },
-    );
-    return undefined;
+  if (!next || !dearHost || keepsMarginAtShownPrice(next, shown, tokens)) {
+    return next;
   }
-  return next;
+  const taken =
+    dearHost === "last" ||
+    (dearHost === "within-daily-loss" && (await dearHostLossLeft()));
+  logger?.warn(
+    taken
+      ? "[Route failover] Next host asked below our margin at the price shown"
+      : "[Route failover] Next host not asked: below our margin at the price shown",
+    {
+      model: failed.id,
+      failedProvider: failed.apiProvider,
+      dearProvider: next.apiProvider,
+      dearProviderModel: next.providerModel,
+      shownProvider: shown.apiProvider,
+      threadId,
+    },
+  );
+  return taken ? next : undefined;
 }
 
 /**
@@ -224,6 +237,29 @@ export async function nextWiderContextRoute(
 }
 
 /**
+ * A dear host is the last resort after a first host that gave up. Behind the
+ * other providers, and after a second host, it needs room in the daily loss.
+ */
+function dearHostRule(
+  refused: ChatModelOption,
+  kind: RouteRefusalKind,
+  error: Error,
+  tried: readonly ChatModelOption[],
+): DearHostRule | undefined {
+  if (!isHostFailure(kind)) {
+    return undefined;
+  }
+  const readsEveryStatus =
+    refused.apiProvider === ApiProvider.AIMLAPI ||
+    refused.apiProvider === ApiProvider.COMPUTE_CHEAP;
+  return tried.length === 0 &&
+    hasRouteRefusalFailover(refused) &&
+    (readsEveryStatus || hostGaveUp(error))
+    ? "last"
+    : "within-daily-loss";
+}
+
+/**
  * The route a refusal of `refused` continues on: the model's next configured
  * route that is not held, for this user. `onServing` runs when the next
  * route takes the request (ContentRefusalFailoverTarget.onFailover) so the
@@ -234,6 +270,7 @@ export async function resolveRouteRefusalFailover(
   kind: RouteRefusalKind,
   context: RouteRefusalContext,
   onServing: (next: ChatModelOption, provider: RouteProvider) => void,
+  error: Error,
   options?: LanguageModelV4CallOptions,
 ): Promise<ContentRefusalFailoverTarget | undefined> {
   if (kind === "content-policy" && endsOnContentRefusal(refused)) {
@@ -268,7 +305,7 @@ export async function resolveRouteRefusalFailover(
     [...requiredInputs],
     shown,
     inputTokens,
-    { tried, keepsMargin: isHostFailure(kind), logger },
+    { tried, dearHost: dearHostRule(refused, kind, error, tried), logger },
   );
   if (!next) {
     logger.info("[AI Stream] Route refusal: no other route", {
@@ -310,14 +347,15 @@ export async function resolveRouteRefusalFailover(
       }
     },
   );
+  const dear = !keepsMarginAtShownPrice(
+    next,
+    shown,
+    routingTokens(inputTokens),
+  );
   return {
     model,
     maxOutputTokens: next.maxOutputTokens,
-    sameHostFirst: !keepsMarginAtShownPrice(
-      next,
-      shown,
-      routingTokens(inputTokens),
-    ),
+    sameHostFirst: dear,
     onFailover: (): void => {
       logger.info("[AI Stream] Route refusal: request sent to the next route", {
         kind,
@@ -336,6 +374,8 @@ export async function resolveRouteRefusalFailover(
         kind !== "upstream-empty-response" &&
         // Without a requester one failed request would hold it for everyone.
         requester !== undefined &&
+        // The next message asks the first host again before a dear one.
+        !dear &&
         !isRouteStalled(refused, undefined, requester)
       ) {
         // The person's next message starts on a host that answers.
@@ -780,6 +820,7 @@ export function withRouteRefusalFailover(
           nextRoute = route;
           onServing(route, provider);
         },
+        error,
         options,
       );
     },

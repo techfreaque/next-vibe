@@ -34,6 +34,7 @@ import {
   isRouteStalled,
   recordRouteOutput,
 } from "../../providers/routing/route-stall-breaker";
+import * as dearHostBudget from "../../providers/routing/dear-host-budget";
 import { ProviderFactory } from "./infra";
 import { withRouteRefusalFailover } from "./route-refusal-failover";
 
@@ -51,6 +52,7 @@ const allHosts: AgentEnvAvailability = {
   gabAI: false,
   veniceAI: true,
   nanoGPT: true,
+  openUncensored: true,
   scrappey: false,
   openAiImages: false,
   openAiStt: false,
@@ -71,7 +73,7 @@ const user = {
   roles: [UserPermissionRole.PUBLIC],
 };
 
-const { OPENROUTER, NANO_GPT, VENICE_AI } = ApiProvider;
+const { OPENROUTER, NANO_GPT, OPENUNCENSORED, VENICE_AI } = ApiProvider;
 
 const chunk = (delta: { content?: string }, finish: string | null): string =>
   `data: ${JSON.stringify({
@@ -85,9 +87,9 @@ const sse = (body: string): Response =>
   new Response(body, { headers: { "content-type": "text/event-stream" } });
 const answer = (text: string) => (): Response =>
   sse(`${chunk({ content: text }, null)}${chunk({}, "stop")}data: [DONE]\n\n`);
-const failing = (status: number) => (): Response =>
+const failing = (status: number, code: string | number = status) => (): Response =>
   Response.json(
-    { error: { message: "Service unavailable", code: status } },
+    { error: { message: "Service unavailable", code } },
     { status },
   );
 /** One word, then the host is gone without a finish. */
@@ -140,17 +142,19 @@ afterAll(() => {
   providerFactory.mockRestore();
 });
 
-/** One chat turn of `id` whose first host is OpenRouter. */
+/** One chat turn of `id` that starts at `firstHost`. */
 async function turn(
   hosts: Partial<Record<ApiProvider, Host>>,
   {
     id = ChatModelId.MUSE_GLIMMER_1_5,
     threadId = null,
     includeRawChunks = false,
+    firstHost = OPENROUTER,
   }: {
     id?: ChatModelId;
     threadId?: string | null;
     includeRawChunks?: boolean;
+    firstHost?: ApiProvider;
   } = {},
 ): Promise<{
   text: string;
@@ -177,14 +181,14 @@ async function turn(
     chat: () => chatOf(option.apiProvider),
   }));
   const served: ApiProvider[] = [];
-  const first = route(id, OPENROUTER);
+  const first = route(id, firstHost);
   const startedAt = performance.now();
   let firstWordMs = Number.NaN;
   let text = "";
   let failed = false;
   const result = streamText({
     model: withRouteRefusalFailover(
-      chatOf(OPENROUTER),
+      chatOf(firstHost),
       first,
       {
         user,
@@ -309,6 +313,42 @@ describe("a host that fails before the first word", () => {
       "[Route failover] Next host not asked: below our margin at the price shown",
     );
   }, 15_000);
+
+  // Prod 2026-12-27 37j_Cz7T9u1UDiLe: NanoGPT was out and OpenUncensored,
+  // dearer than the price shown, took the request.
+  it("asks a dear host last when the first one says it is out, and logs it", async () => {
+    const threadId = crypto.randomUUID();
+    const id = ChatModelId.DEEPSEEK_V4_1_FLASH_1214_UNCENSORED;
+    const result = await turn(
+      { [NANO_GPT]: failing(429, "model_overloaded") },
+      { id, firstHost: NANO_GPT, threadId },
+    );
+    expect(result.text).toBe(`from ${OPENUNCENSORED}`);
+    expect(asked).toEqual([NANO_GPT, OPENUNCENSORED]);
+    expect(result.warnings).toContain(
+      "[Route failover] Next host asked below our margin at the price shown",
+    );
+    // The next message asks the host that earns our margin first.
+    expect(isRouteStalled(route(id, NANO_GPT), undefined, threadId)).toBe(
+      false,
+    );
+  });
+
+  it("asks a dear host behind any other failure only while the daily loss has room", async () => {
+    const room = spyOn(dearHostBudget, "dearHostLossLeft").mockResolvedValue(
+      true,
+    );
+    try {
+      const result = await turn(
+        { [OPENROUTER]: failing(503) },
+        { id: ChatModelId.DEEPSEEK_V4_1_FLASH_1214 },
+      );
+      expect(result.text).toBe(`from ${VENICE_AI}`);
+      expect(result.failed).toBe(false);
+    } finally {
+      room.mockRestore();
+    }
+  });
 
   it("starts the thread's next message on a host that answers, until the first one is back", async () => {
     const threadId = crypto.randomUUID();

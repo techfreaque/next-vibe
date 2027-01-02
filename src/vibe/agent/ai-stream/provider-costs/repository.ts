@@ -321,6 +321,25 @@ export function applyLookupResult(
 }
 
 export class ProviderCostsRepository {
+  /**
+   * What the usage rows since `from` carry above the prices shown (USD): the
+   * person paid the shown price and a dearer host answered.
+   */
+  static async shownPriceLossUsd(from: Date): Promise<number> {
+    const carried = sql`(${creditTransactions.metadata}->>'shownPriceCarriedUsd')::numeric`;
+    const [row] = await db
+      .select({ lossUsd: sql<string>`coalesce(sum(${carried}), 0)` })
+      .from(creditTransactions)
+      .where(
+        and(
+          eq(creditTransactions.type, CreditTransactionType.USAGE),
+          gte(creditTransactions.createdAt, from),
+          sql`${carried} > 0`,
+        ),
+      );
+    return Number(row?.lossUsd ?? 0);
+  }
+
   static deps: ProviderCostsDeps = defaultDeps;
 
   static async settle(
