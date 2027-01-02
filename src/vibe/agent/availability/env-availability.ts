@@ -6,7 +6,7 @@ import { Environment } from "next-vibe/env/env-util";
 import { createEndpointLogger } from "next-vibe/logger/server";
 
 import { isDegradedPublicDocument } from "../../platforms/web/middleware/public-document.server";
-import { refreshNanoGptCatalogModelHolds } from "../ai-stream/providers/nano-gpt/nano-gpt-model-availability";
+import { watchNanoGptCatalogModelHolds } from "../ai-stream/providers/nano-gpt/nano-gpt-model-availability";
 import {
   activeProviderAccountRouteHolds,
   activeProviderFamilyRouteHolds,
@@ -362,7 +362,7 @@ export async function getEnvAvailability(): Promise<AgentEnvAvailability> {
     return withHeldRoutes(envAvailability);
   }
   if (envAvailability.nanoGPT && coreEnv.NODE_ENV !== Environment.TEST) {
-    void refreshNanoGptCatalogModelHolds();
+    watchNanoGptCatalogModelHolds();
   }
   const [connectedInference, endedRoutes, installationModels] =
     await Promise.all([

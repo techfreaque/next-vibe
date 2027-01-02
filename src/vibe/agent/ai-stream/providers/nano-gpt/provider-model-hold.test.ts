@@ -12,7 +12,15 @@
  */
 
 import { generateText } from "ai";
-import { afterEach, describe, expect, it, mock, spyOn } from "bun:test";
+import {
+  afterEach,
+  describe,
+  expect,
+  it,
+  jest,
+  mock,
+  spyOn,
+} from "bun:test";
 import { createEndpointLogger } from "next-vibe/logger/server";
 
 import { ApiProvider } from "../../../models/models";
@@ -25,8 +33,8 @@ import {
 import { scopedTranslation as aiStreamScopedTranslation } from "../../stream/i18n";
 import { createNanoGPT } from "./nano-gpt";
 import {
-  refreshNanoGptCatalogModelHolds,
   updateNanoGptCatalogModelHolds,
+  watchNanoGptCatalogModelHolds,
 } from "./nano-gpt-model-availability";
 import {
   activeProviderModelHold,
@@ -86,6 +94,13 @@ function scripted(responses: (() => Response)[]): ReturnType<
   );
 }
 
+/** Lets the mocked catalog answers arrive; fake timers do not hold these back. */
+async function settled(): Promise<void> {
+  for (let turn = 0; turn < 50; turn++) {
+    await Promise.resolve();
+  }
+}
+
 afterEach(() => {
   clearRouteStalls();
 });
@@ -120,7 +135,7 @@ describe("provider model hold", () => {
     expect(request).toHaveBeenCalledTimes(1);
   });
 
-  it("asks for each enclave model by itself and survives the ones it cannot read", async () => {
+  it("reads each enclave model on its own clock, so a listed pause never lapses", async () => {
     const asked: string[] = [];
     const fetched = spyOn(globalThis, "fetch").mockImplementation(
       Object.assign(
@@ -134,16 +149,34 @@ describe("provider model hold", () => {
         { preconnect: fetch.preconnect },
       ),
     );
+    jest.useFakeTimers();
     try {
-      await refreshNanoGptCatalogModelHolds();
+      watchNanoGptCatalogModelHolds();
+      watchNanoGptCatalogModelHolds();
+      await settled();
+      // One read per model, although two callers asked.
+      expect(asked.length).toBeGreaterThan(1);
+      expect(new Set(asked).size).toBe(asked.length);
+      expect(asked.every((url) => url.includes("/models/TEE/"))).toBe(true);
+      const first = activeProviderModelHold(ApiProvider.NANO_GPT, TEE_MODEL);
+      if (!first) {
+        return expect.unreachable("catalog hold expected");
+      }
+      // Nobody renders a page, and the vendor still lists the model as paused.
+      for (let read = 0; read < 4; read++) {
+        jest.advanceTimersByTime(PROVIDER_MODEL_REPROBE_MS / 2);
+        await settled();
+      }
+      expect(Date.now()).toBeGreaterThan(first.until);
+      expect(
+        activeProviderModelHold(ApiProvider.NANO_GPT, TEE_MODEL),
+      ).toBeDefined();
     } finally {
+      clearInterval(globalThis.__vibeNanoGptCatalogWatch);
+      globalThis.__vibeNanoGptCatalogWatch = undefined;
+      jest.useRealTimers();
       fetched.mockRestore();
     }
-    expect(asked.length).toBeGreaterThan(1);
-    expect(asked.every((url) => url.includes("/models/TEE/"))).toBe(true);
-    expect(activeProviderModelHolds(Date.now())).toMatchObject([
-      { providerModel: TEE_MODEL, code: "tee_verification_unavailable" },
-    ]);
   });
 
   it("keeps a completion hold when the catalog and the completion service disagree", () => {

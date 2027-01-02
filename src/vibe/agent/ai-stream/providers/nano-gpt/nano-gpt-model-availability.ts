@@ -4,6 +4,7 @@ import { z } from "zod";
 
 import { ApiProvider } from "../../../models/models";
 import { chatModelDefinitions } from "../../models-definitions";
+import { unrefTimer } from "../../repository/messages/incognito-delivery-store";
 import {
   activeProviderModelHold,
   clearProviderModelHold,
@@ -38,7 +39,11 @@ const enclaveModels = [
 const teePausedCode = "tee_verification_unavailable";
 const catalogHolds = new Map<string, ProviderModelHold>();
 let refreshInProgress = false;
-let nextRefreshAt = 0;
+
+declare global {
+  // eslint-disable-next-line no-var
+  var __vibeNanoGptCatalogWatch: ReturnType<typeof setInterval> | undefined;
+}
 
 /** Reflect the vendor's explicit catalog decision before a completion is sent. */
 export function updateNanoGptCatalogModelHolds(
@@ -112,21 +117,36 @@ async function readCatalogEntry(model: string): Promise<CatalogEntry[]> {
 }
 
 /**
- * Revalidate in the background so model selection never waits on the catalog.
  * Each model is asked for by itself: the whole catalog is 1.9 MB, and parsing
  * it every five minutes held the event loop for 160 ms (j3QwAFMcZTyyNbFe).
  */
-export async function refreshNanoGptCatalogModelHolds(): Promise<void> {
-  const now = Date.now();
-  if (refreshInProgress || now < nextRefreshAt) {
+async function refreshNanoGptCatalogModelHolds(): Promise<void> {
+  if (refreshInProgress) {
     return;
   }
   refreshInProgress = true;
-  nextRefreshAt = now + PROVIDER_MODEL_REPROBE_MS;
   try {
     const entries = await Promise.all(enclaveModels.map(readCatalogEntry));
     updateNanoGptCatalogModelHolds(entries.flat(), Date.now());
   } finally {
     refreshInProgress = false;
   }
+}
+
+/**
+ * Holds live in one process, and the page that shows the picker can be rendered
+ * by another one than the one that takes the message. So every process reads the
+ * catalog on its own clock, twice per hold: a pause the vendor still lists never
+ * lapses, and all processes agree on it. Nothing waits for the read.
+ */
+export function watchNanoGptCatalogModelHolds(): void {
+  if (globalThis.__vibeNanoGptCatalogWatch) {
+    return;
+  }
+  const timer = setInterval(() => {
+    void refreshNanoGptCatalogModelHolds();
+  }, PROVIDER_MODEL_REPROBE_MS / 2);
+  unrefTimer(timer);
+  globalThis.__vibeNanoGptCatalogWatch = timer;
+  void refreshNanoGptCatalogModelHolds();
 }
