@@ -1644,6 +1644,9 @@ https://:{h2_ingress} {{
             # A file the edge answers itself never reaches an inner hop and has no ids.
             forwarded = [event for event in page_reads if event.get("edge_ingress_request_id")]
             assert len(forwarded) > 10, page_reads
+            # The section of the route, never the path or an id in it.
+            areas = {event["page_area"] for event in page_reads if "page_area" in event}
+            assert areas and all(area.replace("-", "").isalpha() for area in areas), areas
             page_ids = {event["edge_request_id"] for event in forwarded}
             assert not page_ids & {event.get("edge_request_id") for event in api_reads + api_writes}, forwarded
             for event in page_reads:

@@ -63,7 +63,9 @@ log_append @browser_api_read api_http_protocol {http.request.proto}
 # that leaves before the first byte or mid-body makes the inner hop report
 # "aborting with incomplete response", and without a public receipt nothing
 # proved who left (prod rd2tYT 2026-12-27 16:39:59: 66d68bcd, a page left after
-# 147 ms). Only the edge's own ids, status and timing stay in it, no path.
+# 147 ms). Only the edge's own ids, status and timing stay in it, no path:
+# page_area names the route's section (letters only, so no id) and agent_kind a
+# script, which is what a rise in page requests is read by.
 # Health probes, static files and the WebSocket (own log) are left out.
 log unbottled_page_read {
 	no_hostname
@@ -89,3 +91,10 @@ log unbottled_page_read {
 	}
 }
 log_name @page_read unbottled_failures unbottled_page_read
+@page_area {
+	method GET HEAD
+	path_regexp page_area ^/(?:[a-z][a-z]-[A-Z]+/)?([a-z][a-z-]*)(?:/|$)
+}
+log_append @page_area page_area {re.page_area.1}
+@script_agent header_regexp User-Agent (?i)bot\b|bot/|crawl|spider|headless|monitor|curl/|wget/|python|go-http|node-fetch|okhttp
+log_append @script_agent agent_kind script
