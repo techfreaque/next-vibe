@@ -661,6 +661,8 @@ interface CallDiagnostics {
     /** When the retry was lost before any answer (undefined: it was not). */
     lost?: { startedAt: number; failedAt: number };
   };
+  /** Resends that failed and were sent again; the report keeps only the last. */
+  replacedResends?: Record<string, LoggerMetadata>[];
   hiddenRecovery?: {
     recovered: boolean | null;
     recoveryRequestId: string | null;
@@ -1005,6 +1007,24 @@ function trackBrowserFetch(
         : { keepaliveBodyBytes, otherPendingKeepaliveBodyBytes }),
     };
   };
+}
+
+/** A resend that failed and is sent again, timed from the first failure. */
+function noteReplacedResend(
+  first: CallDiagnostics,
+  resend: CallDiagnostics,
+): void {
+  const since = first.failedAt ?? first.startedAt;
+  (first.replacedResends ??= []).push({
+    requestId: resend.requestId,
+    sentAfterMs: resend.startedAt - since,
+    failedAfterMs:
+      resend.failedAt === undefined ? null : resend.failedAt - since,
+    phase: resend.phase ?? null,
+    failureName: resend.thrown?.name ?? null,
+    online: resend.transportAttempt?.["online"] ?? null,
+    visibility: resend.transportAttempt?.["visibility"] ?? null,
+  });
 }
 
 /** Distinguish navigation during a call from a failure on the initiating page.
@@ -1667,6 +1687,9 @@ function reportApiFailure(
           : {}),
       }
     : {};
+  const replacedResends: Record<string, LoggerMetadata> = diag.replacedResends
+    ? { replacedResends: diag.replacedResends }
+    : {};
   const retryReachedEdge = Object.entries(retryEvidence).some(
     ([key, value]) =>
       (key === "retryEdgeRequestId" || key === "retryEdgeTimingNode") &&
@@ -1779,6 +1802,7 @@ function reportApiFailure(
       unseenCopyAfterMs: diag.unseenCopyAfterMs,
     }),
     ...retryEvidence,
+    ...replacedResends,
     csrfHeaderSent: diag.csrfHeaderSent ?? null,
     ...(diag.csrfRejection
       ? {
@@ -1852,6 +1876,7 @@ function reportApiFailure(
     const nonJson = {
       ...diag.deferredNonJsonDetails,
       ...retryEvidence,
+      ...replacedResends,
     };
     // A foreign proxy's gateway error (Opera data saver, Envoy) never
     // reached our edge (prod Lumuw-Wzw_Xn60KS: help-tool read, 30.4 s, retry
@@ -2936,6 +2961,7 @@ async function callApiTracked<TEndpoint extends CreateApiEndpointAny>(
         removePageHide?.();
         removePageHide = undefined;
         if (previous) {
+          noteReplacedResend(previous.diag, diag);
           previous.waitedForVisibleMs =
             (previous.waitedForVisibleMs ?? 0) + waitedForVisibleMs;
           pendingRetry = previous;
@@ -3233,6 +3259,9 @@ async function callApiTracked<TEndpoint extends CreateApiEndpointAny>(
         retryCount += 1;
         removePageHide?.();
         removePageHide = undefined;
+        if (previous) {
+          noteReplacedResend(previous.diag, diag);
+        }
         pendingRetry = previous ?? {
           result,
           diag,

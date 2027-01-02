@@ -64,6 +64,8 @@ describe("requestReceiptEvidence", () => {
       handlerReceiptStage: "endpoint",
       handlerReceiptStatus: 200,
       handlerReceiptClientDisconnected: false,
+      handlerReceiptElapsedMs: 42,
+      handlerReceiptAt: handler.at,
     });
   });
   test("says where the upload died", async () => {

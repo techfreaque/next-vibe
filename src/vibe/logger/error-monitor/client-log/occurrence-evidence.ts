@@ -30,6 +30,7 @@ const REQUEST_RECEIPT_KEYS = [
   "serverReceiptContentLength",
   "handlerReceiptStage",
   "handlerReceiptStatus",
+  "handlerReceiptElapsedMs",
   "handlerReceiptClientDisconnected",
   "handlerReceiptCancelled",
   "pendingHandshakeReceiptOutcome",

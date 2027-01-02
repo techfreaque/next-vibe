@@ -4271,6 +4271,18 @@ describe("request id propagation", () => {
           waitedForVisibleMs: suspended,
         }),
       );
+      // The resend lost on the stale socket is named too, not only the last.
+      expect(
+        rows.find(
+          (row) => row.message === "Endpoint request completed on retry",
+        )?.metadata,
+      ).toContainEqual(
+        expect.objectContaining({
+          replacedResends: [
+            expect.objectContaining({ requestId: ids[1], phase: "fetch" }),
+          ],
+        }),
+      );
     } finally {
       clock.mockRestore();
       fetchFailures = 0;

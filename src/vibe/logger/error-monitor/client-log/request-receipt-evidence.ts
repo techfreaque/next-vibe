@@ -143,6 +143,10 @@ async function httpAttemptReceipt(
     ...(handler?.outcome === "api-handler-returned" && {
       handlerReceiptStage: handler.handlerStage ?? null,
       handlerReceiptStatus: handler.responseStatus ?? null,
+      // Splits a late answer into server time and line time, which the
+      // receipt can no longer do once it expires.
+      handlerReceiptElapsedMs: handler.elapsedMs,
+      handlerReceiptAt: handler.at,
       handlerReceiptClientDisconnected:
         handler.handlerClientDisconnected ?? null,
       ...(handler.handlerCancelled !== undefined && {
