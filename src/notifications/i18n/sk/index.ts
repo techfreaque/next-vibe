@@ -86,7 +86,7 @@ export const translations: typeof enTranslations = {
       status: "Stav prečítania",
       inboxUnread: "Neprečítané v celej schránke",
       group: "Druh oznámenia",
-      teamUnread: "Neprečítaná tímová práca",
+      teamUnread: "Novinky od tímu",
       team: "Tímová práca",
       technical: "Technické oznámenia",
       markAllConfirm:

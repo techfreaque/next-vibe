@@ -16,7 +16,7 @@ export const translations: typeof enTranslations = {
   enums: {
     productType: {
       service: "Jasa",
-      physical: "Fisik",
+      physical: "Barang",
       digital: "Digital",
     },
   },

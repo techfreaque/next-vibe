@@ -325,7 +325,7 @@ export const translations = {
     stageName: "Stage",
     status: "Status",
     expectedRevenue: "Estimated deal amount",
-    weightedRevenue: "Forecast (amount × chance)",
+    weightedRevenue: "Forecast",
     currency: "Currency",
     probability: "Probability (%)",
     expectedCloseDate: "Expected closing",

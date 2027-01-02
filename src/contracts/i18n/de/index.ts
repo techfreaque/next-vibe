@@ -177,6 +177,7 @@ export const translations: typeof enTranslations = {
       "Lege deinen ersten Vertrag an. Wir erinnern dich rechtzeitig, bevor die Kündigungsfrist abläuft.",
     active: "Aktive Verträge",
     actNow: "Entscheidung fällig",
+    noticeBy: "Kündigen bis {{date}}",
     openEnded: "Unbefristet",
     customers: "Mit Kunden",
     suppliers: "Mit Lieferanten",

@@ -332,7 +332,7 @@ export const translations: typeof enTranslations = {
     stageName: "Tahap",
     status: "Status",
     expectedRevenue: "Perkiraan nilai pesanan",
-    weightedRevenue: "Proyeksi (nilai × peluang terjual)",
+    weightedRevenue: "Proyeksi",
     currency: "Mata uang",
     probability: "Probabilitas (%)",
     expectedCloseDate: "Perkiraan closing",

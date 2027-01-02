@@ -173,6 +173,7 @@ export const translations: typeof enTranslations = {
       "Aggiungi il primo contratto e ti avvisiamo prima del termine di disdetta.",
     active: "Contratti in vigore",
     actNow: "Da esaminare",
+    noticeBy: "Disdetta entro il {{date}}",
     openEnded: "A tempo indeterminato",
     customers: "Con clienti",
     suppliers: "Con fornitori",

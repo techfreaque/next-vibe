@@ -84,7 +84,7 @@ export const translations: typeof enTranslations = {
       status: "Estado de lectura",
       inboxUnread: "Sin leer en toda la bandeja",
       group: "Tipo de aviso",
-      teamUnread: "Trabajo del equipo sin leer",
+      teamUnread: "Novedades del equipo",
       team: "Trabajo del equipo",
       technical: "Avisos técnicos",
       markAllConfirm:

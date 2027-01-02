@@ -83,7 +83,7 @@ export const translations = {
       status: "Read status",
       inboxUnread: "All unread in your inbox",
       group: "Notification group",
-      teamUnread: "Unread team work",
+      teamUnread: "New from the team",
       team: "Team work",
       technical: "Technical updates",
       markAllConfirm:

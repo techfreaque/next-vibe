@@ -336,7 +336,7 @@ export const translations: typeof enTranslations = {
     stageName: "Etap",
     status: "Status",
     expectedRevenue: "Szacowana wartość zamówienia",
-    weightedRevenue: "Prognoza (wartość × szansa sprzedaży)",
+    weightedRevenue: "Prognoza",
     currency: "Waluta",
     probability: "Prawdopodobieństwo (%)",
     expectedCloseDate: "Planowane zamknięcie",

@@ -86,7 +86,7 @@ export const translations: typeof enTranslations = {
       status: "Status baca",
       inboxUnread: "Belum dibaca di seluruh kotak masuk",
       group: "Jenis notifikasi",
-      teamUnread: "Pekerjaan tim belum dibaca",
+      teamUnread: "Kabar baru dari tim",
       team: "Pekerjaan tim",
       technical: "Pembaruan teknis",
       markAllConfirm:

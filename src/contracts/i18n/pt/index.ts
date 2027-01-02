@@ -171,6 +171,7 @@ export const translations: typeof enTranslations = {
       "Cadastre o primeiro contrato e receba um lembrete antes do prazo do aviso prévio.",
     active: "Contratos vigentes",
     actNow: "Aguardando decisão",
+    noticeBy: "Rescisão até {{date}}",
     openEnded: "Prazo indeterminado",
     customers: "Com clientes",
     suppliers: "Com fornecedores",

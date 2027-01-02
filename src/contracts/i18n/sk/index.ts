@@ -172,6 +172,7 @@ export const translations: typeof enTranslations = {
       "Pridajte prvú zmluvu a pripomenieme vám ju ešte pred lehotou na výpoveď.",
     active: "Platné zmluvy",
     actNow: "Čakajú na rozhodnutie",
+    noticeBy: "Výpoveď do {{date}}",
     openEnded: "Na dobu neurčitú",
     customers: "So zákazníkmi",
     suppliers: "S dodávateľmi",

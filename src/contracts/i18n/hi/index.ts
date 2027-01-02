@@ -167,6 +167,7 @@ export const translations: typeof enTranslations = {
       "पहला कॉन्ट्रैक्ट जोड़ें, नोटिस की आखिरी तारीख से पहले हम आपको याद दिला देंगे।",
     active: "चालू कॉन्ट्रैक्ट",
     actNow: "फ़ैसला बाकी",
+    noticeBy: "{{date}} तक सूचना दें",
     openEnded: "कोई अंतिम तारीख नहीं",
     customers: "कस्टमर के साथ",
     suppliers: "सप्लायर के साथ",

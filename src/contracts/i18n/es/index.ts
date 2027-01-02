@@ -174,6 +174,7 @@ export const translations: typeof enTranslations = {
       "Añade tu primer contrato y te avisaremos antes de que venza el preaviso.",
     active: "Contratos en vigor",
     actNow: "Pendientes de decisión",
+    noticeBy: "Avisar antes de que termine el {{date}}",
     openEnded: "Indefinido",
     customers: "Con clientes",
     suppliers: "Con proveedores",

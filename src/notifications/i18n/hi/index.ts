@@ -83,7 +83,7 @@ export const translations: typeof enTranslations = {
       status: "पढ़ने की स्थिति",
       inboxUnread: "पूरे इनबॉक्स में अपठित",
       group: "सूचना का प्रकार",
-      teamUnread: "टीम के काम की अपठित सूचनाएँ",
+      teamUnread: "टीम की नई सूचनाएँ",
       team: "टीम का काम",
       technical: "तकनीकी सूचनाएँ",
       markAllConfirm:

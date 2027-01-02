@@ -174,6 +174,7 @@ export const translations: typeof enTranslations = {
       "Tambahkan kontrak pertama Anda agar diingatkan sebelum batas pemberitahuan pemutusan.",
     active: "Kontrak berlaku",
     actNow: "Perlu keputusan",
+    noticeBy: "Beri tahu paling lambat {{date}}",
     openEnded: "Tanpa batas waktu",
     customers: "Dengan pelanggan",
     suppliers: "Dengan pemasok",

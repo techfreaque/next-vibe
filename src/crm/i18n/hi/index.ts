@@ -322,7 +322,7 @@ export const translations: typeof enTranslations = {
     stageName: "स्टेज",
     status: "स्टेटस",
     expectedRevenue: "ऑर्डर की अनुमानित रकम",
-    weightedRevenue: "बिक्री का अनुमान (रकम × बिक्री की संभावना)",
+    weightedRevenue: "बिक्री का अनुमान",
     currency: "करेंसी",
     probability: "संभावना (%)",
     expectedCloseDate: "डील बंद होने की तारीख",

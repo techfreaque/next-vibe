@@ -92,7 +92,7 @@ export function ContractsWidget(): JSX.Element {
         title: row.title,
         facts: [
           row.noticeDeadline
-            ? t("create.savedDeadline", {
+            ? t("list.noticeBy", {
                 date: formatDocDate(row.noticeDeadline, locale),
               })
             : t("list.openEnded"),

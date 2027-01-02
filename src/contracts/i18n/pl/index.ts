@@ -170,6 +170,7 @@ export const translations: typeof enTranslations = {
       "Dodaj pierwszą umowę, a przypomnimy Ci o niej przed terminem wypowiedzenia.",
     active: "Obowiązujące umowy",
     actNow: "Czekają na decyzję",
+    noticeBy: "Wypowiedzenie do {{date}}",
     openEnded: "Na czas nieokreślony",
     customers: "Z klientami",
     suppliers: "Z dostawcami",

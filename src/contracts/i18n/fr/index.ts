@@ -173,6 +173,7 @@ export const translations: typeof enTranslations = {
       "Ajoutez votre premier contrat pour être prévenu avant la date limite de préavis.",
     active: "Contrats en vigueur",
     actNow: "À trancher",
+    noticeBy: "Préavis au plus tard le {{date}}",
     openEnded: "Durée indéterminée",
     customers: "Avec les clients",
     suppliers: "Avec les fournisseurs",

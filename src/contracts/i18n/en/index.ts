@@ -167,6 +167,7 @@ export const translations = {
       "Add your first contract to get reminded before its notice deadline.",
     active: "Active contracts",
     actNow: "Need a decision",
+    noticeBy: "Give notice by {{date}}",
     openEnded: "No end date",
     customers: "With customers",
     suppliers: "With suppliers",
