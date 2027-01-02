@@ -50,6 +50,17 @@ export interface RecordTableProps {
   empty?: Pick<EmptyBlockProps, "title" | "message" | "action">;
 }
 
+/** From which width the columns fit without breaking words; below it the compact view stands in. */
+function tableWidth(columns: number): { table: string; compact: string } {
+  if (columns > 6) {
+    return { table: "hidden @3xl:block", compact: "@3xl:hidden" };
+  }
+  if (columns > 4) {
+    return { table: "hidden @2xl:block", compact: "@2xl:hidden" };
+  }
+  return { table: "hidden @lg:block", compact: "@lg:hidden" };
+}
+
 export function RecordTable({
   label,
   columns,
@@ -73,14 +84,14 @@ export function RecordTable({
   const totals = footerRows ?? (footer ? [{ id: "total", cells: footer }] : []);
   const hasCompact =
     compact !== null && compact !== undefined && compact !== false;
-  const wide = columns.length > 4;
+  const width = tableWidth(columns.length);
   return (
     <>
       <Div
         className={cn(
           "min-w-0",
           plain ? "border-b" : "rounded-lg border bg-card",
-          hasCompact && (wide ? "hidden @2xl:block" : "hidden @lg:block"),
+          hasCompact && width.table,
         )}
       >
         <Table scrollLabel={label}>
@@ -184,7 +195,7 @@ export function RecordTable({
         <Div
           className={cn(
             "min-w-0 max-w-full [overflow-wrap:anywhere]",
-            wide ? "@2xl:hidden" : "@lg:hidden",
+            width.compact,
           )}
         >
           {compact}

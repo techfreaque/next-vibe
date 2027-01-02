@@ -41,3 +41,26 @@ test("a loaded empty table renders the provided recovery action once", () => {
   expect(html).not.toContain("Compact view");
   expect(html).not.toContain("<table");
 });
+
+test("the more columns a table has, the later it replaces the compact view", () => {
+  const render = (count: number): string =>
+    renderToStaticMarkup(
+      <RecordTable
+        label="Documents"
+        columns={Array.from({ length: count }, (_column, index) => ({
+          id: String(index),
+          label: String(index),
+        }))}
+        rows={[{ id: "1", cells: {} }]}
+        compact={<span>Compact view</span>}
+      />,
+    );
+  for (const [count, from] of [
+    [4, "@lg"],
+    [6, "@2xl"],
+    [7, "@3xl"],
+  ] as const) {
+    expect(render(count)).toContain(`${from}:block`);
+    expect(render(count)).toContain(`${from}:hidden`);
+  }
+});
