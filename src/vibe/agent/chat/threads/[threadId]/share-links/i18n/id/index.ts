@@ -138,7 +138,8 @@ export const translations: typeof enTranslations = {
   post: {
     title: "Buat tautan berbagi",
     titleShort: "Tautan berbagi",
-    description: "Buat tautan berbagi baru untuk sebuah utas",
+    description:
+      "Buat tautan baca saja ke sebuah chat. Hanya untuk chat di folder bersama, dan hanya oleh pemiliknya.",
     container: {
       title: "Tautan berbagi baru",
       description: "Atur tautan berbagi baru Anda",

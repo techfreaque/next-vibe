@@ -135,7 +135,8 @@ export const translations: typeof enTranslations = {
   post: {
     title: "शेयर लिंक बनाएँ",
     titleShort: "शेयर लिंक",
-    description: "किसी थ्रेड के लिए नया शेयर लिंक बनाएँ",
+    description:
+      "चैट का सिर्फ़ पढ़ने वाला लिंक बनाएँ। केवल साझा फ़ोल्डर की चैट के लिए, और केवल उसका मालिक बना सकता है।",
     container: {
       title: "नया शेयर लिंक",
       description: "अपना नया शेयर लिंक सेट करें",

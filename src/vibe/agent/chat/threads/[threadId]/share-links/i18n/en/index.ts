@@ -133,7 +133,8 @@ export const translations = {
   post: {
     title: "Create Share Link",
     titleShort: "Share Link",
-    description: "Create a new share link for a thread",
+    description:
+      "Create a read-only link to a chat. Only for chats in the Shared folder, and only by their owner.",
     container: {
       title: "New Share Link",
       description: "Configure your new share link",

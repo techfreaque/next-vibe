@@ -139,7 +139,8 @@ export const translations: typeof enTranslations = {
   post: {
     title: "Creare link Condividi",
     titleShort: "Link di condivisione",
-    description: "Creare un nuovo link di condivisione per un thread",
+    description:
+      "Crea un link di sola lettura a una chat. Solo per le chat della cartella condivisa e solo se sono tue.",
     container: {
       title: "Nuovo link Condividi",
       description: "Configura il tuo nuovo link di condivisione",

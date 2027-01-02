@@ -139,7 +139,8 @@ export const translations: typeof enTranslations = {
   post: {
     title: "Teilen-Link erstellen",
     titleShort: "Link teilen",
-    description: "Neuen Teilen-Link für einen Thread erstellen",
+    description:
+      "Link zum Mitlesen eines Chats erstellen. Nur für Chats im Ordner „Geteilt“ und nur, wenn sie dir gehören.",
     container: {
       title: "Neuer Teilen-Link",
       description: "Konfigurieren Sie Ihren neuen Teilen-Link",

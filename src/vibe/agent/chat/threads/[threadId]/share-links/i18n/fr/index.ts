@@ -138,7 +138,8 @@ export const translations: typeof enTranslations = {
   post: {
     title: "Créer un lien de partage",
     titleShort: "Lien de partage",
-    description: "Créer un nouveau lien de partage pour un fil",
+    description:
+      "Créer un lien de lecture vers une discussion. Seulement pour les discussions du dossier partagé qui sont à vous.",
     container: {
       title: "Nouveau lien de partage",
       description: "Configurez votre nouveau lien de partage",

@@ -136,7 +136,8 @@ export const translations: typeof enTranslations = {
   post: {
     title: "Vytvoriť odkaz na zdieľanie",
     titleShort: "Odkaz na zdieľanie",
-    description: "Vytvorí nový odkaz na zdieľanie vlákna",
+    description:
+      "Vytvor odkaz na čítanie četu. Len pre čety v zdieľanom priečinku a len ich vlastníkom.",
     container: {
       title: "Nový odkaz na zdieľanie",
       description: "Nastavte nový odkaz na zdieľanie",

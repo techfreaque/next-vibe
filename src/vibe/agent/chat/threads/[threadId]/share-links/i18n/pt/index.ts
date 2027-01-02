@@ -138,7 +138,8 @@ export const translations: typeof enTranslations = {
   post: {
     title: "Criar link de compartilhamento",
     titleShort: "Link compartilhado",
-    description: "Crie um novo link de compartilhamento para uma conversa",
+    description:
+      "Crie um link só de leitura para uma conversa. Só para conversas da pasta partilhada e só pelo dono.",
     container: {
       title: "Novo link de compartilhamento",
       description: "Configure seu novo link de compartilhamento",

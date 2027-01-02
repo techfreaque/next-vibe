@@ -139,7 +139,8 @@ export const translations: typeof enTranslations = {
   post: {
     title: "Utwórz link udostępniania",
     titleShort: "Udostępnij link",
-    description: "Utwórz nowy link udostępniania dla wątku",
+    description:
+      "Utwórz link do czytania czatu. Tylko dla czatów z udostępnionego folderu i tylko przez ich właściciela.",
     container: {
       title: "Nowy link udostępniania",
       description: "Skonfiguruj swój nowy link udostępniania",

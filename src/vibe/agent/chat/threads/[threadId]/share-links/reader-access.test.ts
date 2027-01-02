@@ -500,7 +500,10 @@ describe("share link readers", () => {
       data: { allowPosting: false, requireAuth: false },
       user: owner.user,
     });
-    expect(refused.success).toBe(false);
+    // Says why: a bare "forbidden" got the same call asked again.
+    expect(!refused.success && refused.message).toBe(
+      t("post.errors.forbidden.sharedFolderOnly"),
+    );
     const asPrivate = await open(token, otherGuest);
     await move(rootFolderId);
     expect(await openRoads(id, guest)).toEqual([]);
