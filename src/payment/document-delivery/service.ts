@@ -373,7 +373,8 @@ export class DocumentDeliveryService {
         website: company?.website ?? null,
       };
       const buyer: PdfParty = {
-        name: recipientName ?? "Customer",
+        // Without a name the PDF writes "customer" in its own language.
+        name: recipientName ?? "",
         recipient: legal?.customer?.recipient ?? null,
         addressLine1: legal?.customer?.addressLine1 ?? null,
         addressLine2: legal?.customer?.addressLine2 ?? null,
@@ -583,7 +584,7 @@ export class DocumentDeliveryService {
         website: company?.website ?? null,
       };
       const buyer: PdfParty = {
-        name: estimate.customerName ?? "Customer",
+        name: estimate.customerName ?? "",
         email: estimate.customerEmail ?? null,
       };
       const notes = [estimate.notes, estimate.terms].filter((n): n is string =>

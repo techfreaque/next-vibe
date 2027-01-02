@@ -2,6 +2,7 @@ import { expect, test } from "bun:test";
 import sharp from "sharp";
 
 import { generateDocumentPdf } from "@/finance/pdf/document-pdf";
+import { readTestPdf } from "@/finance/pdf/read-test-pdf";
 
 import { readCompanyLogo, toCompanyLogo } from "./logo";
 
@@ -40,7 +41,7 @@ test("a transparent PNG becomes a small JPEG that the invoice PDF prints", async
       total: 0,
     }),
   );
-  expect(pdf.includes("/Logo Do")).toBe(true);
+  expect(readTestPdf(pdf).content).toContain("/Logo Do");
   expect(pdf.includes("/Filter /DCTDecode")).toBe(true);
   expect(pdf.includes(Buffer.from(logo?.jpeg ?? []))).toBe(true);
 });

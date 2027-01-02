@@ -10,6 +10,7 @@ import {
   buildPayBySquarePayload,
   renderQrSvg,
 } from "./payment-qr";
+import { readTestPdf } from "./read-test-pdf";
 
 describe("Payment QR codes (EPC GiroCode & PAY by square)", () => {
   test("builds spec-compliant EPC069-12 v3.1 SEPA QR payload for EUR", () => {
@@ -190,17 +191,23 @@ describe("ZUGFeRD / Factur-X EN 16931 CII XML and PDF/A-3B", () => {
       zugferdXml: cii,
     });
 
-    const pdfText = new TextDecoder("latin1").decode(pdfBytes);
-    expect(pdfText.startsWith("%PDF-1.7")).toBe(true);
-    expect(pdfText).toContain("%%EOF");
-    expect(pdfText).toContain("/EmbeddedFiles");
-    expect(pdfText).toContain("factur-x.xml");
-    expect(pdfText).toContain("/AFRelationship /Alternative");
-    expect(pdfText).toContain("pdfaid:part>3</pdfaid:part>");
-    expect(pdfText).toContain("fx:DocumentFileName>factur-x.xml");
-    expect(pdfText).toContain("RE-2026-0007");
-    expect(pdfText).toContain("USt-IdNr.: DE123456789");
-    expect(pdfText).toContain("/Subtype /Link");
+    const { text, raw } = readTestPdf(pdfBytes);
+    expect(raw.startsWith("%PDF-1.7")).toBe(true);
+    expect(raw).toContain("%%EOF");
+    expect(raw).toContain("/EmbeddedFiles");
+    expect(raw).toContain("factur-x.xml");
+    expect(raw).toContain("/AFRelationship /Alternative");
+    expect(raw).toContain("pdfaid:part>3</pdfaid:part>");
+    expect(raw).toContain("fx:DocumentFileName>factur-x.xml");
+    expect(raw).toContain("pdfaExtension:schemas");
+    expect(raw).toContain("/DestOutputProfile");
+    expect(raw).toContain("/FontFile2");
+    expect(raw).not.toContain("/Helvetica");
+    expect(text).toContain("RE-2026-0007");
+    expect(text).toContain("Rechnungsdatum");
+    expect(text).toContain("USt-IdNr.: DE123456789");
+    expect(text).toContain("1.190,00\u00a0€");
+    expect(raw).toContain("/Subtype /Link");
   });
 
   test("generates estimate and credit note PDFs without ZUGFeRD for estimates", () => {
@@ -228,9 +235,53 @@ describe("ZUGFeRD / Factur-X EN 16931 CII XML and PDF/A-3B", () => {
       taxAmount: 100,
       total: 600,
     });
-    const text = new TextDecoder("latin1").decode(estPdf);
-    expect(text).toContain("ESTIMATE");
-    expect(text).toContain("EST-2026-0003");
-    expect(text).not.toContain("/EmbeddedFiles");
+    const { text, raw } = readTestPdf(estPdf);
+    expect(text).toContain("Quote EST-2026-0003");
+    expect(text).toContain("Quote date");
+    expect(text).toContain("Valid until");
+    expect(text).not.toContain("Invoice date");
+    expect(raw).not.toContain("/EmbeddedFiles");
+  });
+
+  test("prints names of every script we serve as they were written", () => {
+    const names = [
+      "Jürgen Groß",
+      "Łukasz Żółć",
+      "Ľubomír Ŕŕ",
+      "क्षत्रिय गृह निर्माण समिति",
+    ];
+    const { text } = readTestPdf(
+      generateDocumentPdf({
+        kind: "estimate",
+        locale: "de-DE",
+        documentNumber: "AN-1",
+        issueDate: "2027-01-02",
+        currency: "EUR",
+        seller: { name: names[0], country: "DE" },
+        buyer: { name: names[1], recipient: names[2] },
+        lines: [
+          {
+            description: `${names[3]} 漢`,
+            quantity: 2,
+            unit: "MTK",
+            unitPrice: 10,
+            taxRate: 0.055,
+            taxAmount: 1.1,
+            lineTotal: 21.1,
+          },
+        ],
+        subtotal: 20,
+        taxAmount: 1.1,
+        total: 21.1,
+      }),
+    );
+    for (const name of names) {
+      expect(text).toContain(name);
+    }
+    expect(text).toContain("Angebotsdatum");
+    expect(text).toContain("2 m²");
+    // A rate with a fraction is not rounded, and no character breaks the file.
+    expect(text).toContain("5,5\u00a0%");
+    expect(text).toContain("漢");
   });
 });
