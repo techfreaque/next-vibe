@@ -964,6 +964,7 @@ export interface RouteMediaLimits {
  * is room for the text. Pictures vary by route there.
  * Venice: 3 videos (docs, read 2026-12-27). Pictures come from its model list.
  * AI/ML API: 413 for a 27 MB body (prod), no limit documented.
+ * Gab AI: 413 `request_too_large` above 32 MB (prod 2027-01-02, 92 pictures).
  */
 export const PROVIDER_MEDIA_LIMITS: Readonly<
   Partial<Record<ApiProvider, RouteMediaLimits>>
@@ -971,6 +972,7 @@ export const PROVIDER_MEDIA_LIMITS: Readonly<
   [ApiProvider.NANO_GPT]: { videos: 2, inlineChars: 28_000_000 },
   [ApiProvider.VENICE_AI]: { videos: 3 },
   [ApiProvider.AIMLAPI]: { inlineChars: 16_000_000 },
+  [ApiProvider.GAB_AI]: { inlineChars: 28_000_000 },
 };
 
 export interface ModelProviderConfigCreditBased {
