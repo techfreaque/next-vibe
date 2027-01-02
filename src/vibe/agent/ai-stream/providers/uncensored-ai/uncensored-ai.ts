@@ -43,7 +43,10 @@ import {
   parseProviderContextOverflow,
 } from "../wire/context-overflow-retry";
 import { logProviderRequest } from "../wire/debug-file-logger";
-import { indexPromptTools } from "../wire/prompt-tool-call-parser";
+import {
+  indexPromptTools,
+  stripEchoedToolResults,
+} from "../wire/prompt-tool-call-parser";
 import {
   gatedFetch,
   providerConcurrencyGate,
@@ -57,6 +60,7 @@ import {
   type OpenAIResponse as StreamingChunk,
   processStreamingResponseWithToolCalls,
   type PromptResponseShape,
+  promptResponseShape,
   RESPONSE_SHAPE_METADATA_KEY,
   streamResponseSchema,
 } from "../wire/streaming-tool-call-processor";
@@ -1362,7 +1366,16 @@ export function createUncensoredAI(
     }
 
     // For streaming request with JSON response, convert to SSE format
-    return createStreamingResponse(jsonResponse, logger, parsedBody.tools);
+    return createStreamingResponse(
+      jsonResponse,
+      logger,
+      parsedBody.tools,
+      (shape): void => {
+        if (costCapture) {
+          costCapture.responseShape = shape;
+        }
+      },
+    );
   };
 
   return {
@@ -1440,6 +1453,7 @@ function createStreamingResponse(
   jsonResponse: OpenAIResponse,
   logger: EndpointLogger,
   tools: OpenAITool[] | undefined,
+  onResponseShape: (shape: PromptResponseShape) => void,
 ): Response {
   const encoder = new TextEncoder();
   const stream = new ReadableStream({
@@ -1478,6 +1492,18 @@ function createStreamingResponse(
           content,
           parserLogger,
           indexPromptTools(tools),
+        );
+        onResponseShape(
+          promptResponseShape({
+            content,
+            reasoningChars: 0,
+            visibleChars: textContent.length,
+            toolMarkupDetected: toolCalls !== null,
+            toolCallCount: toolCalls?.length ?? 0,
+            echoedToolResults: stripEchoedToolResults(content, 0, true)
+              .stripped,
+            finishReason: toolCalls ? "tool_calls" : "stop",
+          }),
         );
 
         // Send role chunk

@@ -8,6 +8,7 @@ import "server-only";
 import type { ModelMessage, StepResult, ToolSet } from "ai";
 
 import { ApiProvider } from "../../../models/models";
+import { RESPONSE_SHAPE_METADATA_KEY } from "../../providers/wire/streaming-tool-call-processor";
 import { surfaceMissingToolCall } from "../../providers/wire/tool-call-delta-buffer";
 import type { ActiveLoopPhase } from "../run-state/active-loops";
 import {
@@ -202,6 +203,11 @@ export async function retryEmptyAnswer({
         providerModel: answerRoute.providerModel,
       },
       reasoningTokens: primaryLastStep.reasoningTokens,
+      // Prompt-engineered routes: whether the empty step carried characters
+      // that never became text (echo, tool markup) or nothing at all.
+      responseShape:
+        earlierSteps.at(-1)?.providerMetadata?.[RESPONSE_SHAPE_METADATA_KEY] ??
+        null,
       threadId: p.threadId,
       occurrenceEvidence: {
         runId: ctx.streamRunId ?? null,
