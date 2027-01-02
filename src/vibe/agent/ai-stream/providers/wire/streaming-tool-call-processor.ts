@@ -125,6 +125,11 @@ const streamedProviderError = z.object({
     .union([z.string().regex(/^[a-z0-9_.:-]{1,80}$/i), z.number().int()])
     .optional()
     .catch(undefined),
+  type: z
+    .string()
+    .regex(/^[a-z0-9_.:-]{1,80}$/i)
+    .optional()
+    .catch(undefined),
 });
 
 export type OpenAIResponse = z.infer<typeof streamResponseSchema>;
@@ -1870,8 +1875,11 @@ export async function processStreamingResponseWithToolCalls(
                 const error = streamedProviderError.safeParse(data.error).data;
                 upstreamErrorCode = error?.code;
                 upstreamErrorMessage = error?.message?.slice(0, 300);
+                // A refusal names itself in `type` beside a bare 403 code.
                 upstreamReason = providerErrorTranslationKey(
                   [error?.code, error?.message].filter(Boolean).join(" "),
+                  undefined,
+                  { type: error?.type },
                 );
                 const alreadyLogged = hasStreamFailureReceipt(rawData);
                 if (!alreadyLogged) {

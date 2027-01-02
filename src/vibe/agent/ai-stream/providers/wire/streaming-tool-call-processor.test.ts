@@ -973,6 +973,21 @@ describe("processStreamingResponseWithToolCalls", () => {
     );
   });
 
+  it("reads a content refusal from the error type beside a bare 403", async () => {
+    const error = mock(() => undefined);
+    await run(
+      new Response(
+        'data: {"error":{"message":"Provider returned error","code":403,"type":"content_policy_violation"}}\n\n',
+      ),
+      true,
+      { ...logger, error },
+    );
+    expect(error).toHaveBeenCalledWith(
+      "[test] Upstream stream ended before the completion event",
+      expect.objectContaining({ upstreamReason: "errors.contentFiltered" }),
+    );
+  });
+
   it("records the Gab error receipt before forwarding a frame on a still-open body", async () => {
     const id = "fixture-gab-budget-ended";
     const error = mock(() => undefined);
