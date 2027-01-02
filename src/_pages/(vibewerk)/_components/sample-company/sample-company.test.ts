@@ -41,6 +41,7 @@ import task from "@/projects/task/[taskId]/get/definition";
 
 import { GOODS } from "../samples/app-samples";
 import { SCREENS } from "../app-facts";
+import { FIELDS } from "../fields";
 import { createSampleCompany, type SampleCompany } from "./company";
 import { SCREEN_ENDPOINTS } from "./screens";
 
@@ -83,8 +84,8 @@ async function ask<T extends CreateApiEndpointAny>(
   return response.data;
 }
 
-test("the money of a customer pays its invoice, and undoing opens it again", async () => {
-  const company = createSampleCompany("trade", "de-DE");
+test.each(FIELDS)("%s: the money of a customer pays its invoice, and undoing opens it again", async (field) => {
+  const company = createSampleCompany(field, "de-DE");
   const { companyId } = company;
   const finished: string[] = [];
   company.onFinish((job) => finished.push(job));
@@ -124,20 +125,29 @@ test("the money of a customer pays its invoice, and undoing opens it again", asy
     confirm: true,
   });
   const again = await ask(company, invoice.GET, {}, { invoiceId });
-  expect(again).toMatchObject({ status: InvoiceStatus.OPEN, amountDue: 1380 });
+  expect(again).toMatchObject({
+    status: InvoiceStatus.OPEN,
+    amountDue: Number(line?.amount),
+  });
   expect(finished).toEqual(["payment"]);
 });
 
-test("the cable is ordered as a draft and is no longer proposed", async () => {
-  const company = createSampleCompany("trade", "de-DE");
+test.each(FIELDS)("%s: the cable is ordered as a draft and is no longer proposed", async (field) => {
+  const company = createSampleCompany(field, "de-DE");
   const { companyId } = company;
   const { rows } = await ask(company, replenishment.GET, { companyId });
-  const cable = rows.find(({ productId }) => productId === GOODS.cable.id);
+  const cable = rows.find(({ productId }) => productId === GOODS.cable);
   const { orders } = await ask(company, order.POST, {
     companyId,
     stockLevelIds: [cable?.id ?? ""],
   });
-  expect(orders).toMatchObject([{ vendorName: "Kabel Nord", total: 76.16 }]);
+  const net = (cable?.suggestedQuantity ?? 0) * (cable?.unitPrice ?? 0);
+  expect(orders).toMatchObject([
+    {
+      vendorName: company.t("names.kabel"),
+      total: Number((net * 1.19).toFixed(2)),
+    },
+  ]);
   expect(company.isDone("cable")).toBe(true);
   const left = await ask(company, replenishment.GET, { companyId });
   expect(left.rows).toHaveLength(rows.length - 1);
@@ -150,8 +160,8 @@ test("the cable is ordered as a draft and is no longer proposed", async () => {
   });
 });
 
-test("an approved holiday stands in the list and cannot be decided twice", async () => {
-  const company = createSampleCompany("trade", "de-DE");
+test.each(FIELDS)("%s: an approved holiday stands in the list and cannot be decided twice", async (field) => {
+  const company = createSampleCompany(field, "de-DE");
   const waiting = await ask(company, timeOff.GET, {
     page: 1,
     scope: TimeOffRequestScope.TO_APPROVE,
@@ -168,8 +178,8 @@ test("an approved holiday stands in the list and cannot be decided twice", async
   expect(requests).toMatchObject([{ canDecide: false }]);
 });
 
-test("what was ordered costs what its bill says", async () => {
-  const company = createSampleCompany("trade", "de-AT");
+test.each(FIELDS)("%s: what was ordered costs what its bill says", async (field) => {
+  const company = createSampleCompany(field, "de-AT");
   const { bills, purchasing } = company.records;
   for (const [poNumber, billNumber] of [
     ["B-0061", "KN-5521"],
@@ -185,8 +195,8 @@ test("what was ordered costs what its bill says", async () => {
   }
 });
 
-test("a delivered order becomes an invoice with its lines, and goes out", async () => {
-  const company = createSampleCompany("trade", "de-DE");
+test.each(FIELDS)("%s: a delivered order becomes an invoice with its lines, and goes out", async (field) => {
+  const company = createSampleCompany(field, "de-DE");
   const waiting = await ask(company, salesOrders.GET, {
     page: 1,
     invoiceStatus: SalesInvoiceStatus.TO_INVOICE,
@@ -254,10 +264,16 @@ const RECORDS = [
   (records: SampleCompany["records"]) => { id: string }[],
 ][];
 
-test.each(["de-DE", "de-AT", "en-GLOBAL"] as const)(
-  "every app has its list, a search and its records in %s",
-  async (locale) => {
-    const company = createSampleCompany("trade", locale);
+test.each(
+  FIELDS.flatMap((field) =>
+    (["de-DE", "de-AT", "en-GLOBAL"] as const).map(
+      (locale) => [field, locale] as const,
+    ),
+  ),
+)(
+  "%s: every app has its list, a search and its records in %s",
+  async (field, locale) => {
+    const company = createSampleCompany(field, locale);
     const { companyId } = company;
     for (const screen of Object.keys(SCREENS) as (keyof typeof SCREENS)[]) {
       const endpoint = SCREEN_ENDPOINTS[screen]?.GET;
@@ -276,8 +292,8 @@ test.each(["de-DE", "de-AT", "en-GLOBAL"] as const)(
   },
 );
 
-test("a bill is the sum of its lines, and the bank paid what it says", async () => {
-  const company = createSampleCompany("trade", "de-DE");
+test.each(FIELDS)("%s: a bill is the sum of its lines, and the bank paid what it says", async (field) => {
+  const company = createSampleCompany(field, "de-DE");
   const { bills, bank: account } = company.records;
   for (const row of bills.bills) {
     const record = await ask(company, bill.GET, undefined, { billId: row.id });

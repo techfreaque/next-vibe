@@ -1,12 +1,14 @@
 import { describe, expect, it } from "vitest";
 
+import type { NestedValue } from "next-vibe/core/i18n/core/shared-translation-utils";
+
 import { InvoiceStatus } from "@/payment/enum";
 
-import { appSamples } from "./app-samples";
+import { FIELDS } from "../fields";
+import { companySamples } from "./app-samples";
 import { sampleCalendar } from "./calendar";
-import { scopedTranslation } from "./i18n";
-
-const { t } = scopedTranslation.scopedT("de-DE");
+import { translations as de } from "./i18n/de";
+import { translations as en } from "./i18n/en";
 
 /** Every day of three years, so that weekends, month ends and a leap day are in. */
 const DAYS = Array.from(
@@ -15,9 +17,9 @@ const DAYS = Array.from(
 );
 
 describe("the sample data", () => {
-  it("fits every day it is looked at", () => {
+  it.each(FIELDS)("of %s fits every day it is looked at", (field) => {
     const wrong = DAYS.flatMap((today) => {
-      const samples = appSamples(t, "de-DE", today);
+      const samples = companySamples(field, "de-DE", undefined, today);
       const { daysUntil } = sampleCalendar(today);
       const until = (date: Date | string | null): number =>
         daysUntil((date ? new Date(date) : today).toISOString().slice(0, 10));
@@ -78,5 +80,23 @@ describe("the sample data", () => {
         date.toISOString().slice(5, 10) === "01-01",
     );
     expect(weekend).toEqual([]);
+  });
+
+  it("names only what the shared texts have too", () => {
+    const paths = (value: NestedValue, path: string[] = []): string[] =>
+      typeof value === "object" && !Array.isArray(value)
+        ? Object.entries(value).flatMap(([key, child]) =>
+            paths(child, [...path, key]),
+          )
+        : [path.join(".")];
+    for (const { companies, ...shared } of [de, en]) {
+      const known = new Set(paths(shared));
+      const unknown = Object.values(companies).flatMap((texts) =>
+        paths(texts).filter(
+          (path) => !known.has(path) && !path.startsWith("areas."),
+        ),
+      );
+      expect(unknown).toEqual([]);
+    }
   });
 });

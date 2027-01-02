@@ -235,6 +235,7 @@ function StartScreen({
     return (
       <ReminderSample
         locale={locale}
+        field={company.field}
         sent={company.isDone("reminder")}
         onSent={() => company.finish("reminder")}
       />

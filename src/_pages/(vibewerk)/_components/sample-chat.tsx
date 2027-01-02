@@ -32,19 +32,16 @@ import deliver from "@/payment/invoice/[invoiceId]/deliver/definition";
 import invoiceList from "@/payment/invoice/list/definition";
 
 import { scopedTranslation } from "../i18n";
-import { scopedTranslation as industriesTranslation } from "../industries/i18n";
 import { prices } from "../offer";
+import type { Field } from "./fields";
+import { inWords, morningSchedule, scheduleRequest } from "./sample-data";
 import {
-  inWords,
-  morningSchedule,
-  officeContracts,
-  openJobs,
-  scheduleRequest,
-  SECURITY_ASSIGNEE,
-} from "./sample-data";
-import { appSamples, PHONE_CONTRACT_ID } from "./samples/app-samples";
+  companySamples,
+  PEOPLE,
+  PHONE_CONTRACT_ID,
+} from "./samples/app-samples";
 import { sampleCalendar } from "./samples/calendar";
-import { scopedTranslation as samplesTranslation } from "./samples/i18n";
+import { companyTexts } from "./samples/company-texts";
 
 /** Names the tool and folds its screen, so the answer stays in view. */
 const toolFolded: CollapseStateStore = {
@@ -138,16 +135,18 @@ function SampleChat({
 const REMINDER_TERM = 7;
 
 /** The letter about the late invoice, and the call that mails both. */
-function useReminder(locale: CountryLanguage): {
+function useReminder(
+  locale: CountryLanguage,
+  field: Field,
+): {
   customer: string;
   letter: string;
   sent: ChatMessage | undefined;
 } {
   const { t } = scopedTranslation.scopedT(locale);
   return useMemo(() => {
-    const { t: samplesT } = samplesTranslation.scopedT(locale);
-    const samples = appSamples(samplesT, locale);
-    const recipientEmail = samplesT("mails.vogel");
+    const samples = companySamples(field, locale);
+    const recipientEmail = companyTexts(field, locale)("mails.vogel");
     const late = samples.invoices.invoices.find(({ isOverdue }) => isOverdue);
     if (!late) {
       return { customer: "", letter: "", sent: undefined };
@@ -197,7 +196,7 @@ function useReminder(locale: CountryLanguage): {
         executionTime: 80,
       }),
     };
-  }, [locale, t]);
+  }, [field, locale, t]);
 }
 
 /** A finished letter in the chat, and one click that sends it or does not. */
@@ -281,15 +280,18 @@ function LetterSample({
 /** The AI reminds a customer of a late invoice. */
 export function ReminderSample({
   locale,
+  field = "trade",
   sent: wasSent,
   onSent,
 }: {
   locale: CountryLanguage;
+  /** The company that waits for its money. */
+  field?: Field;
   sent?: boolean;
   onSent?: () => void;
 }): JSX.Element {
   const { t } = scopedTranslation.scopedT(locale);
-  const { customer, letter, sent } = useReminder(locale);
+  const { customer, letter, sent } = useReminder(locale, field);
   return (
     <LetterSample
       locale={locale}
@@ -311,12 +313,10 @@ export function FindingSample({
   locale: CountryLanguage;
 }): JSX.Element {
   const { t } = scopedTranslation.scopedT(locale);
-  const { t: industriesT } = industriesTranslation.scopedT(locale);
-  const { t: samplesT } = samplesTranslation.scopedT(locale);
-  const name = samplesT(SECURITY_ASSIGNEE);
-  const open = openJobs(industriesT, samplesT, "security").tasks.find(
-    ({ assigneeName }) => assigneeName === name,
+  const open = companySamples("security", locale).projects.tasks.find(
+    ({ assigneeEmployeeId }) => assigneeEmployeeId === PEOPLE.aydin,
   );
+  const name = open?.assigneeName ?? "";
   return (
     <LetterSample
       locale={locale}
@@ -351,10 +351,7 @@ export function InvoiceChatSample({
 }): JSX.Element {
   const { t } = scopedTranslation.scopedT(locale);
   const { tool, late } = useMemo(() => {
-    const { invoices: result } = appSamples(
-      samplesTranslation.scopedT(locale).t,
-      locale,
-    );
+    const { invoices: result } = companySamples("trade", locale);
     return {
       late: result.invoices.find(({ isOverdue }) => isOverdue),
       tool: mkDemoToolMsg<typeof invoiceList.GET>({
@@ -400,10 +397,7 @@ export function ContractChatSample({
 }): JSX.Element {
   const { t } = scopedTranslation.scopedT(locale);
   const { tool, deadline } = useMemo(() => {
-    const result = officeContracts(
-      industriesTranslation.scopedT(locale).t,
-      appSamples(samplesTranslation.scopedT(locale).t, locale).contracts,
-    );
+    const { contracts: result } = companySamples("office", locale);
     return {
       deadline: result.contracts.find(({ id }) => id === PHONE_CONTRACT_ID)
         ?.noticeDeadline,

@@ -3,6 +3,7 @@ import quote from "@/payment/estimate/[estimateId]/get/definition";
 import quotes, {
   type EstimateListResponseOutput,
 } from "@/payment/estimate/list/definition";
+import { ProductType } from "@/products/enum";
 import {
   SalesDeliveryKind,
   SalesInvoiceMode,
@@ -19,7 +20,6 @@ import list, {
 } from "@/sales/order/list/definition";
 import trail from "@/sales/trail/definition";
 
-import { GOODS, SALES } from "../../samples/app-samples";
 import type { SampleCompany } from "../company";
 import { found, ONLY_IN_PROGRAM, sampleAnswer, toLookAt } from "./answer";
 import { draftInvoice } from "./invoices";
@@ -78,7 +78,7 @@ function orderOf(
 }
 
 function positionsOf(company: SampleCompany, order: Order): Position[] {
-  const amounts = SALES[Number(order.orderNumber.slice(3))];
+  const amounts = company.books.sales[Number(order.orderNumber.slice(3))];
   return amounts
     ? fromCatalogue(company, amounts, "price")
     : invoiced(
@@ -103,12 +103,6 @@ function quotedPositions(company: SampleCompany, row: Quote): Position[] {
         row.total,
       );
 }
-
-const STOCKED = new Set<string | null>([
-  GOODS.wallbox.id,
-  GOODS.cable.id,
-  GOODS.charger.id,
-]);
 
 /** From the quote to the invoice, as far as the sale has come. */
 function stepsOf(
@@ -306,7 +300,10 @@ export const salesAnswers = [
           quantityDelivered: delivered ? line.quantity : 0,
           quantityInvoiced: bill ? line.quantity : 0,
           quantityReturned: 0,
-          stocked: STOCKED.has(line.productId),
+          stocked: company.records.products.products.some(
+            ({ id, type }) =>
+              id === line.productId && type === ProductType.PHYSICAL,
+          ),
         })),
         deliveries: delivered
           ? [
@@ -319,9 +316,10 @@ export const salesAnswers = [
                 journalEntryId: null,
                 notes: null,
                 totalCogs: (
-                  SALES[Number(order.orderNumber.slice(3))] ?? []
+                  company.books.sales[Number(order.orderNumber.slice(3))] ?? []
                 ).reduce(
-                  (sum, [good, quantity]) => sum + GOODS[good].cost * quantity,
+                  (sum, [good, quantity]) =>
+                    sum + company.books.goods[good].cost * quantity,
                   0,
                 ),
                 lines: lines.map(({ quantity, sortOrder }) => ({

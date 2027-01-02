@@ -6,11 +6,10 @@ import { answerInBrowser } from "next-vibe/unified-ui/hooks/browser-routes";
 import type { AppSamples } from "@/_pages/_components/samples/app-samples";
 
 import type { Field } from "../fields";
-import { companySamples } from "../samples/company-samples";
-import {
-  type SamplesT,
-  scopedTranslation as samplesTranslation,
-} from "../samples/i18n";
+import { companySamples } from "../samples/app-samples";
+import { BOOKS } from "../samples/books";
+import { companyTexts } from "../samples/company-texts";
+import type { SamplesT } from "../samples/i18n";
 import type { SampleJob } from "./jobs";
 import { routesOf } from "./routes";
 
@@ -22,6 +21,8 @@ export interface SampleCompany {
   readonly companyId: string;
   /** Names and titles in the sample records. */
   readonly t: SamplesT;
+  /** What it buys and sells, and for how much. */
+  readonly books: (typeof BOOKS)[Field];
   /** Always new objects: a screen redraws only what is not the same any more. */
   readonly records: AppSamples;
   change: (next: Partial<AppSamples>) => void;
@@ -61,7 +62,8 @@ export function createSampleCompany(
     locale,
     user,
     companyId: records.settings.id,
-    t: samplesTranslation.scopedT(locale).t,
+    t: companyTexts(field, locale),
+    books: BOOKS[field],
     get records() {
       return records;
     },

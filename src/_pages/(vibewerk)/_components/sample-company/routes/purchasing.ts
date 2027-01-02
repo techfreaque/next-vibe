@@ -9,7 +9,7 @@ import list, {
   type OrderListResponseOutput,
 } from "@/purchasing/order/list/definition";
 
-import { GOODS, PURCHASES, WAREHOUSES } from "../../samples/app-samples";
+import { GOODS, WAREHOUSES } from "../../samples/app-samples";
 import { sampleCalendar } from "../../samples/calendar";
 import { samplePlace } from "../../samples/place";
 import type { SampleCompany } from "../company";
@@ -27,7 +27,11 @@ const drafts = new WeakMap<
 function linesOf(company: SampleCompany, { id, poNumber }: Order): Position[] {
   return (
     drafts.get(company)?.get(id)?.lines ??
-    fromCatalogue(company, PURCHASES[Number(poNumber.slice(2))] ?? [], "cost")
+    fromCatalogue(
+      company,
+      company.books.purchases[Number(poNumber.slice(2))] ?? [],
+      "cost",
+    )
   );
 }
 
@@ -174,7 +178,7 @@ export const purchasingAnswers = [
       draftOrder(company, group),
     );
     putOnOrder(company, rows);
-    if (rows.some(({ productId }) => productId === GOODS.cable.id)) {
+    if (rows.some(({ productId }) => productId === GOODS.cable)) {
       company.finish("cable");
     }
     return { orders, withoutVendor: [] };

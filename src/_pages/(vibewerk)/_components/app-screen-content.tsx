@@ -15,7 +15,7 @@ import {
   ReminderSample,
   ScheduleChatSample,
 } from "./sample-chat";
-import { companySamples } from "./samples/company-samples";
+import { companySamples } from "./samples/app-samples";
 
 /** What is inside the window of an app. */
 export default function AppScreenContent({

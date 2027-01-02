@@ -4,7 +4,6 @@ import list, {
 } from "@/payment/bill/list/definition";
 import { BillStatus, BillStatusDB } from "@/payment/enum";
 
-import { BILL_LINES } from "../../samples/app-samples";
 import type { SampleCompany } from "../company";
 import { found, sampleAnswer, toLookAt } from "./answer";
 import { fromCatalogue, type Priced, priced } from "./pricing";
@@ -25,7 +24,11 @@ const WEEK_MS = 7 * 24 * 60 * 60 * 1000;
 function sumsOf(company: SampleCompany, { billNumber }: Bill): Priced {
   return priced(
     company,
-    fromCatalogue(company, BILL_LINES[billNumber ?? ""] ?? [], "cost"),
+    fromCatalogue(
+      company,
+      company.books.billLines[billNumber ?? ""] ?? [],
+      "cost",
+    ),
   );
 }
 

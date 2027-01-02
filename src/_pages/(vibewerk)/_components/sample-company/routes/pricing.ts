@@ -1,4 +1,5 @@
-import { type Amount, GOODS, vatRate } from "../../samples/app-samples";
+import { GOODS, vatRate } from "../../samples/app-samples";
+import type { Amount } from "../../samples/books";
 import { samplePlace } from "../../samples/place";
 import type { SampleCompany } from "../company";
 
@@ -62,25 +63,25 @@ export function priced(
 
 /** Lines out of the catalogue. */
 export function fromCatalogue(
-  { t }: SampleCompany,
+  { t, books }: SampleCompany,
   amounts: readonly Amount[],
   by: "cost" | "price",
 ): Position[] {
   return amounts.map(([good, quantity]) => ({
-    productId: GOODS[good].id,
+    productId: GOODS[good],
     description: t(`products.${good}`),
     quantity,
-    unitPrice: GOODS[good][by],
+    unitPrice: books.goods[good][by],
   }));
 }
 
 /** One piece of work and the way there, which cost this much with VAT. */
 export function work(
-  { t, locale }: SampleCompany,
+  { t, books, locale }: SampleCompany,
   description: string,
   total: number,
 ): Position[] {
-  const visit = GOODS.visit.price;
+  const visit = books.goods.visit.price;
   const net = cents(total / (1 + vatRate(samplePlace(locale))));
   return [
     {
@@ -90,7 +91,7 @@ export function work(
       unitPrice: cents(net - visit),
     },
     {
-      productId: GOODS.visit.id,
+      productId: GOODS.visit,
       description: t("products.visit"),
       quantity: 1,
       unitPrice: visit,

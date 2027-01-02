@@ -38,7 +38,7 @@ export const JOB_STARTS: Partial<Record<SampleJob, SampleStartScreen>> = {
     list: replenishment,
     open: ({ companyId, records }, { push }) => {
       const row = records.replenishment?.rows.find(
-        ({ productId }) => productId === GOODS.cable.id,
+        ({ productId }) => productId === GOODS.cable,
       );
       if (row) {
         push(order.POST, { data: { companyId, stockLevelIds: [row.id] } });
