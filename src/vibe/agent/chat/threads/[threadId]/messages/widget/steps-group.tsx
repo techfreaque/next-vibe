@@ -416,6 +416,45 @@ export const StepsGroup = memo(function StepsGroup({
     label = results;
   }
 
+  const { failedToolCount, declinedToolCount, stoppedToolCount } = summary;
+  const outcomes = active
+    ? []
+    : [
+        {
+          key: "failed",
+          count: failedToolCount,
+          failed: true,
+          text: t(
+            failedToolCount === 1
+              ? "widget.steps.failed_one"
+              : "widget.steps.failed_other",
+            { count: failedToolCount },
+          ),
+        },
+        {
+          key: "declined",
+          count: declinedToolCount,
+          failed: false,
+          text: t(
+            declinedToolCount === 1
+              ? "widget.steps.declined_one"
+              : "widget.steps.declined_other",
+            { count: declinedToolCount },
+          ),
+        },
+        {
+          key: "stopped",
+          count: stoppedToolCount,
+          failed: false,
+          text: t(
+            stoppedToolCount === 1
+              ? "widget.steps.stopped_one"
+              : "widget.steps.stopped_other",
+            { count: stoppedToolCount },
+          ),
+        },
+      ].filter(({ count }) => count > 0);
+
   const LeadIcon = summary.toolCount > 0 ? Wrench : Brain;
 
   return (
@@ -438,56 +477,38 @@ export const StepsGroup = memo(function StepsGroup({
         ) : (
           <LeadIcon className="h-4 w-4 shrink-0" />
         )}
-        <Span
-          className={cn(
-            "font-medium",
-            results ? "min-w-0" : "shrink-0",
-            active && "animate-pulse text-foreground/80",
-          )}
-        >
-          {label}
-        </Span>
-        {detail ? (
+        {/* One line on every width: the label keeps its room, the detail gives
+            way first. */}
+        <Span className="flex min-w-0 items-center gap-2">
           <Span
             className={cn(
-              "text-muted-foreground/80",
-              results ? "shrink-0" : "min-w-0 truncate",
+              "max-w-full shrink-0 truncate font-medium",
+              active && "animate-pulse text-foreground/80",
             )}
           >
-            {detail}
+            {label}
           </Span>
-        ) : null}
-        {!active && summary.failedToolCount > 0 ? (
-          <Span className="flex shrink-0 items-center gap-2 text-destructive">
-            <Span className="h-1 w-1 rounded-full bg-muted-foreground/50" />
-            {t(
-              summary.failedToolCount === 1
-                ? "widget.steps.failed_one"
-                : "widget.steps.failed_other",
-              { count: summary.failedToolCount },
-            )}
-          </Span>
-        ) : null}
-        {!active && summary.declinedToolCount > 0 ? (
-          <Span className="flex shrink-0 items-center gap-2">
-            <Span className="h-1 w-1 rounded-full bg-muted-foreground/50" />
-            {t(
-              summary.declinedToolCount === 1
-                ? "widget.steps.declined_one"
-                : "widget.steps.declined_other",
-              { count: summary.declinedToolCount },
-            )}
-          </Span>
-        ) : null}
-        {!active && summary.stoppedToolCount > 0 ? (
-          <Span className="flex shrink-0 items-center gap-2">
-            <Span className="h-1 w-1 rounded-full bg-muted-foreground/50" />
-            {t(
-              summary.stoppedToolCount === 1
-                ? "widget.steps.stopped_one"
-                : "widget.steps.stopped_other",
-              { count: summary.stoppedToolCount },
-            )}
+          {detail ? (
+            <Span className="min-w-0 truncate text-muted-foreground/80">
+              {detail}
+            </Span>
+          ) : null}
+        </Span>
+        {outcomes.length > 0 ? (
+          // 8rem: both icons, the gaps and the start of the label.
+          <Span className="flex max-w-[calc(100%-8rem)] shrink-0 items-center gap-2">
+            {outcomes.map(({ key, text, failed }) => (
+              <Span
+                key={key}
+                className={cn(
+                  "flex min-w-0 items-center gap-2",
+                  failed && "text-destructive",
+                )}
+              >
+                <Span className="h-1 w-1 shrink-0 rounded-full bg-muted-foreground/50" />
+                <Span className="min-w-0 truncate">{text}</Span>
+              </Span>
+            ))}
           </Span>
         ) : null}
         {ticking && elapsedMs >= 1000 ? (
