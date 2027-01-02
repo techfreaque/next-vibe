@@ -93,6 +93,7 @@ describe("the files a run left behind", () => {
     const wrapped = await stored("/documents/b.md");
     const script = await stored("/documents/c.xlsx");
     const nested = await stored("/documents/d.md");
+    const twice = await stored("/documents/e.csv");
     for (const toolName of ["cortex-write", "cortex-edit"]) {
       await said("many", {
         toolName,
@@ -117,8 +118,16 @@ describe("the files a run left behind", () => {
       args: { toolName: "ai-run", input: {} },
       result: { result: { text: "Done", writtenFiles: [{ path: nested }] } },
     });
+    await said("many", {
+      toolName: "execute-tool",
+      args: {
+        toolName: "execute-tool",
+        input: { toolName: "run_code", input: { code: "" } },
+      },
+      result: { result: { outputFiles: [{ path: twice }] } },
+    });
     expect(await list("many")).toEqual(
-      [direct, wrapped, script, nested].map((path) => ({
+      [direct, wrapped, script, nested, twice].map((path) => ({
         path,
         downloadUrl: link(path),
       })),

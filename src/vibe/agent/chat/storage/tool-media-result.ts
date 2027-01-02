@@ -72,12 +72,13 @@ export function unwrapExecutedToolCall(call: ToolCall): ToolCall {
   const nested = isDeletedMediaResult(outer)
     ? undefined
     : record(outer?.result);
-  return {
+  // Models also wrap execute-tool in itself. It runs once and stores one result.
+  return unwrapExecutedToolCall({
     ...call,
     toolName: name.trim(),
     args: wrapper?.input ?? null,
     result: nested ?? call.result,
-  };
+  });
 }
 
 /** The tool a stored call ran, with its own output; videos get a `videoUrl`. */
