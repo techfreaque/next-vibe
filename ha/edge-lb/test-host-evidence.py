@@ -3519,7 +3519,7 @@ class Evidence(unittest.TestCase):
         )
         self.assertEqual(
             host.runtime_diagnostic_receipt("pdns", "Dec 14 05:30:20 Received question from socket which had no remote address, dropping (Transport endpoint is not connected)", domain),
-            ("info", "PowerDNS closed a TCP query connection its client had already reset", {"pdnsCause": "tcp-client-reset", "pdnsSocketStage": "before-query-read"}, None),
+            ("warn", "PowerDNS closed a TCP query connection its client had already reset", {"pdnsCause": "tcp-client-reset", "pdnsSocketStage": "before-query-read"}, None),
         )
         self.assertEqual(
             host.runtime_diagnostic_receipt("pdns", "Dec 14 05:30:20 Received question from socket which had no remote address, dropping (Bad file descriptor)", domain),

@@ -1445,9 +1445,10 @@ def runtime_diagnostic_receipt(role, line, domain, env=None):
                     {"pdnsCause": "tcp-peer-lookup-failed", "pdnsSocketStage": "before-query-read"},
                     None,
                 )
-            # The client left before sending a query, so no answer was owed.
+            # An immediate reset alone causes this, also on an idle server; it stays a
+            # warning because lost connections are never lowered.
             return (
-                "info",
+                "warn",
                 "PowerDNS closed a TCP query connection its client had already reset",
                 {"pdnsCause": "tcp-client-reset", "pdnsSocketStage": "before-query-read"},
                 None,
