@@ -2136,8 +2136,11 @@ const REDUNDANT_FIELDS: readonly {
   tools: readonly string[];
   fields: readonly string[];
 }[] = [
-  // One address gives one page (glm-5.3, prod 2026-12-29 kJ-zMM7d).
-  { tools: [FETCH_URL_ALIAS, FETCH_URL_SHORT_ALIAS], fields: ["maxResults"] },
+  // One address gives one page (glm-5.3, prod 2026-12-29 kJ-zMM7d, LMnxsNR_).
+  {
+    tools: [FETCH_URL_ALIAS, FETCH_URL_SHORT_ALIAS],
+    fields: ["maxResults", "limit"],
+  },
   // The caller's own tickets, whatever chat or number asks (prod Rgfeami0).
   { tools: [SUPPORT_TICKETS_ALIAS], fields: ["threadId", "number"] },
   // Results are excerpts already (deepseek-1214, prod 8LwYwkdP).
@@ -2820,6 +2823,16 @@ export function renameToolFieldAliases(
         }
       }
     }
+  }
+  if (
+    isFetchUrlTool(toolName) &&
+    !schemaFields?.includes("path") &&
+    typeof result["saveTo"] === "string" &&
+    result["saveTo"] !== ""
+  ) {
+    // saveTo is the one destination field and the answer names where the file
+    // went, so a second "path" beside it decides nothing (prod LMnxsNR_).
+    result = without(result, "path");
   }
   if (
     toolName === CORTEX_REVISION_ALIAS &&

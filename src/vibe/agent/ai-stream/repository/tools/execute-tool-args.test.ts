@@ -1014,6 +1014,16 @@ describe("normalizeExecuteToolArgs", () => {
     for (const [toolName, input, expected] of [
       ["cortex-delete", { source: "/documents/a.md" }, { path: "/documents/a.md" }],
       ["fetch-url", { url: "https://a.test/", maxResults: "5" }, { url: "https://a.test/" }],
+      [
+        "fetch-url",
+        {
+          url: "https://a.test/f.pdf",
+          limit: 5,
+          path: "/documents/a.pdf",
+          saveTo: "/documents/b.pdf",
+        },
+        { url: "https://a.test/f.pdf", saveTo: "/documents/b.pdf" },
+      ],
       ["cortex-revision", { path: "/documents/a.md", revisionId: "r1" }, { revisionId: "r1" }],
       ["cortex-search", { query: "tax", maxLines: 1 }, { query: "tax" }],
       ["cortex-list", { path: "/documents", prefix: "a", maxResults: 5 }, { path: "/documents" }],
