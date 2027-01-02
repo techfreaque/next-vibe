@@ -2,6 +2,7 @@
 import { ApiProvider } from "../../../models/models";
 import type { ChatModelId } from "../../models";
 import {
+  MODEL_FIRST_OUTPUT_P99_MS,
   MODEL_STEP_P99_MS,
   OPENUNCENSORED_TIMING_P99,
   SLOW_GENERATION_MS,
@@ -35,8 +36,13 @@ export function findSlowPhases(
     MODEL_STEP_P99_MS.get(model) ?? 0,
   );
   const firstByteMs = Math.max(SLOW_PHASE_MS, upstreamP99?.firstByteMs ?? 0);
+  const firstOutputMs = Math.max(
+    firstByteMs,
+    MODEL_FIRST_OUTPUT_P99_MS.get(model) ?? 0,
+  );
+  const thresholds = { generationMs, firstByteMs, firstOutputMs };
   for (const step of timing.steps) {
-    considerStep(step, evidence, { generationMs, firstByteMs }, provider, slow);
+    considerStep(step, evidence, thresholds, provider, slow);
   }
   return slow;
 }

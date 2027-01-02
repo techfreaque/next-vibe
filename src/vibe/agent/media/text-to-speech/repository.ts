@@ -403,7 +403,7 @@ export class TextToSpeechRepository {
         signal: toolExecutionContext.abortSignal,
         requireMatchingVoice,
         onAttempt: (attempt) => {
-          attempts.push(attempt);
+          attempts.push({ ...attempt, textChars: data.text.length });
         },
         caller: {
           kind: "endpoint",
@@ -766,7 +766,7 @@ export class TextToSpeechRepository {
         output,
         signal: toolExecutionContext.abortSignal,
         onAttempt: (attempt) => {
-          attempts.push(attempt);
+          attempts.push({ ...attempt, textChars: data.text.length });
         },
       });
       if (!generated.success) {

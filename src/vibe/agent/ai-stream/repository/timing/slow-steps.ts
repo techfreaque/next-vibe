@@ -27,7 +27,11 @@ const CHARS_PER_OUTPUT_TOKEN = 4;
  */
 const BUFFERED_TOOL_INPUT_EVENT_CHARS = 200;
 
-type StepThresholds = { generationMs: number; firstByteMs: number };
+type StepThresholds = {
+  generationMs: number;
+  firstByteMs: number;
+  firstOutputMs: number;
+};
 
 /** `step` is the snapshot: receipts are keyed by the live step in `evidence`. */
 export function considerStep(
@@ -42,7 +46,7 @@ export function considerStep(
   });
   considerTools(step, evidence, slow);
   considerOwnWork(step, evidence, slow);
-  const writing = readStepWriting(step, evidence, thresholds.firstByteMs);
+  const writing = readStepWriting(step, evidence, thresholds.firstOutputMs);
   const waits = considerAttempts(
     step,
     writing,
@@ -229,7 +233,7 @@ type StepWriting = {
 function readStepWriting(
   step: Step,
   evidence: TurnEvidence,
-  firstByteThreshold: number,
+  firstOutputBaseMs: number,
 ): StepWriting {
   const completion = step.providerCompletion;
   const timedStep = evidence.steps.find(
@@ -333,7 +337,7 @@ function readStepWriting(
       ? bufferedToolInputMs
       : 0;
   const firstOutputThreshold =
-    firstByteThreshold +
+    firstOutputBaseMs +
     (hiddenReasoningTokens / STEADY_OUTPUT_TOKENS_PER_SECOND) * 1000 +
     flushedToolInputOnlyMs;
   // SDK output timestamps include discarded attempts and time between

@@ -50,6 +50,15 @@ export const MODEL_STEP_P99_MS = new Map<ChatModelId, number>([
 ]);
 
 /**
+ * Normal time to the first output of a model that sits above SLOW_PHASE_MS on
+ * its only route. Subq Savant 1.5 writes before it streams: prod chat turns,
+ * 2 days to 2027-01-02, n=10: p50 22.7 s, p99 108 s (first byte p99 10.5 s).
+ */
+export const MODEL_FIRST_OUTPUT_P99_MS = new Map<ChatModelId, number>([
+  [ChatModelId.SUBQ_SAVANT_1_5, 108_000],
+]);
+
+/**
  * Normal generation time per media provider model (`provider:providerModel`).
  * A diffusion or video job takes its model's time on every request, so a flat
  * SLOW_PHASE_MS reported most normal runs as vendor stalls (prod 2026-12-14:
@@ -79,6 +88,12 @@ const MEDIA_TIMING_P99 = new Map<string, number>([
   ["openrouter:bytedance-seed/seedream-5-5", 37_300],
   ["openrouter:openai/gpt-image-2.6-flare", 36_200],
   ["openrouter:qwen/qwen-image-3", 87_300],
+  // Same, 14 days to 2027-01-01, n=12: p50 105 s, max 226 s.
+  ["openrouter:qwen/qwen-image-3-pro", 226_100],
+  // Delivered renders, prod and dev 2027-01-01/02, n=11: 12-64 s.
+  ["venice-ai:qwen-image-3-5", 64_000],
+  // One song, prod and dev 2027-01-02, n=6: 32-44 s.
+  ["venice-ai:lyria-3-pro", 50_000],
   ["openrouter:x-ai/grok-imagine-image-2.0", 115_000],
   ["openrouter:x-ai/grok-imagine-video-1.5-lite", 78_700],
 ]);
@@ -116,6 +131,13 @@ const VIDEO_DESCRIPTION_FLOOR_MS = 80_000;
  */
 const IMAGE_DESCRIPTION_BASE_MS = 8_000;
 const IMAGE_DESCRIPTION_MS_PER_OUTPUT_TOKEN = 40;
+
+/**
+ * Speech takes its text's length: ElevenLabs needed 19-22 ms per character
+ * for 1,050, 3,045 and 4,200 characters (dev 2027-01-02, 23, 60 and 81 s).
+ */
+const SPEECH_BASE_MS = 5_000;
+const SPEECH_MS_PER_CHAR = 25;
 
 /**
  * Render time of a video model that grows with the clip: a fixed job
@@ -192,7 +214,9 @@ export function expectedMediaAttemptMs(
           : tool === "describe_image" && attempt.outputTokens !== undefined
             ? IMAGE_DESCRIPTION_BASE_MS +
               attempt.outputTokens * IMAGE_DESCRIPTION_MS_PER_OUTPUT_TOKEN
-            : 0),
+            : attempt.textChars !== undefined
+              ? SPEECH_BASE_MS + attempt.textChars * SPEECH_MS_PER_CHAR
+              : 0),
     Math.round(etaSeconds * 1000),
   );
 }

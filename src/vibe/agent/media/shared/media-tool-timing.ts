@@ -37,6 +37,8 @@ export type MediaProviderAttempt = {
   providerResponseDate?: string;
   edgeRequestId?: string;
   requestCount?: number;
+  /** Characters of the text a speech request reads out. */
+  textChars?: number;
   responseHeadersMs?: number;
   firstBodyMs?: number;
   /** Usage of an answered model call (attachment bridges). */

@@ -4,6 +4,8 @@ import { createEndpointLogger } from "next-vibe/logger/server";
 
 import { recordMediaToolTiming } from "../../../media/shared/media-tool-timing";
 import { ChatModelId } from "../../models";
+import { expectedMediaAttemptMs, SLOW_PHASE_MS } from "./expected-times";
+import { steadyBridgeVendor } from "./steady-generation";
 import { TurnTiming } from "./turn-timing";
 
 it.each([false, true])(
@@ -122,4 +124,35 @@ it("attributes slow sound-effect Venice wait (incl. content refusal) to venice-a
       mediaTool: { tool: "generate_sound_effect", attempts },
     },
   });
+});
+
+it("allows speech the time its text takes to read (prod KdlX4oGZ)", () => {
+  const attempt = { provider: "openrouter", model: "m", elapsedMs: 40_273 };
+  const expected = (textChars: number): number =>
+    expectedMediaAttemptMs({ ...attempt, textChars }, "text-to-speech");
+  expect(expected(100)).toBe(SLOW_PHASE_MS);
+  expect(expected(3_000)).toBe(80_000);
+});
+
+it("counts a short failed request into a long bridge description (prod AvCdlmip)", () => {
+  const receipt = { model: "qwen-3.8-flash", provider: "openrouter", attempt: 1 };
+  const judge = (failedMs: number): number | undefined =>
+    steadyBridgeVendor(
+      {
+        source: "attachment",
+        outcome: "described",
+        modality: "video",
+        bridgeModel: "qwen-3.8-flash",
+        elapsedMs: 62_400,
+        providerReceipts: [
+          { ...receipt, elapsedMs: failedMs },
+          { ...receipt, elapsedMs: 59_870, outputTokens: 2_663 },
+        ],
+      },
+      "openrouter",
+      failedMs + 59_870,
+    )?.outputTokens;
+  expect(judge(1_296)).toBe(2_663);
+  // A failed request that was a slow phase by itself is still a wait.
+  expect(judge(30_000)).toBeUndefined();
 });

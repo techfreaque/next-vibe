@@ -57,15 +57,21 @@ export function steadyBridgeVendor(
   let receiptMs = 0;
   let outputTokens = 0;
   for (const receipt of receipts) {
-    if (receipt.outputTokens === undefined) {
+    // A request without usage that was shorter than a slow phase only adds
+    // to the time the rate is taken over (prod 2026-12-23 AvCdlmip: a 1.3 s
+    // HTTP 400 before 2,663 tokens in 60 s).
+    if (
+      receipt.outputTokens === undefined &&
+      receipt.elapsedMs >= SLOW_PHASE_MS
+    ) {
       return undefined;
     }
     receiptMs += receipt.elapsedMs;
-    outputTokens += receipt.outputTokens;
+    outputTokens += receipt.outputTokens ?? 0;
   }
-  // Every request to the vendor must carry its usage: an unreceipted retry
-  // or failed attempt is waiting time no output explains.
-  if (receipts.length === 0 || receiptMs !== providerMs || providerMs <= 0) {
+  // The receipts must cover the whole wait: an unreceipted retry is waiting
+  // time no output explains.
+  if (outputTokens === 0 || receiptMs !== providerMs || providerMs <= 0) {
     return undefined;
   }
   const outputTokensPerSecond =
