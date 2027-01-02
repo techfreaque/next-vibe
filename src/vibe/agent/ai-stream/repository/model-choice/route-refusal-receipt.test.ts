@@ -254,3 +254,33 @@ it.each([PROVIDER_FAILURE_LOGGED_HEADER, PROVIDER_FAILURE_PENDING_HEADER])(
     );
   },
 );
+
+it("lets the chat loop know a broken answer with no route left is logged", () => {
+  const logger = createEndpointLogger(false, "en-US");
+  const error = spyOn(logger, "error").mockImplementation(() => undefined);
+  const refused = chatModelOptionsPool.find(
+    (model) => model.id === ChatModelId.DEEPSEEK_1214_OBLITERATUS,
+  );
+  if (!refused) {
+    expect.unreachable("Venice route missing");
+  }
+  try {
+    logRouteRefusalOutcome(
+      refused,
+      {
+        kind: "answer-interrupted",
+        recovered: false,
+        ending: "no-other-route",
+        error: new Error("stream failed: the response ended"),
+        nextError: null,
+        refusedStream: { requestId: "request-2", responseId: "chatcmpl-2" },
+      },
+      { logger, threadId: null, source: "chat" },
+      undefined,
+    );
+    expect(error).toHaveBeenCalledTimes(1);
+    expect(isProviderRequestFailureLogged("chatcmpl-2")).toBe(true);
+  } finally {
+    error.mockRestore();
+  }
+});
