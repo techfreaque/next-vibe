@@ -2147,6 +2147,18 @@ export function renameToolFieldAliases(
       };
     }
   }
+  const searchUrl = result["url"];
+  if (
+    (toolName === WEB_SEARCH_ALIAS ||
+      toolName.endsWith(`__${WEB_SEARCH_ALIAS}`)) &&
+    !schemaFields?.includes("url") &&
+    typeof searchUrl === "string" &&
+    searchUrl.trim() === ""
+  ) {
+    // An empty address beside the search words asks for no page
+    // (glm-5.3, prod 2027-01-02 I0cQevpi).
+    result = without(result, "url");
+  }
   const createParents = result["createParents"];
   if (
     toolName === CORTEX_WRITE_ALIAS &&

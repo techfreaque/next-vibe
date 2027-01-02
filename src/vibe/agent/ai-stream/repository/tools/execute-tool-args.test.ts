@@ -2982,6 +2982,22 @@ describe("renameToolFieldAliases: fetch-url redundant GET method (prod 2026-12-2
   });
 });
 
+describe("normalizeExecuteToolArgs: web-search with an address (prod I0cQevpi)", () => {
+  it("drops an empty url and keeps a filled one for validation", () => {
+    expect(
+      normalizeExecuteToolArgs({
+        toolName: "web-search",
+        input: { query: "tide times", url: " " },
+      }),
+    ).toEqual({ toolName: "web-search", input: { query: "tide times" } });
+    const filled = {
+      toolName: "web-search",
+      input: { query: "tide times", url: "https://example.com" },
+    };
+    expect(normalizeExecuteToolArgs(filled)).toEqual(filled);
+  });
+});
+
 describe("normalizeExecuteToolArgs: targetless fetch-url with saveTo (prod 2026-12-22 66Xrw0M_SZAFu7HW)", () => {
   it("restores fetch-url when toolName is omitted and input has url + saveTo", () => {
     expect(
