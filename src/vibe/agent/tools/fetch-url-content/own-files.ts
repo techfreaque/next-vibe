@@ -33,10 +33,10 @@ import {
   decodeBody,
   DIRECT_FETCH_MAX_BYTES,
   DIRECT_FILE_MAX_BYTES,
-  looksLikeText,
   readableContentKind,
   readPdfPage,
   skipsHtmlConversion,
+  sniffBody,
 } from "./direct-fetch";
 import { convertHtmlInWorker } from "./html-conversion";
 import type { FetchUrlContentT } from "./i18n";
@@ -293,19 +293,21 @@ export async function ownStorageFileAsPage(
   if (file.bytes.byteLength === 0) {
     return notice(t("get.errors.target.emptyBody"));
   }
-  const kind = readableContentKind(file.mimeType || undefined);
+  const named = readableContentKind(file.mimeType || undefined);
+  const sniffed = named === "sniff" ? sniffBody(file.bytes) : null;
+  const kind = sniffed ? sniffed.read : named;
   const body =
     file.bytes.byteLength > DIRECT_FETCH_MAX_BYTES
       ? null
       : kind === "pdf"
         ? await readPdfPage(file.bytes)
-        : kind === "text" || (kind === "sniff" && looksLikeText(file.bytes))
+        : kind === "text"
           ? decodeBody(file.bytes, null)
           : null;
   if (body === null) {
     const media = await mediaAddressAnswer({
       url,
-      mimeType: file.mimeType,
+      mimeType: (sniffed?.read === null && sniffed.mime) || file.mimeType,
       bytes: file.bytes.byteLength,
       startedAt,
       t,

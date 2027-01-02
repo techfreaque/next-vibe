@@ -76,6 +76,7 @@ import {
   fetchDirectFile,
   isRobotsPolicyReset,
 } from "./direct-fetch";
+import { GENERIC_TYPES, signatureMimeType } from "./file-signature";
 import { hostedFetchBlock, isHostedFetch } from "./hosted-policy";
 import type { FetchUrlContentT } from "./i18n";
 import type { OwnStorageFile } from "./own-storage-file";
@@ -104,41 +105,20 @@ const READ_ONLY_FILE_MOUNTS = [
   "/gens",
 ] as const satisfies readonly (typeof VIRTUAL_MOUNTS)[number][];
 
-const GENERIC_TYPES = new Set([
-  "application/octet-stream",
-  "binary/octet-stream",
-  "application/download",
-  "application/force-download",
-  "application/x-download",
-]);
-
 /** Content type from the bytes, when the server's header says nothing. */
 export function sniffMimeType(bytes: Uint8Array, name: string): string {
-  const startsWith = (...signature: number[]): boolean =>
-    signature.every((byte, index) => bytes[index] === byte);
   const byName = mimeTypeForPath(name);
-  if (startsWith(0x50, 0x4b, 0x03, 0x04)) {
+  const signature = signatureMimeType(bytes);
+  if (signature === "application/zip") {
     // xlsx, docx, pptx, odt, ods are ZIP containers: trust the extension.
     return byName.includes("officedocument") ||
       byName.includes("opendocument") ||
       byName === "application/vnd.ms-excel"
       ? byName
-      : "application/zip";
+      : signature;
   }
-  if (startsWith(0x25, 0x50, 0x44, 0x46)) {
-    return "application/pdf";
-  }
-  if (startsWith(0x89, 0x50, 0x4e, 0x47)) {
-    return "image/png";
-  }
-  if (startsWith(0xff, 0xd8, 0xff)) {
-    return "image/jpeg";
-  }
-  if (startsWith(0x47, 0x49, 0x46, 0x38)) {
-    return "image/gif";
-  }
-  if (startsWith(0x1f, 0x8b)) {
-    return "application/gzip";
+  if (signature) {
+    return signature;
   }
   const text = decodeUtf8(
     bytes.subarray(0, Math.min(bytes.byteLength, 65_536)),

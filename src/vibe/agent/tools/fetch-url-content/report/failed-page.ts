@@ -333,6 +333,7 @@ export async function reportFailedPage({
       directBodyBytes: result.directLane?.bodyBytes,
       directContentType: result.directLane?.contentType,
       directContentSniff: result.directLane?.contentSniff,
+      directContentMagic: result.directLane?.contentMagic,
       verifiedTargetStatus: targetStatusCode ?? null,
       targetRefusalPresented: Boolean(targetMessage) && !targetNoContent,
     },

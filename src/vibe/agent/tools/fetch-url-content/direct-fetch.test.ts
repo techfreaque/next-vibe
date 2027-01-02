@@ -42,6 +42,23 @@ function recordingFetch(
   );
 }
 
+const encode = (value: string): Uint8Array => new TextEncoder().encode(value);
+
+/** A one-page PDF that shows `line`. */
+function tinyPdf(line: string): string {
+  const stream = `BT /F1 12 Tf 12 20 Td (${line}) Tj ET`;
+  return [
+      "%PDF-1.4",
+      "1 0 obj << /Type /Catalog /Pages 2 0 R >> endobj",
+      "2 0 obj << /Type /Pages /Kids [3 0 R] /Count 1 >> endobj",
+      "3 0 obj << /Type /Page /Parent 2 0 R /MediaBox [0 0 100 100] /Contents 4 0 R /Resources << /Font << /F1 5 0 R >> >> >> endobj",
+      `4 0 obj << /Length ${String(stream.length)} >>\nstream\n${stream}\nendstream\nendobj`,
+      "5 0 obj << /Type /Font /Subtype /Type1 /BaseFont /Helvetica >> endobj",
+      "trailer << /Size 6 /Root 1 0 R >>",
+      "%%EOF",
+  ].join("\n");
+}
+
 describe("robotsAllows", () => {
   const robots = [
     "User-agent: *",
@@ -127,6 +144,43 @@ describe("fetchDirect application/octet-stream", () => {
     });
   });
 
+  // Prod FGEzvWBOZ-zEJNro 2027-01-02: a binary file of 7.7 MB under
+  // octet-stream. Only its bytes say what the caller can do with it.
+  it("reads a PDF and names a media file behind a generic type", async () => {
+    const { fetchDirect } = await loadDirect();
+    answers = { "files.example.com": ["93.184.215.14"] };
+    const requests: string[] = [];
+    const bodies: Record<string, BodyInit> = {
+      "/doc": tinyPdf("Via a proxy"),
+      "/clip": new Uint8Array([0, 0, 0, 24, ...encode("ftypisom"), 0, 0]),
+      "/blob": new Uint8Array([0xde, 0xad, 0xbe, 0xef, 0]),
+    };
+    const fetchImpl = recordingFetch(requests, (url) => {
+      const body = bodies[new URL(url).pathname];
+      return body
+        ? new Response(body, {
+            headers: { "content-type": "application/force-download" },
+          })
+        : new Response(null, { status: 404 });
+    });
+    const read = (path: string): ReturnType<typeof fetchDirect> =>
+      fetchDirect(`https://files.example.com${path}`, fetchImpl, 5000);
+    const pdf = await read("/doc");
+    expect(pdf).toMatchObject({
+      ok: true,
+      evidence: { contentSniff: "pdf", contentType: "application/pdf" },
+    });
+    expect(pdf.ok && pdf.html).toContain("Via a proxy");
+    expect(await read("/clip")).toMatchObject({
+      ok: false,
+      evidence: { contentSniff: "binary", contentType: "video/mp4" },
+    });
+    expect(await read("/blob")).toMatchObject({
+      ok: false,
+      evidence: { contentSniff: "binary", contentMagic: "deadbeef" },
+    });
+  });
+
   it("reads source code and tables under their own text type", async () => {
     // Prod FGEzvWBO 2027-01-01: a C file as text/x-c was refused.
     const { fetchDirect, skipsHtmlConversion } = await loadDirect();
@@ -155,8 +209,6 @@ describe("fetchDirect application/octet-stream", () => {
 
   it("tells text from binary bytes", async () => {
     const { looksLikeText } = await loadDirect();
-    const encode = (value: string): Uint8Array =>
-      new TextEncoder().encode(value);
     expect(looksLikeText(encode("plain text\twith tabs\r\nand lines"))).toBe(
       true,
     );
@@ -208,17 +260,7 @@ describe("fetchDirect PDF pages", () => {
   it("extracts a bounded PDF response as text and leaves a damaged PDF downloadable", async () => {
     const { fetchDirect, skipsHtmlConversion } = await loadDirect();
     answers = { "documents.example.com": ["93.184.215.14"] };
-    const stream = "BT /F1 12 Tf 12 20 Td (Public report) Tj ET";
-    const pdf = [
-      "%PDF-1.4",
-      "1 0 obj << /Type /Catalog /Pages 2 0 R >> endobj",
-      "2 0 obj << /Type /Pages /Kids [3 0 R] /Count 1 >> endobj",
-      "3 0 obj << /Type /Page /Parent 2 0 R /MediaBox [0 0 100 100] /Contents 4 0 R /Resources << /Font << /F1 5 0 R >> >> >> endobj",
-      `4 0 obj << /Length ${String(stream.length)} >>\nstream\n${stream}\nendstream\nendobj`,
-      "5 0 obj << /Type /Font /Subtype /Type1 /BaseFont /Helvetica >> endobj",
-      "trailer << /Size 6 /Root 1 0 R >>",
-      "%%EOF",
-    ].join("\n");
+    const pdf = tinyPdf("Public report");
     const fetchImpl = recordingFetch([], (url) => {
       if (url.endsWith("/robots.txt")) {
         return new Response(null, { status: 404 });

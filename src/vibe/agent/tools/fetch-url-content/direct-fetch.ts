@@ -28,6 +28,7 @@ import {
 import { extractPdfTextInWorker } from "../../ai-stream/repository/attachments/pdf-text";
 import { FETCH_FILE_LIMIT_MB } from "./constants";
 import { type BotChallengeMarker, botChallengeMarker } from "./direct-first";
+import { GENERIC_TYPES, signatureMimeType } from "./file-signature";
 import { hostedFetchBlock } from "./hosted-policy";
 
 /** Product token sites can address in robots.txt. */
@@ -329,10 +330,12 @@ export interface DirectLaneEvidence {
   bodyDeclaredBytes?: number;
   contentType?: string;
   /**
-   * The server sent the generic `application/octet-stream` and the bytes
-   * were checked: "text" was read as plain text, "binary" was refused.
+   * The server sent a generic type and the bytes were checked: "text" was
+   * read as plain text, "pdf" as a PDF, "binary" was refused.
    */
-  contentSniff?: "text" | "binary";
+  contentSniff?: "text" | "pdf" | "binary";
+  /** First four bytes of a binary file whose type nothing names, in hex. */
+  contentMagic?: string;
   challengeMarker?: BotChallengeMarker;
   refusal?: string;
   /**
@@ -557,13 +560,12 @@ async function readDirectBody(
   }
 }
 
-const OCTET_STREAM = "application/octet-stream";
 const PDF_CONTENT_TYPE = "application/pdf";
 
 /**
  * How the page reader treats a body of this content type: read it as text,
- * let its bytes decide (`application/octet-stream` only says the server does
- * not know the type), or refuse it as a file to download with saveTo. One
+ * let its bytes decide (a generic type only says the server does not know
+ * it), or refuse it as a file to download with saveTo. One
  * rule for public pages and the caller's own storage files.
  */
 export function readableContentKind(
@@ -572,7 +574,7 @@ export function readableContentKind(
   if (!mime) {
     return "text";
   }
-  if (mime === OCTET_STREAM) {
+  if (GENERIC_TYPES.has(mime)) {
     return "sniff";
   }
   if (mime === PDF_CONTENT_TYPE) {
@@ -632,6 +634,22 @@ export function decodeBody(
 
 function isAbort(error: Error): boolean {
   return error.name === "AbortError" || error.name === "TimeoutError";
+}
+
+/**
+ * What a body under a generic type is by its bytes: a PDF or text the reader
+ * opens, else the file type they name (null: unknown). GitHub raw and file
+ * proxies serve all of these as `application/octet-stream`.
+ */
+export function sniffBody(
+  data: Uint8Array,
+): { read: "pdf" | "text" } | { read: null; mime: string | null } {
+  const mime = signatureMimeType(data);
+  // A PDF can be pure ASCII, so its signature decides before the text check.
+  if (mime === PDF_CONTENT_TYPE) {
+    return { read: "pdf" };
+  }
+  return looksLikeText(data) ? { read: "text" } : { read: null, mime };
 }
 
 /**
@@ -718,12 +736,10 @@ export async function fetchDirect(
       await response.body?.cancel().catch(() => undefined);
       return finish("http-status");
     }
-    // `application/octet-stream` only says the server does not know the type:
-    // GitHub raw serves extensionless text files that way (prod
+    // A generic type only says the server does not know it (prod
     // FGEzvWBOZ-zEJNro 2026-12-19: a 9,588-byte raw.githubusercontent.com
-    // file refused as unsupported). Its bytes decide below.
-    const readable = readableContentKind(mime);
-    const unknownType = readable === "sniff";
+    // text file refused as unsupported). Its bytes decide below.
+    let readable = readableContentKind(mime);
     if (readable === "unsupported") {
       const lengthHeader = response.headers.get("content-length");
       const declaredBytes = Number(lengthHeader);
@@ -748,14 +764,25 @@ export async function fetchDirect(
       return finish("too-large");
     }
     evidence.bodyBytes = body.data.byteLength;
-    if (unknownType) {
-      if (!looksLikeText(body.data)) {
+    if (readable === "sniff") {
+      const sniffed = sniffBody(body.data);
+      if (sniffed.read === null) {
         evidence.contentSniff = "binary";
+        // A named media file gets the answer that names its tool.
+        if (sniffed.mime) {
+          evidence.contentType = sniffed.mime;
+        } else {
+          evidence.contentMagic = Buffer.from(
+            body.data.subarray(0, 4),
+          ).toString("hex");
+        }
         return finish("unsupported-content-type");
       }
-      evidence.contentSniff = "text";
+      readable = sniffed.read;
+      evidence.contentSniff = sniffed.read;
       // Plain text: the page conversion treats it like a text/plain answer.
-      evidence.contentType = "text/plain";
+      evidence.contentType =
+        sniffed.read === "pdf" ? PDF_CONTENT_TYPE : "text/plain";
     }
     const html =
       readable === "pdf"
