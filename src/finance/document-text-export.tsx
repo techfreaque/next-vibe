@@ -16,12 +16,17 @@ import {
   useWidgetLocale,
   useWidgetLogger,
 } from "next-vibe/unified-ui/_shared/use-widget-context";
-import { type JSX, useState } from "react";
+import { createContext, type JSX, useContext, useState } from "react";
 
 import { scopedTranslation } from "./i18n";
 
 const XLSX_TYPE =
   "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
+
+/** Hears the name of each file saved below it: the browser makes it, no call. */
+export const DocumentSavedContext = createContext<
+  ((filename: string) => void) | undefined
+>(undefined);
 
 interface DocumentTextExportProps {
   filename: string;
@@ -47,6 +52,7 @@ export function DocumentTextExportButton({
   variant = "default",
 }: DocumentTextExportProps): JSX.Element {
   const logger = useWidgetLogger();
+  const onSaved = useContext(DocumentSavedContext);
   const { t } = scopedTranslation.scopedT(useWidgetLocale());
   // A table is offered as the Excel file, with the CSV beside it for programs.
   const table = mimeType.startsWith("text/csv") && supportsTextFileDownload;
@@ -60,15 +66,14 @@ export function DocumentTextExportButton({
   }>();
   const downloadExcel = async (): Promise<void> => {
     const { csvToXlsx } = await import("./spreadsheet");
-    downloadBinaryFile(
-      filename.replace(/\.csv$/u, ".xlsx"),
-      csvToXlsx(content),
-      XLSX_TYPE,
-    );
+    const workbook = filename.replace(/\.csv$/u, ".xlsx");
+    downloadBinaryFile(workbook, csvToXlsx(content), XLSX_TYPE);
+    onSaved?.(workbook);
   };
   const handleClick = async (): Promise<void> => {
     if (supportsTextFileDownload) {
       downloadFile(filename, content, mimeType);
+      onSaved?.(filename);
       if (downloadedMessage) {
         setLastDownload({ filename, content });
       }

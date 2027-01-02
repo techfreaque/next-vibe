@@ -46,6 +46,7 @@ import receive from "@/purchasing/order/[poId]/receive/definition";
 import purchaseOrders from "@/purchasing/order/list/definition";
 import salesOrder from "@/sales/order/[orderId]/get/definition";
 import salesOrders from "@/sales/order/list/definition";
+import vatReturn from "@/tax/vat-return/definition";
 
 import type { Screen } from "../app-facts";
 import {
@@ -156,6 +157,7 @@ export const JOB_STARTS: Partial<Record<SampleJob, SampleStartScreen>> = {
       push(task.GET, { urlPathParams: { taskId: KEY_TASK_ID } }),
   },
   handover: { list: taxAdviser },
+  vatReturn: { list: vatReturn },
   logHours: {
     list: tasks,
     field: "hours",

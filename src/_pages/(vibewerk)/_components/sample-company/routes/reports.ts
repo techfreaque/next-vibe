@@ -27,6 +27,13 @@ function base64(bytes: Uint8Array): string {
   return btoa(binary);
 }
 
+/** The return is finished with the file for the tax office, not with a list. */
+export function fileSaved(company: SampleCompany, filename: string): void {
+  if (filename === company.records.tax?.kvFileName) {
+    company.finish("vatReturn");
+  }
+}
+
 export const reportAnswers = [
   // One finished month each: there is nothing to choose in them.
   toLookAt(sampleAnswer(profitLoss.GET, ({ records }) => records.reports)),

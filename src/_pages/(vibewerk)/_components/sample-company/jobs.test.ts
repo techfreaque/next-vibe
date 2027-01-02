@@ -52,6 +52,7 @@ import receive from "@/purchasing/order/[poId]/receive/definition";
 import { SalesInvoiceMode } from "@/sales/enum";
 import salesOrder from "@/sales/order/[orderId]/get/definition";
 import orderInvoice from "@/sales/order/[orderId]/invoice/definition";
+import vatReturn from "@/tax/vat-return/definition";
 
 import { FIELDS } from "../fields";
 import { CABLE_LINE_ID, newSupplierPhone } from "../samples/app-samples";
@@ -59,6 +60,7 @@ import { newestBill } from "../samples/ledger";
 import { ask } from "./ask.test-helper";
 import { createSampleCompany, type SampleCompany } from "./company";
 import { COMPANY_JOBS, type SampleJob } from "./jobs";
+import { fileSaved } from "./routes/reports";
 import { JOB_STARTS } from "./starts";
 
 const addressOf = z.record(z.string(), z.string()).optional();
@@ -281,6 +283,28 @@ const PLAYS: Partial<Record<SampleJob, Play>> = {
       expect((await lastMonth(company)).handovers[0]?.filename).toBe(
         file.filename,
       );
+    },
+  },
+  vatReturn: {
+    subject: async (company) =>
+      (await ask(company, vatReturn.GET, {})).returnCompanyName ?? null,
+    expected: ({ t }) => t("names.company"),
+    finish: async (company) => {
+      const { headline, kvFileName, kvXml, exportCsvFileName } = await ask(
+        company,
+        vatReturn.GET,
+        {},
+      );
+      expect(kvFileName).toBe(
+        `UStVA-${company.ledger.month.to.slice(0, 7)}.xml`,
+      );
+      expect(kvXml).toContain(
+        `<Kz83>${headline.netDue.toFixed(2)}</Kz83>`,
+      );
+      // The table is not the return.
+      fileSaved(company, exportCsvFileName || "table.csv");
+      expect(company.isDone("vatReturn")).toBe(false);
+      fileSaved(company, kvFileName);
     },
   },
   logHours: {

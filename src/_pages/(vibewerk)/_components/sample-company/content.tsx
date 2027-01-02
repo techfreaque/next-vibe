@@ -35,6 +35,7 @@ import {
 } from "react";
 
 import { ToolCompanyContext } from "@/companies/_shared/workspace-company-context";
+import { DocumentSavedContext } from "@/finance/document-text-export";
 
 import { APP_FACTS } from "../app-facts";
 import { FindingSample, ReminderSample } from "../sample-chat";
@@ -44,6 +45,7 @@ import { createSampleCompany, type SampleCompany } from "./company";
 import type { SampleJob } from "./jobs";
 import { openCompany } from "./open-companies";
 import { answeredEndpoints, isAnswered, isToLookAt } from "./routes";
+import { fileSaved } from "./routes/reports";
 import { SCREEN_ENDPOINTS, type ScreenEndpoint } from "./screens";
 import type { SampleStageProps } from "./stage";
 import { JOB_STARTS, RECORD_STARTS } from "./starts";
@@ -152,6 +154,10 @@ export default function SampleStageContent({
   }, [company, onDone, ownJob]);
 
   const gate = useSampleGate(company);
+  const onSaved = useCallback(
+    (filename: string): void => fileSaved(company, filename),
+    [company],
+  );
   // What turns on the full lists of the program, with search and filters.
   const frame = useMemo(() => {
     const { t } = samplesTranslation.scopedT(locale);
@@ -173,7 +179,9 @@ export default function SampleStageContent({
         {/* The address belongs to the page behind the window. */}
         <AddressStateContext.Provider value={false}>
           <NavigationStackProvider key={JSON.stringify(start)} gate={gate}>
-            <StartScreen company={company} start={start} />
+            <DocumentSavedContext.Provider value={onSaved}>
+              <StartScreen company={company} start={start} />
+            </DocumentSavedContext.Provider>
           </NavigationStackProvider>
         </AddressStateContext.Provider>
       </AdminRecordContext.Provider>
