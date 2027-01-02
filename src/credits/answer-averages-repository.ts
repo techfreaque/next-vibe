@@ -70,7 +70,6 @@ import { createAnswerAverageReader } from "./answer-averages-reader";
 import { creditTransactions, creditWallets } from "./db";
 import { CreditTransactionType } from "./enum";
 import { paidTokenPrices } from "./paid-rates";
-import { roundPrice } from "./precision";
 import { CreditUsageChannel } from "./usage-channel";
 
 const DAY_MS = 86_400_000;
@@ -206,9 +205,6 @@ export async function measureAnswerAverages(
   );
 }
 
-/** The price of an answer covers this share of them, each person counting once. */
-const COVERED_SHARE = 0.8;
-const FLOAT_NOISE = 1e-9;
 /** Every answer of these days sets the price; older ones only fill up. */
 const PRICE_DAYS = 7;
 export const ENOUGH_FOR_PRICE = 100;
@@ -260,13 +256,15 @@ function scaleOf(models: MeasuredAnswers["models"]): MeasuredAnswers["scale"] {
   );
 }
 
+/** Three digits: more would only make every page longer. */
+const shortNumber = (value: number): number => Number(value.toPrecision(3));
+
 /**
- * What an answer costs at most for a typical person, guests too, at the price
- * of paid credits (`metadata.cost`; free credits are charged a little less).
- * Each person counts once: two people with 276 tiny answers in one day once
- * set the price of a default model to a twelfth of what everybody else paid.
- * Never less than the middle of all answers either, where the people who
- * write most have the longer chats. An answer two wallets share counts once.
+ * What an answer usually costs: the middle of what each person's middle answer
+ * costs, guests too, at the price of paid credits (`metadata.cost`; free
+ * credits are charged a little less). Each person counts once: two people with
+ * 276 tiny answers in one day once set the price of a default model to a
+ * twelfth of what everybody else paid. An answer two wallets share counts once.
  */
 export async function measureUsualAnswers(
   now = new Date(),
@@ -339,17 +337,15 @@ export async function measureUsualAnswers(
       .from(kinds)
       .where(isNotNull(kinds.kind)),
   );
-  const rankedGroup = sql`partition by ${ranked.modelId}, ${ranked.kind}`;
-  const weighted = db.$with("weighted").as(
+  const people = db.$with("people").as(
     db
       .select({
         modelId: ranked.modelId,
-        walletId: ranked.walletId,
-        credits: ranked.credits,
         kind: ranked.kind,
-        weight:
-          sql<number>`1::double precision / count(*) over (${rankedGroup}, ${ranked.walletId})`.as(
-            "weight",
+        answers: sql<number>`count(*)`.as("answers"),
+        credits:
+          sql<number>`percentile_cont(0.5) within group (order by ${ranked.credits})`.as(
+            "person_credits",
           ),
       })
       .from(ranked)
@@ -358,48 +354,34 @@ export async function measureUsualAnswers(
           gte(ranked.createdAt, daysAgo(PRICE_DAYS)),
           lte(ranked.newer, ENOUGH_FOR_PRICE),
         ),
-      ),
-  );
-  const weightedGroup = sql`partition by ${weighted.modelId}, ${weighted.kind}`;
-  const covered = db.$with("covered").as(
-    db
-      .select({
-        modelId: weighted.modelId,
-        walletId: weighted.walletId,
-        credits: weighted.credits,
-        kind: weighted.kind,
-        share:
-          sql<number>`sum(${weighted.weight}) over (${weightedGroup} order by ${weighted.credits}) / sum(${weighted.weight}) over (${weightedGroup})`.as(
-            "covered_share",
-          ),
-      })
-      .from(weighted),
+      )
+      .groupBy(ranked.modelId, ranked.kind, ranked.walletId),
   );
   const rows = await db
-    .with(answers, kinds, ranked, weighted, covered)
+    .with(answers, kinds, ranked, people)
     .select({
-      modelId: covered.modelId,
-      kind: sql<AnswerKind>`${covered.kind}`,
-      credits: sql<number>`greatest(min(${covered.credits}) filter (where ${covered.share} >= ${COVERED_SHARE - FLOAT_NOISE}::double precision), percentile_cont(0.5) within group (order by ${covered.credits}))::double precision`,
+      modelId: people.modelId,
+      kind: sql<AnswerKind>`${people.kind}`,
+      credits: sql<number>`percentile_cont(0.5) within group (order by ${people.credits})::double precision`,
     })
-    .from(covered)
-    .groupBy(covered.modelId, covered.kind)
+    .from(people)
+    .groupBy(people.modelId, people.kind)
     .having(
       and(
-        gte(sql`count(*)`, MIN_USUAL_ANSWERS),
-        gte(sql`count(distinct ${covered.walletId})`, MIN_ANSWER_PEOPLE),
+        gte(sql`sum(${people.answers})`, MIN_USUAL_ANSWERS),
+        gte(sql`count(*)`, MIN_ANSWER_PEOPLE),
       ),
     );
   const models: Record<string, MeasuredAnswer> = {};
   for (const { modelId: id, kind, credits } of rows) {
     if (id !== null && kind === "usual") {
-      models[id] = { usual: roundPrice(credits) };
+      models[id] = { usual: shortNumber(credits) };
     }
   }
   for (const { modelId: id, kind, credits } of rows) {
     const model = id === null ? undefined : models[id];
     if (model && kind !== "usual") {
-      model[kind] = roundPrice(credits);
+      model[kind] = shortNumber(credits);
     }
   }
   return { models, scale: scaleOf(models) };

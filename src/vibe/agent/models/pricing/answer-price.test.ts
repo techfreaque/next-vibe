@@ -5,20 +5,20 @@ import { calculateCreditCost } from "../models";
 import { answerPrice, listedAnswerPrice, setMeasuredAnswers } from "./answer-price";
 
 /**
- * Production ledger, 7 days until 2027-01-02, paid price that covers a typical
- * person's answers with all their steps: model, any answer, short question.
+ * Production ledger, 7 days until 2027-01-02, paid price of an answer with all
+ * its steps: model, middle of what people pay, short question. The most used models.
  */
 const RECORDED: readonly [id: string, usual: number, short: number][] = [
-  ["deepseek-v4.1-flash-1214-uncensored", 0.538, 0.303],
-  ["glm-5.3-uncensored", 2.93, 1.29],
-  ["kimi-k3", 4.01, 3.72],
-  ["kimi-k3.1-pro-obliteratus", 6.52, 5.02],
-  ["muse-glimmer-1.5-abliterated", 0.21, 0.119],
-  ["gpt-6.1-terra", 4.02, 2.79],
-  ["venice-uncensored", 0.73, 0.285],
-  ["glm-5.4-uncensored", 7.91, 2.75],
-  ["claude-sonnet-5.5", 12.1, 10.6],
-  ["gemini-4-neon", 13.9, 10.6],
+  ["deepseek-v4.1-flash-1214-uncensored", 0.27, 0.18],
+  ["glm-5.3-uncensored", 1.35, 0.839],
+  ["kimi-k3", 2.54, 2.48],
+  ["kimi-k3.1-pro-obliteratus", 4.48, 3.49],
+  ["muse-glimmer-1.5-abliterated", 0.119, 0.0766],
+  ["gpt-6.1-terra", 2.21, 1.49],
+  ["venice-uncensored", 0.28, 0.189],
+  ["glm-5.4-uncensored", 3.69, 2.01],
+  ["claude-sonnet-5.5", 7.4, 6.24],
+  ["gemini-4-neon", 7.93, 7.03],
 ];
 
 function routeOf(id: string): ChatModelOption {

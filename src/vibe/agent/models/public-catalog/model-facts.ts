@@ -36,7 +36,10 @@ import {
   modelProviders,
   type UncensoredModelMethod,
 } from "next-vibe/agent/models/models";
-import { answerPrice } from "next-vibe/agent/models/pricing/answer-price";
+import {
+  answerPrice,
+  roundAnswerPrice,
+} from "next-vibe/agent/models/pricing/answer-price";
 import {
   type TokenTariff,
   tokenTariffs,
@@ -48,8 +51,6 @@ import {
 } from "next-vibe/agent/skills/enum";
 import { decodeSegment } from "next-vibe/core/utils/decode-segment";
 import type { IconKey } from "next-vibe/unified-ui/widgets/form-fields/icon-field/icons";
-
-import { roundPrice } from "@/credits/precision";
 
 import { tokenPrices } from "../pricing/token-prices";
 import { canonicalComparisonPathForSlugs } from "./compare-canonical";
@@ -300,7 +301,7 @@ function buildModelFacts(
     return null;
   }
 
-  const creditsPerMessage = roundPrice(answerPrice(serving));
+  const creditsPerMessage = roundAnswerPrice(answerPrice(serving));
   const prices =
     "inputTokenCost" in serving &&
     typeof serving.inputTokenCost === "number" &&

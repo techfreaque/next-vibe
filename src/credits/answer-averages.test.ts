@@ -220,7 +220,7 @@ describe("what an answer really costs", () => {
     expect((await measureAnswerAverages(NOW))["one-fan"]).toBeCloseTo(10, 6);
   });
 
-  it("prices an answer at what covers a typical person, each kind apart", async () => {
+  it("takes the middle of what people pay and keeps the kinds apart", async () => {
     const turn = (step: number, tokens: number) => ({
       turnTiming: {
         attempts: [{ step: 0 }, { step }],
@@ -254,7 +254,7 @@ describe("what an answer really costs", () => {
     });
     const { models } = await measureUsualAnswers(NOW);
     expect(models["middle"]).toEqual({
-      usual: 9,
+      usual: 6,
       short: 2,
       long: 6,
       tools: 9,
@@ -264,27 +264,36 @@ describe("what an answer really costs", () => {
 
   // Production, 2026-12-28: 276 answers of two people made "Smart & cheap"
   // show 0.0059 credits while everybody else paid about 0.07.
-  it("never shows less than most people pay when two of them write most", async () => {
-    await answers("flooded", 276, 2, { credits: 0.0057 });
-    const people = 20;
-    const paid: number[] = [];
-    for (let person = 3; person < 3 + people; person++) {
-      for (const credits of [0.055, 0.068, 0.09]) {
-        paid.push(credits);
+  it("is not moved by a flood of tiny answers of two people", async () => {
+    const paid = [0.055, 0.068, 0.09];
+    for (let person = 3; person < 23; person++) {
+      for (const credits of paid) {
         await add({ model: "flooded", person, credits });
       }
     }
-    const shown = (await measureUsualAnswers(NOW)).models["flooded"]?.usual;
-    const covered = paid.filter((credits) => credits <= (shown ?? 0)).length;
-    expect(covered / paid.length).toBeGreaterThan(0.5);
-    expect(shown).toBe(0.09);
+    const price = async (): Promise<number | undefined> =>
+      (await measureUsualAnswers(NOW)).models["flooded"]?.usual;
+    expect(await price()).toBe(0.068);
+    await answers("flooded", 276, 2, { credits: 0.0057 });
+    expect(await price()).toBe(0.068);
   });
 
-  it("never shows less than the middle of all answers", async () => {
+  it("is not moved by two people who write long chats all day", async () => {
     await answers("long-chats", 20, 20, { credits: 1 });
     await answers("long-chats", 60, 2, { credits: 5 });
     const { models } = await measureUsualAnswers(NOW);
-    expect(models["long-chats"]?.usual).toBe(5);
+    expect(models["long-chats"]?.usual).toBe(1);
+  });
+
+  it("lies in the middle of what people pay", async () => {
+    // Person 1 to 21 pays 1 to 21 for the middle one of three answers.
+    for (let person = 1; person <= 21; person++) {
+      for (const credits of [person / 10, person, person * 10]) {
+        await add({ model: "spread", person, credits });
+      }
+    }
+    const { models } = await measureUsualAnswers(NOW);
+    expect(models["spread"]?.usual).toBe(11);
   });
 
   it("drops an old price once enough new answers are there", async () => {

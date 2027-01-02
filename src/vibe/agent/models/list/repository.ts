@@ -49,9 +49,8 @@ import {
   getModelPrice,
   getModelPriceBasis,
   modelProviders,
-  roundMediaCost,
 } from "../models";
-import { answerPrice } from "../pricing/answer-price";
+import { answerPrice, roundAnswerPrice } from "../pricing/answer-price";
 import type { ModelListGetResponseOutput, ModelListItem } from "./definition";
 import { type ModelListT, scopedTranslation } from "./i18n";
 
@@ -193,7 +192,7 @@ function mapDefinitionToItem(
     content: keyToLabel(def.content),
     price:
       getModelPriceBasis(option).unit === "message"
-        ? roundMediaCost(answerPrice(option))
+        ? roundAnswerPrice(answerPrice(option))
         : getModelPrice(option),
     priceUnit: describePriceUnit(option, listT, locale),
     supportsTools: def.supportsTools,
