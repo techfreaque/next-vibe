@@ -93,6 +93,12 @@ export const translations: typeof enTranslations = {
     school: "Helga Roth",
   },
   account: "Geschäftskonto",
+  cash: "Kasse",
+  /** What the visitor finds filled in, and can change. */
+  filledIn: {
+    cancel: "Wir wechseln den Anbieter.",
+    call: "Besichtigung ist vereinbart. Er möchte vorher wissen, wie lange der Strom weg ist.",
+  },
   fuel: "Tankstelle Süd",
   fuelNote: "Diesel",
   rest: "Restzahlung",

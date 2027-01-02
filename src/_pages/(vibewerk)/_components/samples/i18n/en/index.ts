@@ -91,6 +91,12 @@ export const translations = {
     school: "Helen Rothwell",
   },
   account: "Business account",
+  cash: "Cash box",
+  /** What the visitor finds filled in, and can change. */
+  filledIn: {
+    cancel: "We are changing the provider.",
+    call: "The visit is arranged. He wants to know beforehand how long the power will be off.",
+  },
   fuel: "South Station",
   fuelNote: "Diesel",
   rest: "Balance",

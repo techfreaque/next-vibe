@@ -1,17 +1,27 @@
 import { PartnerRoleFilter, PartnerStatusFilter } from "@/contacts/enum";
 import get from "@/contacts/partner/[partnerId]/get/definition";
+import update, {
+  type PartnerUpdateRequestOutput,
+} from "@/contacts/partner/[partnerId]/update/definition";
 import list, {
   type PartnerListResponseOutput,
 } from "@/contacts/partner/list/definition";
 
+import { PARTNERS } from "../../samples/app-samples";
 import { samplePlace } from "../../samples/place";
 import { sumOf } from "../../samples/pricing";
 import type { SampleCompany } from "../company";
-import { found, sampleAnswer, toLookAt } from "./answer";
+import { found, ONLY_IN_PROGRAM, sampleAnswer, toLookAt } from "./answer";
 import { statusOf } from "./bills";
 
 type Partner = PartnerListResponseOutput["partners"][number];
 type Workspace = NonNullable<typeof get.GET.types.ResponseOutput.workspace>;
+
+/** What the visitor changed on a contact. */
+const changes = new WeakMap<
+  SampleCompany,
+  Map<string, PartnerUpdateRequestOutput>
+>();
 
 /** All that was sold to or bought from one partner. */
 function workspaceOf(
@@ -97,6 +107,68 @@ export const contactAnswers = [
     return { ...contacts, total: partners.length, partners };
   }),
 
+  sampleAnswer(update.PATCH, (company, { data, urlPathParams }) => {
+    const { contacts } = company.records;
+    const partner = contacts.partners.find(
+      ({ id }) => id === urlPathParams.partnerId,
+    );
+    if (!partner) {
+      return undefined;
+    }
+    // Orders, invoices and payments carry the name too.
+    if ((data.name && data.name !== partner.name) || data.invoiceAddressLine1) {
+      return ONLY_IN_PROGRAM;
+    }
+    const own =
+      changes.get(company) ?? new Map<string, PartnerUpdateRequestOutput>();
+    changes.set(company, own.set(partner.id, data));
+    const next = {
+      ...partner,
+      email: data.email ?? null,
+      phone: data.phone ?? null,
+      city: data.city ?? null,
+      vatNumber: data.vatNumber ?? null,
+      country: data.country ?? partner.country,
+      tags: data.tags ?? partner.tags,
+    };
+    company.change({
+      contacts: {
+        ...contacts,
+        partners: contacts.partners.map((row) =>
+          row === partner ? next : row,
+        ),
+      },
+    });
+    if (partner.id === PARTNERS.kabel && next.phone !== partner.phone) {
+      company.finish("newNumber");
+    }
+    return {
+      partner: {
+        id: partner.id,
+        companyId: company.companyId,
+        name: partner.name ?? "",
+        kind: partner.kind,
+        parentId: partner.parentId,
+        code: partner.code,
+        email: next.email,
+        isCustomer: partner.isCustomer,
+        isVendor: partner.isVendor,
+        isActive: partner.isActive,
+        updatedAt: new Date(),
+      },
+      savedPhone: next.phone,
+      savedAddress:
+        [
+          data.addressLine1,
+          data.addressLine2,
+          [data.postalCode, next.city].filter(Boolean).join(" "),
+        ]
+          .filter(Boolean)
+          .join(", ") || null,
+      savedInvoiceAddress: null,
+    };
+  }),
+
   toLookAt(
     sampleAnswer(get.GET, (company, { urlPathParams }) => {
       const { records } = company;
@@ -107,6 +179,7 @@ export const contactAnswers = [
         return undefined;
       }
       const workspace = workspaceOf(company, partner);
+      const changed = changes.get(company)?.get(partner.id);
       const record: typeof get.GET.types.ResponseOutput = {
         id: urlPathParams.partnerId,
         companyId: company.companyId,
@@ -123,18 +196,18 @@ export const contactAnswers = [
         jobTitle: null,
         email: partner.email,
         phone: partner.phone,
-        website: null,
+        website: changed?.website ?? null,
         vatNumber: partner.vatNumber,
-        taxId: null,
-        registrationNumber: null,
-        eInvoiceReference: null,
-        addressLine1: null,
-        addressLine2: null,
+        taxId: changed?.taxId ?? null,
+        registrationNumber: changed?.registrationNumber ?? null,
+        eInvoiceReference: changed?.eInvoiceReference ?? null,
+        addressLine1: changed?.addressLine1 ?? null,
+        addressLine2: changed?.addressLine2 ?? null,
         city: partner.city,
-        region: null,
-        postalCode: null,
+        region: changed?.region ?? null,
+        postalCode: changed?.postalCode ?? null,
         country: partner.country,
-        language: null,
+        language: changed?.language ?? null,
         isCustomer: partner.isCustomer,
         isVendor: partner.isVendor,
         defaultCurrency: samplePlace(company.locale).currency,
@@ -146,10 +219,10 @@ export const contactAnswers = [
         customerPaymentTermsName: null,
         vendorPaymentTermsId: null,
         vendorPaymentTermsName: null,
-        iban: null,
-        bic: null,
+        iban: changed?.iban ?? null,
+        bic: changed?.bic ?? null,
         tags: partner.tags,
-        notes: null,
+        notes: changed?.notes ?? null,
         isActive: partner.isActive,
         createdAt: partner.createdAt,
         updatedAt: partner.createdAt,
@@ -162,7 +235,7 @@ export const contactAnswers = [
         invoiceCount: workspace.invoices.length,
         billCount: workspace.bills.length,
         vendorId: null,
-        canEdit: false,
+        canEdit: true,
         children: records.contacts.partners
           .filter(({ parentId }) => parentId === partner.id)
           .map((child) => ({

@@ -1,17 +1,26 @@
 import { objectEntries } from "next-vibe/core/utils/object";
 
+import { StockStatus } from "@/inventory/enum";
 import replenishment, {
   type ReplenishmentResponseOutput,
 } from "@/inventory/replenishment/definition";
 import order from "@/inventory/replenishment/order/definition";
 import warehouse from "@/inventory/warehouse/[warehouseId]/get/definition";
 import { PurchaseOrderStatus } from "@/purchasing/enum";
-import get from "@/purchasing/order/[poId]/get/definition";
+import get, {
+  type OrderGetResponseOutput,
+} from "@/purchasing/order/[poId]/get/definition";
+import receive from "@/purchasing/order/[poId]/receive/definition";
 import list, {
   type OrderListResponseOutput,
 } from "@/purchasing/order/list/definition";
 
-import { GOODS, productOf, WAREHOUSES } from "../../samples/app-samples";
+import {
+  CABLE_ORDER_ID,
+  GOODS,
+  productOf,
+  WAREHOUSES,
+} from "../../samples/app-samples";
 import { sampleCalendar } from "../../samples/calendar";
 import { samplePlace } from "../../samples/place";
 import {
@@ -19,9 +28,10 @@ import {
   onPaper,
   type Position,
   priced,
+  sumOf,
 } from "../../samples/pricing";
 import type { SampleCompany } from "../company";
-import { found, sampleAnswer, toLookAt } from "./answer";
+import { found, ONLY_IN_PROGRAM, sampleAnswer, toLookAt } from "./answer";
 
 type Proposal = ReplenishmentResponseOutput["rows"][number];
 type Order = OrderListResponseOutput["result"][number];
@@ -30,6 +40,59 @@ const drafts = new WeakMap<
   SampleCompany,
   Map<string, { lines: Position[]; warehouseId: string }>
 >();
+
+type Receipt = NonNullable<
+  OrderGetResponseOutput["result"]
+>["receipts"][number];
+/** What the visitor saw arrive, by order. */
+const deliveries = new WeakMap<SampleCompany, Map<string, Receipt[]>>();
+
+function lineId(index: number): string {
+  return `00000000-0000-4000-8003-${String(index).padStart(12, "0")}`;
+}
+
+function arrived(company: SampleCompany, { id }: Order, index: number): number {
+  return sumOf(
+    (deliveries.get(company)?.get(id) ?? [])
+      .flatMap(({ lines }) => lines)
+      .filter(({ poLineId }) => poLineId === lineId(index))
+      .map(({ quantityReceived }) => quantityReceived),
+  );
+}
+
+/** What arrived lies in stock now, and nobody waits for it any more. */
+function putInStock(
+  company: SampleCompany,
+  warehouseId: string,
+  goods: ReadonlyMap<string | null, number>,
+): void {
+  const { inventory } = company.records;
+  company.change({
+    inventory: {
+      ...inventory,
+      stockLevels: inventory.stockLevels.map((level) => {
+        const quantity =
+          level.warehouseId === warehouseId ? goods.get(level.productId) : 0;
+        if (!quantity) {
+          return level;
+        }
+        const quantityOnHand = level.quantityOnHand + quantity;
+        const quantityAvailable = level.quantityAvailable + quantity;
+        const isLowStock = quantityAvailable < (level.reorderPoint ?? 0);
+        return {
+          ...level,
+          quantityOnHand,
+          quantityAvailable,
+          quantityOnOrder: Math.max(0, (level.quantityOnOrder ?? 0) - quantity),
+          stockValue: quantityOnHand * (level.unitCost ?? 0),
+          isLowStock,
+          stockStatus: isLowStock ? StockStatus.LOW : StockStatus.IN_STOCK,
+          updatedAt: new Date(),
+        };
+      }),
+    },
+  });
+}
 
 function linesOf(company: SampleCompany, { id, poNumber }: Order): Position[] {
   return (
@@ -199,7 +262,88 @@ export const purchasingAnswers = [
         (!data.status || row.status === data.status) &&
         (!data.vendorId || row.vendorId === data.vendorId),
     );
-    return { ...purchasing, result };
+    const statusCounts: Record<string, number> = {};
+    for (const { status } of purchasing.result) {
+      statusCounts[status] = (statusCounts[status] ?? 0) + 1;
+    }
+    return {
+      ...purchasing,
+      statusCounts,
+      totals: purchasing.totals?.map(({ currency }) => ({
+        currency,
+        amount: sumOf(result.map(({ total }) => total)).toFixed(2),
+      })),
+      result,
+    };
+  }),
+
+  sampleAnswer(receive.POST, (company, { data, urlPathParams }) => {
+    const { purchasing } = company.records;
+    const delivered = purchasing.result.find(
+      ({ id, status }) =>
+        id === urlPathParams.poId &&
+        (status === PurchaseOrderStatus.SENT ||
+          status === PurchaseOrderStatus.PARTIALLY_RECEIVED),
+    );
+    if (!delivered) {
+      return undefined;
+    }
+    const open = linesOf(company, delivered).map(
+      ({ good, quantity }, index) => ({
+        id: lineId(index),
+        productId: productOf(good),
+        left: quantity - arrived(company, delivered, index),
+      }),
+    );
+    const counted = open.map((line) => ({
+      ...line,
+      now:
+        data.lines.find(({ poLineId }) => poLineId === line.id)
+          ?.quantityReceived ?? 0,
+    }));
+    if (counted.some(({ now, left }) => now < 0 || now > left)) {
+      return ONLY_IN_PROGRAM;
+    }
+    const receipt: Receipt = {
+      id: data.receiptId ?? crypto.randomUUID(),
+      receivedAt: new Date(),
+      notes: data.notes ?? null,
+      lines: data.lines,
+    };
+    const own = deliveries.get(company) ?? new Map<string, Receipt[]>();
+    deliveries.set(
+      company,
+      own.set(delivered.id, [receipt, ...(own.get(delivered.id) ?? [])]),
+    );
+    const status = counted.every(({ now, left }) => now === left)
+      ? PurchaseOrderStatus.RECEIVED
+      : PurchaseOrderStatus.PARTIALLY_RECEIVED;
+    company.change({
+      purchasing: {
+        ...purchasing,
+        result: purchasing.result.map((row) =>
+          row === delivered ? { ...delivered, status } : row,
+        ),
+      },
+    });
+    putInStock(
+      company,
+      data.warehouseId ??
+        drafts.get(company)?.get(delivered.id)?.warehouseId ??
+        WAREHOUSES.store,
+      new Map(counted.map(({ productId, now }) => [productId, now])),
+    );
+    if (delivered.id === CABLE_ORDER_ID) {
+      company.finish("delivery");
+    }
+    return {
+      result: {
+        receiptId: receipt.id,
+        status,
+        receivedAt: receipt.receivedAt,
+        valuation: null,
+      },
+    };
   }),
 
   toLookAt(
@@ -218,8 +362,10 @@ export const purchasingAnswers = [
           lines: sums.lines.map((line, index) => ({
             ...onPaper(line),
             productId: productOf(line.good),
-            id: `00000000-0000-4000-8003-${String(index).padStart(12, "0")}`,
-            quantityReceived: billed ? line.quantity : 0,
+            id: lineId(index),
+            quantityReceived: billed
+              ? line.quantity
+              : arrived(company, row, index),
             quantityBilled: billed ? line.quantity : 0,
           })),
           id: row.id,
@@ -236,10 +382,14 @@ export const purchasingAnswers = [
           notes: null,
           billId: null,
           confirmedAt: null,
-          receivedAt: billed ? row.expectedDeliveryDate : null,
+          receivedAt: billed
+            ? row.expectedDeliveryDate
+            : row.status === PurchaseOrderStatus.RECEIVED
+              ? (deliveries.get(company)?.get(row.id)?.[0]?.receivedAt ?? null)
+              : null,
           createdAt: row.createdAt,
           updatedAt: row.createdAt,
-          receipts: [],
+          receipts: deliveries.get(company)?.get(row.id) ?? [],
         },
       };
     }),

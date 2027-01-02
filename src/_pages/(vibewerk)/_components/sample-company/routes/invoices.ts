@@ -1,6 +1,7 @@
 import { InvoiceStatus } from "@/payment/enum";
 import deliver from "@/payment/invoice/[invoiceId]/deliver/definition";
 import get from "@/payment/invoice/[invoiceId]/get/definition";
+import recordPayment from "@/payment/invoice/[invoiceId]/record-payment/definition";
 import send from "@/payment/invoice/[invoiceId]/send/definition";
 import removeLine from "@/payment/invoice/line/[lineId]/remove/definition";
 import list, {
@@ -8,7 +9,7 @@ import list, {
 } from "@/payment/invoice/list/definition";
 import { OVERDUE_INVOICE_FILTER } from "@/payment/invoice/list/filters";
 
-import { productOf } from "../../samples/app-samples";
+import { OVEN_INVOICE_ID, productOf } from "../../samples/app-samples";
 import { PAYMENT_TERM } from "../../samples/ledger";
 import { samplePlace } from "../../samples/place";
 import {
@@ -19,7 +20,13 @@ import {
   priced,
 } from "../../samples/pricing";
 import type { SampleCompany } from "../company";
-import { found, pageOf, sampleAnswer, toLookAt } from "./answer";
+import {
+  found,
+  ONLY_IN_PROGRAM,
+  pageOf,
+  sampleAnswer,
+  toLookAt,
+} from "./answer";
 
 type Invoice = InvoiceListResponseOutput["invoices"][number];
 type InvoiceDetail = typeof get.GET.types.ResponseOutput;
@@ -152,11 +159,13 @@ function addressOf(
   );
 }
 
-/** When money came in for an invoice, and how much of it. */
-const receipts = new WeakMap<
-  SampleCompany,
-  Map<string, { amount: number; date: string }>
->();
+interface Received {
+  amount: number;
+  date: string;
+}
+
+/** When money came in for an invoice, and how much of it, newest first. */
+const receipts = new WeakMap<SampleCompany, Map<string, Received[]>>();
 
 /** Books money on an invoice, or takes it off again with a negative amount. */
 export function settleInvoice(
@@ -165,12 +174,17 @@ export function settleInvoice(
   amount: number,
   date?: string,
 ): void {
-  const received = receipts.get(company) ?? new Map();
+  const received = receipts.get(company) ?? new Map<string, Received[]>();
   receipts.set(company, received);
+  const before = received.get(invoiceId) ?? [];
   if (date) {
-    received.set(invoiceId, { amount, date });
+    received.set(invoiceId, [{ amount, date }, ...before]);
   } else {
-    received.delete(invoiceId);
+    const undone = before.find((receipt) => receipt.amount === -amount);
+    received.set(
+      invoiceId,
+      before.filter((receipt) => receipt !== undone),
+    );
   }
   const { invoices } = company.records;
   company.change({
@@ -203,13 +217,13 @@ function receiptsOf(
   company: SampleCompany,
   invoice: Invoice,
 ): InvoiceDetail["receipts"] {
-  const received = receipts.get(company)?.get(invoice.id);
+  const received = receipts.get(company)?.get(invoice.id) ?? [];
   const earlier =
     company.ledger.sold.find(
       ({ number }) => number === invoice.invoiceSequenceNumber,
     )?.payments ?? [];
   return [
-    ...(received ? [received] : []),
+    ...received,
     ...earlier.map(({ amount, day }) => ({ amount, date: day })),
   ].map(({ amount, date }, index) => ({
     entryId: `${invoice.id.slice(0, -2)}7${String(index)}`,
@@ -320,6 +334,10 @@ export const invoiceAnswers = [
         invoiceSequenceNumber: invoice.invoiceSequenceNumber,
         customerId: null,
         customerName: invoice.customerName,
+        paymentAccounts: {
+          bank: company.t("account"),
+          cash: company.t("cash"),
+        },
         currency: invoice.currency,
         status: invoice.status,
         amount: invoice.amount,
@@ -345,6 +363,32 @@ export const invoiceAnswers = [
       records.invoices.invoices.find(({ id }) => id === invoiceId)?.status !==
       InvoiceStatus.DRAFT,
   ),
+
+  sampleAnswer(recordPayment.POST, (company, { data, urlPathParams }) => {
+    const { invoiceId } = urlPathParams;
+    const open = company.records.invoices.invoices.find(
+      ({ id, status }) => id === invoiceId && status === InvoiceStatus.OPEN,
+    );
+    if (!open) {
+      return undefined;
+    }
+    const amount = data.amount ?? 0;
+    const inOther =
+      data.paymentCurrency && data.paymentCurrency !== open.currency;
+    if (inOther || amount <= 0 || amount > open.amountDue) {
+      return ONLY_IN_PROGRAM;
+    }
+    settleInvoice(
+      company,
+      invoiceId,
+      amount,
+      (data.paidAt ?? new Date()).toISOString().slice(0, 10),
+    );
+    if (invoiceId === OVEN_INVOICE_ID && amount === open.amountDue) {
+      company.finish("cash");
+    }
+    return { success: true, message: null };
+  }),
 
   sampleAnswer(removeLine.POST, (company, { urlPathParams }) => {
     const invoice = withoutLine(company, urlPathParams.lineId);

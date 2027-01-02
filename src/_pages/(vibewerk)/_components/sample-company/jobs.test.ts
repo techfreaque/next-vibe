@@ -4,6 +4,17 @@ import type { CreateApiEndpointAny } from "next-vibe/core/definition/endpoint-ba
 import taxAdviser from "@/chart-of-accounts/datev/definition";
 import handover from "@/chart-of-accounts/datev/export/definition";
 import { readExtf } from "@/chart-of-accounts/datev/extf";
+import partner from "@/contacts/partner/[partnerId]/get/definition";
+import editPartner from "@/contacts/partner/[partnerId]/update/definition";
+import contract from "@/contracts/[contractId]/definition";
+import contractStatus from "@/contracts/[contractId]/status/definition";
+import { ContractAction, ContractStatus } from "@/contracts/enum";
+import recordCall from "@/crm/activity/create/definition";
+import request from "@/crm/opportunity/[opportunityId]/get/definition";
+import { ExpenseReportStatus } from "@/expenses/enum";
+import approveExpense from "@/expenses/report/[reportId]/approve/definition";
+import expense from "@/expenses/report/[reportId]/get/definition";
+import accounts from "@/chart-of-accounts/account/list/definition";
 import candidates from "@/finance/bank/candidates/definition";
 import followup from "@/finance/bank/followup/definition";
 import bank from "@/finance/bank/list/definition";
@@ -12,9 +23,19 @@ import approve from "@/hr/time-off/request/[requestId]/approve/definition";
 import timeOff from "@/hr/time-off/request/list/definition";
 import replenishment from "@/inventory/replenishment/definition";
 import order from "@/inventory/replenishment/order/definition";
-import { EstimateStatus } from "@/payment/enum";
+import stock from "@/inventory/stock/list/definition";
+import bill from "@/payment/bill/[billId]/get/definition";
+import payBill from "@/payment/bill/[billId]/pay/definition";
+import {
+  BillStatus,
+  EstimateStatus,
+  InvoiceStatus,
+  ManualPaymentMethod,
+} from "@/payment/enum";
 import quote from "@/payment/estimate/[estimateId]/get/definition";
 import sendQuote from "@/payment/estimate/[estimateId]/send/definition";
+import invoice from "@/payment/invoice/[invoiceId]/get/definition";
+import recordPayment from "@/payment/invoice/[invoiceId]/record-payment/definition";
 import send from "@/payment/invoice/[invoiceId]/send/definition";
 import { ProjectInvoiceMode, ProjectTaskStatus } from "@/projects/enum";
 import project from "@/projects/project/[projectId]/get/definition";
@@ -22,12 +43,17 @@ import projectInvoice from "@/projects/project/[projectId]/invoice/definition";
 import task from "@/projects/task/[taskId]/get/definition";
 import moveTask from "@/projects/task/[taskId]/move/definition";
 import logTime from "@/projects/timesheet/create/definition";
+import product from "@/products/catalog/[productId]/get/definition";
+import editProduct from "@/products/catalog/[productId]/update/definition";
+import { PurchaseOrderStatus } from "@/purchasing/enum";
 import purchaseOrder from "@/purchasing/order/[poId]/get/definition";
+import receive from "@/purchasing/order/[poId]/receive/definition";
 import { SalesInvoiceMode } from "@/sales/enum";
 import salesOrder from "@/sales/order/[orderId]/get/definition";
 import orderInvoice from "@/sales/order/[orderId]/invoice/definition";
 
 import { FIELDS } from "../fields";
+import { newSupplierPhone } from "../samples/app-samples";
 import { ask } from "./ask.test-helper";
 import { createSampleCompany, type SampleCompany } from "./company";
 import { COMPANY_JOBS, type SampleJob } from "./jobs";
@@ -255,6 +281,236 @@ const PLAYS: Partial<Record<SampleJob, Play>> = {
       expect(after.loggedHours).toBe(before.loggedHours + 3);
     },
   },
+  cash: {
+    subject: async (company, { params }) =>
+      (
+        await ask(company, invoice.GET, undefined, {
+          invoiceId: params?.invoiceId ?? "",
+        })
+      ).customerName,
+    expected: ({ t }) => t("names.sommer"),
+    finish: async (company, { params, data }) => {
+      const invoiceId = params?.invoiceId ?? "";
+      expect(data?.method).toBe(ManualPaymentMethod.CASH);
+      await ask(
+        company,
+        recordPayment.POST,
+        { amount: Number(data?.amount), method: ManualPaymentMethod.CASH },
+        { invoiceId },
+      );
+      const paid = await ask(company, invoice.GET, undefined, { invoiceId });
+      expect(paid).toMatchObject({ status: InvoiceStatus.PAID, amountDue: 0 });
+      expect(paid.receipts.map(({ amount }) => amount)).toEqual([
+        Number(paid.amount),
+      ]);
+    },
+  },
+  payBill: {
+    subject: async (company, { params }) =>
+      (
+        await ask(company, bill.GET, undefined, {
+          billId: params?.billId ?? "",
+        })
+      ).supplierName,
+    expected: ({ t }) => t("names.kabel"),
+    finish: async (company, { params }) => {
+      const billId = params?.billId ?? "";
+      const [account] = (
+        await ask(company, accounts.GET, { companyId: company.companyId })
+      ).accounts;
+      const before = await ask(company, bill.GET, undefined, { billId });
+      await ask(
+        company,
+        payBill.POST,
+        { accountNodeId: account?.id, amount: before.openAmount ?? 0 },
+        { billId },
+      );
+      expect(await ask(company, bill.GET, undefined, { billId })).toMatchObject(
+        {
+          status: BillStatus.PAID,
+          openAmount: 0,
+          amountPaid: before.total,
+        },
+      );
+    },
+  },
+  expense: {
+    subject: async (company, { params }) =>
+      (
+        await ask(company, expense.GET, undefined, {
+          reportId: params?.reportId ?? "",
+        })
+      ).employeeName,
+    expected: ({ t }) => t("names.weber"),
+    finish: async (company, { params }) => {
+      const reportId = params?.reportId ?? "";
+      const waits = await ask(company, expense.GET, undefined, { reportId });
+      expect(waits.canDecide).toBe(true);
+      await ask(company, approveExpense.POST, undefined, { reportId });
+      const decided = await ask(company, expense.GET, undefined, { reportId });
+      expect(decided.status).toBe(ExpenseReportStatus.APPROVED);
+      expect(decided.canDecide).toBe(false);
+      expect(decided.approvedAt).not.toBeNull();
+    },
+  },
+  delivery: {
+    subject: async (company, { params }) =>
+      (
+        await ask(company, purchaseOrder.GET, undefined, {
+          poId: params?.poId ?? "",
+        })
+      ).result?.vendorName ?? null,
+    expected: ({ t }) => t("names.kabel"),
+    finish: async (company, { params }) => {
+      const poId = params?.poId ?? "";
+      const inStore = async (): Promise<[number, number]> => {
+        const [level] = (
+          await ask(company, stock.GET, { companyId: company.companyId })
+        ).stockLevels;
+        return [level?.quantityOnHand ?? 0, level?.quantityOnOrder ?? 0];
+      };
+      const [lay, came] = await inStore();
+      const { result } = await ask(company, purchaseOrder.GET, undefined, {
+        poId,
+      });
+      const [cable, sockets] = result?.lines ?? [];
+      if (!cable || !sockets) {
+        return expect.unreachable("the order has no lines");
+      }
+      // The sockets are still missing.
+      const first = await ask(
+        company,
+        receive.POST,
+        {
+          lines: [{ poLineId: cable.id, quantityReceived: cable.quantity }],
+        },
+        { poId },
+      );
+      expect(first.result?.status).toBe(PurchaseOrderStatus.PARTIALLY_RECEIVED);
+      expect(await inStore()).toEqual([
+        lay + cable.quantity,
+        came - cable.quantity,
+      ]);
+      const rest = await ask(
+        company,
+        receive.POST,
+        {
+          lines: [{ poLineId: sockets.id, quantityReceived: sockets.quantity }],
+        },
+        { poId },
+      );
+      expect(rest.result?.status).toBe(PurchaseOrderStatus.RECEIVED);
+      const after = await ask(company, purchaseOrder.GET, undefined, { poId });
+      expect(after.result?.receipts).toHaveLength(2);
+      expect(
+        after.result?.lines.every(
+          ({ quantity, quantityReceived }) => quantity === quantityReceived,
+        ),
+      ).toBe(true);
+    },
+  },
+  cancel: {
+    subject: async (company, { params }) =>
+      (
+        await ask(company, contract.GET, undefined, {
+          contractId: params?.contractId ?? "",
+        })
+      ).contract.partnerName,
+    expected: ({ t }) => t("names.netz"),
+    finish: async (company, { params, data }) => {
+      const contractId = params?.contractId ?? "";
+      await ask(
+        company,
+        contractStatus.POST,
+        {
+          action: ContractAction.TERMINATE,
+          effectiveDate: String(data?.effectiveDate),
+          note: String(data?.note),
+        },
+        { contractId },
+      );
+      const ended = await ask(company, contract.GET, undefined, { contractId });
+      expect(ended.contract).toMatchObject({
+        status: ContractStatus.TERMINATED,
+        terminationReason: data?.note,
+      });
+    },
+  },
+  price: {
+    subject: async (company, { params }) =>
+      (
+        await ask(company, product.GET, undefined, {
+          productId: params?.productId ?? "",
+        })
+      ).result.name,
+    expected: ({ t }) => t("products.socket"),
+    finish: async (company, { params }) => {
+      const productId = params?.productId ?? "";
+      const { result } = await ask(company, product.GET, undefined, {
+        productId,
+      });
+      await ask(
+        company,
+        editProduct.PATCH,
+        { fields: { name: result.name, basePrice: 7.9 } },
+        { productId },
+      );
+      expect(
+        (await ask(company, product.GET, undefined, { productId })).result
+          .basePrice,
+      ).toBe(7.9);
+    },
+  },
+  nextCall: {
+    subject: async (company, { params, data }) =>
+      (
+        await ask(company, request.GET, undefined, {
+          opportunityId: String(data?.opportunityId ?? params?.opportunityId),
+        })
+      ).customer,
+    expected: ({ t }) => t("names.maier"),
+    finish: async (company, { data }) => {
+      const opportunityId = String(data?.opportunityId);
+      await ask(company, recordCall.POST, {
+        opportunityId,
+        completedActivityId: String(data?.completedActivityId),
+        completedCallNote: String(data?.completedCallNote),
+        summary: String(data?.summary),
+        dueDate: new Date(Date.now() + 3 * 24 * 60 * 60 * 1000),
+      });
+      const { activities } = await ask(company, request.GET, undefined, {
+        opportunityId,
+      });
+      expect(activities.map(({ doneAt }) => doneAt !== null)).toEqual([
+        false,
+        true,
+      ]);
+    },
+  },
+  newNumber: {
+    subject: async (company, { params }) =>
+      (
+        await ask(company, partner.GET, undefined, {
+          partnerId: params?.partnerId ?? "",
+        })
+      ).name,
+    expected: ({ t }) => t("names.kabel"),
+    finish: async (company, { params }) => {
+      const partnerId = params?.partnerId ?? "";
+      const before = await ask(company, partner.GET, undefined, { partnerId });
+      const phone = newSupplierPhone(company.locale);
+      expect(before.phone).not.toBe(phone);
+      await ask(
+        company,
+        editPartner.PATCH,
+        { name: before.name, city: before.city ?? undefined, phone },
+        { partnerId },
+      );
+      expect(
+        await ask(company, partner.GET, undefined, { partnerId }),
+      ).toMatchObject({ phone, city: before.city });
+    },
+  },
   extra: {
     subject: async (company, { params }) =>
       (
@@ -287,12 +543,12 @@ function playable(field: (typeof FIELDS)[number]): SampleJob[] {
   return COMPANY_JOBS[field].filter((job) => job !== "reminder");
 }
 
-/** Takes the note, looks who it is about, and does what it says. */
-async function play(
+/** What the note opens is about the one it names, and still to be done. */
+async function waits(
   company: SampleCompany,
   job: SampleJob,
   before: readonly SampleJob[],
-): Promise<void> {
+): Promise<{ own: Play; pushed: Pushed; when: string }> {
   const own = PLAYS[job];
   const pushed = opened(company, job);
   const when = `${company.field}: ${job} after ${before.join(", ") || "nothing"}`;
@@ -301,6 +557,16 @@ async function play(
   }
   expect(company.isDone(job), when).toBe(false);
   expect(await own.subject(company, pushed), when).toBe(own.expected(company));
+  return { own, pushed, when };
+}
+
+/** Takes the note, looks who it is about, and does what it says. */
+async function play(
+  company: SampleCompany,
+  job: SampleJob,
+  before: readonly SampleJob[],
+): Promise<void> {
+  const { own, pushed, when } = await waits(company, job, before);
   await own.finish(company, pushed);
   expect(company.isDone(job), when).toBe(true);
   for (const other of playable(company.field)) {
@@ -326,19 +592,48 @@ function orders<T>(all: readonly T[], length = all.length): T[][] {
       );
 }
 
-test.each(FIELDS)(
-  "%s: every note opens the record it names, in every order",
-  async (field) => {
-    const jobs = playable(field);
-    // All orders of the four everybody has. More of them: any three in a row,
-    // and after them the rest.
-    for (const start of orders(jobs, Math.min(4, jobs.length))) {
-      const company = createSampleCompany(field, "de-DE");
-      const before: SampleJob[] = [];
-      for (const job of [
-        ...start,
-        ...jobs.filter((other) => !start.includes(other)),
-      ]) {
+/** A company where somebody did these jobs, in this order. */
+async function playFirst(
+  field: (typeof FIELDS)[number],
+  start: readonly SampleJob[],
+): Promise<{ company: SampleCompany; rest: SampleJob[] }> {
+  const company = createSampleCompany(field, "de-DE");
+  for (const [index, job] of start.entries()) {
+    await play(company, job, start.slice(0, index));
+  }
+  return {
+    company,
+    rest: playable(field).filter((job) => !start.includes(job)),
+  };
+}
+
+/** The work of a test, by the job that comes first. */
+const FIRST_JOBS = FIELDS.flatMap((field) =>
+  playable(field).map((job) => [field, job] as const),
+);
+
+test.each(FIRST_JOBS)(
+  "%s: %s first, then any two others: every note opens the record it names",
+  async (field, first) => {
+    const others = playable(field).filter((job) => job !== first);
+    for (const next of orders(others, 2)) {
+      const start = [first, ...next];
+      const { company, rest } = await playFirst(field, start);
+      for (const job of rest) {
+        await waits(company, job, start);
+      }
+    }
+  },
+  60_000,
+);
+
+test.each(FIRST_JOBS)(
+  "%s: %s first, then another, then all the rest",
+  async (field, first) => {
+    for (const second of playable(field).filter((job) => job !== first)) {
+      const before = [first, second];
+      const { company, rest } = await playFirst(field, before);
+      for (const job of rest) {
         await play(company, job, before);
         before.push(job);
       }

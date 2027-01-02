@@ -1,6 +1,14 @@
-import { ExpensePaidBy, ExpenseReportStatus } from "@/expenses/enum";
+import {
+  ExpensePaidBy,
+  ExpenseReportScope,
+  ExpenseReportStatus,
+} from "@/expenses/enum";
+import approve from "@/expenses/report/[reportId]/approve/definition";
 import report from "@/expenses/report/[reportId]/get/definition";
-import reports from "@/expenses/report/list/definition";
+import reports, {
+  type ExpenseReportListRequestOutput,
+  type ExpenseReportListResponseOutput,
+} from "@/expenses/report/list/definition";
 import batch from "@/finance/payroll-import/[batchId]/definition";
 import batches from "@/finance/payroll-import/list/definition";
 import employee from "@/hr/employee/[employeeId]/get/definition";
@@ -9,14 +17,23 @@ import employees, {
 } from "@/hr/employee/list/definition";
 import { EmploymentType, HrStatusFilter } from "@/hr/enum";
 
-import { EMPLOYER_SHARE, noon, PEOPLE } from "../../samples/app-samples";
+import {
+  DIESEL_REPORT_ID,
+  EMPLOYER_SHARE,
+  noon,
+  PEOPLE,
+} from "../../samples/app-samples";
 import { sampleCalendar } from "../../samples/calendar";
 import { samplePlace } from "../../samples/place";
 import { cents, sumOf } from "../../samples/pricing";
+import type { SampleCompany } from "../company";
 import { found, sampleAnswer, toLookAt } from "./answer";
 import { balancesOf } from "./time-off";
 
 type Employee = EmployeeListResponseOutput["employees"][number];
+
+/** When the visitor approved a report. */
+const approvals = new WeakMap<SampleCompany, Map<string, Date>>();
 
 const FULL_WEEK = 40;
 const HALF_WEEK = 24;
@@ -40,6 +57,27 @@ function split(amount: number, weights: readonly number[]): number[] {
     given += part;
     return part;
   });
+}
+
+type Report = ExpenseReportListResponseOutput["reports"][number];
+
+/** The choices above the list that stand for a state. */
+function inScope(
+  { status }: Report,
+  scope: ExpenseReportListRequestOutput["scope"],
+): boolean {
+  const { SUBMITTED, APPROVED } = ExpenseReportStatus;
+  switch (scope) {
+    case ExpenseReportScope.TO_APPROVE:
+      return status === SUBMITTED;
+    case ExpenseReportScope.TO_POST:
+    case ExpenseReportScope.OPEN_REPAYMENTS:
+      return status === APPROVED;
+    case ExpenseReportScope.TO_REIMBURSE:
+      return false;
+    default:
+      return true;
+  }
 }
 
 export const peopleAnswers = [
@@ -109,10 +147,50 @@ export const peopleAnswers = [
     const rows = expenses.reports.filter(
       (row) =>
         found(data.search, row.title, row.employeeName, row.reportNumber) &&
+        inScope(row, data.scope) &&
         (!data.status || row.status === data.status) &&
         (!data.employeeId || row.employeeId === data.employeeId),
     );
     return { ...expenses, total: rows.length, reports: rows };
+  }),
+
+  sampleAnswer(approve.POST, (company, { urlPathParams }) => {
+    const { expenses } = company.records;
+    const waits = expenses.reports.find(
+      ({ id, status }) =>
+        id === urlPathParams.reportId &&
+        status === ExpenseReportStatus.SUBMITTED,
+    );
+    if (!waits) {
+      return undefined;
+    }
+    const decided = { ...waits, status: ExpenseReportStatus.APPROVED };
+    const given = approvals.get(company) ?? new Map<string, Date>();
+    approvals.set(company, given.set(waits.id, new Date()));
+    company.change({
+      expenses: {
+        ...expenses,
+        reports: expenses.reports.map((row) => (row === waits ? decided : row)),
+      },
+    });
+    if (waits.id === DIESEL_REPORT_ID) {
+      company.finish("expense");
+    }
+    return {
+      report: {
+        id: decided.id,
+        companyId: company.companyId,
+        reportNumber: decided.reportNumber,
+        title: decided.title,
+        employeeName: decided.employeeName,
+        status: decided.status,
+        currency: decided.currency,
+        total: decided.total,
+        reimbursableTotal: decided.reimbursableTotal,
+        journalEntryId: null,
+        paymentJournalEntryId: null,
+      },
+    };
   }),
 
   toLookAt(
@@ -143,7 +221,9 @@ export const peopleAnswers = [
         reimbursableTotal: row.reimbursableTotal,
         companyPaidTotal: 0,
         submittedAt: noon(spent),
-        approvedAt: paid ? noon(spent) : null,
+        approvedAt: paid
+          ? noon(spent)
+          : (approvals.get(company)?.get(row.id) ?? null),
         refusedReason: null,
         journalEntryId: null,
         journalEntryNumber: null,
@@ -156,7 +236,7 @@ export const peopleAnswers = [
         receiptsRequired: true,
         canEdit: false,
         canSubmit: false,
-        canDecide: false,
+        canDecide: row.status === ExpenseReportStatus.SUBMITTED,
         canPost: false,
         canReimburse: false,
         canCancel: false,

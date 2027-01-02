@@ -1,12 +1,23 @@
+import accounts from "@/chart-of-accounts/account/list/definition";
+import { AccountSubtype, AccountType } from "@/chart-of-accounts/enum";
 import get from "@/payment/bill/[billId]/get/definition";
+import pay from "@/payment/bill/[billId]/pay/definition";
 import list, {
   type BillListResponseOutput,
 } from "@/payment/bill/list/definition";
 import { BillStatus, BillStatusDB } from "@/payment/enum";
 
-import { noon } from "../../samples/app-samples";
-import { onPaper } from "../../samples/pricing";
-import { found, pageOf, sampleAnswer, toLookAt } from "./answer";
+import { CABLE_BILL_NUMBER, noon } from "../../samples/app-samples";
+import { samplePlace } from "../../samples/place";
+import { cents, onPaper } from "../../samples/pricing";
+import type { SampleCompany } from "../company";
+import {
+  found,
+  ONLY_IN_PROGRAM,
+  pageOf,
+  sampleAnswer,
+  toLookAt,
+} from "./answer";
 
 type Bill = BillListResponseOutput["bills"][number];
 
@@ -20,6 +31,12 @@ function isOpen({ openAmount }: Bill): boolean {
 }
 
 const WEEK_MS = 7 * 24 * 60 * 60 * 1000;
+
+/** The cash box. The bank account has its record on the bank screen. */
+const CASH_ACCOUNT_ID = "00000000-0000-4000-8000-000000000032";
+
+/** The day the visitor paid a bill. */
+const paidByVisitor = new WeakMap<SampleCompany, Map<string, Date>>();
 
 export const billAnswers = [
   sampleAnswer(list.GET, ({ records }, { data }) => {
@@ -45,6 +62,88 @@ export const billAnswers = [
     };
   }),
 
+  /** Where money lies: what a bill can be paid from. */
+  sampleAnswer(accounts.GET, ({ records, companyId, locale, t }, { data }) => {
+    const { money } = samplePlace(locale).accounts;
+    const all = [
+      {
+        id: records.bank.selectedAccountId ?? "",
+        code: money.bank,
+        name: t("account"),
+        subtype: AccountSubtype.BANK,
+      },
+      {
+        id: CASH_ACCOUNT_ID,
+        code: money.cash,
+        name: t("cash"),
+        subtype: AccountSubtype.CASH,
+      },
+    ].filter(
+      ({ name, code, subtype }) =>
+        found(data.search, name, code) &&
+        (!data.subtypes || data.subtypes.includes(subtype)),
+    );
+    return {
+      total: all.length,
+      accounts: all.map((account, sortOrder) => ({
+        ...account,
+        officialName: null,
+        type: AccountType.ASSET,
+        parentId: null,
+        isPostable: true,
+        isActive: true,
+        isSystem: false,
+        description: null,
+        sortOrder,
+        companyId,
+      })),
+    };
+  }),
+
+  sampleAnswer(pay.POST, (company, { data, urlPathParams }) => {
+    const { bills } = company.records;
+    const bill = bills.bills.find(
+      (row) =>
+        row.id === urlPathParams.billId &&
+        statusOf(row) === BillStatus.APPROVED &&
+        isOpen(row),
+    );
+    if (!bill) {
+      return undefined;
+    }
+    const open = bill.openAmount ?? 0;
+    const amount = data.amount ?? open;
+    const inOther =
+      data.paymentCurrency && data.paymentCurrency !== bill.currency;
+    if (inOther || data.writeOffAccountId || amount > open) {
+      return ONLY_IN_PROGRAM;
+    }
+    const openAmount = cents(open - amount);
+    const status = openAmount > 0 ? BillStatus.APPROVED : BillStatus.PAID;
+    const paidAt = data.paidAt ?? new Date();
+    const paid = paidByVisitor.get(company) ?? new Map<string, Date>();
+    paidByVisitor.set(company, paid.set(bill.id, paidAt));
+    company.change({
+      bills: {
+        ...bills,
+        bills: bills.bills.map((row) =>
+          row === bill ? { ...bill, openAmount, status } : row,
+        ),
+      },
+    });
+    if (bill.billNumber === CABLE_BILL_NUMBER && openAmount === 0) {
+      company.finish("payBill");
+    }
+    return {
+      status,
+      paidAtResponse: openAmount > 0 ? null : paidAt,
+      amountPaid: cents(bill.billTotal - openAmount),
+      openAmount,
+      writtenOff: 0,
+      advance: 0,
+    };
+  }),
+
   toLookAt(
     sampleAnswer(get.GET, (company, { urlPathParams }) => {
       const { bills, contacts, purchasing } = company.records;
@@ -63,7 +162,6 @@ export const billAnswers = [
         ({ vendorName, total }) =>
           vendorName === bill.supplierName && total === bill.billTotal,
       );
-      const paid = bill.openAmount === 0;
       return {
         id: bill.id,
         companyId: company.companyId,
@@ -84,8 +182,12 @@ export const billAnswers = [
         status: statusOf(bill),
         notes: null,
         journalEntryId: null,
-        paidAt: source.paidOn ? noon(source.paidOn) : null,
-        amountPaid: paid ? bill.billTotal : 0,
+        paidAt: source.paidOn
+          ? noon(source.paidOn)
+          : bill.openAmount === 0
+            ? (paidByVisitor.get(company)?.get(bill.id) ?? null)
+            : null,
+        amountPaid: cents(bill.billTotal - (bill.openAmount ?? 0)),
         openAmount: bill.openAmount,
         amountCredited: 0,
         discount: { taken: 0 },

@@ -20,25 +20,30 @@ interface SampleAccounts {
   revenue: readonly [string, string, string];
   /** Material, wages, vans, office. */
   costs: readonly [string, string, string, string];
+  money: { bank: string; cash: string };
 }
 
 /** What the accounts of the samples are called in the chart of each country. */
 const ACCOUNTS: Record<ProfileCountry, SampleAccounts> = {
   DE: {
     revenue: ["8400", "8401", "8402"],
-    costs: ["3400", "4100", "4530", "4930"],
+    costs: ["3400", "4100", "4530", "4920"],
+    money: { bank: "1200", cash: "1000" },
   },
   AT: {
     revenue: ["4000", "4001", "4002"],
     costs: ["5000", "6000", "7010", "7200"],
+    money: { bank: "2800", cash: "2700" },
   },
   SK: {
     revenue: ["602", "602.1", "604"],
     costs: ["501", "521", "501.1", "501.2"],
+    money: { bank: "221", cash: "211" },
   },
   XX: {
     revenue: ["4100", "4200", "4210"],
     costs: ["5100", "5200", "5400", "5500"],
+    money: { bank: "1010", cash: "1000" },
   },
 };
 

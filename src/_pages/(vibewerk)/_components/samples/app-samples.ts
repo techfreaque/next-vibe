@@ -118,6 +118,16 @@ export const DELIVERED_ORDER_ID = id(218);
 /** The holiday somebody has to decide on. */
 export const HOLIDAY_REQUEST_ID = id(1900);
 
+/** The oven is connected, and its invoice still open. */
+export const OVEN_INVOICE_ID = id(1048);
+/** Cable and sockets: this one is on its way, its last bill is open. */
+export const CABLE_ORDER_ID = id(1264);
+export const CABLE_BILL_NUMBER = "KN-5521";
+/** The fuel somebody paid out of their own pocket. */
+export const DIESEL_REPORT_ID = id(1300);
+/** The request somebody called about. */
+export const CALLED_REQUEST_ID = id(5200);
+
 /** What is bought and sold, by its key in the books. */
 export const GOODS: Record<Good, string> = {
   wallbox: id(1410),
@@ -943,6 +953,11 @@ function samplePhone(country: SamplePlace["country"], index: number): string {
     default:
       return `+44 20 7946 09${last}`;
   }
+}
+
+/** The number the cable supplier has from now on. */
+export function newSupplierPhone(locale: CountryLanguage): string {
+  return samplePhone(samplePlace(locale).country, 50);
 }
 
 function contacts({
