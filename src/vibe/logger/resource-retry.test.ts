@@ -3,6 +3,7 @@
 import { describe, expect, it } from "bun:test";
 import { JSDOM } from "jsdom";
 
+import { pageMediaEvidence } from "./browser-resource-failure";
 import {
   describeExternalImageFallback,
   externalFallbackCopyDecoded,
@@ -586,4 +587,28 @@ describe("reloadFailedResource (prod IgBex9hSYKNbZGQB)", () => {
       dom.window.close();
     }
   });
+});
+
+it("counts the failed players of the page beside the failed one (prod _iaqIGhAZC2NMCZl)", () => {
+  const dom = new JSDOM(
+    "<!doctype html><html><body><video></video><audio></audio><video></video></body></html>",
+  );
+  const players = [
+    ...dom.window.document.querySelectorAll<HTMLMediaElement>("video, audio"),
+  ];
+  const ranges = { length: 1, start: () => 0, end: () => 4.5 };
+  for (const [index, player] of players.entries()) {
+    Object.defineProperty(player, "error", {
+      value: index < 2 ? { code: 3 } : null,
+    });
+    Object.defineProperty(player, "duration", { value: Number.NaN });
+    Object.defineProperty(player, "buffered", { value: ranges });
+  }
+  expect(players.map((player) => pageMediaEvidence(player))[0]).toEqual({
+    players: 3,
+    playersFailed: 2,
+    durationSeconds: null,
+    bufferedSeconds: 4.5,
+  });
+  dom.window.close();
 });

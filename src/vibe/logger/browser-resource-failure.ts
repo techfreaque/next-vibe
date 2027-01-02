@@ -381,6 +381,29 @@ function whenResourceRetryReady(run: () => void): () => void {
 }
 
 /**
+ * Tells one broken file from a phone that dropped its media decoder: the
+ * second takes every player of the page with it (prod _iaqIGhAZC2NMCZl).
+ */
+export function pageMediaEvidence(media: HTMLMediaElement): {
+  players: number;
+  playersFailed: number;
+  durationSeconds: number | null;
+  bufferedSeconds: number | null;
+} {
+  const players = [
+    ...media.ownerDocument.querySelectorAll<HTMLMediaElement>("video, audio"),
+  ];
+  const { buffered, duration } = media;
+  return {
+    players: players.length,
+    playersFailed: players.filter((player) => player.error !== null).length,
+    durationSeconds: Number.isFinite(duration) ? duration : null,
+    bufferedSeconds:
+      buffered.length > 0 ? buffered.end(buffered.length - 1) : null,
+  };
+}
+
+/**
  * Elements the listener loaded once more. Their next failure belongs to the
  * first failure's report (which reads the retry's outcome), never a new one.
  */
@@ -1470,6 +1493,10 @@ export function handleResourceLoadError(
           resourceLoadContext: {
             ...resourceContext,
             ...(image ? { imagePolicyBlock } : {}),
+            // Read at the recheck, so players that failed just after count.
+            ...(media instanceof HTMLMediaElement
+              ? { pageMedia: pageMediaEvidence(media) }
+              : {}),
             ...(scriptOrLink
               ? { assetStaysConnected: target.isConnected }
               : {}),
