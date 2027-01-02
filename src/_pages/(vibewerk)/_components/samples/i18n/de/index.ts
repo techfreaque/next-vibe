@@ -139,6 +139,7 @@ export const translations: typeof enTranslations = {
   tasks: {
     arrange: "Ortstermin vereinbaren",
     signOff: "Abnahme der Flurbeleuchtung",
+    key: "Schlüssel zurücknehmen",
     wallbox: "Wallbox anschließen",
     hall: "Werkstattlicht erneuern",
     cabinet: "Verteiler tauschen",
@@ -312,6 +313,7 @@ export const translations: typeof enTranslations = {
       },
       tasks: {
         signOff: "Abnahme der neuen Spielgeräte",
+        key: "Hallenschlüssel zurück, Musikverein",
         wallbox: "Heizung im Kindergarten entlüften",
         hall: "Schlaglöcher in der Bahnhofstraße füllen",
         cabinet: "Lampe am Spielplatz setzen",

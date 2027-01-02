@@ -57,6 +57,7 @@ import {
   EXTRA_QUOTE_ID,
   GOODS,
   HOLIDAY_REQUEST_ID,
+  KEY_TASK_ID,
   OVEN_INVOICE_ID,
   PARTNERS,
   PEOPLE,
@@ -138,6 +139,11 @@ export const JOB_STARTS: Partial<Record<SampleJob, SampleStartScreen>> = {
     list: tasks,
     open: ({ push }) =>
       push(task.GET, { urlPathParams: { taskId: SIGN_OFF_TASK_ID } }),
+  },
+  key: {
+    list: tasks,
+    open: ({ push }) =>
+      push(task.GET, { urlPathParams: { taskId: KEY_TASK_ID } }),
   },
   handover: { list: taxAdviser },
   logHours: {

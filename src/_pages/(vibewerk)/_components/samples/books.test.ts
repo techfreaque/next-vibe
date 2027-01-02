@@ -100,7 +100,7 @@ it.each(
     );
     expect(samples.reports.netProfit, at).toBeGreaterThan(0);
     expect(
-      samples.tax.headline.outputVat,
+      samples.tax.headline?.outputVat,
       at,
     ).toBeCloseTo(
       sumOf(inMonth.map(({ sums }) => sums.subtotal)) * place.rate,

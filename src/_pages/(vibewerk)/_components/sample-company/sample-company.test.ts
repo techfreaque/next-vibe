@@ -292,10 +292,11 @@ test.each(
       }
     }
     for (const [endpoint, param, rows] of RECORDS) {
+      const record: CreateApiEndpointAny = endpoint;
       const found = rows(company.records);
       expect(found.length).toBeGreaterThan(0);
       for (const { id } of found) {
-        await ask(company, endpoint, undefined, { [param]: id });
+        await ask(company, record, undefined, { [param]: id });
       }
     }
   },
@@ -345,7 +346,7 @@ test.each(FIELDS)("%s: the filters of the jobs filter, and a job can be changed"
   const company = createSampleCompany(field, "de-DE");
   const { companyId } = company;
   const names = async (
-    data: typeof tasks.GET.types.RequestOutput,
+    data: typeof tasks.GET.types.RequestInput,
   ): Promise<string[]> => {
     const answer = await ask(company, tasks.GET, { companyId, ...data });
     expect(answer.total).toBe(answer.tasks.length);

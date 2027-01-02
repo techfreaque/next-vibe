@@ -36,7 +36,7 @@ import {
 import { ToolCompanyContext } from "@/companies/_shared/workspace-company-context";
 
 import { APP_FACTS } from "../app-facts";
-import { ReminderSample } from "../sample-chat";
+import { FindingSample, ReminderSample } from "../sample-chat";
 import { scopedTranslation as samplesTranslation } from "../samples/i18n";
 import { FLOATS_FROM } from "../window-size";
 import { createSampleCompany, type SampleCompany } from "./company";
@@ -312,7 +312,13 @@ function StartScreen({
   const [opened, setOpened] = useState(!openRecord);
   const onOpened = useCallback((): void => setOpened(true), []);
   if (!list) {
-    return (
+    return "job" in start && start.job === "finding" ? (
+      <FindingSample
+        locale={locale}
+        sent={company.isDone("finding")}
+        onSent={() => company.finish("finding")}
+      />
+    ) : (
       <ReminderSample
         locale={locale}
         field={company.field}

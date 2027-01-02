@@ -13,7 +13,7 @@ export const translations = {
     huber: "Harbour Guest House",
     lindner: "Lindley Motors",
     sommer: "Sunrise Bakery",
-    vogel: "Dr Marsh’s Practice",
+    vogel: "Dr Marsh’s practice",
     berger: "Nora Bennett",
     maier: "Hollow Farm Shop",
     kabel: "Northern Cable",
@@ -132,6 +132,7 @@ export const translations = {
   progress: "Good progress today. We carry on tomorrow.",
   tasks: {
     arrange: "Arrange the site visit",
+    key: "Take the key back",
     signOff: "Sign-off of the hallway lights",
     wallbox: "Connect the wall charger",
     hall: "Renew the workshop lights",
@@ -227,7 +228,7 @@ export const translations = {
     },
     US: {
       names: {
-        vogel: "Dr. Marsh’s Practice",
+        vogel: "Dr. Marsh’s practice",
         huber: "Harbor Inn",
         school: "Park Elementary School",
       },
@@ -256,7 +257,7 @@ export const translations = {
       names: {
         school: "Park Music School",
         company: "Town of Ashford Green",
-        lindner: "Ashford Green Brass Band",
+        lindner: "Ashford Green Music Club",
         kabel: "Northern Winter Supplies",
         lang: "Ruth Palmer",
         weber: "Mark Ellis",
@@ -273,7 +274,7 @@ export const translations = {
       },
       mails: {
         company: "office@ashfordgreen.example",
-        lindner: "chair@brassband.example",
+        lindner: "chair@musicclub.example",
         kabel: "orders@wintersupplies.example",
       },
       cities: {
@@ -306,6 +307,7 @@ export const translations = {
       },
       tasks: {
         signOff: "Sign-off of the new play equipment",
+        key: "Hall key back, music club",
         wallbox: "Bleed the nursery radiators",
         hall: "Fill the potholes in Station Road",
         cabinet: "Fit the light at the playground",

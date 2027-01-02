@@ -309,8 +309,12 @@ export function ReminderSample({
 /** The AI reminds a colleague of an open finding. */
 export function FindingSample({
   locale,
+  sent,
+  onSent,
 }: {
   locale: CountryLanguage;
+  sent?: boolean;
+  onSent?: () => void;
 }): JSX.Element {
   const { t } = scopedTranslation.scopedT(locale);
   const open = companySamples("security", locale).projects.tasks.find(
@@ -328,6 +332,8 @@ export function FindingSample({
         due: open?.dueDate ? inWords(locale, new Date(open.dueDate)) : "",
       })}
       confirmed={t("talk.finding.confirmed", { name })}
+      wasSent={sent}
+      onSent={onSent}
     />
   );
 }

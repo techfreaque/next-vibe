@@ -21,6 +21,8 @@ export const SAMPLE_JOBS = [
   "price",
   "nextCall",
   "newNumber",
+  "key",
+  "finding",
 ] as const;
 export type SampleJob = (typeof SAMPLE_JOBS)[number];
 
@@ -44,7 +46,12 @@ export const JOB_APPS: Record<SampleJob, AppKey> = {
   price: "products",
   nextCall: "crm",
   newNumber: "contacts",
+  key: "projects",
+  finding: "aiChat",
 };
+
+/** Only a town lends out its hall, and only these people look after accounts. */
+const ELSEWHERE: readonly SampleJob[] = ["key", "finding"];
 
 /** What every company does. */
 const DAILY: readonly SampleJob[] = [
@@ -57,8 +64,8 @@ const DAILY: readonly SampleJob[] = [
 
 /** The jobs each company has the records for. */
 export const COMPANY_JOBS: Record<Field, readonly SampleJob[]> = {
-  trade: SAMPLE_JOBS,
-  townHall: DAILY,
-  office: DAILY,
-  security: DAILY,
+  trade: SAMPLE_JOBS.filter((job) => !ELSEWHERE.includes(job)),
+  townHall: [...DAILY, "key"],
+  office: [...DAILY, "cancel"],
+  security: [...DAILY, "finding"],
 };

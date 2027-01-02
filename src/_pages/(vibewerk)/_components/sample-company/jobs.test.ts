@@ -3,6 +3,7 @@ import type { CreateApiEndpointAny } from "next-vibe/core/definition/endpoint-ba
 
 import taxAdviser from "@/chart-of-accounts/datev/definition";
 import handover from "@/chart-of-accounts/datev/export/definition";
+import { z } from "zod";
 import { readExtf } from "@/chart-of-accounts/datev/extf";
 import partner from "@/contacts/partner/[partnerId]/get/definition";
 import editPartner from "@/contacts/partner/[partnerId]/update/definition";
@@ -59,10 +60,16 @@ import { createSampleCompany, type SampleCompany } from "./company";
 import { COMPANY_JOBS, type SampleJob } from "./jobs";
 import { JOB_STARTS } from "./starts";
 
+const addressOf = z.record(z.string(), z.string()).optional();
+const sentTo = z
+  .object({ stockLevelIds: z.array(z.string()).optional() })
+  .catchall(z.union([z.string(), z.number()]).optional())
+  .optional();
+
 interface Pushed {
   endpoint: CreateApiEndpointAny;
-  params?: Record<string, string>;
-  data?: Record<string, string | string[] | number>;
+  params?: z.output<typeof addressOf>;
+  data?: z.output<typeof sentTo>;
 }
 
 /** What a note opens now: its record, or the list if there is none. */
@@ -74,8 +81,8 @@ function opened(company: SampleCompany, job: SampleJob): Pushed | undefined {
       push: (endpoint, options) => {
         pushed = {
           endpoint,
-          params: options?.urlPathParams,
-          data: options?.data,
+          params: addressOf.parse(options?.urlPathParams),
+          data: sentTo.parse(options?.data),
         };
       },
     },
@@ -158,7 +165,7 @@ const PLAYS: Partial<Record<SampleJob, Play>> = {
     finish: async (company, { data }) => {
       await ask(company, order.POST, {
         companyId: company.companyId,
-        stockLevelIds: [data?.stockLevelIds ?? []].flat(),
+        stockLevelIds: data?.stockLevelIds ?? [],
       });
     },
   },
@@ -225,6 +232,17 @@ const PLAYS: Partial<Record<SampleJob, Play>> = {
         taskId: params?.taskId ?? "",
       });
       expect(status).toBe(ProjectTaskStatus.DONE);
+    },
+  },
+  key: {
+    subject: async (company, { params }) =>
+      (await ask(company, task.GET, undefined, { taskId: params?.taskId ?? "" }))
+        .title,
+    expected: ({ t }) => t("tasks.key"),
+    finish: async (company, { params }) => {
+      await ask(company, moveTask.POST, { status: ProjectTaskStatus.DONE }, {
+        taskId: params?.taskId ?? "",
+      });
     },
   },
   handover: {
@@ -539,9 +557,11 @@ function unzipped(contents: string, name: string): Uint8Array {
   return zip.subarray(from, from + zip.readUInt32LE(at + 18));
 }
 
-/** The chat draws the reminder itself: it has no record to open. */
+/** The chat draws its letters itself: they have no record to open. */
 function playable(field: (typeof FIELDS)[number]): SampleJob[] {
-  return COMPANY_JOBS[field].filter((job) => job !== "reminder");
+  return COMPANY_JOBS[field].filter(
+    (job) => job !== "reminder" && job !== "finding",
+  );
 }
 
 /** What the note opens is about the one it names, and still to be done. */

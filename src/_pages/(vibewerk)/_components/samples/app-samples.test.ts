@@ -21,7 +21,7 @@ describe("the sample data", () => {
     const wrong = DAYS.flatMap((today) => {
       const samples = companySamples(field, "de-DE", today);
       const { daysUntil } = sampleCalendar(today);
-      const until = (date: Date | string | null): number =>
+      const until = (date: Date | string | null | undefined): number =>
         daysUntil((date ? new Date(date) : today).toISOString().slice(0, 10));
       const past = [
         ...samples.invoices.invoices.map(({ invoiceDate }) => invoiceDate),
@@ -43,7 +43,7 @@ describe("the sample data", () => {
       ];
       const ahead = [
         ...samples.bills.bills.flatMap(({ openAmount, dueDate }) =>
-          openAmount > 0 ? [dueDate] : [],
+          (openAmount ?? 0) > 0 ? [dueDate] : [],
         ),
         ...samples.crm.opportunities.map(
           ({ nextActivityDate }) => nextActivityDate,

@@ -19,13 +19,24 @@ import list, {
 } from "@/projects/task/list/definition";
 import { cleanTags, parseTaskLinks } from "@/projects/task/shared/links";
 
-import { PEOPLE, SIGN_OFF_TASK_ID } from "../../samples/app-samples";
+import {
+  KEY_TASK_ID,
+  PEOPLE,
+  SIGN_OFF_TASK_ID,
+} from "../../samples/app-samples";
 import { sampleCalendar } from "../../samples/calendar";
 import type { SampleCompany } from "../company";
+import type { SampleJob } from "../jobs";
 import { found, pageOf, sampleAnswer } from "./answer";
 
 type Task = TaskListResponseOutput["tasks"][number];
 type Activity = TaskGetResponseOutput["activities"][number];
+
+/** The tasks a note is about: ticked off, the note is done. */
+const TASK_JOBS = new Map<string, SampleJob>([
+  [SIGN_OFF_TASK_ID, "signOff"],
+  [KEY_TASK_ID, "key"],
+]);
 
 /** Days ago that a job was entered. */
 export const ENTERED = -9;
@@ -156,8 +167,9 @@ function setStatus(
     }),
   );
   const moved = write(company, { ...task, status });
-  if (moved.id === SIGN_OFF_TASK_ID && status === ProjectTaskStatus.DONE) {
-    company.finish("signOff");
+  const job = TASK_JOBS.get(moved.id);
+  if (job && status === ProjectTaskStatus.DONE) {
+    company.finish(job);
   }
   return moved;
 }

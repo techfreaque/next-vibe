@@ -645,6 +645,8 @@ function projectOf(
 
 /** The job that only waits for the yes of the customer. */
 export const SIGN_OFF_TASK_ID = id(7299);
+/** The key of the hall, until the club brings it back. */
+export const KEY_TASK_ID = id(7298);
 /** The job somebody has hours to enter for. */
 export const WALLBOX_TASK_ID = id(7201);
 /** The quote that is written and not sent yet. */
@@ -679,7 +681,16 @@ function projects({
     ["lights", "huber", "greens", "novak", 11, 0, 12, TODO, NORMAL],
     // The one in the office forgot this, and it is hers.
     ["arrange", "vogel", "streets", "lang", -1, 0, null, TODO, NORMAL],
+    ...(books.areas
+      ? ([
+          ["key", "lindner", "buildings", "kern", 2, 0, null, TODO, NORMAL],
+        ] as const)
+      : []),
   ] as const;
+  const ownIds: Partial<Record<(typeof rows)[number][0], string>> = {
+    signOff: SIGN_OFF_TASK_ID,
+    key: KEY_TASK_ID,
+  };
   return {
     ...paging,
     total: rows.length,
@@ -691,7 +702,7 @@ function projects({
         [key, customer, area, person, due, logged, budget, status, priority],
         index,
       ) => ({
-        id: key === "signOff" ? SIGN_OFF_TASK_ID : id(7200 + index),
+        id: ownIds[key] ?? id(7200 + index),
         title: t(`tasks.${key}`),
         ...projectOf({ t, books }, customer, area),
         parentId: null,
