@@ -1,5 +1,4 @@
 import type { translations as enTranslations } from "../en";
-
 export const translations: typeof enTranslations = {
   lineShape: {
     positionNumber: "Posición",
@@ -621,6 +620,148 @@ export const translations: typeof enTranslations = {
       downPaymentHint:
         "Indica un porcentaje o un importe neto fijo. Se añade el IVA según los tipos del pedido.",
       nothingOpen: "No hay nada que facturar.",
+    },
+  },
+  measurement: {
+    rules: {
+      none: "Descontar todos los huecos",
+      vobPlaster:
+        "VOB/C DIN 18350 enlucidos: huecos de hasta 2,5 m² sin descontar",
+      vobPaint: "VOB/C DIN 18363 pintura: huecos de hasta 2,5 m² sin descontar",
+      vobTiles:
+        "VOB/C DIN 18352 alicatado: huecos de hasta 0,1 m² sin descontar",
+    },
+    name: "Medición en obra",
+    fields: {
+      sheetId: "Hoja de medición",
+      orderId: "Pedido",
+      orderIdHelp: "El pedido cuyas posiciones mides",
+      projectId: "Proyecto",
+      projectIdHelp: "Sin pedido: mide en todos los pedidos de un proyecto",
+      title: "Nombre de la hoja",
+      titleHelp: "Por ejemplo la planta o la parte del edificio",
+      measuredOn: "Medido el",
+      overMeasure: "Regla de huecos",
+      overMeasureHelp:
+        "Elige una regla VOB/C solo si el contrato incluye la VOB/C. Vale para m² y no se puede cambiar después.",
+      entryId: "Línea de medición",
+      orderLineId: "Posición",
+      orderLineIdHelp:
+        "La línea del pedido que mides. Déjalo vacío para una posición surgida en obra.",
+      positionNumber: "Número de posición",
+      description: "Qué se mide",
+      unit: "Unidad",
+      place: "Estancia o lugar",
+      placeExample: "Baño, pared norte",
+      formula: "Fórmula",
+      formulaHelp: "Por ejemplo 4,20 x 2,60. Vale coma o punto.",
+      openings: "Huecos a descontar",
+      openingsHelp: "Uno por cada más, por ejemplo 1,01 x 2,13 + 1,20 x 1,40",
+    },
+    response: {
+      order: "Pedido",
+      project: "Proyecto",
+      customer: "Cliente",
+      rows: "Líneas",
+      billedRows: "Líneas facturadas",
+      sheets: "Hojas de medición",
+      positions: "Posiciones",
+      entries: "Líneas de medición",
+      quantity: "Cantidad",
+      deducted: "Descontado",
+      positionTotal: "Total de la posición",
+      filename: "Nombre del archivo",
+      deleted: "Eliminado",
+    },
+    create: {
+      title: "Nueva hoja de medición",
+      description: "Empieza una medición para un pedido o un proyecto",
+      submit: "Empezar a medir",
+      success: "Hoja creada",
+    },
+    list: {
+      title: "Mediciones",
+      description: "Las hojas de medición de un pedido o proyecto",
+      empty: "Aún no hay nada medido",
+      loaded: "Hojas cargadas",
+    },
+    get: {
+      title: "Hoja de medición",
+      description: "Posiciones con estancias, fórmulas y sumas",
+      loaded: "Hoja cargada",
+      add: "Medir",
+      pdf: "PDF para firmar",
+      delete: "Eliminar hoja",
+      none: "Aún sin líneas. Toca Medir para añadir la primera.",
+      ordered: "Pedido",
+      measured: "Medido",
+      allSheets: "Todas las hojas",
+      billed: "En una factura",
+      edit: "Cambiar",
+      remove: "Quitar",
+      notDeducted: "Sin descontar",
+      outsideOrder:
+        "No está en el pedido. Añádela a un pedido para facturarla.",
+    },
+    entry: {
+      title: "Medir",
+      editTitle: "Cambiar línea",
+      description: "Anota una medida: lugar, fórmula y huecos",
+      submit: "Guardar línea",
+      success: "Guardado",
+      newPosition: "Otra posición",
+      back: "Volver a la hoja",
+    },
+    entryRemove: {
+      title: "Quitar línea",
+      description: "Quita una línea de medición de una hoja",
+      success: "Línea quitada",
+    },
+    delete: {
+      title: "Eliminar hoja",
+      description: "Elimina una hoja de medición con sus líneas",
+      success: "Hoja eliminada",
+      consequence: "Las líneas y sus cantidades se pierden.",
+    },
+    pdf: {
+      title: "Medición en PDF",
+      description: "La hoja en PDF con sitio para ambas firmas",
+      success: "PDF creado",
+      download: "Descargar PDF",
+    },
+    formulaErrors: {
+      empty: "{{field}}: escribe un número o una fórmula.",
+      character:
+        "{{field}}: no se entiende «{{found}}» en el carácter {{position}}.",
+      number:
+        "{{field}}: «{{found}}» no es un número. Una sola coma o punto y sin separador de miles.",
+      incomplete: "{{field}}: falta un número al final.",
+      bracket:
+        "{{field}}: un paréntesis no cuadra en el carácter {{position}}.",
+      divideByZero:
+        "{{field}}: división entre cero en el carácter {{position}}.",
+      tooLarge: "{{field}}: la fórmula o el resultado es demasiado grande.",
+      notPositive: "No queda nada: los descuentos igualan o superan la medida.",
+    },
+    errors: {
+      billedRow: "Esta línea está en una factura. Anúlala para cambiarla.",
+      orderOrProject: "Elige un pedido o un proyecto.",
+      foreignLine:
+        "Esta posición no pertenece al pedido o proyecto de la hoja.",
+      descriptionRequired: "Indica qué mides o elige una posición.",
+      nothingMeasured: "Todavía no hay nada medido en este pedido.",
+      belowInvoiced:
+        "{{position}}: ya hay {{invoiced}} facturado, más que lo medido ({{measured}}). Anula o rectifica antes la factura.",
+    },
+    invoice: {
+      mode: "Cantidades medidas",
+      final: "La medición está completa",
+      finalHelp:
+        "Las posiciones medidas quedan facturadas del todo, aunque no lleguen a lo pedido, y se descuentan los anticipos. Desactívalo para una factura parcial.",
+      note: "Cantidades según medición:",
+      noteLine: "{{position}}: medido {{measured}}, pedido {{ordered}}",
+      now: "Se factura ahora",
+      invoiced: "Facturado",
     },
   },
 };

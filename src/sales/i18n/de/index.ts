@@ -1,5 +1,4 @@
 import type { translations as enTranslations } from "../en";
-
 export const translations: typeof enTranslations = {
   lineShape: {
     positionNumber: "Position",
@@ -632,6 +631,149 @@ export const translations: typeof enTranslations = {
       downPaymentHint:
         "Gib einen Prozentsatz oder einen festen Nettobetrag ein. Die Steuer kommt nach den Steuersätzen des Auftrags hinzu.",
       nothingOpen: "Nichts abrechenbar.",
+    },
+  },
+  measurement: {
+    rules: {
+      none: "Jede Öffnung abziehen",
+      vobPlaster: "VOB/C DIN 18350 Putz: Öffnungen bis 2,5 m² übermessen",
+      vobPaint: "VOB/C DIN 18363 Maler: Öffnungen bis 2,5 m² übermessen",
+      vobTiles: "VOB/C DIN 18352 Fliesen: Öffnungen bis 0,1 m² übermessen",
+    },
+    name: "Aufmaß",
+    fields: {
+      sheetId: "Aufmaßblatt",
+      orderId: "Auftrag",
+      orderIdHelp: "Der Auftrag, dessen Positionen du aufmisst",
+      projectId: "Projekt",
+      projectIdHelp:
+        "Ohne Auftrag: über alle Aufträge eines Projekts aufmessen",
+      title: "Bezeichnung",
+      titleHelp: "Zum Beispiel Geschoss oder Bauteil",
+      measuredOn: "Aufgemessen am",
+      overMeasure: "Übermessungsregel",
+      overMeasureHelp:
+        "Wähle eine VOB/C-Regel nur, wenn die VOB/C vereinbart ist. Sie gilt für m² und lässt sich später nicht ändern.",
+      entryId: "Messzeile",
+      orderLineId: "Position",
+      orderLineIdHelp:
+        "Die Auftragsposition, die du misst. Leer lassen für eine Position, die erst vor Ort dazukommt.",
+      positionNumber: "Positionsnummer",
+      description: "Was wird gemessen",
+      unit: "Einheit",
+      place: "Raum oder Ort",
+      placeExample: "Bad, Nordwand",
+      formula: "Formel",
+      formulaHelp: "Zum Beispiel 4,20 x 2,60. Komma und Punkt gehen beide.",
+      openings: "Öffnungen abziehen",
+      openingsHelp:
+        "Je Öffnung ein Plus, zum Beispiel 1,01 x 2,13 + 1,20 x 1,40",
+    },
+    response: {
+      order: "Auftrag",
+      project: "Projekt",
+      customer: "Kunde",
+      rows: "Zeilen",
+      billedRows: "Abgerechnete Zeilen",
+      sheets: "Aufmaßblätter",
+      positions: "Positionen",
+      entries: "Messzeilen",
+      quantity: "Menge",
+      deducted: "Abgezogen",
+      positionTotal: "Summe der Position",
+      filename: "Dateiname",
+      deleted: "Gelöscht",
+    },
+    create: {
+      title: "Neues Aufmaßblatt",
+      description: "Beginne ein Aufmaß zu einem Auftrag oder Projekt",
+      submit: "Aufmaß beginnen",
+      success: "Aufmaßblatt angelegt",
+    },
+    list: {
+      title: "Aufmaße",
+      description: "Die Aufmaßblätter eines Auftrags oder Projekts",
+      empty: "Noch nichts aufgemessen",
+      loaded: "Aufmaßblätter geladen",
+    },
+    get: {
+      title: "Aufmaßblatt",
+      description: "Positionen mit Räumen, Formeln und Summen",
+      loaded: "Aufmaßblatt geladen",
+      add: "Messen",
+      pdf: "PDF zum Unterschreiben",
+      delete: "Blatt löschen",
+      none: "Noch keine Zeilen. Tippe auf Messen für die erste.",
+      ordered: "Beauftragt",
+      measured: "Aufgemessen",
+      allSheets: "Alle Blätter",
+      billed: "Auf einer Rechnung",
+      edit: "Ändern",
+      remove: "Entfernen",
+      notDeducted: "Übermessen",
+      outsideOrder:
+        "Nicht im Auftrag. Zum Abrechnen in einen Auftrag aufnehmen.",
+    },
+    entry: {
+      title: "Messen",
+      editTitle: "Zeile ändern",
+      description: "Ein Maß erfassen: Raum, Formel und Öffnungen",
+      submit: "Zeile speichern",
+      success: "Gespeichert",
+      newPosition: "Andere Position",
+      back: "Zurück zum Blatt",
+    },
+    entryRemove: {
+      title: "Zeile entfernen",
+      description: "Eine Messzeile aus einem Blatt entfernen",
+      success: "Zeile entfernt",
+    },
+    delete: {
+      title: "Blatt löschen",
+      description: "Ein Aufmaßblatt mit allen Zeilen löschen",
+      success: "Blatt gelöscht",
+      consequence: "Die Zeilen und ihre Mengen sind danach weg.",
+    },
+    pdf: {
+      title: "Aufmaß als PDF",
+      description: "Das Blatt als PDF mit Platz für beide Unterschriften",
+      success: "PDF erstellt",
+      download: "PDF herunterladen",
+    },
+    formulaErrors: {
+      empty: "{{field}}: Gib eine Zahl oder Formel ein.",
+      character:
+        "{{field}}: „{{found}}“ an Stelle {{position}} verstehe ich nicht.",
+      number:
+        "{{field}}: „{{found}}“ ist keine Zahl. Nur ein Komma oder Punkt, keine Tausendertrennung.",
+      incomplete: "{{field}}: Am Ende fehlt eine Zahl.",
+      bracket: "{{field}}: Eine Klammer passt nicht (Stelle {{position}}).",
+      divideByZero: "{{field}}: Division durch null (Stelle {{position}}).",
+      tooLarge: "{{field}}: Formel oder Ergebnis ist zu groß.",
+      notPositive:
+        "Es bleibt nichts übrig: Die Abzüge sind so groß wie das Maß oder größer.",
+    },
+    errors: {
+      billedRow:
+        "Diese Zeile steht auf einer Rechnung. Storniere sie, um die Zeile zu ändern.",
+      orderOrProject: "Wähle einen Auftrag oder ein Projekt.",
+      foreignLine:
+        "Diese Position gehört nicht zum Auftrag oder Projekt des Blatts.",
+      descriptionRequired: "Schreib, was du misst, oder wähle eine Position.",
+      nothingMeasured: "Zu diesem Auftrag ist noch nichts aufgemessen.",
+      belowInvoiced:
+        "{{position}}: {{invoiced}} sind schon abgerechnet, mehr als die {{measured}} aus dem Aufmaß. Storniere oder korrigiere zuerst die Rechnung.",
+    },
+    invoice: {
+      mode: "Aufgemessene Mengen",
+      final: "Aufmaß ist vollständig",
+      finalHelp:
+        "Gemessene Positionen gelten als fertig abgerechnet, auch unter der Auftragsmenge, und Anzahlungen werden abgezogen. Für eine Zwischenrechnung ausschalten.",
+      note: "Mengen laut Aufmaß:",
+      noteLine:
+        "{{position}}: aufgemessen {{measured}}, beauftragt {{ordered}}",
+      now: "Wird jetzt berechnet",
+      invoiced: "Abgerechnet",
     },
   },
 };

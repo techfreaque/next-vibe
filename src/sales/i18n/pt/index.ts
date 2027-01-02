@@ -1,5 +1,4 @@
 import type { translations as enTranslations } from "../en";
-
 export const translations: typeof enTranslations = {
   lineShape: {
     positionNumber: "Item",
@@ -616,6 +615,144 @@ export const translations: typeof enTranslations = {
       downPaymentHint:
         "Informe um percentual ou um valor líquido fixo. Os impostos entram conforme as alíquotas do pedido.",
       nothingOpen: "Nada a faturar.",
+    },
+  },
+  measurement: {
+    rules: {
+      none: "Descontar todos os vãos",
+      vobPlaster: "VOB/C DIN 18350 reboco: vãos até 2,5 m² não são descontados",
+      vobPaint: "VOB/C DIN 18363 pintura: vãos até 2,5 m² não são descontados",
+      vobTiles: "VOB/C DIN 18352 azulejos: vãos até 0,1 m² não são descontados",
+    },
+    name: "Medição em obra",
+    fields: {
+      sheetId: "Folha de medição",
+      orderId: "Pedido",
+      orderIdHelp: "O pedido cujas posições você mede",
+      projectId: "Projeto",
+      projectIdHelp: "Sem pedido: meça para todos os pedidos de um projeto",
+      title: "Nome da folha",
+      titleHelp: "Por exemplo o andar ou a parte do prédio",
+      measuredOn: "Medido em",
+      overMeasure: "Regra de vãos",
+      overMeasureHelp:
+        "Escolha uma regra VOB/C apenas se o contrato incluir a VOB/C. Vale para m² e não pode ser mudada depois.",
+      entryId: "Linha de medição",
+      orderLineId: "Posição",
+      orderLineIdHelp:
+        "A linha do pedido que você mede. Deixe vazio para uma posição surgida na obra.",
+      positionNumber: "Número da posição",
+      description: "O que é medido",
+      unit: "Unidade",
+      place: "Cômodo ou local",
+      placeExample: "Banheiro, parede norte",
+      formula: "Fórmula",
+      formulaHelp: "Por exemplo 4,20 x 2,60. Vírgula ou ponto.",
+      openings: "Vãos a descontar",
+      openingsHelp:
+        "Um por sinal de mais, por exemplo 1,01 x 2,13 + 1,20 x 1,40",
+    },
+    response: {
+      order: "Pedido",
+      project: "Projeto",
+      customer: "Cliente",
+      rows: "Linhas",
+      billedRows: "Linhas faturadas",
+      sheets: "Folhas de medição",
+      positions: "Posições",
+      entries: "Linhas de medição",
+      quantity: "Quantidade",
+      deducted: "Descontado",
+      positionTotal: "Total da posição",
+      filename: "Nome do arquivo",
+      deleted: "Excluído",
+    },
+    create: {
+      title: "Nova folha de medição",
+      description: "Inicie uma medição para um pedido ou projeto",
+      submit: "Começar a medir",
+      success: "Folha criada",
+    },
+    list: {
+      title: "Medições",
+      description: "As folhas de medição de um pedido ou projeto",
+      empty: "Nada medido ainda",
+      loaded: "Folhas carregadas",
+    },
+    get: {
+      title: "Folha de medição",
+      description: "Posições com locais, fórmulas e somas",
+      loaded: "Folha carregada",
+      add: "Medir",
+      pdf: "PDF para assinar",
+      delete: "Excluir folha",
+      none: "Sem linhas. Toque em Medir para adicionar a primeira.",
+      ordered: "Encomendado",
+      measured: "Medido",
+      allSheets: "Todas as folhas",
+      billed: "Em uma fatura",
+      edit: "Alterar",
+      remove: "Remover",
+      notDeducted: "Não descontado",
+      outsideOrder: "Fora do pedido. Adicione a um pedido para faturar.",
+    },
+    entry: {
+      title: "Medir",
+      editTitle: "Alterar linha",
+      description: "Registre uma medida: local, fórmula e vãos",
+      submit: "Salvar linha",
+      success: "Salvo",
+      newPosition: "Outra posição",
+      back: "Voltar à folha",
+    },
+    entryRemove: {
+      title: "Remover linha",
+      description: "Remova uma linha de medição da folha",
+      success: "Linha removida",
+    },
+    delete: {
+      title: "Excluir folha",
+      description: "Exclua uma folha de medição com todas as linhas",
+      success: "Folha excluída",
+      consequence: "As linhas e quantidades serão perdidas.",
+    },
+    pdf: {
+      title: "Medição em PDF",
+      description: "A folha em PDF com espaço para as duas assinaturas",
+      success: "PDF criado",
+      download: "Baixar PDF",
+    },
+    formulaErrors: {
+      empty: "{{field}}: digite um número ou uma fórmula.",
+      character:
+        "{{field}}: “{{found}}” no caractere {{position}} não é reconhecido.",
+      number:
+        "{{field}}: “{{found}}” não é um número. Só uma vírgula ou ponto, sem separador de milhar.",
+      incomplete: "{{field}}: falta um número no final.",
+      bracket: "{{field}}: parêntese sem par no caractere {{position}}.",
+      divideByZero: "{{field}}: divisão por zero no caractere {{position}}.",
+      tooLarge: "{{field}}: a fórmula ou o resultado é grande demais.",
+      notPositive:
+        "Nada sobra: os descontos são iguais ou maiores que a medida.",
+    },
+    errors: {
+      billedRow: "Esta linha está em uma fatura. Anule-a para alterar.",
+      orderOrProject: "Escolha um pedido ou um projeto.",
+      foreignLine: "Esta posição não pertence ao pedido ou projeto da folha.",
+      descriptionRequired: "Diga o que mede ou escolha uma posição.",
+      nothingMeasured: "Nada deste pedido foi medido ainda.",
+      belowInvoiced:
+        "{{position}}: já foram faturados {{invoiced}}, mais que os {{measured}} medidos. Anule ou credite a fatura antes.",
+    },
+    invoice: {
+      mode: "Quantidades medidas",
+      final: "A medição está completa",
+      finalHelp:
+        "As posições medidas ficam faturadas por completo, mesmo abaixo do pedido, e os adiantamentos são descontados. Desligue para uma fatura parcial.",
+      note: "Quantidades conforme a medição:",
+      noteLine: "{{position}}: medido {{measured}}, encomendado {{ordered}}",
+      now: "Faturado agora",
+      invoiced: "Faturado",
     },
   },
 };

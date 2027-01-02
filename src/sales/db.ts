@@ -8,6 +8,7 @@ import { relations } from "drizzle-orm";
 import {
   boolean,
   customType,
+  date,
   index,
   integer,
   pgTable,
@@ -21,6 +22,7 @@ import { users } from "next-vibe/identity/user/db";
 import type { z } from "zod";
 
 import { lineShapeColumns } from "@/finance/line-columns";
+import { LINE_UNITS } from "@/finance/line-shape";
 import { projects } from "@/projects/db";
 
 import { companies } from "../companies/db";
@@ -34,6 +36,7 @@ import {
   SalesOrderStatus,
   SalesOrderStatusDB,
 } from "./enum";
+import { OverMeasureRule, OverMeasureRuleDB } from "./measurement/enum";
 
 const numericNumber = customType<{
   data: number;
@@ -154,6 +157,11 @@ export const salesOrderLines = pgTable(
     quantityInvoiced: numericNumber12("quantity_invoiced").notNull().default(0),
     /** Came back and is not replaced: neither owed nor billed any more. */
     quantityReturned: numericNumber12("quantity_returned").notNull().default(0),
+    /**
+     * Measured on site and billed as final: replaces the ordered quantity in
+     * what is owed. The ordered one stays.
+     */
+    quantityMeasured: numericNumber("quantity_measured"),
     ...lineShapeColumns(),
     sortOrder: integer("sort_order").notNull().default(0),
   },
@@ -223,6 +231,70 @@ export const salesOrderInvoices = pgTable(
   (table) => [
     index("idx_sales_order_invoices_order").on(table.orderId),
     unique("uq_sales_order_invoices_invoice").on(table.invoiceId),
+  ],
+);
+
+/** A site measurement (Aufmaß) for an order or a project. */
+export const salesMeasurementSheets = pgTable(
+  "sales_measurement_sheets",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    companyId: uuid("company_id")
+      .notNull()
+      .references(() => companies.id, { onDelete: "cascade" }),
+    orderId: uuid("order_id").references(() => salesOrders.id, {
+      onDelete: "cascade",
+    }),
+    projectId: uuid("project_id").references(() => projects.id, {
+      onDelete: "cascade",
+    }),
+    title: text("title").notNull(),
+    measuredOn: date("measured_on", { mode: "string" }).notNull(),
+    overMeasure: text("over_measure", { enum: OverMeasureRuleDB })
+      .notNull()
+      .default(OverMeasureRule.NONE),
+    createdByUserId: uuid("created_by_user_id").references(() => users.id, {
+      onDelete: "set null",
+    }),
+    createdAt: timestamp("created_at").defaultNow().notNull(),
+    updatedAt: timestamp("updated_at").defaultNow().notNull(),
+  },
+  (table) => [
+    index("idx_sales_measurement_sheets_company").on(table.companyId),
+    index("idx_sales_measurement_sheets_order").on(table.orderId),
+    index("idx_sales_measurement_sheets_project").on(table.projectId),
+  ],
+);
+
+/** One measured row: a place, its formula and the openings taken off. */
+export const salesMeasurementEntries = pgTable(
+  "sales_measurement_entries",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    sheetId: uuid("sheet_id")
+      .notNull()
+      .references(() => salesMeasurementSheets.id, { onDelete: "cascade" }),
+    /** Null = a position found on site that no order line has. */
+    orderLineId: uuid("order_line_id").references(() => salesOrderLines.id, {
+      onDelete: "set null",
+    }),
+    positionNumber: text("position_number"),
+    description: text("description").notNull(),
+    unit: text("unit", { enum: LINE_UNITS }),
+    place: text("place").notNull(),
+    formula: text("formula").notNull(),
+    openings: text("openings"),
+    quantity: numericNumber("quantity").notNull(),
+    /** Soft ref to payment_invoices: locked while that invoice is not void. */
+    billedInvoiceId: uuid("billed_invoice_id"),
+    createdByUserId: uuid("created_by_user_id").references(() => users.id, {
+      onDelete: "set null",
+    }),
+    createdAt: timestamp("created_at").defaultNow().notNull(),
+  },
+  (table) => [
+    index("idx_sales_measurement_entries_sheet").on(table.sheetId),
+    index("idx_sales_measurement_entries_line").on(table.orderLineId),
   ],
 );
 

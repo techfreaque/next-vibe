@@ -1,5 +1,4 @@
 import type { translations as enTranslations } from "../en";
-
 export const translations: typeof enTranslations = {
   lineShape: {
     positionNumber: "Posisi",
@@ -613,6 +612,147 @@ export const translations: typeof enTranslations = {
       downPaymentHint:
         "Isi persentase atau nominal bersih tetap. Pajak ditambahkan sesuai tarif pajak pesanan.",
       nothingOpen: "Belum ada yang bisa ditagih.",
+    },
+  },
+  measurement: {
+    rules: {
+      none: "Kurangi setiap bukaan",
+      vobPlaster:
+        "VOB/C DIN 18350 plester: bukaan sampai 2,5 m² tidak dikurangi",
+      vobPaint:
+        "VOB/C DIN 18363 pengecatan: bukaan sampai 2,5 m² tidak dikurangi",
+      vobTiles: "VOB/C DIN 18352 ubin: bukaan sampai 0,1 m² tidak dikurangi",
+    },
+    name: "Pengukuran lapangan",
+    fields: {
+      sheetId: "Lembar pengukuran",
+      orderId: "Pesanan",
+      orderIdHelp: "Pesanan penjualan yang posisinya Anda ukur",
+      projectId: "Proyek",
+      projectIdHelp: "Tanpa pesanan: ukur untuk semua pesanan proyek",
+      title: "Nama lembar",
+      titleHelp: "Misalnya lantai atau bagian bangunan",
+      measuredOn: "Diukur pada",
+      overMeasure: "Aturan bukaan",
+      overMeasureHelp:
+        "Pilih aturan VOB/C hanya jika kontrak memuat VOB/C. Berlaku untuk m² dan tidak bisa diubah nanti.",
+      entryId: "Baris pengukuran",
+      orderLineId: "Posisi",
+      orderLineIdHelp:
+        "Baris pesanan yang diukur. Kosongkan untuk posisi yang ditemukan di lokasi.",
+      positionNumber: "Nomor posisi",
+      description: "Apa yang diukur",
+      unit: "Satuan",
+      place: "Ruang atau tempat",
+      placeExample: "Kamar mandi, dinding utara",
+      formula: "Rumus",
+      formulaHelp: "Misalnya 4,20 x 2,60. Koma atau titik bisa.",
+      openings: "Bukaan yang dikurangi",
+      openingsHelp: "Satu per tanda plus, misalnya 1,01 x 2,13 + 1,20 x 1,40",
+    },
+    response: {
+      order: "Pesanan",
+      project: "Proyek",
+      customer: "Pelanggan",
+      rows: "Baris",
+      billedRows: "Baris yang ditagih",
+      sheets: "Lembar pengukuran",
+      positions: "Posisi",
+      entries: "Baris pengukuran",
+      quantity: "Jumlah",
+      deducted: "Dikurangi",
+      positionTotal: "Total posisi",
+      filename: "Nama file",
+      deleted: "Dihapus",
+    },
+    create: {
+      title: "Lembar pengukuran baru",
+      description: "Mulai pengukuran untuk pesanan atau proyek",
+      submit: "Mulai mengukur",
+      success: "Lembar dibuat",
+    },
+    list: {
+      title: "Pengukuran lapangan",
+      description: "Lembar pengukuran pesanan atau proyek",
+      empty: "Belum ada yang diukur",
+      loaded: "Lembar dimuat",
+    },
+    get: {
+      title: "Lembar pengukuran",
+      description: "Posisi dengan tempat, rumus, dan jumlah",
+      loaded: "Lembar dimuat",
+      add: "Ukur",
+      pdf: "PDF untuk ditandatangani",
+      delete: "Hapus lembar",
+      none: "Belum ada baris. Ketuk Ukur untuk menambah yang pertama.",
+      ordered: "Dipesan",
+      measured: "Terukur",
+      allSheets: "Semua lembar",
+      billed: "Sudah ditagih",
+      edit: "Ubah",
+      remove: "Hapus",
+      notDeducted: "Tidak dikurangi",
+      outsideOrder: "Tidak ada di pesanan. Tambahkan ke pesanan untuk ditagih.",
+    },
+    entry: {
+      title: "Ukur",
+      editTitle: "Ubah baris",
+      description: "Catat satu ukuran: tempat, rumus, dan bukaan",
+      submit: "Simpan baris",
+      success: "Tersimpan",
+      newPosition: "Posisi lain",
+      back: "Kembali ke lembar",
+    },
+    entryRemove: {
+      title: "Hapus baris",
+      description: "Hapus satu baris ukuran dari lembar",
+      success: "Baris dihapus",
+    },
+    delete: {
+      title: "Hapus lembar",
+      description: "Hapus lembar pengukuran beserta barisnya",
+      success: "Lembar dihapus",
+      consequence: "Baris dan jumlahnya hilang permanen.",
+    },
+    pdf: {
+      title: "PDF pengukuran",
+      description: "Lembar dalam PDF dengan ruang dua tanda tangan",
+      success: "PDF dibuat",
+      download: "Unduh PDF",
+    },
+    formulaErrors: {
+      empty: "{{field}}: isi angka atau rumus.",
+      character:
+        "{{field}}: “{{found}}” pada karakter {{position}} tidak dikenali.",
+      number:
+        "{{field}}: “{{found}}” bukan angka. Satu koma atau titik saja, tanpa pemisah ribuan.",
+      incomplete: "{{field}}: angka di akhir belum ada.",
+      bracket:
+        "{{field}}: tanda kurung tidak berpasangan pada karakter {{position}}.",
+      divideByZero:
+        "{{field}}: pembagian dengan nol pada karakter {{position}}.",
+      tooLarge: "{{field}}: rumus atau hasilnya terlalu besar.",
+      notPositive:
+        "Tidak ada sisa: pengurangan sama atau lebih besar dari ukuran.",
+    },
+    errors: {
+      billedRow: "Baris ini ada di faktur. Batalkan faktur untuk mengubahnya.",
+      orderOrProject: "Pilih pesanan atau proyek.",
+      foreignLine: "Posisi ini bukan bagian pesanan atau proyek lembar.",
+      descriptionRequired: "Tulis apa yang diukur atau pilih posisi.",
+      nothingMeasured: "Belum ada yang diukur untuk pesanan ini.",
+      belowInvoiced:
+        "{{position}}: {{invoiced}} sudah ditagih, lebih dari {{measured}} yang diukur. Batalkan atau kreditkan faktur dulu.",
+    },
+    invoice: {
+      mode: "Jumlah terukur",
+      final: "Pengukuran sudah lengkap",
+      finalHelp:
+        "Posisi terukur dianggap lunas ditagih, meski di bawah pesanan, dan uang muka dikurangkan. Matikan untuk faktur sementara.",
+      note: "Jumlah sesuai pengukuran:",
+      noteLine: "{{position}}: terukur {{measured}}, dipesan {{ordered}}",
+      now: "Ditagih sekarang",
+      invoiced: "Sudah ditagih",
     },
   },
 };

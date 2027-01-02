@@ -1,5 +1,4 @@
 import type { translations as enTranslations } from "../en";
-
 export const translations: typeof enTranslations = {
   lineShape: {
     positionNumber: "Position",
@@ -622,6 +621,151 @@ export const translations: typeof enTranslations = {
       downPaymentHint:
         "Saisissez un pourcentage ou un montant HT fixe. La TVA s'ajoute selon les taux de la commande.",
       nothingOpen: "Rien à facturer pour l'instant.",
+    },
+  },
+  measurement: {
+    rules: {
+      none: "Déduire chaque ouverture",
+      vobPlaster:
+        "VOB/C DIN 18350 enduits : ouvertures jusqu’à 2,5 m² non déduites",
+      vobPaint:
+        "VOB/C DIN 18363 peinture : ouvertures jusqu’à 2,5 m² non déduites",
+      vobTiles:
+        "VOB/C DIN 18352 carrelage : ouvertures jusqu’à 0,1 m² non déduites",
+    },
+    name: "Métré",
+    fields: {
+      sheetId: "Feuille de métré",
+      orderId: "Commande",
+      orderIdHelp: "La commande dont vous métrez les positions",
+      projectId: "Projet",
+      projectIdHelp:
+        "Sans commande : métrer sur toutes les commandes d’un projet",
+      title: "Nom de la feuille",
+      titleHelp: "Par exemple l’étage ou la partie du bâtiment",
+      measuredOn: "Relevé le",
+      overMeasure: "Règle des ouvertures",
+      overMeasureHelp:
+        "Choisissez une règle VOB/C seulement si le contrat inclut la VOB/C. Elle vaut pour les m² et ne se modifie plus.",
+      entryId: "Ligne de métré",
+      orderLineId: "Position",
+      orderLineIdHelp:
+        "La ligne de commande mesurée. Laissez vide pour une position découverte sur place.",
+      positionNumber: "Numéro de position",
+      description: "Ce qui est mesuré",
+      unit: "Unité",
+      place: "Pièce ou endroit",
+      placeExample: "Salle de bain, mur nord",
+      formula: "Formule",
+      formulaHelp: "Par exemple 4,20 x 2,60. Virgule ou point.",
+      openings: "Ouvertures à déduire",
+      openingsHelp: "Une par signe plus, par exemple 1,01 x 2,13 + 1,20 x 1,40",
+    },
+    response: {
+      order: "Commande",
+      project: "Projet",
+      customer: "Client",
+      rows: "Lignes",
+      billedRows: "Lignes facturées",
+      sheets: "Feuilles de métré",
+      positions: "Positions",
+      entries: "Lignes de métré",
+      quantity: "Quantité",
+      deducted: "Déduit",
+      positionTotal: "Total de la position",
+      filename: "Nom du fichier",
+      deleted: "Supprimé",
+    },
+    create: {
+      title: "Nouvelle feuille de métré",
+      description: "Commencer un métré pour une commande ou un projet",
+      submit: "Commencer le métré",
+      success: "Feuille créée",
+    },
+    list: {
+      title: "Métrés",
+      description: "Les feuilles de métré d’une commande ou d’un projet",
+      empty: "Rien de métré pour l’instant",
+      loaded: "Feuilles chargées",
+    },
+    get: {
+      title: "Feuille de métré",
+      description: "Positions avec pièces, formules et totaux",
+      loaded: "Feuille chargée",
+      add: "Mesurer",
+      pdf: "PDF à signer",
+      delete: "Supprimer la feuille",
+      none: "Aucune ligne. Touchez Mesurer pour ajouter la première.",
+      ordered: "Commandé",
+      measured: "Métré",
+      allSheets: "Toutes les feuilles",
+      billed: "Sur une facture",
+      edit: "Modifier",
+      remove: "Retirer",
+      notDeducted: "Non déduit",
+      outsideOrder:
+        "Hors commande. Ajoutez-la à une commande pour la facturer.",
+    },
+    entry: {
+      title: "Mesurer",
+      editTitle: "Modifier la ligne",
+      description: "Saisir une mesure : lieu, formule et ouvertures",
+      submit: "Enregistrer la ligne",
+      success: "Enregistré",
+      newPosition: "Autre position",
+      back: "Retour à la feuille",
+    },
+    entryRemove: {
+      title: "Retirer la ligne",
+      description: "Retirer une ligne de métré d’une feuille",
+      success: "Ligne retirée",
+    },
+    delete: {
+      title: "Supprimer la feuille",
+      description: "Supprimer une feuille de métré et ses lignes",
+      success: "Feuille supprimée",
+      consequence: "Les lignes et leurs quantités seront perdues.",
+    },
+    pdf: {
+      title: "Métré en PDF",
+      description: "La feuille en PDF avec les deux signatures",
+      success: "PDF créé",
+      download: "Télécharger le PDF",
+    },
+    formulaErrors: {
+      empty: "{{field}} : saisissez un nombre ou une formule.",
+      character:
+        "{{field}} : « {{found}} » au caractère {{position}} n’est pas compris.",
+      number:
+        "{{field}} : « {{found}} » n’est pas un nombre. Une seule virgule ou un point, sans séparateur de milliers.",
+      incomplete: "{{field}} : il manque un nombre à la fin.",
+      bracket: "{{field}} : parenthèse non appariée au caractère {{position}}.",
+      divideByZero: "{{field}} : division par zéro au caractère {{position}}.",
+      tooLarge: "{{field}} : la formule ou le résultat est trop grand.",
+      notPositive:
+        "Il ne reste rien : les déductions égalent ou dépassent la mesure.",
+    },
+    errors: {
+      billedRow:
+        "Cette ligne figure sur une facture. Annulez-la pour la modifier.",
+      orderOrProject: "Choisissez une commande ou un projet.",
+      foreignLine:
+        "Cette position n’appartient pas à la commande ou au projet de la feuille.",
+      descriptionRequired:
+        "Indiquez ce que vous mesurez ou choisissez une position.",
+      nothingMeasured: "Rien n’est encore métré pour cette commande.",
+      belowInvoiced:
+        "{{position}} : {{invoiced}} déjà facturé, plus que les {{measured}} métrés. Annulez ou corrigez d’abord la facture.",
+    },
+    invoice: {
+      mode: "Quantités métrées",
+      final: "Le métré est complet",
+      finalHelp:
+        "Les positions métrées sont soldées, même sous la quantité commandée, et les acomptes sont déduits. Désactivez pour une facture intermédiaire.",
+      note: "Quantités selon métré :",
+      noteLine: "{{position}} : métré {{measured}}, commandé {{ordered}}",
+      now: "Facturé maintenant",
+      invoiced: "Facturé",
     },
   },
 };

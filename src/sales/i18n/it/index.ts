@@ -1,5 +1,4 @@
 import type { translations as enTranslations } from "../en";
-
 export const translations: typeof enTranslations = {
   lineShape: {
     positionNumber: "Posizione",
@@ -619,6 +618,147 @@ export const translations: typeof enTranslations = {
       downPaymentHint:
         "Inserisci una percentuale o un importo netto fisso. L'IVA si aggiunge secondo le aliquote dell'ordine.",
       nothingOpen: "Niente da fatturare.",
+    },
+  },
+  measurement: {
+    rules: {
+      none: "Detrai ogni apertura",
+      vobPlaster:
+        "VOB/C DIN 18350 intonaci: aperture fino a 2,5 m² non detratte",
+      vobPaint:
+        "VOB/C DIN 18363 tinteggiatura: aperture fino a 2,5 m² non detratte",
+      vobTiles:
+        "VOB/C DIN 18352 piastrelle: aperture fino a 0,1 m² non detratte",
+    },
+    name: "Misurazione in cantiere",
+    fields: {
+      sheetId: "Foglio misure",
+      orderId: "Ordine",
+      orderIdHelp: "L’ordine di cui misuri le posizioni",
+      projectId: "Progetto",
+      projectIdHelp: "Senza ordine: misura su tutti gli ordini di un progetto",
+      title: "Nome del foglio",
+      titleHelp: "Per esempio il piano o la parte dell’edificio",
+      measuredOn: "Misurato il",
+      overMeasure: "Regola per le aperture",
+      overMeasureHelp:
+        "Scegli una regola VOB/C solo se il contratto la include. Vale per i m² e non si può cambiare dopo.",
+      entryId: "Riga di misura",
+      orderLineId: "Posizione",
+      orderLineIdHelp:
+        "La riga d’ordine che misuri. Lascia vuoto per una posizione emersa in cantiere.",
+      positionNumber: "Numero posizione",
+      description: "Cosa si misura",
+      unit: "Unità",
+      place: "Stanza o luogo",
+      placeExample: "Bagno, parete nord",
+      formula: "Formula",
+      formulaHelp: "Per esempio 4,20 x 2,60. Virgola o punto.",
+      openings: "Aperture da detrarre",
+      openingsHelp: "Una per ogni più, per esempio 1,01 x 2,13 + 1,20 x 1,40",
+    },
+    response: {
+      order: "Ordine",
+      project: "Progetto",
+      customer: "Cliente",
+      rows: "Righe",
+      billedRows: "Righe fatturate",
+      sheets: "Fogli misure",
+      positions: "Posizioni",
+      entries: "Righe di misura",
+      quantity: "Quantità",
+      deducted: "Detratto",
+      positionTotal: "Totale posizione",
+      filename: "Nome file",
+      deleted: "Eliminato",
+    },
+    create: {
+      title: "Nuovo foglio misure",
+      description: "Avvia una misurazione per un ordine o un progetto",
+      submit: "Inizia a misurare",
+      success: "Foglio creato",
+    },
+    list: {
+      title: "Misurazioni",
+      description: "I fogli misure di un ordine o progetto",
+      empty: "Ancora nulla di misurato",
+      loaded: "Fogli caricati",
+    },
+    get: {
+      title: "Foglio misure",
+      description: "Posizioni con stanze, formule e totali",
+      loaded: "Foglio caricato",
+      add: "Misura",
+      pdf: "PDF da firmare",
+      delete: "Elimina foglio",
+      none: "Nessuna riga. Tocca Misura per aggiungere la prima.",
+      ordered: "Ordinato",
+      measured: "Misurato",
+      allSheets: "Tutti i fogli",
+      billed: "Su una fattura",
+      edit: "Modifica",
+      remove: "Rimuovi",
+      notDeducted: "Non detratto",
+      outsideOrder: "Non è nell’ordine. Aggiungila a un ordine per fatturarla.",
+    },
+    entry: {
+      title: "Misura",
+      editTitle: "Modifica riga",
+      description: "Registra una misura: luogo, formula e aperture",
+      submit: "Salva riga",
+      success: "Salvato",
+      newPosition: "Altra posizione",
+      back: "Torna al foglio",
+    },
+    entryRemove: {
+      title: "Rimuovi riga",
+      description: "Rimuovi una riga di misura da un foglio",
+      success: "Riga rimossa",
+    },
+    delete: {
+      title: "Elimina foglio",
+      description: "Elimina un foglio misure con tutte le righe",
+      success: "Foglio eliminato",
+      consequence: "Le righe e le quantità andranno perse.",
+    },
+    pdf: {
+      title: "Misure in PDF",
+      description: "Il foglio in PDF con spazio per le due firme",
+      success: "PDF creato",
+      download: "Scarica PDF",
+    },
+    formulaErrors: {
+      empty: "{{field}}: inserisci un numero o una formula.",
+      character:
+        "{{field}}: «{{found}}» al carattere {{position}} non è valido.",
+      number:
+        "{{field}}: «{{found}}» non è un numero. Una sola virgola o punto, senza separatore delle migliaia.",
+      incomplete: "{{field}}: manca un numero alla fine.",
+      bracket: "{{field}}: parentesi non chiusa al carattere {{position}}.",
+      divideByZero: "{{field}}: divisione per zero al carattere {{position}}.",
+      tooLarge: "{{field}}: formula o risultato troppo grande.",
+      notPositive:
+        "Non resta nulla: le detrazioni sono pari o superiori alla misura.",
+    },
+    errors: {
+      billedRow: "Questa riga è in fattura. Annullala per modificarla.",
+      orderOrProject: "Scegli un ordine o un progetto.",
+      foreignLine:
+        "Questa posizione non appartiene all’ordine o progetto del foglio.",
+      descriptionRequired: "Scrivi cosa misuri o scegli una posizione.",
+      nothingMeasured: "Per questo ordine non è ancora stato misurato nulla.",
+      belowInvoiced:
+        "{{position}}: già fatturati {{invoiced}}, più dei {{measured}} misurati. Prima annulla o rettifica la fattura.",
+    },
+    invoice: {
+      mode: "Quantità misurate",
+      final: "La misurazione è completa",
+      finalHelp:
+        "Le posizioni misurate risultano saldate, anche sotto la quantità ordinata, e gli acconti vengono detratti. Disattiva per una fattura parziale.",
+      note: "Quantità secondo le misure:",
+      noteLine: "{{position}}: misurato {{measured}}, ordinato {{ordered}}",
+      now: "Fatturato ora",
+      invoiced: "Fatturato",
     },
   },
 };
