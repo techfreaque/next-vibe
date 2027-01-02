@@ -53,6 +53,7 @@ import {
   RecordChatter,
   type RecordChatterEvent,
 } from "next-vibe/unified-ui/templates/record/chatter";
+import { countryLabel } from "next-vibe/unified-ui/widgets/form-fields/_shared/use-input-kind";
 import { EntityPickerFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/entity-picker-field/widget";
 import { SubmitButtonWidget } from "next-vibe/unified-ui/widgets/interactive/submit-button/widget";
 import { type JSX, type ReactNode, useMemo } from "react";
@@ -555,7 +556,12 @@ export function PartnerGetWidget({
         },
         {
           key: "vat",
-          label: t("fields.vatNumber.label"),
+          label: countryLabel(
+            "vatId",
+            result.country,
+            t("fields.vatNumber.label"),
+            locale,
+          ),
           value: result.vatNumber ?? undefined,
         },
         {

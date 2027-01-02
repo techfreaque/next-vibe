@@ -19,4 +19,9 @@ export const translations: typeof enTranslations = {
   vatOdd: "Numery VAT ({{country}}) wyglądają tak: {{example}}. Sprawdź numer.",
   vatNoPrefix:
     "Numer VAT UE zaczyna się od liter kraju, na przykład {{example}}. Zwykły numer podatkowy to coś innego.",
+  taxIdName: "Numer podatkowy (Tax ID)",
+  taxIdHelp: "Tak jak w dokumentach, na przykład EIN.",
+  secondTaxIdHelp: "Drugi numer podatkowy, jeśli istnieje.",
+  zipCode: "Kod pocztowy (ZIP)",
+  stateName: "Stan",
 };

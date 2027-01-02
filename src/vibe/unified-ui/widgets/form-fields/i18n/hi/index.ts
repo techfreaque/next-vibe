@@ -19,4 +19,9 @@ export const translations: typeof enTranslations = {
   vatOdd: "{{country}} की VAT आईडी ऐसी होती है: {{example}}। जाँच लें।",
   vatNoPrefix:
     "VAT आईडी देश के अक्षरों से शुरू होती है, जैसे {{example}}। टैक्स नंबर अलग चीज़ है।",
+  taxIdName: "टैक्स आईडी (Tax ID)",
+  taxIdHelp: "जैसा कागज़ों में लिखा है, जैसे EIN.",
+  secondTaxIdHelp: "दूसरा टैक्स नंबर, अगर हो।",
+  zipCode: "ज़िप कोड",
+  stateName: "राज्य",
 };

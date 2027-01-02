@@ -558,32 +558,12 @@ export const translations = {
         cancelled: "Canceled",
       },
     },
-    vendorCreate: {
-      vatNumber: {
-        label: "Tax ID",
-        description: "The supplier’s tax ID",
-      },
-      postalCode: {
-        label: "ZIP code",
-      },
-    },
     vendorList: {
       get: {
         widget: {
           vatLabel: "Tax ID",
           vatPrefix: "Tax ID:",
           search: "Name, code, email, phone or tax ID",
-        },
-      },
-    },
-    vendorUpdate: {
-      patch: {
-        vatNumber: {
-          label: "Tax ID",
-          description: "The supplier’s tax ID",
-        },
-        postalCode: {
-          label: "ZIP code",
         },
       },
     },
@@ -614,20 +594,6 @@ export const translations = {
   },
   contacts: {
     fields: {
-      vatNumber: {
-        label: "Tax ID",
-        description:
-          "Enter the tax ID as it appears on the contact’s documents.",
-      },
-      taxId: {
-        description: "A second tax number, if there is one.",
-      },
-      region: {
-        description: "State",
-      },
-      postalCode: {
-        label: "ZIP code",
-      },
       search: {
         description: "Name, reference, email or tax ID.",
       },

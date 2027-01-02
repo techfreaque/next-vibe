@@ -24,9 +24,9 @@ import {
 import { scopedTranslation as unifiedInterfaceScopedTranslation } from "../../../hooks/i18n";
 import { getTheme } from "../_shared/constants";
 import { FieldFrame } from "../_shared/field-frame";
-import { useInputKindNote } from "../_shared/input-kind-note";
 import { renderPrefillDisplay } from "../_shared/prefill";
 import { getFieldStyleClassName } from "../_shared/styling";
+import { useInputKind } from "../_shared/use-input-kind";
 import { getFieldValidationState } from "../_shared/validation";
 import type { EmailFieldWidgetConfig } from "./types";
 
@@ -54,7 +54,7 @@ export function EmailFieldWidget<
   const { t: widgetT } = unifiedInterfaceScopedTranslation.scopedT(locale);
 
   const theme = getTheme(field.theme);
-  const noteOf = useInputKindNote(fieldName);
+  const { noteOf } = useInputKind(fieldName);
   // What the browser refused: the message goes once the value changes.
   const [refused, setRefused] = useState<string>();
 

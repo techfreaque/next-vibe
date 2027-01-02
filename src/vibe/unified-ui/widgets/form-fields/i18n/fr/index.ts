@@ -22,4 +22,9 @@ export const translations: typeof enTranslations = {
     "Les numéros de TVA ({{country}}) ressemblent à {{example}}. Vérifiez-le.",
   vatNoPrefix:
     "Un numéro de TVA commence par les lettres du pays, par exemple {{example}}. Le numéro fiscal est autre chose.",
+  taxIdName: "Numéro fiscal (Tax ID)",
+  taxIdHelp: "Tel qu’il figure sur les documents, par exemple un EIN.",
+  secondTaxIdHelp: "Un deuxième numéro fiscal, s’il y en a un.",
+  zipCode: "Code postal (ZIP)",
+  stateName: "État",
 };

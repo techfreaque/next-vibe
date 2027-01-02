@@ -32,9 +32,9 @@ import {
   type FieldValueSource,
   useFieldReadRole,
 } from "../_shared/field-value";
-import { useInputKindNote } from "../_shared/input-kind-note";
 import { renderPrefillDisplay } from "../_shared/prefill";
 import { getFieldStyleClassName } from "../_shared/styling";
+import { useInputKind } from "../_shared/use-input-kind";
 import { getFieldValidationState } from "../_shared/validation";
 import {
   isDateFormatExample,
@@ -101,7 +101,7 @@ export function TextFieldWidget<
   const { t: widgetT } = unifiedInterfaceScopedTranslation.scopedT(locale);
 
   const theme = getTheme(field.theme);
-  const noteOf = useInputKindNote(fieldName);
+  const { noteOf, wordsOf } = useInputKind(fieldName);
   const fieldType = field.fieldType;
   const inputType =
     fieldType === FieldDataType.EMAIL ||
@@ -133,7 +133,12 @@ export function TextFieldWidget<
   // A "YYYY-MM-DD" text field is a calendar day: use the shared date picker.
   const isoDate = isIsoDateSchema(field.schema);
   const isoMonth = isIsoMonthSchema(field.schema);
-  const placeholder = field.placeholder ? tField(field.placeholder) : undefined;
+  const words = wordsOf({
+    label,
+    description: field.description ? tField(field.description) : undefined,
+    placeholder: field.placeholder ? tField(field.placeholder) : undefined,
+  });
+  const { placeholder } = words;
   const datePlaceholder =
     placeholder && !isDateFormatExample(placeholder) ? placeholder : undefined;
 
@@ -154,11 +159,11 @@ export function TextFieldWidget<
         return (
           <FieldFrame
             label={
-              (isoDate || isoMonth) && label ? withoutDateFormat(label) : label
+              (isoDate || isoMonth) && label
+                ? withoutDateFormat(label)
+                : words.label
             }
-            description={
-              field.description ? tField(field.description) : undefined
-            }
+            description={words.description}
             required={isRequired}
             theme={theme}
             styles={styleClassName}
@@ -215,9 +220,7 @@ export function TextFieldWidget<
                   autoCapitalize={autoCapitalize}
                   autoComplete={autoComplete}
                   spellCheck={spellCheck}
-                  placeholder={
-                    field.placeholder ? tField(field.placeholder) : undefined
-                  }
+                  placeholder={placeholder}
                   disabled={isDisabled || field.disabled || field.readonly}
                   className={cn(
                     styleClassName.inputClassName,

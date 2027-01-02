@@ -1,13 +1,25 @@
 /**
  * What a typed IBAN, VAT id, postcode, phone number or e-mail address has to
- * look like. One check per kind, shared by every form: the field name says the
+ * look like, and what an address field is called and shows as its example in
+ * the country of the record. Shared by every form: the field name says the
  * kind. "error" is impossible everywhere, "hint" may be right somewhere and
  * never keeps anybody from saving.
  */
 
 import { isValidIban, normalizeIban } from "../../../../core/utils/iban";
+import { COUNTRY_EXAMPLES } from "./country-examples";
 
-export type InputKind = "iban" | "vatId" | "postcode" | "phone" | "email";
+export type InputKind =
+  | "iban"
+  | "vatId"
+  | "postcode"
+  | "phone"
+  | "email"
+  | "street"
+  | "city"
+  | "region"
+  | "taxId"
+  | "registration";
 
 export interface InputProblem {
   level: "error" | "hint";
@@ -31,6 +43,12 @@ const NAMES: readonly (readonly [InputKind, RegExp])[] = [
   ["postcode", /(postalcode|postcode|zipcode)$/i],
   ["phone", /phone$/i],
   ["email", /email(to)?$/i],
+  ["street", /(addressline1|street)$/i],
+  // "capacity" is no city.
+  ["city", /(^c|C)ity$/],
+  ["region", /(^r|R)egion$/],
+  ["taxId", /tax(id|number)$/i],
+  ["registration", /registrationnumber$/i],
 ];
 
 /** The kind a field name stands for, and the field that holds its country. */
@@ -114,21 +132,6 @@ const VAT_IDS: Readonly<Record<string, readonly [RegExp, string]>> = {
   SK: [/^SK\d{10}$/, "SK1234567890"],
 };
 
-const PHONE_EXAMPLES: Readonly<Record<string, string>> = {
-  AT: "+43 1 2345678",
-  CH: "+41 44 123 45 67",
-  DE: "+49 30 1234567",
-  ES: "+34 912 345 678",
-  FR: "+33 1 23 45 67 89",
-  GB: "+44 20 7946 0958",
-  IN: "+91 98765 43210",
-  IT: "+39 06 1234 5678",
-  PL: "+48 22 123 45 67",
-  PT: "+351 21 123 4567",
-  SK: "+421 2 1234 5678",
-  US: "+1 212 555 0100",
-};
-
 export function checkInput(
   kind: InputKind,
   value: string,
@@ -155,7 +158,7 @@ export function checkInput(
         ? undefined
         : { level: "error", key: "emailWrong", example: "name@example.com" };
     case "phone": {
-      const example = PHONE_EXAMPLES[home ?? ""] ?? "+49 30 1234567";
+      const example = COUNTRY_EXAMPLES[home ?? ""]?.phone ?? "+49 30 1234567";
       const digits = text.replaceAll(/\D/g, "").length;
       if (digits === 0) {
         return { level: "error", key: "phoneNoNumber", example };
@@ -199,4 +202,41 @@ export function checkInput(
     }
   }
   return undefined;
+}
+
+/** Where a country calls a field differently than the form does. */
+const COUNTRY_NAMES = {
+  US: {
+    vatId: { label: "taxIdName", description: "taxIdHelp" },
+    taxId: { description: "secondTaxIdHelp" },
+    postcode: { label: "zipCode" },
+    region: { label: "stateName" },
+  },
+} as const;
+
+export interface InputWords {
+  label?: "taxIdName" | "zipCode" | "stateName";
+  description?: "taxIdHelp" | "secondTaxIdHelp";
+  /** Empty where the country has no such number or no example is known. */
+  placeholder?: string;
+}
+
+/** A country nobody listed keeps the words of the form. */
+export function inputWords(
+  kind: InputKind,
+  country: string | undefined,
+): InputWords {
+  const own = country ? COUNTRY_EXAMPLES[country] : undefined;
+  if (!country || !own || kind === "iban" || kind === "email") {
+    return {};
+  }
+  const names: Partial<Record<InputKind, InputWords>> =
+    country === "US" ? COUNTRY_NAMES.US : {};
+  const example =
+    kind === "postcode"
+      ? POSTCODES[country]?.[1]
+      : kind === "vatId"
+        ? VAT_IDS[country]?.[1]
+        : own[kind];
+  return { ...names[kind], placeholder: example ?? "" };
 }

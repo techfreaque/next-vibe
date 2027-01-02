@@ -19,4 +19,9 @@ export const translations: typeof enTranslations = {
   vatOdd: "Os números de IVA ({{country}}) são assim: {{example}}. Verifique.",
   vatNoPrefix:
     "Um número de IVA começa pelas letras do país, como {{example}}. O número fiscal é outra coisa.",
+  taxIdName: "Número fiscal (Tax ID)",
+  taxIdHelp: "Como aparece nos documentos, por exemplo um EIN.",
+  secondTaxIdHelp: "Um segundo número fiscal, se existir.",
+  zipCode: "Código postal (ZIP)",
+  stateName: "Estado",
 };

@@ -19,4 +19,9 @@ export const translations: typeof enTranslations = {
   vatOdd: "Los NIF-IVA de {{country}} son así: {{example}}. Revísalo.",
   vatNoPrefix:
     "Un NIF-IVA empieza por las letras del país, como {{example}}. El número fiscal es otra cosa.",
+  taxIdName: "Número fiscal (Tax ID)",
+  taxIdHelp: "Tal como aparece en los documentos, por ejemplo un EIN.",
+  secondTaxIdHelp: "Un segundo número fiscal, si lo hay.",
+  zipCode: "Código postal (ZIP)",
+  stateName: "Estado",
 };

@@ -21,4 +21,9 @@ export const translations: typeof enTranslations = {
     "Le partite IVA ({{country}}) sono fatte così: {{example}}. Controlla.",
   vatNoPrefix:
     "La partita IVA UE inizia con le lettere del paese, come {{example}}. Il codice fiscale è un'altra cosa.",
+  taxIdName: "Codice fiscale (Tax ID)",
+  taxIdHelp: "Come compare sui documenti, per esempio un EIN.",
+  secondTaxIdHelp: "Un secondo codice fiscale, se esiste.",
+  zipCode: "Codice postale (ZIP)",
+  stateName: "Stato",
 };

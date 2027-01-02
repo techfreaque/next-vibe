@@ -17,4 +17,9 @@ export const translations = {
   vatOdd: "VAT ids from {{country}} look like {{example}}. Check it.",
   vatNoPrefix:
     "A VAT id starts with the country letters, like {{example}}. A tax number is something else.",
+  taxIdName: "Tax ID",
+  taxIdHelp: "As it stands on the documents, for example an EIN.",
+  secondTaxIdHelp: "A second tax number, if there is one.",
+  zipCode: "ZIP code",
+  stateName: "State",
 };

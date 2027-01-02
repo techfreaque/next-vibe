@@ -19,4 +19,9 @@ export const translations: typeof enTranslations = {
   vatOdd: "Nomor PPN dari {{country}} berbentuk seperti {{example}}. Periksa.",
   vatNoPrefix:
     "Nomor PPN diawali huruf negara, misalnya {{example}}. Nomor pajak itu hal lain.",
+  taxIdName: "Nomor pajak (Tax ID)",
+  taxIdHelp: "Seperti yang tertera pada dokumen, misalnya EIN.",
+  secondTaxIdHelp: "Nomor pajak kedua, jika ada.",
+  zipCode: "Kode ZIP",
+  stateName: "Negara bagian",
 };

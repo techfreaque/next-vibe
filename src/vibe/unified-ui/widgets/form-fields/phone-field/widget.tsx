@@ -34,9 +34,9 @@ import {
 import { scopedTranslation as unifiedInterfaceScopedTranslation } from "../../../hooks/i18n";
 import { getTheme } from "../_shared/constants";
 import { FieldInfoTooltip } from "../_shared/field-info-tooltip";
-import { useInputKindNote } from "../_shared/input-kind-note";
 import { renderPrefillDisplay } from "../_shared/prefill";
 import { getFieldStyleClassName } from "../_shared/styling";
+import { useInputKind } from "../_shared/use-input-kind";
 import { getFieldValidationState } from "../_shared/validation";
 import type { PhoneFieldWidgetConfig } from "./types";
 
@@ -61,7 +61,7 @@ export function PhoneFieldWidget<
   const isDisabled = useWidgetDisabled();
 
   const { t: widgetT } = unifiedInterfaceScopedTranslation.scopedT(locale);
-  const noteOf = useInputKindNote(fieldName);
+  const { noteOf, wordsOf } = useInputKind(fieldName);
 
   if (!form || !fieldName) {
     return <Div>{widgetT("widgets.formField.requiresContext")}</Div>;
@@ -72,7 +72,7 @@ export function PhoneFieldWidget<
 
   const phonePlaceholder =
     field.placeholder !== undefined
-      ? tField(field.placeholder)
+      ? wordsOf({ placeholder: tField(field.placeholder) }).placeholder
       : widgetT("widgets.formFields.common.enterPhoneNumber");
 
   return (

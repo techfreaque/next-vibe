@@ -33,6 +33,7 @@ import {
   useWidgetTranslation,
   useWidgetValue,
 } from "next-vibe/unified-ui/_shared/use-widget-context";
+import { countryLabel } from "next-vibe/unified-ui/widgets/form-fields/_shared/use-input-kind";
 import { EntityPickerFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/entity-picker-field/widget";
 import { SubmitButtonWidget } from "next-vibe/unified-ui/widgets/interactive/submit-button/widget";
 import type { JSX } from "react";
@@ -383,7 +384,12 @@ export function VendorGetWidget({
         },
         {
           key: "vat",
-          label: t("vendorGet.get.response.vatNumber"),
+          label: countryLabel(
+            "vatId",
+            result.country,
+            t("vendorGet.get.response.vatNumber"),
+            locale,
+          ),
           value: result.vatNumber ?? undefined,
         },
         {

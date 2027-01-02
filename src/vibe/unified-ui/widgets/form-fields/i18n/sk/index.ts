@@ -19,4 +19,9 @@ export const translations: typeof enTranslations = {
   vatOdd: "IČ DPH ({{country}}) vyzerá takto: {{example}}. Skontrolujte ho.",
   vatNoPrefix:
     "IČ DPH sa začína písmenami krajiny, napríklad {{example}}. DIČ je niečo iné.",
+  taxIdName: "Daňové číslo (Tax ID)",
+  taxIdHelp: "Tak, ako je uvedené v dokladoch, napríklad EIN.",
+  secondTaxIdHelp: "Druhé daňové číslo, ak existuje.",
+  zipCode: "PSČ (ZIP)",
+  stateName: "Štát",
 };

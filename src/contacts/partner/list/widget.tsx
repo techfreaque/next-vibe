@@ -31,6 +31,7 @@ import {
   type ResourceRecord,
 } from "next-vibe/unified-ui/templates/collection/projection";
 import { CollectionSlots } from "next-vibe/unified-ui/templates/collection/slots";
+import { countryLabel } from "next-vibe/unified-ui/widgets/form-fields/_shared/use-input-kind";
 import { FormAlertWidget } from "next-vibe/unified-ui/widgets/interactive/form-alert/widget";
 import { type JSX, type ReactNode, useEffect } from "react";
 
@@ -437,7 +438,7 @@ export function PartnerListWidget(
                       partner.parentId ? t(partner.addressType) : null,
                       isPickerMode || customers ? null : partner.code,
                       !isPickerMode && !customers && partner.vatNumber
-                        ? `${t("widget.vatLabel")} ${partner.vatNumber}`
+                        ? `${countryLabel("vatId", partner.country, t("widget.vatLabel"), locale)} ${partner.vatNumber}`
                         : null,
                     ]
                       .filter(Boolean)

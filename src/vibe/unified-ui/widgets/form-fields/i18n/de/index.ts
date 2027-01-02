@@ -21,4 +21,9 @@ export const translations: typeof enTranslations = {
     "USt-IdNrn. aus {{country}} sehen so aus: {{example}}. Prüf die Nummer.",
   vatNoPrefix:
     "Eine USt-IdNr. beginnt mit dem Länderkürzel, zum Beispiel {{example}}. Die Steuernummer ist etwas anderes.",
+  taxIdName: "Steuernummer (Tax ID)",
+  taxIdHelp: "So, wie sie auf den Unterlagen steht, zum Beispiel eine EIN.",
+  secondTaxIdHelp: "Eine zweite Steuernummer, falls es eine gibt.",
+  zipCode: "ZIP-Code",
+  stateName: "Bundesstaat",
 };
