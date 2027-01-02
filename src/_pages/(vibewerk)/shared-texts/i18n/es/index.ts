@@ -1741,6 +1741,13 @@ export const translations = {
     },
   },
   "vibe/unified-ui/hooks": {
+    widgets: {
+      toolCall: {
+        status: {
+          complete: "Hecho",
+        },
+      },
+    },
     formErrors: {
       email: "Escriba un correo electrónico válido",
       confirm: "Marque esta casilla para continuar",
@@ -1899,5 +1906,15 @@ export const translations = {
   "vibe/unified-ui/templates/control-panel": {
     noRecordsHint: "Quite un filtro o pruebe con otra búsqueda.",
     nothingInViewHint: "Quizá lo encuentre en otra vista.",
+  },
+  "vibe/agent/chat/threads/[threadId]/messages": {
+    widget: {
+      steps: {
+        usedTools_one: "Consultado en el programa",
+        usedTools_other: "Consultado en el programa",
+        usedToolsIn_one: "Consultado en el programa",
+        usedToolsIn_other: "Consultado en el programa",
+      },
+    },
   },
 } satisfies OwnScopeTexts<SharedScopes>;
