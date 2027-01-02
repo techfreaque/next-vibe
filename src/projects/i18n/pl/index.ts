@@ -16,6 +16,14 @@ export const translations: typeof enTranslations = {
     invoicing: "Fakturowanie",
   },
   enums: {
+    planClash: {
+      leave: "Na urlopie",
+      leaveAsked: "Urlop zgłoszony",
+      holiday: "Święto",
+      notScheduled: "Poza grafikiem",
+      trip: "W delegacji",
+      doubleBooked: "Dwa zlecenia naraz",
+    },
     projectStatus: {
       active: "Aktywny",
       onHold: "Wstrzymany",
@@ -76,6 +84,122 @@ export const translations: typeof enTranslations = {
     invoiceMode: {
       hours: "Zarejestrowane godziny",
       milestone: "Etap w cenie ryczałtowej",
+    },
+  },
+  plan: {
+    week: {
+      title: "Plan tygodnia",
+      description: "Kto gdzie pracuje, dzień po dniu.",
+      success: {
+        title: "Wczytano",
+        description: "Plan jest aktualny.",
+      },
+    },
+    add: {
+      title: "Zaplanuj pracę",
+      description:
+        "Przydziel jedną lub kilka osób do projektu na wybrany dzień.",
+      submit: "Zaplanuj",
+      success: {
+        title: "Praca zaplanowana",
+        description: "Jest już w planie tygodnia.",
+      },
+    },
+    update: {
+      title: "Zmień pracę",
+      description: "Przenieś na inny dzień, godzinę lub osobę.",
+      success: {
+        title: "Praca zmieniona",
+        description: "Plan tygodnia pokazuje nowe dane.",
+      },
+    },
+    delete: {
+      title: "Usuń pracę",
+      description:
+        "Zdejmuje tę osobę z pracy w tym dniu. Wpisane godziny zostają.",
+      success: {
+        title: "Praca usunięta",
+        description: "Nie ma jej już w planie tygodnia.",
+      },
+    },
+    copy: {
+      title: "Kopiuj tydzień",
+      description:
+        "Przenieś prace z jednego tygodnia do drugiego, dzień po dniu.",
+      submit: "Kopiuj tydzień",
+      submitMove: "Przesuń tydzień",
+      success: {
+        title: "Tydzień gotowy",
+        description: "Prace są teraz w drugim tygodniu.",
+      },
+    },
+    fields: {
+      startTime: "Kiedy zaczyna się praca na miejscu.",
+      endTime:
+        "Kiedy się kończy. Godzina przed początkiem oznacza następny dzień.",
+      project: "Dla którego projektu jest ta praca.",
+      task: "Zadanie z tego projektu, jeśli się przyda.",
+      person: "Kto wykonuje pracę.",
+      assignmentId: "Zaplanowana praca",
+      week: {
+        label: "Tydzień",
+        description: "Dowolny dzień tygodnia. Bez wyboru: bieżący tydzień.",
+      },
+      date: {
+        label: "Dzień",
+        description: "Dzień pracy.",
+      },
+      note: {
+        label: "Notatka",
+        description:
+          "Co ta osoba powinna wiedzieć, na przykład o kluczu lub materiale.",
+      },
+      people: {
+        label: "Kto",
+        description: "Wybierz co najmniej jedną osobę.",
+      },
+      fromWeek: {
+        label: "Z tygodnia",
+        description: "Dowolny dzień tygodnia, z którego bierzesz prace.",
+      },
+      toWeek: {
+        label: "Na tydzień",
+        description: "Dowolny dzień tygodnia docelowego.",
+      },
+      move: {
+        label: "Przesuń zamiast kopiować",
+        description: "Prace znikają ze starego tygodnia.",
+      },
+    },
+    response: {
+      clashCount: "Prace z kolizją",
+      people: "Osoby",
+      assignments: "Prace",
+      alreadyPlanned: "Już zaplanowane",
+      copied: "Skopiowane prace",
+    },
+    widget: {
+      planFor: "Zaplanuj pracę dla: {{name}}, {{day}}",
+      jobs: "Prace: {{count}}",
+      clashes: "Z kolizją: {{count}}",
+      myWeek: "Mój tydzień",
+      team: "Wszyscy",
+      noEmployeeRecord:
+        "Twoje konto nie jest powiązane z pracownikiem, więc nie masz własnego tygodnia.",
+      noEmployees: "Nie ma jeszcze pracowników.",
+      loading: "Wczytywanie tygodnia",
+      projectFirst: "Najpierw wybierz projekt.",
+      alreadyPlanned: "Było już w planie: {{count}}",
+      moved: "Przesunięte: {{count}}",
+      copied: "Skopiowane: {{count}}",
+      showWeek: "Pokaż ten tydzień",
+    },
+    errors: {
+      projectCancelled: "Ten projekt jest anulowany.",
+      taskOfProject: "To zadanie należy do innego projektu.",
+      employee: "Ta osoba nie jest aktywnym pracownikiem tej firmy.",
+      alreadyPlanned: "Ta osoba ma już tę pracę o tej godzinie.",
+      sameWeek: "Wybierz dwa różne tygodnie.",
     },
   },
   fields: {

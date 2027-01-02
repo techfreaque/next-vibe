@@ -16,6 +16,14 @@ export const translations: typeof enTranslations = {
     invoicing: "Abrechnung",
   },
   enums: {
+    planClash: {
+      leave: "Im Urlaub",
+      leaveAsked: "Urlaub beantragt",
+      holiday: "Feiertag",
+      notScheduled: "Nicht eingeteilt",
+      trip: "Auf Dienstreise",
+      doubleBooked: "Doppelt verplant",
+    },
     projectStatus: {
       active: "Aktiv",
       onHold: "Pausiert",
@@ -76,6 +84,123 @@ export const translations: typeof enTranslations = {
     invoiceMode: {
       hours: "Erfasste Stunden",
       milestone: "Festpreis-Meilenstein",
+    },
+  },
+  plan: {
+    week: {
+      title: "Wochenplan",
+      description: "Wer arbeitet wo, Tag für Tag.",
+      success: {
+        title: "Geladen",
+        description: "Der Plan ist aktuell.",
+      },
+    },
+    add: {
+      title: "Einsatz planen",
+      description:
+        "Eine oder mehrere Personen für einen Tag auf ein Projekt setzen.",
+      submit: "Einplanen",
+      success: {
+        title: "Einsatz geplant",
+        description: "Er steht im Wochenplan.",
+      },
+    },
+    update: {
+      title: "Einsatz ändern",
+      description:
+        "Auf einen anderen Tag, eine andere Zeit oder Person verschieben.",
+      success: {
+        title: "Einsatz geändert",
+        description: "Der Wochenplan zeigt die neuen Angaben.",
+      },
+    },
+    delete: {
+      title: "Einsatz entfernen",
+      description:
+        "Nimmt diese Person an diesem Tag aus dem Einsatz. Erfasste Stunden bleiben.",
+      success: {
+        title: "Einsatz entfernt",
+        description: "Er steht nicht mehr im Wochenplan.",
+      },
+    },
+    copy: {
+      title: "Woche kopieren",
+      description:
+        "Die Einsätze einer Woche Tag für Tag in eine andere übernehmen.",
+      submit: "Woche kopieren",
+      submitMove: "Woche verschieben",
+      success: {
+        title: "Woche übernommen",
+        description: "Die Einsätze stehen jetzt in der anderen Woche.",
+      },
+    },
+    fields: {
+      startTime: "Beginn der Arbeit vor Ort.",
+      endTime: "Ende der Arbeit. Ein Ende vor dem Beginn liegt am Folgetag.",
+      project: "Für welches Projekt gearbeitet wird.",
+      task: "Eine Aufgabe aus diesem Projekt, falls nötig.",
+      person: "Wer den Einsatz übernimmt.",
+      assignmentId: "Geplanter Einsatz",
+      week: {
+        label: "Woche",
+        description: "Ein beliebiger Tag der Woche. Ohne Angabe: diese Woche.",
+      },
+      date: {
+        label: "Tag",
+        description: "Der Tag des Einsatzes.",
+      },
+      note: {
+        label: "Notiz",
+        description:
+          "Was die Person wissen muss, etwa zu Schlüssel oder Material.",
+      },
+      people: {
+        label: "Wer",
+        description: "Wählen Sie mindestens eine Person.",
+      },
+      fromWeek: {
+        label: "Aus Woche",
+        description: "Ein beliebiger Tag der Woche, aus der übernommen wird.",
+      },
+      toWeek: {
+        label: "In Woche",
+        description: "Ein beliebiger Tag der Zielwoche.",
+      },
+      move: {
+        label: "Verschieben statt kopieren",
+        description: "Die Einsätze verschwinden aus der alten Woche.",
+      },
+    },
+    response: {
+      clashCount: "Einsätze mit Konflikt",
+      people: "Personen",
+      assignments: "Einsätze",
+      alreadyPlanned: "Schon geplant",
+      copied: "Kopierte Einsätze",
+    },
+    widget: {
+      planFor: "Einsatz für {{name}} am {{day}} planen",
+      jobs: "Einsätze: {{count}}",
+      clashes: "Mit Konflikt: {{count}}",
+      myWeek: "Meine Woche",
+      team: "Alle",
+      noEmployeeRecord:
+        "Ihr Login ist mit keinem Mitarbeiter verknüpft, deshalb gibt es keine eigene Woche.",
+      noEmployees: "Noch keine Mitarbeiter.",
+      loading: "Woche wird geladen",
+      projectFirst: "Wählen Sie zuerst ein Projekt.",
+      alreadyPlanned: "War schon geplant: {{count}}",
+      moved: "Verschoben: {{count}}",
+      copied: "Kopiert: {{count}}",
+      showWeek: "Diese Woche ansehen",
+    },
+    errors: {
+      projectCancelled: "Dieses Projekt ist abgebrochen.",
+      taskOfProject: "Diese Aufgabe gehört zu einem anderen Projekt.",
+      employee:
+        "Diese Person ist kein aktiver Mitarbeiter dieses Unternehmens.",
+      alreadyPlanned: "Diese Person hat den Einsatz zu dieser Zeit bereits.",
+      sameWeek: "Wählen Sie zwei verschiedene Wochen.",
     },
   },
   fields: {

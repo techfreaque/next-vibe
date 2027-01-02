@@ -16,6 +16,14 @@ export const translations: typeof enTranslations = {
     invoicing: "Penagihan",
   },
   enums: {
+    planClash: {
+      leave: "Sedang cuti",
+      leaveAsked: "Cuti diajukan",
+      holiday: "Hari libur",
+      notScheduled: "Tidak dijadwalkan",
+      trip: "Perjalanan dinas",
+      doubleBooked: "Terjadwal ganda",
+    },
     projectStatus: {
       active: "Aktif",
       onHold: "Ditunda",
@@ -76,6 +84,122 @@ export const translations: typeof enTranslations = {
     invoiceMode: {
       hours: "Jam yang dicatat",
       milestone: "Termin harga tetap",
+    },
+  },
+  plan: {
+    week: {
+      title: "Rencana mingguan",
+      description: "Siapa bekerja di mana, hari demi hari.",
+      success: {
+        title: "Dimuat",
+        description: "Rencana sudah terbaru.",
+      },
+    },
+    add: {
+      title: "Jadwalkan pekerjaan",
+      description:
+        "Tempatkan satu atau beberapa orang di proyek pada satu hari.",
+      submit: "Jadwalkan",
+      success: {
+        title: "Pekerjaan dijadwalkan",
+        description: "Sudah ada di rencana mingguan.",
+      },
+    },
+    update: {
+      title: "Ubah pekerjaan",
+      description: "Pindahkan ke hari, jam, atau orang lain.",
+      success: {
+        title: "Pekerjaan diubah",
+        description: "Rencana mingguan menampilkan data baru.",
+      },
+    },
+    delete: {
+      title: "Hapus pekerjaan",
+      description:
+        "Mengeluarkan orang ini dari pekerjaan pada hari itu. Jam yang dicatat tetap ada.",
+      success: {
+        title: "Pekerjaan dihapus",
+        description: "Tidak ada lagi di rencana mingguan.",
+      },
+    },
+    copy: {
+      title: "Salin minggu",
+      description:
+        "Salin pekerjaan satu minggu ke minggu lain, hari demi hari.",
+      submit: "Salin minggu",
+      submitMove: "Pindahkan minggu",
+      success: {
+        title: "Minggu selesai",
+        description: "Pekerjaan kini ada di minggu lain.",
+      },
+    },
+    fields: {
+      startTime: "Kapan pekerjaan di lokasi dimulai.",
+      endTime:
+        "Kapan selesai. Jam selesai sebelum jam mulai berarti hari berikutnya.",
+      project: "Untuk proyek mana pekerjaannya.",
+      task: "Satu tugas dari proyek itu, bila perlu.",
+      person: "Siapa yang mengerjakan.",
+      assignmentId: "Pekerjaan terjadwal",
+      week: {
+        label: "Minggu",
+        description: "Hari apa saja di minggu itu. Tanpa pilihan: minggu ini.",
+      },
+      date: {
+        label: "Hari",
+        description: "Hari pekerjaan.",
+      },
+      note: {
+        label: "Catatan",
+        description:
+          "Yang perlu diketahui orang itu, misalnya soal kunci atau bahan.",
+      },
+      people: {
+        label: "Siapa",
+        description: "Pilih setidaknya satu orang.",
+      },
+      fromWeek: {
+        label: "Dari minggu",
+        description: "Hari apa saja di minggu asal.",
+      },
+      toWeek: {
+        label: "Ke minggu",
+        description: "Hari apa saja di minggu tujuan.",
+      },
+      move: {
+        label: "Pindahkan, bukan salin",
+        description: "Pekerjaan keluar dari minggu lama.",
+      },
+    },
+    response: {
+      clashCount: "Pekerjaan yang bentrok",
+      people: "Orang",
+      assignments: "Pekerjaan",
+      alreadyPlanned: "Sudah dijadwalkan",
+      copied: "Pekerjaan disalin",
+    },
+    widget: {
+      planFor: "Jadwalkan pekerjaan untuk {{name}} pada {{day}}",
+      jobs: "Pekerjaan: {{count}}",
+      clashes: "Bentrok: {{count}}",
+      myWeek: "Minggu saya",
+      team: "Semua",
+      noEmployeeRecord:
+        "Akun Anda tidak terhubung ke data karyawan, jadi tidak ada minggu Anda sendiri.",
+      noEmployees: "Belum ada karyawan.",
+      loading: "Memuat minggu",
+      projectFirst: "Pilih proyek terlebih dahulu.",
+      alreadyPlanned: "Sudah dijadwalkan sebelumnya: {{count}}",
+      moved: "Dipindahkan: {{count}}",
+      copied: "Disalin: {{count}}",
+      showWeek: "Lihat minggu itu",
+    },
+    errors: {
+      projectCancelled: "Proyek ini dibatalkan.",
+      taskOfProject: "Tugas itu milik proyek lain.",
+      employee: "Orang itu bukan karyawan aktif perusahaan ini.",
+      alreadyPlanned: "Orang itu sudah punya pekerjaan itu pada jam tersebut.",
+      sameWeek: "Pilih dua minggu yang berbeda.",
     },
   },
   fields: {

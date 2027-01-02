@@ -14,6 +14,14 @@ export const translations = {
     invoicing: "Invoicing",
   },
   enums: {
+    planClash: {
+      leave: "On leave",
+      leaveAsked: "Leave asked for",
+      holiday: "Public holiday",
+      notScheduled: "Not scheduled",
+      trip: "On a business trip",
+      doubleBooked: "Booked twice",
+    },
     projectStatus: {
       active: "Active",
       onHold: "On hold",
@@ -74,6 +82,119 @@ export const translations = {
     invoiceMode: {
       hours: "Logged hours",
       milestone: "Fixed price milestone",
+    },
+  },
+  plan: {
+    week: {
+      title: "Weekly plan",
+      description: "Who works where, day by day.",
+      success: {
+        title: "Loaded",
+        description: "The plan is up to date.",
+      },
+    },
+    add: {
+      title: "Plan a job",
+      description: "Put one or several people on a project for a day.",
+      submit: "Plan it",
+      success: {
+        title: "Job planned",
+        description: "It is in the weekly plan.",
+      },
+    },
+    update: {
+      title: "Change a job",
+      description: "Move it to another day, time or person.",
+      success: {
+        title: "Job changed",
+        description: "The weekly plan shows the new details.",
+      },
+    },
+    delete: {
+      title: "Remove job",
+      description:
+        "Take this person off the job on this day. Logged hours stay.",
+      success: {
+        title: "Job removed",
+        description: "It is no longer in the weekly plan.",
+      },
+    },
+    copy: {
+      title: "Copy week",
+      description: "Take the jobs of one week into another, day by day.",
+      submit: "Copy week",
+      submitMove: "Move week",
+      success: {
+        title: "Week done",
+        description: "The other week holds the jobs now.",
+      },
+    },
+    fields: {
+      startTime: "When the job starts on site.",
+      endTime: "When it ends. An end before the start is on the next day.",
+      project: "Which project the work is for.",
+      task: "One task of that project, if it helps.",
+      person: "Who does the job.",
+      assignmentId: "Planned job",
+      week: {
+        label: "Week",
+        description: "Any day of the week. Without one: this week.",
+      },
+      date: {
+        label: "Day",
+        description: "The day of the job.",
+      },
+      note: {
+        label: "Note",
+        description:
+          "What the person should know, for example the key or the material.",
+      },
+      people: {
+        label: "Who",
+        description: "Choose at least one person.",
+      },
+      fromWeek: {
+        label: "From week",
+        description: "Any day of the week to take the jobs from.",
+      },
+      toWeek: {
+        label: "To week",
+        description: "Any day of the week to put them in.",
+      },
+      move: {
+        label: "Move instead of copy",
+        description: "The jobs leave the old week.",
+      },
+    },
+    response: {
+      clashCount: "Jobs with a clash",
+      people: "People",
+      assignments: "Jobs",
+      alreadyPlanned: "Already planned",
+      copied: "Copied jobs",
+    },
+    widget: {
+      planFor: "Plan a job for {{name}} on {{day}}",
+      jobs: "Jobs: {{count}}",
+      clashes: "With a clash: {{count}}",
+      myWeek: "My week",
+      team: "Everyone",
+      noEmployeeRecord:
+        "Your login is not linked to an employee record, so there is no week of your own.",
+      noEmployees: "No employees yet.",
+      loading: "Loading the week",
+      projectFirst: "Choose a project first.",
+      alreadyPlanned: "Already planned before: {{count}}",
+      moved: "Moved: {{count}}",
+      copied: "Copied: {{count}}",
+      showWeek: "Show that week",
+    },
+    errors: {
+      projectCancelled: "This project is cancelled.",
+      taskOfProject: "That task belongs to another project.",
+      employee: "That person is not an active employee of this company.",
+      alreadyPlanned: "This person already has that job at that time.",
+      sameWeek: "Choose two different weeks.",
     },
   },
   fields: {

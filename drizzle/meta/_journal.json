@@ -3397,6 +3397,13 @@
       "when": 1798911119448,
       "tag": "20270102173159_product_ean",
       "breakpoints": true
+    },
+    {
+      "idx": 486,
+      "version": "7",
+      "when": 1798911510972,
+      "tag": "20270102173830_week_plan",
+      "breakpoints": true
     }
   ]
 }

@@ -1,13 +1,7 @@
 "use client";
 
-import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
-import { stableIntlLocale } from "next-vibe/core/i18n/core/language-utils";
 import { Button } from "next-vibe/ui/components/button";
-import { DatePicker } from "next-vibe/ui/components/date-picker";
 import { Div } from "next-vibe/ui/components/div";
-import { ChevronLeft } from "next-vibe/ui/components/icons/ChevronLeft";
-import { ChevronRight } from "next-vibe/ui/components/icons/ChevronRight";
-import { Label } from "next-vibe/ui/components/label";
 import { LoadingBlock } from "next-vibe/ui/components/loading-block";
 import { RecordTable } from "next-vibe/ui/components/record-table";
 import { SectionGroup } from "next-vibe/ui/components/section-group";
@@ -27,27 +21,21 @@ import {
 import { RecordCompactRow } from "next-vibe/unified-ui/templates/record/compact-row";
 import { EntityPickerFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/entity-picker-field/widget";
 import { FormAlertWidget } from "next-vibe/unified-ui/widgets/interactive/form-alert/widget";
-import { type JSX, useEffect, useId } from "react";
+import { type JSX, useEffect } from "react";
 
 import { formatAccountingDateInput } from "@/chart-of-accounts/shared/calendar-date";
 import { useToolCompanyId } from "@/companies/_shared/workspace-company-context";
 
 import { TeamDayState, TimeOffRequestScope } from "../../enum";
 import { formatDayRange, formatWeekday } from "../../shared/format";
-import { HrBackButton, pickerDay } from "../../shared/widget-parts";
-import { addDays, weekOf } from "../../shared/work-calendar";
+import { weekdayFormat, WeekNav, WeekStrip } from "../../shared/week";
+import { HrBackButton } from "../../shared/widget-parts";
+import { weekOf } from "../../shared/work-calendar";
 import { type PersonOnDay, summarizeDay, teamOnDay } from "./day";
 import type definition from "./definition";
 import type { TeamDay, TimeOffTeamResponseOutput } from "./definition";
 
 type Person = TimeOffTeamResponseOutput["people"][number];
-
-function weekdayFormat(locale: CountryLanguage): Intl.DateTimeFormat {
-  return new Intl.DateTimeFormat(stableIntlLocale(locale), {
-    weekday: "short",
-    timeZone: "UTC",
-  });
-}
 
 /** One day of one person in the week table. */
 function DayCell({ day }: { day: TeamDay }): JSX.Element {
@@ -81,54 +69,6 @@ function DayCell({ day }: { day: TeamDay }): JSX.Element {
   );
 }
 
-/** The seven days to choose from, each with who is there of who works. */
-function WeekStrip({
-  people,
-  week,
-  selected,
-  onSelect,
-}: {
-  people: readonly Person[];
-  week: readonly string[];
-  selected: string;
-  onSelect: (day: string) => void;
-}): JSX.Element {
-  const locale = useWidgetLocale();
-  const weekday = weekdayFormat(locale);
-  return (
-    <Div className="grid grid-cols-7 gap-1 @lg:gap-2">
-      {week.map((date) => {
-        const { there, away, trip, asked } = teamOnDay(people, date);
-        const working = there.length + away.length + trip.length + asked.length;
-        return (
-          <Button
-            key={date}
-            type="button"
-            variant="outline"
-            aria-pressed={date === selected}
-            aria-label={summarizeDay(people, date, locale)}
-            onClick={() => onSelect(date)}
-            className={cn(
-              "h-auto min-w-0 flex-col gap-0.5 px-1 py-2 font-normal",
-              date === selected && "border-primary bg-primary/10",
-            )}
-          >
-            <Span className="text-xs text-muted-foreground">
-              {weekday.format(new Date(date))}
-            </Span>
-            <Span className="font-semibold tabular-nums">
-              {Number(date.slice(8))}
-            </Span>
-            <Span className="text-xs tabular-nums">
-              {working > 0 ? `${there.length}/${working}` : "–"}
-            </Span>
-          </Button>
-        );
-      })}
-    </Div>
-  );
-}
-
 export function TimeOffTeamWidget({
   field,
 }: {
@@ -141,7 +81,6 @@ export function TimeOffTeamWidget({
   const locale = useWidgetLocale();
   const interactive = useWidgetIsInteractive();
   const toolCompanyId = useToolCompanyId();
-  const dateId = useId();
   const people = data?.people ?? [];
   const chosen = formatAccountingDateInput(form.watch("day"));
   const selected = chosen ?? data?.dayApplied;
@@ -244,48 +183,7 @@ export function TimeOffTeamWidget({
       <FormAlertWidget field={{}} />
       {interactive ? (
         <Div className="grid gap-3 @lg:grid-cols-2">
-          <Div className="min-w-0">
-            <Label htmlFor={dateId}>{t("team.day.label")}</Label>
-            <Div className="mt-1.5 flex gap-2">
-              <Button
-                type="button"
-                variant="outline"
-                size="icon"
-                aria-label={t("team.previousWeek")}
-                disabled={!selected}
-                onClick={() => selected && choose(addDays(selected, -7))}
-              >
-                <ChevronLeft className="h-4 w-4" />
-              </Button>
-              <Div className="min-w-0 flex-1">
-                <DatePicker
-                  id={dateId}
-                  locale={locale}
-                  value={selected ? pickerDay(selected) : undefined}
-                  onChange={(picked) =>
-                    choose(formatAccountingDateInput(picked))
-                  }
-                />
-              </Div>
-              <Button
-                type="button"
-                variant="outline"
-                size="icon"
-                aria-label={t("team.nextWeek")}
-                disabled={!selected}
-                onClick={() => selected && choose(addDays(selected, 7))}
-              >
-                <ChevronRight className="h-4 w-4" />
-              </Button>
-              <Button
-                type="button"
-                variant="outline"
-                onClick={() => choose(undefined)}
-              >
-                {t("team.today")}
-              </Button>
-            </Div>
-          </Div>
+          <WeekNav selected={selected} onChoose={choose} />
           <EntityPickerFieldWidget
             fieldName="departmentId"
             field={field.children.departmentId}
@@ -324,10 +222,19 @@ export function TimeOffTeamWidget({
           {people.length > 0 ? (
             <>
               <WeekStrip
-                people={people}
                 week={loadedWeek}
                 selected={selected}
                 onSelect={choose}
+                count={(date) => {
+                  const day = teamOnDay(people, date);
+                  const working =
+                    day.there.length +
+                    day.away.length +
+                    day.trip.length +
+                    day.asked.length;
+                  return working > 0 ? `${day.there.length}/${working}` : "–";
+                }}
+                describe={(date) => summarizeDay(people, date, locale)}
               />
               <RecordTable
                 label={t("team.week")}

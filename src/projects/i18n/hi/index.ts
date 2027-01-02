@@ -16,6 +16,14 @@ export const translations: typeof enTranslations = {
     invoicing: "इनवॉइसिंग",
   },
   enums: {
+    planClash: {
+      leave: "छुट्टी पर",
+      leaveAsked: "छुट्टी मांगी गई",
+      holiday: "सार्वजनिक अवकाश",
+      notScheduled: "ड्यूटी नहीं",
+      trip: "काम के दौरे पर",
+      doubleBooked: "दो जगह तय",
+    },
     projectStatus: {
       active: "चालू",
       onHold: "रुका हुआ",
@@ -76,6 +84,117 @@ export const translations: typeof enTranslations = {
     invoiceMode: {
       hours: "दर्ज किए गए घंटे",
       milestone: "तय कीमत का माइलस्टोन",
+    },
+  },
+  plan: {
+    week: {
+      title: "साप्ताहिक योजना",
+      description: "कौन कहाँ काम करता है, दिन-ब-दिन।",
+      success: {
+        title: "लोड हो गया",
+        description: "योजना ताज़ा है।",
+      },
+    },
+    add: {
+      title: "काम तय करें",
+      description: "एक या कई लोगों को किसी दिन के लिए प्रोजेक्ट पर लगाएं।",
+      submit: "तय करें",
+      success: {
+        title: "काम तय हो गया",
+        description: "यह साप्ताहिक योजना में है।",
+      },
+    },
+    update: {
+      title: "काम बदलें",
+      description: "इसे दूसरे दिन, समय या व्यक्ति पर ले जाएं।",
+      success: {
+        title: "काम बदल गया",
+        description: "साप्ताहिक योजना नई जानकारी दिखाती है।",
+      },
+    },
+    delete: {
+      title: "काम हटाएं",
+      description: "इस दिन इस व्यक्ति को काम से हटाता है। दर्ज घंटे बने रहते हैं।",
+      success: {
+        title: "काम हट गया",
+        description: "यह अब साप्ताहिक योजना में नहीं है।",
+      },
+    },
+    copy: {
+      title: "सप्ताह कॉपी करें",
+      description: "एक सप्ताह के काम दूसरे सप्ताह में दिन के हिसाब से ले जाएं।",
+      submit: "सप्ताह कॉपी करें",
+      submitMove: "सप्ताह खिसकाएं",
+      success: {
+        title: "सप्ताह तैयार",
+        description: "काम अब दूसरे सप्ताह में हैं।",
+      },
+    },
+    fields: {
+      startTime: "साइट पर काम कब शुरू होता है।",
+      endTime: "कब खत्म होता है। शुरू से पहले का समय अगले दिन माना जाता है।",
+      project: "काम किस प्रोजेक्ट का है।",
+      task: "ज़रूरत हो तो उस प्रोजेक्ट का एक टास्क।",
+      person: "काम कौन करेगा।",
+      assignmentId: "तय काम",
+      week: {
+        label: "सप्ताह",
+        description: "सप्ताह का कोई भी दिन। खाली हो तो: यह सप्ताह।",
+      },
+      date: {
+        label: "दिन",
+        description: "काम का दिन।",
+      },
+      note: {
+        label: "नोट",
+        description: "व्यक्ति को क्या पता होना चाहिए, जैसे चाबी या सामान के बारे में।",
+      },
+      people: {
+        label: "कौन",
+        description: "कम से कम एक व्यक्ति चुनें।",
+      },
+      fromWeek: {
+        label: "इस सप्ताह से",
+        description: "जिस सप्ताह से काम लेने हैं उसका कोई दिन।",
+      },
+      toWeek: {
+        label: "इस सप्ताह में",
+        description: "जिस सप्ताह में डालने हैं उसका कोई दिन।",
+      },
+      move: {
+        label: "कॉपी की जगह खिसकाएं",
+        description: "काम पुराने सप्ताह से हट जाते हैं।",
+      },
+    },
+    response: {
+      clashCount: "टकराव वाले काम",
+      people: "लोग",
+      assignments: "काम",
+      alreadyPlanned: "पहले से तय",
+      copied: "कॉपी हुए काम",
+    },
+    widget: {
+      planFor: "{{day}} को {{name}} के लिए काम तय करें",
+      jobs: "काम: {{count}}",
+      clashes: "टकराव वाले: {{count}}",
+      myWeek: "मेरा सप्ताह",
+      team: "सभी",
+      noEmployeeRecord:
+        "आपका लॉगिन किसी कर्मचारी से जुड़ा नहीं है, इसलिए आपका अपना सप्ताह नहीं है।",
+      noEmployees: "अभी कोई कर्मचारी नहीं।",
+      loading: "सप्ताह लोड हो रहा है",
+      projectFirst: "पहले प्रोजेक्ट चुनें।",
+      alreadyPlanned: "पहले से तय थे: {{count}}",
+      moved: "खिसकाए गए: {{count}}",
+      copied: "कॉपी हुए: {{count}}",
+      showWeek: "वह सप्ताह देखें",
+    },
+    errors: {
+      projectCancelled: "यह प्रोजेक्ट रद्द है।",
+      taskOfProject: "वह टास्क दूसरे प्रोजेक्ट का है।",
+      employee: "वह व्यक्ति इस कंपनी का सक्रिय कर्मचारी नहीं है।",
+      alreadyPlanned: "उस व्यक्ति के पास उस समय यह काम पहले से है।",
+      sameWeek: "दो अलग सप्ताह चुनें।",
     },
   },
   fields: {

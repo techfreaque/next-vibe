@@ -16,6 +16,14 @@ export const translations: typeof enTranslations = {
     invoicing: "Faturamento",
   },
   enums: {
+    planClash: {
+      leave: "De férias",
+      leaveAsked: "Férias solicitadas",
+      holiday: "Feriado",
+      notScheduled: "Sem escala",
+      trip: "Em viagem a trabalho",
+      doubleBooked: "Marcado duas vezes",
+    },
     projectStatus: {
       active: "Ativo",
       onHold: "Pausado",
@@ -76,6 +84,119 @@ export const translations: typeof enTranslations = {
     invoiceMode: {
       hours: "Horas apontadas",
       milestone: "Etapa de preço fechado",
+    },
+  },
+  plan: {
+    week: {
+      title: "Plano semanal",
+      description: "Quem trabalha onde, dia a dia.",
+      success: {
+        title: "Carregado",
+        description: "O plano está em dia.",
+      },
+    },
+    add: {
+      title: "Planejar serviço",
+      description: "Coloque uma ou várias pessoas em um projeto em um dia.",
+      submit: "Planejar",
+      success: {
+        title: "Serviço planejado",
+        description: "Ele está no plano semanal.",
+      },
+    },
+    update: {
+      title: "Alterar serviço",
+      description: "Mova para outro dia, horário ou pessoa.",
+      success: {
+        title: "Serviço alterado",
+        description: "O plano semanal mostra os novos dados.",
+      },
+    },
+    delete: {
+      title: "Remover serviço",
+      description:
+        "Tira esta pessoa do serviço nesse dia. As horas apontadas ficam.",
+      success: {
+        title: "Serviço removido",
+        description: "Ele não está mais no plano semanal.",
+      },
+    },
+    copy: {
+      title: "Copiar semana",
+      description: "Leve os serviços de uma semana para outra, dia a dia.",
+      submit: "Copiar semana",
+      submitMove: "Mover semana",
+      success: {
+        title: "Semana pronta",
+        description: "Os serviços estão na outra semana.",
+      },
+    },
+    fields: {
+      startTime: "Quando o trabalho começa no local.",
+      endTime: "Quando termina. Um fim antes do início é no dia seguinte.",
+      project: "Para qual projeto é o trabalho.",
+      task: "Uma tarefa desse projeto, se ajudar.",
+      person: "Quem faz o serviço.",
+      assignmentId: "Serviço planejado",
+      week: {
+        label: "Semana",
+        description: "Qualquer dia da semana. Sem escolha: esta semana.",
+      },
+      date: {
+        label: "Dia",
+        description: "O dia do serviço.",
+      },
+      note: {
+        label: "Observação",
+        description:
+          "O que a pessoa precisa saber, por exemplo sobre a chave ou o material.",
+      },
+      people: {
+        label: "Quem",
+        description: "Escolha pelo menos uma pessoa.",
+      },
+      fromWeek: {
+        label: "Da semana",
+        description: "Qualquer dia da semana de origem.",
+      },
+      toWeek: {
+        label: "Para a semana",
+        description: "Qualquer dia da semana de destino.",
+      },
+      move: {
+        label: "Mover em vez de copiar",
+        description: "Os serviços saem da semana antiga.",
+      },
+    },
+    response: {
+      clashCount: "Serviços com conflito",
+      people: "Pessoas",
+      assignments: "Serviços",
+      alreadyPlanned: "Já planejados",
+      copied: "Serviços copiados",
+    },
+    widget: {
+      planFor: "Planejar um serviço para {{name}} em {{day}}",
+      jobs: "Serviços: {{count}}",
+      clashes: "Com conflito: {{count}}",
+      myWeek: "Minha semana",
+      team: "Todos",
+      noEmployeeRecord:
+        "Seu acesso não está ligado a um funcionário, por isso não há semana própria.",
+      noEmployees: "Ainda não há funcionários.",
+      loading: "Carregando a semana",
+      projectFirst: "Escolha primeiro um projeto.",
+      alreadyPlanned: "Já estavam planejados: {{count}}",
+      moved: "Movidos: {{count}}",
+      copied: "Copiados: {{count}}",
+      showWeek: "Ver essa semana",
+    },
+    errors: {
+      projectCancelled: "Este projeto foi cancelado.",
+      taskOfProject: "Essa tarefa é de outro projeto.",
+      employee: "Essa pessoa não é funcionária ativa desta empresa.",
+      alreadyPlanned: "Essa pessoa já tem esse serviço nesse horário.",
+      sameWeek: "Escolha duas semanas diferentes.",
     },
   },
   fields: {

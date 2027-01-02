@@ -16,6 +16,14 @@ export const translations: typeof enTranslations = {
     invoicing: "Fakturácia",
   },
   enums: {
+    planClash: {
+      leave: "Na dovolenke",
+      leaveAsked: "Dovolenka požiadaná",
+      holiday: "Sviatok",
+      notScheduled: "Mimo rozpisu",
+      trip: "Na služobnej ceste",
+      doubleBooked: "Dvakrát naplánované",
+    },
     projectStatus: {
       active: "Aktívny",
       onHold: "Pozastavený",
@@ -76,6 +84,119 @@ export const translations: typeof enTranslations = {
     invoiceMode: {
       hours: "Vykázané hodiny",
       milestone: "Míľnik za pevnú cenu",
+    },
+  },
+  plan: {
+    week: {
+      title: "Týždenný plán",
+      description: "Kto kde pracuje, deň po dni.",
+      success: {
+        title: "Načítané",
+        description: "Plán je aktuálny.",
+      },
+    },
+    add: {
+      title: "Naplánovať prácu",
+      description:
+        "Priraďte jedného alebo viacerých ľudí na projekt v daný deň.",
+      submit: "Naplánovať",
+      success: {
+        title: "Práca naplánovaná",
+        description: "Je v týždennom pláne.",
+      },
+    },
+    update: {
+      title: "Upraviť prácu",
+      description: "Presuňte ju na iný deň, čas alebo osobu.",
+      success: {
+        title: "Práca upravená",
+        description: "Týždenný plán ukazuje nové údaje.",
+      },
+    },
+    delete: {
+      title: "Odstrániť prácu",
+      description:
+        "Odoberie túto osobu z práce v tento deň. Vykázané hodiny zostávajú.",
+      success: {
+        title: "Práca odstránená",
+        description: "V týždennom pláne už nie je.",
+      },
+    },
+    copy: {
+      title: "Kopírovať týždeň",
+      description: "Preneste práce z jedného týždňa do druhého, deň po dni.",
+      submit: "Kopírovať týždeň",
+      submitMove: "Presunúť týždeň",
+      success: {
+        title: "Týždeň prenesený",
+        description: "Práce sú teraz v druhom týždni.",
+      },
+    },
+    fields: {
+      startTime: "Kedy sa práca na mieste začína.",
+      endTime: "Kedy sa končí. Koniec pred začiatkom je na ďalší deň.",
+      project: "Pre ktorý projekt sa pracuje.",
+      task: "Úloha z tohto projektu, ak pomôže.",
+      person: "Kto prácu vykoná.",
+      assignmentId: "Naplánovaná práca",
+      week: {
+        label: "Týždeň",
+        description: "Ľubovoľný deň týždňa. Bez výberu: tento týždeň.",
+      },
+      date: {
+        label: "Deň",
+        description: "Deň práce.",
+      },
+      note: {
+        label: "Poznámka",
+        description: "Čo má osoba vedieť, napríklad o kľúči alebo materiáli.",
+      },
+      people: {
+        label: "Kto",
+        description: "Vyberte aspoň jednu osobu.",
+      },
+      fromWeek: {
+        label: "Z týždňa",
+        description: "Ľubovoľný deň zdrojového týždňa.",
+      },
+      toWeek: {
+        label: "Do týždňa",
+        description: "Ľubovoľný deň cieľového týždňa.",
+      },
+      move: {
+        label: "Presunúť namiesto kopírovania",
+        description: "Práce zo starého týždňa zmiznú.",
+      },
+    },
+    response: {
+      clashCount: "Práce s kolíziou",
+      people: "Ľudia",
+      assignments: "Práce",
+      alreadyPlanned: "Už naplánované",
+      copied: "Skopírované práce",
+    },
+    widget: {
+      planFor: "Naplánovať prácu: {{name}}, {{day}}",
+      jobs: "Práce: {{count}}",
+      clashes: "S kolíziou: {{count}}",
+      myWeek: "Môj týždeň",
+      team: "Všetci",
+      noEmployeeRecord:
+        "Vaše prihlásenie nie je prepojené so zamestnancom, preto nemáte vlastný týždeň.",
+      noEmployees: "Zatiaľ žiadni zamestnanci.",
+      loading: "Načítava sa týždeň",
+      projectFirst: "Najprv vyberte projekt.",
+      alreadyPlanned: "Už boli naplánované: {{count}}",
+      moved: "Presunuté: {{count}}",
+      copied: "Skopírované: {{count}}",
+      showWeek: "Zobraziť ten týždeň",
+    },
+    errors: {
+      projectCancelled: "Tento projekt je zrušený.",
+      taskOfProject: "Táto úloha patrí inému projektu.",
+      employee: "Táto osoba nie je aktívnym zamestnancom tejto firmy.",
+      alreadyPlanned: "Táto osoba už túto prácu v tom čase má.",
+      sameWeek: "Vyberte dva rôzne týždne.",
     },
   },
   fields: {

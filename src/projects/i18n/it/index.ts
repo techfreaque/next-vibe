@@ -16,6 +16,14 @@ export const translations: typeof enTranslations = {
     invoicing: "Fatturazione",
   },
   enums: {
+    planClash: {
+      leave: "In ferie",
+      leaveAsked: "Ferie richieste",
+      holiday: "Festivo",
+      notScheduled: "Non in turno",
+      trip: "In trasferta",
+      doubleBooked: "Prenotato due volte",
+    },
     projectStatus: {
       active: "Attivo",
       onHold: "In pausa",
@@ -76,6 +84,121 @@ export const translations: typeof enTranslations = {
     invoiceMode: {
       hours: "Ore registrate",
       milestone: "Stato di avanzamento a corpo",
+    },
+  },
+  plan: {
+    week: {
+      title: "Piano settimanale",
+      description: "Chi lavora dove, giorno per giorno.",
+      success: {
+        title: "Caricato",
+        description: "Il piano è aggiornato.",
+      },
+    },
+    add: {
+      title: "Pianifica intervento",
+      description: "Assegni una o più persone a un progetto per un giorno.",
+      submit: "Pianifica",
+      success: {
+        title: "Intervento pianificato",
+        description: "È nel piano settimanale.",
+      },
+    },
+    update: {
+      title: "Modifica intervento",
+      description: "Lo sposti a un altro giorno, orario o persona.",
+      success: {
+        title: "Intervento modificato",
+        description: "Il piano settimanale mostra i nuovi dati.",
+      },
+    },
+    delete: {
+      title: "Rimuovi intervento",
+      description:
+        "Toglie questa persona dall’intervento in quel giorno. Le ore registrate restano.",
+      success: {
+        title: "Intervento rimosso",
+        description: "Non è più nel piano settimanale.",
+      },
+    },
+    copy: {
+      title: "Copia settimana",
+      description:
+        "Riporti gli interventi di una settimana in un’altra, giorno per giorno.",
+      submit: "Copia settimana",
+      submitMove: "Sposta settimana",
+      success: {
+        title: "Settimana pronta",
+        description: "Gli interventi sono nell’altra settimana.",
+      },
+    },
+    fields: {
+      startTime: "Inizio del lavoro sul posto.",
+      endTime: "Fine del lavoro. Una fine prima dell’inizio è il giorno dopo.",
+      project: "Il progetto del lavoro.",
+      task: "Un’attività di quel progetto, se serve.",
+      person: "Chi esegue l’intervento.",
+      assignmentId: "Intervento pianificato",
+      week: {
+        label: "Settimana",
+        description:
+          "Un giorno qualsiasi della settimana. Senza scelta: questa.",
+      },
+      date: {
+        label: "Giorno",
+        description: "Il giorno dell’intervento.",
+      },
+      note: {
+        label: "Nota",
+        description:
+          "Cosa deve sapere la persona, per esempio su chiave o materiale.",
+      },
+      people: {
+        label: "Chi",
+        description: "Scelga almeno una persona.",
+      },
+      fromWeek: {
+        label: "Dalla settimana",
+        description: "Un giorno qualsiasi della settimana di partenza.",
+      },
+      toWeek: {
+        label: "Alla settimana",
+        description: "Un giorno qualsiasi della settimana di arrivo.",
+      },
+      move: {
+        label: "Sposta invece di copiare",
+        description: "Gli interventi lasciano la vecchia settimana.",
+      },
+    },
+    response: {
+      clashCount: "Interventi con conflitto",
+      people: "Persone",
+      assignments: "Interventi",
+      alreadyPlanned: "Già pianificati",
+      copied: "Interventi copiati",
+    },
+    widget: {
+      planFor: "Pianifica un intervento per {{name}} il {{day}}",
+      jobs: "Interventi: {{count}}",
+      clashes: "Con conflitto: {{count}}",
+      myWeek: "La mia settimana",
+      team: "Tutti",
+      noEmployeeRecord:
+        "Il suo accesso non è collegato a un dipendente, quindi non ha una settimana propria.",
+      noEmployees: "Ancora nessun dipendente.",
+      loading: "Caricamento della settimana",
+      projectFirst: "Scelga prima un progetto.",
+      alreadyPlanned: "Erano già pianificati: {{count}}",
+      moved: "Spostati: {{count}}",
+      copied: "Copiati: {{count}}",
+      showWeek: "Mostra quella settimana",
+    },
+    errors: {
+      projectCancelled: "Questo progetto è annullato.",
+      taskOfProject: "Quell’attività è di un altro progetto.",
+      employee: "Quella persona non è un dipendente attivo di questa azienda.",
+      alreadyPlanned: "Quella persona ha già quell’intervento a quell’ora.",
+      sameWeek: "Scelga due settimane diverse.",
     },
   },
   fields: {

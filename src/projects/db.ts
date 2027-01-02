@@ -243,6 +243,47 @@ export const timesheetEntries = pgTable(
   ],
 );
 
+/** The weekly plan: one person on one job on one day, from and to. */
+export const projectAssignments = pgTable(
+  "project_assignments",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    companyId: uuid("company_id")
+      .notNull()
+      .references(() => companies.id, { onDelete: "cascade" }),
+    employeeId: uuid("employee_id")
+      .notNull()
+      .references(() => hrEmployees.id, { onDelete: "cascade" }),
+    projectId: uuid("project_id")
+      .notNull()
+      .references(() => projects.id, { onDelete: "cascade" }),
+    taskId: uuid("task_id").references(() => projectTasks.id, {
+      onDelete: "set null",
+    }),
+    workDate: date("work_date", { mode: "string" }).notNull(),
+    /** An end at or before the start is on the next day. */
+    startTime: time("start_time").notNull(),
+    endTime: time("end_time").notNull(),
+    note: text("note"),
+    createdByUserId: uuid("created_by_user_id").references(() => users.id, {
+      onDelete: "set null",
+    }),
+    createdAt: timestamp("created_at").defaultNow().notNull(),
+    updatedAt: timestamp("updated_at").defaultNow().notNull(),
+  },
+  (row) => [
+    index("project_assignments_week_idx").on(row.companyId, row.workDate),
+    unique("project_assignments_once_unique").on(
+      row.employeeId,
+      row.workDate,
+      row.startTime,
+      row.projectId,
+    ),
+  ],
+);
+
+export type ProjectAssignment = typeof projectAssignments.$inferSelect;
+
 export const projectsRelations = relations(projects, ({ many }) => ({
   tasks: many(projectTasks),
   timesheets: many(timesheetEntries),

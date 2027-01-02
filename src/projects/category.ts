@@ -170,9 +170,26 @@ export const category: CategoryDefinition = {
       }),
       items: ["projects-tasks"],
     },
+    appMenuWeekPlan: {
+      icon: "calendar",
+      order: 2,
+      label: menuLabel({
+        en: "Weekly plan",
+        de: "Wochenplan",
+        pl: "Plan tygodnia",
+        fr: "Planning hebdomadaire",
+        it: "Piano settimanale",
+        es: "Plan semanal",
+        sk: "Týždenný plán",
+        hi: "साप्ताहिक योजना",
+        pt: "Plano semanal",
+        id: "Rencana mingguan",
+      }),
+      items: ["week-plan"],
+    },
     appMenuTimesheets: {
       icon: "clock",
-      order: 2,
+      order: 3,
       label: menuLabel({
         en: "Timesheets",
         de: "Zeiterfassung",

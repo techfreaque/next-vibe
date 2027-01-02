@@ -212,3 +212,25 @@ export const ProjectInvoiceModeDB = [
   ProjectInvoiceMode.HOURS,
   ProjectInvoiceMode.MILESTONE,
 ] as const;
+
+/** Why somebody may not be able to do a planned job. */
+export const {
+  enum: PlanClash,
+  options: PlanClashOptions,
+  Value: PlanClashValue,
+} = createEnumOptions(scopedTranslation, {
+  LEAVE: "enums.planClash.leave",
+  LEAVE_ASKED: "enums.planClash.leaveAsked",
+  HOLIDAY: "enums.planClash.holiday",
+  NOT_SCHEDULED: "enums.planClash.notScheduled",
+  TRIP: "enums.planClash.trip",
+  DOUBLE_BOOKED: "enums.planClash.doubleBooked",
+});
+export const PlanClashDB = [
+  PlanClash.LEAVE,
+  PlanClash.LEAVE_ASKED,
+  PlanClash.HOLIDAY,
+  PlanClash.NOT_SCHEDULED,
+  PlanClash.TRIP,
+  PlanClash.DOUBLE_BOOKED,
+] as const;
