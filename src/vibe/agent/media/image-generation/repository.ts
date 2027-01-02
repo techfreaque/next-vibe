@@ -1169,6 +1169,10 @@ export class ImageGenerationRepository {
               providerError: failed.success
                 ? null
                 : failed.message.slice(0, 300),
+              // Why the next route failed too; it may log no row of its own.
+              failoverError: generationResult.success
+                ? null
+                : generationResult.message.slice(0, 300),
             },
           );
           if (

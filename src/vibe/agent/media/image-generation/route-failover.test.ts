@@ -311,7 +311,11 @@ describe("same-model image route failover", () => {
     expect(deduct).not.toHaveBeenCalled();
     expect(error).toHaveBeenCalledWith(
       "[ImageGen] Provider route failed - same model retried on the next route",
-      expect.objectContaining({ recovered: false, failoverOutcome: "failed" }),
+      expect.objectContaining({
+        recovered: false,
+        failoverOutcome: "failed",
+        failoverError: expect.any(String),
+      }),
     );
   });
 
