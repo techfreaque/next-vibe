@@ -43,6 +43,12 @@ export async function emitToolRequest(params: {
 }): Promise<void> {
   const { createEndpointEmitter } =
     await import("../../../realtime/core/emitter");
+  const { ExecuteToolGuards } = await import("../guards");
+  const confirmed = await ExecuteToolGuards.confirmedForPeer(
+    params.toolName,
+    params.targetInstanceId,
+    params.toolExecutionContext,
+  );
   if (
     (params.callbackMode === CallbackMode.WAIT ||
       params.callbackMode === CallbackMode.END_LOOP) &&
@@ -75,9 +81,7 @@ export async function emitToolRequest(params: {
       callerFavoriteId: params.callerFavoriteId ?? undefined,
       callerPlatform: params.callerPlatform,
       callerFileWord: params.callerFileWord,
-      ...(params.toolExecutionContext.isConfirmedReExecution === true
-        ? { confirmed: true }
-        : {}),
+      ...(confirmed ? { confirmed: true } : {}),
       ...(threadId ? { toolExecutionContext: threadId } : {}),
       ...(params.relayHeartbeat ? { relayHeartbeat: true } : {}),
       ...(params.mediaReceiptSignalId

@@ -63,6 +63,10 @@ export const translations = {
           title:
             '{{toolName}} is switched off in the tool settings the user saved for the {{skill}} skill ("Override tool settings for this slot"). This chat can use: {{tools}}. Only the user can change that: edit the saved skill, turn the tool on under "Tools" and press "Save & Use". Tell them that instead of trying another way.',
         },
+        inputFixedForRun: {
+          title:
+            "{{toolName}} is held to fixed values in this run. Call it again with: {{values}}.",
+        },
         toolNotInRun: {
           title:
             "{{toolName}} is not in this run's tool list. This run can use: {{tools}}.",

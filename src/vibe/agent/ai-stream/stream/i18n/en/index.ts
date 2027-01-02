@@ -146,6 +146,11 @@ export const translations = {
             description:
               "Tool alias or full name (e.g. 'execute-tool', 'tool-help', 'web-search')",
           },
+          fixedInput: {
+            label: "Fixed values",
+            description:
+              "Values every call of this tool must carry in this run. Null keeps a field empty.",
+          },
           requiresConfirmation: {
             label: "Requires Confirmation",
             description: "Pause for user confirmation before running this tool",

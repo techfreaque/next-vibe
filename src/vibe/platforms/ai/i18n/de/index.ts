@@ -65,6 +65,10 @@ export const translations: typeof enTranslations = {
           title:
             "{{toolName}} ist in den Werkzeug-Einstellungen ausgeschaltet, die der Nutzer für den Skill {{skill}} gespeichert hat („Werkzeugregeln für diesen Slot überschreiben“). Dieser Chat kann nutzen: {{tools}}. Das kann nur der Nutzer ändern: den gespeicherten Skill bearbeiten, das Tool unter „Werkzeuge“ aktivieren und auf „Speichern & Verwenden“ tippen. Sag ihm das, statt Umwege zu probieren.",
         },
+        inputFixedForRun: {
+          title:
+            "{{toolName}} ist in diesem Lauf auf feste Werte beschränkt. Rufe es erneut auf mit: {{values}}.",
+        },
         toolNotInRun: {
           title:
             "{{toolName}} gehört nicht zu den Tools dieses Laufs. Dieser Lauf kann nutzen: {{tools}}.",

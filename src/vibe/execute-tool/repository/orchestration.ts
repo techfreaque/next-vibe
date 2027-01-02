@@ -32,6 +32,7 @@ import { success } from "../../core/route/response.schema";
 import type { WidgetData } from "../../core/utils/json";
 import type { JwtPayloadType } from "../../identity/auth/types";
 import type { EndpointLogger } from "../../logger/types";
+import { Platform } from "../../platforms/platforms";
 import type { CallbackModeValue } from "../constants";
 import { CallbackMode } from "../constants";
 import type {
@@ -85,6 +86,21 @@ export async function orchestrateNonLocal(params: {
     params;
 
   if (instanceId && !user.isPublic) {
+    // A call that waits leaves here: the run's tool list holds for it too.
+    if (
+      ctx.platform === Platform.AI &&
+      (!callbackMode || callbackMode === CallbackMode.WAIT)
+    ) {
+      const stopped = await ExecuteToolGuards.preflight({
+        ctx,
+        callbackMode,
+        instanceId,
+        input,
+      });
+      if (stopped) {
+        return stopped.success ? success({ result: stopped.data }) : stopped;
+      }
+    }
     const { RemoteDispatch } = await import("./remote");
     const remoteResult = await RemoteDispatch.dispatch({
       ctx,

@@ -148,6 +148,11 @@ export const translations: typeof enTranslations = {
             description:
               "Alias lub pełna nazwa narzędzia (np. 'execute-tool', 'tool-help', 'web-search')",
           },
+          fixedInput: {
+            label: "Ustalone wartości",
+            description:
+              "Wartości, które musi mieć każde wywołanie tego narzędzia w tym uruchomieniu. Null zostawia pole puste.",
+          },
           requiresConfirmation: {
             label: "Wymaga potwierdzenia",
             description:

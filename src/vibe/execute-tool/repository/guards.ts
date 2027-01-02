@@ -61,6 +61,7 @@ import {
   nameWords,
   UNKNOWN_NAME_LIMIT,
 } from "./closest-names";
+import { brokenFixedInput } from "./fixed-input";
 import { pickedMediaModelRefusal } from "./picked-media-model";
 import type { RouteExecuteContext } from "./types";
 
@@ -120,6 +121,22 @@ interface ConfirmationCall {
   platform: Platform;
   toolExecutionContext: ToolExecutionContext;
   logger: EndpointLogger;
+  /** Set when the call goes to a connected instance. */
+  instanceId?: string;
+}
+
+/**
+ * The names a list may give one call: the tool itself, and for a call on a
+ * connected instance also "instanceId__tool".
+ */
+export function listedNames(
+  toolName: string,
+  instanceId: string | undefined,
+): string[] {
+  const names = [toolName, getPreferredName(toolName)];
+  return instanceId
+    ? [...names, ...names.map((name) => `${instanceId}__${name}`)]
+    : names;
 }
 
 export class ExecuteToolGuards {
@@ -588,22 +605,19 @@ export class ExecuteToolGuards {
   static checkToolPermission(
     toolName: string,
     permissions: ResolvedToolPermissions,
+    instanceId?: string,
   ): "denied" | "not_in_whitelist" | null {
-    const preferred = getPreferredName(toolName);
+    const names = listedNames(toolName, instanceId);
 
-    if (
-      permissions.deniedToolIds.has(toolName) ||
-      permissions.deniedToolIds.has(preferred)
-    ) {
+    if (names.some((name) => permissions.deniedToolIds.has(name))) {
       return "denied";
     }
 
     if (permissions.availableTools !== null) {
       const allowed = permissions.availableTools.some(
         (t) =>
-          t.toolId === toolName ||
-          t.toolId === preferred ||
-          getPreferredName(t.toolId) === preferred,
+          names.includes(t.toolId) ||
+          names.includes(getPreferredName(t.toolId)),
       );
       if (!allowed) {
         return "not_in_whitelist";
@@ -722,6 +736,7 @@ export class ExecuteToolGuards {
     toolName,
     platform,
     toolExecutionContext,
+    instanceId,
   }: ConfirmationCall): Promise<boolean> {
     if (platform !== Platform.AI) {
       return false;
@@ -737,10 +752,45 @@ export class ExecuteToolGuards {
       target !== null &&
       asksFirst(target) &&
       (personCanAnswer(toolExecutionContext) ||
-        toolExecutionContext.allowedUnwatched?.includes(
-          getPreferredName(toolName),
-        ) !== true)
+        !ExecuteToolGuards.namedForRun(
+          toolName,
+          instanceId,
+          toolExecutionContext,
+        ))
     );
+  }
+
+  /** Whether a person named this tool for the run beforehand. */
+  private static namedForRun(
+    toolName: string,
+    instanceId: string | undefined,
+    toolExecutionContext: ToolExecutionContext,
+  ): boolean {
+    return listedNames(toolName, instanceId).some(
+      (name) => toolExecutionContext.allowedUnwatched?.includes(name) === true,
+    );
+  }
+
+  /**
+   * What the connected instance is told: a person agreed to this call. It
+   * cannot see the naming of a run, and would refuse a tool that asks first.
+   */
+  static async confirmedForPeer(
+    toolName: string,
+    instanceId: string,
+    toolExecutionContext: ToolExecutionContext,
+  ): Promise<boolean> {
+    if (toolExecutionContext.isConfirmedReExecution === true) {
+      return true;
+    }
+    if (
+      !ExecuteToolGuards.namedForRun(toolName, instanceId, toolExecutionContext)
+    ) {
+      return false;
+    }
+    const { getEndpoint } = await import("@/generated/endpoints/endpoint");
+    const target = await getEndpoint(toolName);
+    return target !== null && asksFirst(target);
   }
 
   /**
@@ -941,6 +991,7 @@ export class ExecuteToolGuards {
     const permissionBlock = ExecuteToolGuards.checkToolPermission(
       toolName,
       permissions,
+      instanceId,
     );
     if (permissionBlock !== null) {
       // Usually the model asking for a tool it is not allowed, but this is
@@ -1113,6 +1164,32 @@ export class ExecuteToolGuards {
           whitelistSize: permissions.availableTools?.length ?? null,
         },
       );
+    }
+
+    // A run may hold a tool to one record (ai-run `fixedInput`).
+    const names = listedNames(toolName, instanceId);
+    const fixed = toolExecutionContext.availableToolsOverride?.find(
+      ({ toolId }) => names.includes(getPreferredName(toolId)),
+    )?.fixedInput;
+    const broken = fixed ? brokenFixedInput(fixed, input) : [];
+    if (broken.length > 0) {
+      return withRouteFailureSource(
+        fail({
+          message: t("executeTool.post.errors.inputFixedForRun.title", {
+            toolName,
+            values: broken.join(", "),
+          }),
+          errorType: ErrorResponseTypes.FORBIDDEN,
+        }),
+        "endpoint-access",
+        "input-fixed-for-run",
+      );
+    }
+
+    // A call that waits for a connected instance is held to the run's tools
+    // and values only; that instance owns its files and their rules.
+    if (instanceId && (!callbackMode || callbackMode === CallbackMode.WAIT)) {
+      return null;
     }
 
     // Enforce skill tool guardrails + protected Cortex file/folder gates for AI calls.

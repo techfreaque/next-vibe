@@ -65,6 +65,10 @@ export const translations: typeof enTranslations = {
           title:
             '{{toolName}} está desligada nas configurações de ferramentas que o usuário salvou para a skill {{skill}} ("Personalizar ferramentas deste slot"). Este chat pode usar: {{tools}}. Só o usuário pode mudar isso: editar a skill salva, ligar a ferramenta em "Ferramentas" e tocar em "Salvar e usar". Diga isso a ele em vez de tentar outro caminho.',
         },
+        inputFixedForRun: {
+          title:
+            "Nesta execução, {{toolName}} está limitado a valores fixos. Chame novamente com: {{values}}.",
+        },
         toolNotInRun: {
           title:
             "{{toolName}} não faz parte das ferramentas desta execução. Esta execução pode usar: {{tools}}.",

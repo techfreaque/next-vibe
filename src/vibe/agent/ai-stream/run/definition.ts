@@ -117,6 +117,8 @@ const { POST: runPost } = createEndpoint({
   icon: "sparkles",
   // An agent this run started counts as its own work.
   resultFiles: ({ response }) => response.writtenFiles ?? [],
+  compactDisplay: ({ response }) =>
+    response?.writtenFiles?.some((file) => file?.downloadUrl) ? "open" : "row",
   unsavedFiles: ({ response }) => response?.unsavedFiles ?? [],
   category: "ai",
   subCategory: "Inference",
@@ -297,6 +299,15 @@ const { POST: runPost } = createEndpoint({
                 "run.post.fields.availableTools.requiresConfirmation.description",
               columns: 6,
               schema: z.boolean().default(false),
+            }),
+            fixedInput: requestField(scopedTranslation, {
+              type: WidgetType.FORM_FIELD,
+              fieldType: FieldDataType.JSON,
+              label: "run.post.fields.availableTools.fixedInput.label",
+              description:
+                "run.post.fields.availableTools.fixedInput.description",
+              columns: 12,
+              schema: z.record(z.string(), WidgetDataSchema).optional(),
             }),
           },
         }),

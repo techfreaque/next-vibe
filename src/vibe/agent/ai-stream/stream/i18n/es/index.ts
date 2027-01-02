@@ -147,6 +147,11 @@ export const translations: typeof enTranslations = {
             description:
               "Instrumental alias o nombre completo (por ejemplo, 'ejecute-tool', 'tool-help', 'web-search')",
           },
+          fixedInput: {
+            label: "Valores fijos",
+            description:
+              "Valores que cada llamada a esta herramienta debe llevar en esta ejecución. Null deja un campo vacío.",
+          },
           requiresConfirmation: {
             label: "Requiere confirmación",
             description:

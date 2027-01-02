@@ -65,6 +65,10 @@ export const translations: typeof enTranslations = {
           title:
             "Nástroj {{toolName}} je vypnutý v nastaveniach nástrojov, ktoré si používateľ uložil pre skill {{skill}} („Upraviť nástroje pre túto pozíciu“). Tento chat môže používať: {{tools}}. Zmeniť to môže len používateľ: upraviť uložený skill, zapnúť nástroj v časti „Nástroje“ a stlačiť „Uložiť a použiť“. Povedz mu to a neskúšaj to obísť.",
         },
+        inputFixedForRun: {
+          title:
+            "V tomto behu má {{toolName}} pevne dané hodnoty. Zavolajte znova s: {{values}}.",
+        },
         toolNotInRun: {
           title:
             "Nástroj {{toolName}} nepatrí medzi nástroje tohto behu. Tento beh môže používať: {{tools}}.",

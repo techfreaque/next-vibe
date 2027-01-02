@@ -148,6 +148,11 @@ export const translations: typeof enTranslations = {
             description:
               "Alias alebo úplný názov nástroja, napríklad execute-tool, tool-help alebo web-search",
           },
+          fixedInput: {
+            label: "Pevné hodnoty",
+            description:
+              "Hodnoty, ktoré musí mať každé volanie tohto nástroja v tomto behu. Null nechá pole prázdne.",
+          },
           requiresConfirmation: {
             label: "Vyžaduje potvrdenie",
             description:

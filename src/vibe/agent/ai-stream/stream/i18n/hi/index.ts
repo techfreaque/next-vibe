@@ -145,6 +145,11 @@ export const translations: typeof enTranslations = {
             description:
               "टूल का alias या पूरा नाम (जैसे 'execute-tool', 'tool-help', 'web-search')",
           },
+          fixedInput: {
+            label: "तय मान",
+            description:
+              "इस रन में इस टूल की हर कॉल में ये मान होने चाहिए। Null किसी फ़ील्ड को खाली रखता है।",
+          },
           requiresConfirmation: {
             label: "पुष्टि ज़रूरी",
             description: "इस टूल को चलाने से पहले यूज़र की पुष्टि के लिए रुकें",

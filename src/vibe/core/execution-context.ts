@@ -273,6 +273,8 @@ export interface ToolExecutionContext {
   availableToolsOverride?: Array<{
     toolId: string;
     requiresConfirmation: boolean;
+    /** Values a call of this tool must carry; null = the field stays empty. */
+    fixedInput?: Record<string, WidgetData>;
   }> | null;
   /**
    * Per-request pinnedTools override (from ai-run).

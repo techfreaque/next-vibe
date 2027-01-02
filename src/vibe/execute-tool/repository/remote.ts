@@ -385,6 +385,7 @@ export class RemoteDispatch {
         platform,
         toolExecutionContext,
         logger,
+        instanceId,
       });
       if (gate) {
         return {
@@ -780,7 +781,11 @@ export class RemoteDispatch {
         // The caller's own gate already ran (the AI gate above, or the CLI
         // operator's --yes): carry the approval so the peer, which has no
         // confirmation UI for this HTTP call, does not park it again.
-        confirmed: toolExecutionContext.isConfirmedReExecution === true,
+        confirmed: await ExecuteToolGuards.confirmedForPeer(
+          toolName,
+          instanceId,
+          toolExecutionContext,
+        ),
         callerFileWord: fileWord,
         ...(useDirectCli
           ? { callbackMode, abortSignal: toolExecutionContext.abortSignal }

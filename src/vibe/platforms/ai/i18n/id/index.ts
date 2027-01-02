@@ -65,6 +65,10 @@ export const translations: typeof enTranslations = {
           title:
             '{{toolName}} dimatikan di pengaturan alat yang disimpan pengguna untuk skill {{skill}} ("Ubah pengaturan alat untuk slot ini"). Chat ini bisa memakai: {{tools}}. Hanya pengguna yang bisa mengubahnya: edit skill yang tersimpan, nyalakan alatnya di "Alat", lalu tekan "Simpan dan gunakan". Sampaikan itu kepadanya, jangan mencoba jalan lain.',
         },
+        inputFixedForRun: {
+          title:
+            "{{toolName}} dibatasi pada nilai tetap dalam proses ini. Panggil lagi dengan: {{values}}.",
+        },
         toolNotInRun: {
           title:
             "{{toolName}} tidak termasuk alat untuk proses ini. Proses ini bisa memakai: {{tools}}.",

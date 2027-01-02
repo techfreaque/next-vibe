@@ -65,6 +65,10 @@ export const translations: typeof enTranslations = {
           title:
             "{{toolName}} está desactivada en los ajustes de herramientas que el usuario guardó para el skill {{skill}} (interruptor de anulación en «Herramientas»). Este chat puede usar: {{tools}}. Solo el usuario puede cambiarlo: editar el skill guardado, activar la herramienta en «Herramientas» y pulsar «Guardar y usar». Díselo en vez de probar otros caminos.",
         },
+        inputFixedForRun: {
+          title:
+            "{{toolName}} solo admite valores fijos en esta ejecución. Vuelve a llamarla con: {{values}}.",
+        },
         toolNotInRun: {
           title:
             "{{toolName}} no forma parte de las herramientas de esta ejecución. Esta ejecución puede usar: {{tools}}.",

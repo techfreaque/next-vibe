@@ -65,6 +65,10 @@ export const translations: typeof enTranslations = {
           title:
             "{{toolName}} jest wyłączone w ustawieniach narzędzi, które użytkownik zapisał dla skilla {{skill}} („Nadpisz ustawienia narzędzi dla tego slotu”). Ten czat może używać: {{tools}}. Może to zmienić tylko użytkownik: edytować zapisany skill, włączyć narzędzie w sekcji „Narzędzia” i nacisnąć „Zapisz i Użyj”. Powiedz mu to, zamiast szukać obejścia.",
         },
+        inputFixedForRun: {
+          title:
+            "W tym uruchomieniu {{toolName}} przyjmuje tylko ustalone wartości. Wywołaj ponownie z: {{values}}.",
+        },
         toolNotInRun: {
           title:
             "{{toolName}} nie należy do narzędzi tego uruchomienia. Możesz tu używać: {{tools}}.",

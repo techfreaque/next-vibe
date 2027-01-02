@@ -65,6 +65,10 @@ export const translations: typeof enTranslations = {
           title:
             "{{toolName}} è disattivato nelle impostazioni degli strumenti che l'utente ha salvato per la skill {{skill}} (interruttore di override in «Strumenti»). Questa chat può usare: {{tools}}. Solo l'utente può cambiarlo: modificare la skill salvata, attivare lo strumento in «Strumenti» e premere «Salva e utilizza». Diglielo invece di cercare altre strade.",
         },
+        inputFixedForRun: {
+          title:
+            "In questa esecuzione {{toolName}} accetta solo valori fissi. Richiamalo con: {{values}}.",
+        },
         toolNotInRun: {
           title:
             "{{toolName}} non è tra gli strumenti di questa esecuzione. Qui si possono usare: {{tools}}.",

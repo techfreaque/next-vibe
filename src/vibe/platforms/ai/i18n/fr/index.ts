@@ -65,6 +65,10 @@ export const translations: typeof enTranslations = {
           title:
             "{{toolName}} est désactivé dans les réglages d'outils que l'utilisateur a enregistrés pour le skill {{skill}} (« Personnaliser les outils pour cet emplacement »). Ce chat peut utiliser : {{tools}}. Seul l'utilisateur peut changer cela : modifier le skill enregistré, activer l'outil sous « Outils », puis « Enregistrer et utiliser ». Dis-le-lui au lieu de chercher un détour.",
         },
+        inputFixedForRun: {
+          title:
+            "{{toolName}} est limité à des valeurs fixes dans cette exécution. Rappelez-le avec : {{values}}.",
+        },
         toolNotInRun: {
           title:
             "{{toolName}} ne fait pas partie des outils de cette exécution. Elle peut utiliser : {{tools}}.",

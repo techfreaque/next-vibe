@@ -148,6 +148,11 @@ export const translations: typeof enTranslations = {
             description:
               "Alias atau nama lengkap alat, misalnya 'execute-tool', 'tool-help', atau 'web-search'",
           },
+          fixedInput: {
+            label: "Nilai tetap",
+            description:
+              "Nilai yang harus ada di setiap panggilan alat ini dalam proses ini. Null membiarkan kolom kosong.",
+          },
           requiresConfirmation: {
             label: "Perlu konfirmasi",
             description:
