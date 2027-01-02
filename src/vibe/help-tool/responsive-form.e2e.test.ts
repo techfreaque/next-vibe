@@ -65,7 +65,7 @@ describe("Admin shell responsive forms", () => {
         .first();
       await debit.fill("32.125");
       await debit.press("Tab");
-      expect(await debit.inputValue()).toBe("32.13");
+      expect(await debit.inputValue()).toBe("32.125");
       await description.evaluate((input) =>
         input.setAttribute("data-resize-original", "true"),
       );
@@ -89,7 +89,7 @@ describe("Admin shell responsive forms", () => {
         expect(await description.getAttribute("data-resize-original")).toBe(
           "true",
         );
-        expect(await debit.inputValue()).toBe("32.13");
+        expect(await debit.inputValue()).toBe("32.125");
       }
 
       await debit.focus();

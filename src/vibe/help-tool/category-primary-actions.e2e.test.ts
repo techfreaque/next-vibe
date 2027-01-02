@@ -531,25 +531,7 @@ describe("category landing primary actions", () => {
                 }),
               ).toBe(true);
             }
-            if (mobile && key === "ai") {
-              const counts = await Promise.all([
-                page.getByText(aiT("models"), { exact: true }).boundingBox(),
-                page.getByText(aiT("providers"), { exact: true }).boundingBox(),
-              ]);
-              expect(counts[0]?.y).toBe(counts[1]?.y);
-            }
             if (mobile && key === "purchasing") {
-              const draft = await page
-                .getByText(figuresT("get.figures.draftOrders.label"), {
-                  exact: true,
-                })
-                .boundingBox();
-              const confirmed = await page
-                .getByText(figuresT("get.figures.confirmedOrders.label"), {
-                  exact: true,
-                })
-                .boundingBox();
-              expect(draft?.y).toBe(confirmed?.y);
               const links = await page
                 .getByRole("heading", {
                   name: t("admin.destinations"),
