@@ -137,7 +137,7 @@ export const translations = {
       limitsLine:
         "Limits per run: {{cpuSeconds}} CPU seconds, {{memoryMb}} MB memory, {{wallSeconds}} seconds in total (waiting and sleep count), no network. Each call starts a fresh interpreter: split longer work into several calls that each save their intermediate result under /documents/ and read the previous one.",
       cpuLimit:
-        "Stopped after {{seconds}} CPU seconds. Process less data per run or use vectorized pandas instead of Python loops. {{limits}}",
+        "Stopped after {{seconds}} CPU seconds. Python runs here in WebAssembly, about half as fast as on a normal machine. Replace Python loops over bytes or rows with numpy or pandas array operations, or process less data per run. {{limits}}",
       memoryLimit:
         "Stopped at {{megabytes}} MB of memory. Read only the columns you need, or split the data into parts. {{limits}}",
       wallLimit:

@@ -143,7 +143,7 @@ export const translations: typeof enTranslations = {
       limitsLine:
         "Grenzen pro Lauf: {{cpuSeconds}} CPU-Sekunden, {{memoryMb}} MB Arbeitsspeicher, {{wallSeconds}} Sekunden insgesamt (Warten und sleep zählen mit), kein Netzwerk. Jeder Aufruf startet einen frischen Interpreter: Teile längere Arbeit auf mehrere Aufrufe auf, die ihr Zwischenergebnis unter /documents/ speichern und das vorherige einlesen.",
       cpuLimit:
-        "Nach {{seconds}} CPU-Sekunden gestoppt. Verarbeite pro Lauf weniger Daten oder nutze vektorisiertes pandas statt Python-Schleifen. {{limits}}",
+        "Nach {{seconds}} CPU-Sekunden gestoppt. Python läuft hier in WebAssembly, etwa halb so schnell wie auf einem normalen Rechner. Ersetze Python-Schleifen über Bytes oder Zeilen durch Array-Operationen mit numpy oder pandas, oder verarbeite pro Lauf weniger Daten. {{limits}}",
       memoryLimit:
         "Bei {{megabytes}} MB Arbeitsspeicher gestoppt. Lies nur die Spalten ein, die du brauchst, oder teile die Daten auf. {{limits}}",
       wallLimit:

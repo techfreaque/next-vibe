@@ -12,6 +12,7 @@ it("names every run limit and how to split the work when a run is stopped", () =
     "Limits per run: 120 CPU seconds, 1536 MB memory, 300 seconds in total",
   );
   expect(message).toContain("no network");
+  expect(message).toContain("about half as fast");
   expect(message).toContain("had printed nothing before the stop");
   expect(
     String(

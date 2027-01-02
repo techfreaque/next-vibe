@@ -143,7 +143,7 @@ export const translations: typeof enTranslations = {
       limitsLine:
         "Limity na jedno spustenie: {{cpuSeconds}} sekúnd CPU, {{memoryMb}} MB pamäte, spolu {{wallSeconds}} sekúnd (čakanie aj sleep sa rátajú), bez siete. Každé volanie spúšťa nový interpreter: rozdeľ dlhšiu prácu na viac volaní, ktoré uložia medzivýsledok do /documents/ a načítajú ten predchádzajúci.",
       cpuLimit:
-        "Zastavené po {{seconds}} sekundách CPU. Spracuj menej dát naraz alebo použi vektorizované pandas namiesto cyklov v Pythone. {{limits}}",
+        "Zastavené po {{seconds}} sekundách CPU. Python tu beží vo WebAssembly, približne dvakrát pomalšie ako na bežnom počítači. Cykly v Pythone cez bajty alebo riadky nahraď operáciami s poľami z numpy alebo pandas, prípadne spracuj menej dát naraz. {{limits}}",
       memoryLimit:
         "Zastavené pri {{megabytes}} MB pamäte. Načítaj len potrebné stĺpce alebo rozdeľ dáta na časti. {{limits}}",
       wallLimit:

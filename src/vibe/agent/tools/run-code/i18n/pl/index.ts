@@ -143,7 +143,7 @@ export const translations: typeof enTranslations = {
       limitsLine:
         "Limity na jedno uruchomienie: {{cpuSeconds}} sekund CPU, {{memoryMb}} MB pamięci, łącznie {{wallSeconds}} sekund (czekanie i sleep też się liczą), bez sieci. Każde wywołanie startuje nowy interpreter: podziel dłuższą pracę na kilka wywołań, które zapisują wynik pośredni w /documents/ i wczytują poprzedni.",
       cpuLimit:
-        "Zatrzymano po {{seconds}} sekundach CPU. Przetwarzaj mniej danych na raz albo użyj wektorowych operacji pandas zamiast pętli w Pythonie. {{limits}}",
+        "Zatrzymano po {{seconds}} sekundach CPU. Python działa tu w WebAssembly, mniej więcej dwa razy wolniej niż na zwykłym komputerze. Zamiast pętli w Pythonie po bajtach lub wierszach użyj operacji na tablicach z numpy albo pandas, lub przetwarzaj mniej danych na raz. {{limits}}",
       memoryLimit:
         "Zatrzymano przy {{megabytes}} MB pamięci. Wczytuj tylko potrzebne kolumny albo podziel dane na części. {{limits}}",
       wallLimit:

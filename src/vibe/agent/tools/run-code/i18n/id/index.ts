@@ -142,7 +142,7 @@ export const translations: typeof enTranslations = {
       limitsLine:
         "Batas per run: {{cpuSeconds}} detik CPU, {{memoryMb}} MB memori, total {{wallSeconds}} detik (menunggu dan sleep ikut dihitung), tanpa jaringan. Setiap panggilan memulai interpreter baru: bagi pekerjaan panjang ke beberapa panggilan yang menyimpan hasil antara di /documents/ dan membaca hasil sebelumnya.",
       cpuLimit:
-        "Dihentikan setelah {{seconds}} detik CPU. Proses lebih sedikit data per run atau gunakan pandas tervektorisasi, bukan loop Python. {{limits}}",
+        "Dihentikan setelah {{seconds}} detik CPU. Di sini Python berjalan di WebAssembly, kira-kira setengah secepat di komputer biasa. Ganti loop Python atas byte atau baris dengan operasi array numpy atau pandas, atau proses lebih sedikit data per run. {{limits}}",
       memoryLimit:
         "Dihentikan di {{megabytes}} MB memori. Baca hanya kolom yang diperlukan atau bagi data menjadi beberapa bagian. {{limits}}",
       wallLimit:

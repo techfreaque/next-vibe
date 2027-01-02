@@ -143,7 +143,7 @@ export const translations: typeof enTranslations = {
       limitsLine:
         "Limiti per esecuzione: {{cpuSeconds}} secondi di CPU, {{memoryMb}} MB di memoria, {{wallSeconds}} secondi in totale (attese e sleep contano), nessuna rete. Ogni chiamata avvia un interprete nuovo: dividi il lavoro lungo in più chiamate che salvano il risultato intermedio in /documents/ e leggono quello precedente.",
       cpuLimit:
-        "Fermato dopo {{seconds}} secondi di CPU. Elabora meno dati per esecuzione o usa pandas vettorizzato al posto dei cicli Python. {{limits}}",
+        "Fermato dopo {{seconds}} secondi di CPU. Qui Python gira in WebAssembly, circa alla metà della velocità di un computer normale. Sostituisci i cicli Python su byte o righe con operazioni su array di numpy o pandas, oppure elabora meno dati per esecuzione. {{limits}}",
       memoryLimit:
         "Fermato a {{megabytes}} MB di memoria. Leggi solo le colonne che ti servono o dividi i dati in parti. {{limits}}",
       wallLimit:

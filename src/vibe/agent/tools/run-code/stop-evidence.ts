@@ -1,5 +1,7 @@
 /** Structural diagnostics for sandbox runs without logging code or file names. */
 
+import { createHash } from "node:crypto";
+
 import { fileExtension, mimeTypeForPath } from "./file-types";
 import { isDistributionImport } from "./sandbox/packages";
 
@@ -161,6 +163,31 @@ export function idleCallEvidence(code: string): IdleCallEvidence {
   return {
     readsStdin: /\binput\s*\(|\bsys\.stdin\b/.test(code),
     sleepCalls: code.match(/\bsleep\s*\(/g)?.length ?? 0,
+  };
+}
+
+// A type alias (not an interface) so it fits the logger's metadata type.
+export type ScriptShapeEvidence = {
+  /** Same tag, same script: a resend and new work read differently. */
+  codeTag: string;
+  codeChars: number;
+  /** `for` and `while` statements at the start of a line. */
+  loopCount: number;
+  /** Characters the run printed (its kept tail): 0 shows no progress. */
+  printedChars: number;
+};
+
+/** What a stopped script looked like, without any of its text. */
+export function scriptShapeEvidence(
+  code: string,
+  printedTail: string,
+): ScriptShapeEvidence {
+  return {
+    codeTag: createHash("sha256").update(code).digest("base64url").slice(0, 12),
+    codeChars: code.length,
+    loopCount:
+      code.match(/^[ \t]*(?:async[ \t]+)?(?:for|while)\b/gm)?.length ?? 0,
+    printedChars: printedTail.length,
   };
 }
 

@@ -10,6 +10,7 @@ import {
   importEvidence,
   inputExtensionCounts,
   programEvidence,
+  scriptShapeEvidence,
 } from "./stop-evidence";
 
 describe("run stop evidence", () => {
@@ -69,6 +70,18 @@ describe("run stop evidence", () => {
       ),
     ).toBe("ffmpeg, git");
     expect(programEvidence('print("the git log")')).toBe("");
+  });
+
+  it("tells a resent script from new work without logging it", () => {
+    const code = "for a in x:\n    while a:\n        pass\n# for later";
+    const shape = scriptShapeEvidence(code, "row 1\n");
+    expect(shape).toMatchObject({
+      codeChars: code.length,
+      loopCount: 2,
+      printedChars: 6,
+    });
+    expect(scriptShapeEvidence(code, "").codeTag).toBe(shape.codeTag);
+    expect(scriptShapeEvidence(`${code} `, "").codeTag).not.toBe(shape.codeTag);
   });
 
   it("counts input files per known extension", () => {

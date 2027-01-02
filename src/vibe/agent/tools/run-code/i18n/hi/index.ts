@@ -140,7 +140,7 @@ export const translations: typeof enTranslations = {
       limitsLine:
         "हर रन की सीमा: {{cpuSeconds}} CPU सेकंड, {{memoryMb}} MB मेमोरी, कुल {{wallSeconds}} सेकंड (इंतज़ार और sleep भी गिने जाते हैं), कोई नेटवर्क नहीं। हर कॉल नया interpreter शुरू करती है: लंबे काम को कई कॉल में बाँटें, जो अपना बीच का नतीजा /documents/ में सेव करें और पिछला नतीजा पढ़ें।",
       cpuLimit:
-        "{{seconds}} CPU सेकंड के बाद रोका गया। एक रन में कम डेटा प्रोसेस करें या Python loops की जगह vectorized pandas इस्तेमाल करें। {{limits}}",
+        "{{seconds}} CPU सेकंड के बाद रोका गया। यहाँ Python WebAssembly में चलता है, सामान्य मशीन से लगभग आधी गति पर। bytes या rows पर चलने वाले Python loops की जगह numpy या pandas के array operations इस्तेमाल करें, या एक रन में कम डेटा प्रोसेस करें। {{limits}}",
       memoryLimit:
         "{{megabytes}} MB मेमोरी पर रोका गया। सिर्फ़ ज़रूरी कॉलम पढ़ें या डेटा को हिस्सों में बाँटें। {{limits}}",
       wallLimit:

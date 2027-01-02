@@ -80,6 +80,7 @@ import {
   importEvidence,
   inputExtensionCounts,
   programEvidence,
+  scriptShapeEvidence,
 } from "./stop-evidence";
 import { recordRunCodeTurnTiming } from "./turn-timing-evidence";
 
@@ -360,6 +361,7 @@ export class RunCodeRepository {
         ),
         imports: importEvidence(code),
         idleCalls: idleCallEvidence(code),
+        script: scriptShapeEvidence(code, outcome.printedTail ?? ""),
       };
       log(`${LOG_TAG} Run stopped`, {
         ...resources,
