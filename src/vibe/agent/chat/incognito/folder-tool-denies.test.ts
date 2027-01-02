@@ -20,6 +20,7 @@ import { createEndpointLogger } from "next-vibe/logger/server";
 import { resolveChatMedia } from "next-vibe/platforms/ai/chat-arguments";
 
 import { mayUseNamedAiRunSession } from "../../ai-stream/run/constants";
+import { agentReach } from "../../ai-stream/run/owner";
 import { cortexDownloadUrl } from "../../cortex/_shared/document-download";
 import { cortexToolNames } from "../../cortex/_shared/tool-names";
 import { CORTEX_READ_ALIAS } from "../../cortex/constants";
@@ -41,6 +42,7 @@ const user = {
 };
 const permissionsIn = (
   rootFolderId: DefaultFolderId,
+  startedInPublic = false,
 ): ReturnType<typeof ExecuteToolGuards.resolveToolPermissions> =>
   ExecuteToolGuards.resolveToolPermissions({
     favoriteId: undefined,
@@ -49,6 +51,7 @@ const permissionsIn = (
     pinnedToolsOverride: null,
     user,
     rootFolderId,
+    startedInPublic,
     logger,
     applyAiPreferences: false,
   });
@@ -91,8 +94,11 @@ describe("chats without Cortex", () => {
     },
   );
 
-  it("keeps the person's private chats out of a public one", async () => {
-    const permissions = await permissionsIn(DefaultFolderId.PUBLIC);
+  it.each([
+    [DefaultFolderId.PUBLIC, false],
+    [DefaultFolderId.BACKGROUND, true],
+  ])("keeps private chats out of %s, started in public: %p", async (rootFolderId, startedInPublic) => {
+    const permissions = await permissionsIn(rootFolderId, startedInPublic);
     for (const name of [
       CHAT_THREADS_ALIAS,
       SEARCH_MESSAGES_ALIAS,
@@ -102,11 +108,19 @@ describe("chats without Cortex", () => {
         "denied",
       );
     }
-    const inPublic = {
+    const context = {
       ...rootlessToolExecutionContext(),
-      rootFolderId: DefaultFolderId.PUBLIC,
+      rootFolderId,
+      startedInPublic,
     };
-    expect(mayUseNamedAiRunSession(false, inPublic)).toBe(false);
+    expect(mayUseNamedAiRunSession(false, context)).toBe(false);
+    expect(agentReach({ ...context, threadId: "chat" })).toEqual({
+      threadId: "chat",
+      folder: undefined,
+    });
+    expect(
+      agentReach({ ...context, rootFolderId: DefaultFolderId.PRIVATE, startedInPublic: false }),
+    ).toBeUndefined();
   });
 
   it("says where files go instead of /documents, and only there", async () => {

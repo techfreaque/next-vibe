@@ -106,6 +106,8 @@ export const translations: typeof enTranslations = {
         "Auf dieser Instanz gibt es keinen Agenten namens {{name}}. Ein Name gilt nur auf der Instanz, die den Agenten gestartet hat.",
       missingSimilar:
         "Auf dieser Instanz gibt es keinen Agenten namens {{name}}. Ähnliche Namen hier: {{names}}.",
+      outOfPublicReach:
+        "{{name}} ist kein Agent, den dieser Chat gestartet hat. Andere können lesen, was dieser Chat antwortet, deshalb erreicht er nur seine eigenen Agenten.",
       outOfReach:
         "{{name}} wurde nicht von diesem Lauf gestartet. Ein Lauf, der in {{folder}} arbeitet, erreicht nur seine eigenen Agenten, und davon nur die mit demselben Ordner und Zugriff oder weniger.",
       stopPending:

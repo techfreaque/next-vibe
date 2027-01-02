@@ -1,5 +1,6 @@
 import {
   DefaultFolderId,
+  isReadInPublic,
   type ToolExecutionContext,
 } from "next-vibe/core/execution-context";
 
@@ -47,8 +48,8 @@ export function mayUseNamedAiRunSession(
   return (
     !isPublic &&
     context?.rootFolderId !== DefaultFolderId.INCOGNITO &&
-    // A saved session holds private history, and others read a public chat.
-    context?.rootFolderId !== DefaultFolderId.PUBLIC &&
+    // A saved session holds private history.
+    !(context && isReadInPublic(context)) &&
     !context?.remoteHttpDispatch &&
     !context?.remoteOriginInstanceId &&
     !context?.relayReceiver

@@ -106,6 +106,8 @@ export const translations: typeof enTranslations = {
         "En esta instancia no hay ningún agente llamado {{name}}. Un nombre solo vale en la instancia que inició el agente.",
       missingSimilar:
         "En esta instancia no hay ningún agente llamado {{name}}. Nombres parecidos aquí: {{names}}.",
+      outOfPublicReach:
+        "{{name}} no es un agente iniciado por este chat. Otras personas pueden leer sus respuestas, así que solo llega a sus propios agentes.",
       outOfReach:
         "{{name}} no es un agente que haya iniciado esta ejecución. Una ejecución que trabaja en {{folder}} solo llega a sus propios agentes, y solo a los que tienen la misma carpeta y acceso o menos.",
       stopPending: "{{name}} aún no ha confirmado la parada. Detenlo otra vez.",

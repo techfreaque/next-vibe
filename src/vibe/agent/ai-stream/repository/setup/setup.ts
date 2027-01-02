@@ -39,6 +39,7 @@ import { chatThreads, type ToolCall } from "../../../chat/db";
 import type { ChatMessageRole } from "../../../chat/enum";
 import type { ThreadStreamingState } from "../../../chat/enum";
 import { type MessagesWsEmit } from "../../../chat/threads/[threadId]/messages/emitter";
+import { wasStartedInPublic } from "../../../chat/threads/started-in-public";
 import { type ImageGenModelSelection } from "../../../media/image-generation/models";
 import { StudioDefaultsRepository } from "../../../media/media-studio/defaults/repository";
 import { type MusicGenModelSelection } from "../../../media/music-generation/models";
@@ -644,10 +645,15 @@ async function prepareAiStream(
   }
 
   const resolvedFavoriteConfig = await turnSlot;
+  const startedInPublic =
+    data.rootFolderId === DefaultFolderId.BACKGROUND &&
+    (await wasStartedInPublic([data.threadId, params.parentThreadId]));
   const memoryDisabled =
+    startedInPublic ||
     params.memoryDisabled === true ||
     resolvedFavoriteConfig?.memoryEnabled === false;
   threadFixtureContext.memoryDisabled = memoryDisabled;
+  threadFixtureContext.startedInPublic = startedInPublic;
 
   // ONE skill/favorite context resolution (skills domain) for the three
   // cascade resolutions below (compact trigger, tool config, bridge models).
@@ -864,6 +870,7 @@ async function prepareAiStream(
     skillId: data.skill,
     favoriteConfig: resolvedFavoriteConfig,
     memoryDisabled,
+    startedInPublic,
     skillFavoriteContext,
     user,
     rootFolderId: data.rootFolderId,
@@ -935,6 +942,7 @@ async function prepareAiStream(
     confirmationSetWaitingForRemote,
     resolvedToolConfig,
     memoryDisabled,
+    startedInPublic,
     memoryLimit,
     favorite: resolvedFavoriteConfig,
     resolvedMediaSelections,

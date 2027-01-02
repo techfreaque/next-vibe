@@ -237,7 +237,19 @@ export function runningTaskId(
   return run.cronTaskId;
 }
 
+/** Whether others read what this turn answers, here or in the chat it reports to. */
+export function isReadInPublic(
+  context: Pick<ToolExecutionContext, "rootFolderId" | "startedInPublic">,
+): boolean {
+  return (
+    context.startedInPublic === true ||
+    context.rootFolderId === DefaultFolderId.PUBLIC
+  );
+}
+
 export interface ToolExecutionContext {
+  /** A public chat started this one, directly or through another helper. */
+  startedInPublic?: boolean;
   /** This turn and runs delegated from it may not access Cortex memory. */
   memoryDisabled?: boolean;
   /** Memory budget chosen for this turn (tokens), also for runs it delegates. */

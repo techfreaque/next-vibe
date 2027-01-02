@@ -110,6 +110,8 @@ export const translations: typeof enTranslations = {
         "Aucun agent ne s’appelle {{name}} sur cette instance. Un nom ne vaut que sur l’instance qui a lancé l’agent.",
       missingSimilar:
         "Aucun agent ne s’appelle {{name}} sur cette instance. Noms proches ici : {{names}}.",
+      outOfPublicReach:
+        "{{name}} n'est pas un agent lancé par ce chat. D'autres personnes peuvent lire ses réponses, il n'atteint donc que ses propres agents.",
       outOfReach:
         "{{name}} n'est pas un agent lancé par cette exécution. Une exécution qui travaille dans {{folder}} n'atteint que ses propres agents, et seulement ceux qui ont le même dossier et le même accès, ou moins.",
       stopPending:

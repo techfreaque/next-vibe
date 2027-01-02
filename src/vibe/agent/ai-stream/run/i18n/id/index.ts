@@ -106,6 +106,8 @@ export const translations: typeof enTranslations = {
         "Tidak ada agen bernama {{name}} di instans ini. Nama hanya berlaku di instans yang memulai agen itu.",
       missingSimilar:
         "Tidak ada agen bernama {{name}} di instans ini. Nama yang mirip di sini: {{names}}.",
+      outOfPublicReach:
+        "{{name}} bukan agen yang dimulai oleh chat ini. Orang lain bisa membaca jawaban chat ini, jadi chat ini hanya menjangkau agennya sendiri.",
       outOfReach:
         "{{name}} bukan agen yang dimulai oleh proses ini. Proses yang bekerja di {{folder}} hanya menjangkau agennya sendiri, dan hanya yang punya folder dan akses yang sama atau lebih sedikit.",
       stopPending:

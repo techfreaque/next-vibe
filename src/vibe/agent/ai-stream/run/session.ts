@@ -96,15 +96,15 @@ function isPrompt(message: SQL): SQL {
     AND ${message}.metadata->>'nativeSteerRun' IS NULL`;
 }
 
-/** The caller of a run that keeps to a project folder. */
+/** The caller of a run that keeps to a project folder or is read in public. */
 export interface AgentReach {
   threadId: string | undefined;
-  folder: ProjectFolder;
+  folder: ProjectFolder | undefined;
 }
 
 /**
- * Such a run sees and steers only the agents it started itself, and of those
- * only the ones with its own folder and access or less: through any other it
+ * Such a run sees and steers only the agents it started itself. With a folder
+ * only the ones of those with its own folder and access or less: through any other it
  * would do what it may not do itself. Without a reach nothing is left out.
  */
 export function isWithinReach(
@@ -115,13 +115,17 @@ export function isWithinReach(
   if (!reach) {
     return sql`true`;
   }
+  const own = sql`${parentThreadId} = ${reach.threadId ?? null}`;
+  if (!reach.folder) {
+    return own;
+  }
   const { path, sandbox } = reach.folder;
   const access = NATIVE_SANDBOX_MODES.slice(
     0,
     NATIVE_SANDBOX_MODES.indexOf(sandbox) + 1,
   );
   const cwd = sql`${options}->>'cwd'`;
-  return sql`(${parentThreadId} = ${reach.threadId ?? null}
+  return sql`(${own}
     AND ${options}->>'sandbox' IN (${sql.join(
       access.map((mode) => sql`${mode}`),
       sql`, `,

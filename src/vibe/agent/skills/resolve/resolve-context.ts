@@ -26,7 +26,7 @@
 import "server-only";
 
 import { getPreferredName } from "next-vibe/core/core-utils/path";
-import type { DefaultFolderId } from "next-vibe/core/execution-context";
+import { DefaultFolderId } from "next-vibe/core/execution-context";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import type { EndpointLogger } from "next-vibe/logger/types";
@@ -66,6 +66,8 @@ export interface ResolveAgentContextParams {
   favoriteConfig?: FavoriteConfig | null;
   /** Memory is off for the turn, whatever this favorite says. */
   memoryDisabled?: boolean;
+  /** The run answers to a public chat, so its denies count here too. */
+  startedInPublic?: boolean;
   /** Skill id. Absent / NO_SKILL_ID → the NO_SKILL terminal (role defaults). */
   skillId?: string | null;
   /**
@@ -264,7 +266,12 @@ export async function resolveAgentContext(
       deniedToolIds.add(name);
     }
   }
-  for (const toolId of FOLDER_DENIED_TOOL_IDS[rootFolderId] ?? []) {
+  for (const toolId of [
+    ...(FOLDER_DENIED_TOOL_IDS[rootFolderId] ?? []),
+    ...(params.startedInPublic
+      ? (FOLDER_DENIED_TOOL_IDS[DefaultFolderId.PUBLIC] ?? [])
+      : []),
+  ]) {
     deniedToolIds.add(getPreferredName(toolId));
   }
 

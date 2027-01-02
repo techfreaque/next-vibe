@@ -33,6 +33,7 @@ import {
   seedThread,
 } from "../../chat/testing/e2e-seed";
 import { ChatFileRepository } from "../../chat/threads/files/[threadId]/[filename]/repository";
+import { wasStartedInPublic } from "../../chat/threads/started-in-public";
 import { cortexNodes } from "../../cortex/db";
 import cortexWriteDefinition from "../../cortex/write/definition";
 import { scopedTranslation as fetchTranslation } from "../fetch-url-content/i18n";
@@ -199,6 +200,15 @@ open("/outputs/list.html", "w").write("<ul><li>Socks</li></ul>")
       contextIn(DefaultFolderId.BACKGROUND, alone, { memoryDisabled: true }),
     );
     expect(await opensFor(own.url)).toEqual([true, false, false]);
+
+    // A helper's helper counts too: its answer ends up in the public chat.
+    const inner = await seedIn(DefaultFolderId.BACKGROUND, "Helper of helper");
+    await db
+      .update(chatThreads)
+      .set({ parentThreadId: helper })
+      .where(eq(chatThreads.id, inner));
+    expect(await wasStartedInPublic([undefined, inner])).toBe(true);
+    expect(await wasStartedInPublic([null, alone])).toBe(false);
   }, 120_000);
 
   it("stores a download of a public chat as a file of that chat", async () => {

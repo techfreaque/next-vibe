@@ -59,6 +59,7 @@ export function resolvePromptToolPermissions(
     return ExecuteToolGuards.resolveToolPermissions({
       favoriteId: tec.favoriteId,
       memoryDisabled: tec.memoryDisabled,
+      startedInPublic: tec.startedInPublic,
       skillId: tec.skillId ?? params.skillId ?? undefined,
       availableToolsOverride: tec.availableToolsOverride,
       pinnedToolsOverride: tec.pinnedToolsOverride,

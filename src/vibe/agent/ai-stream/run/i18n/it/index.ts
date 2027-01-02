@@ -108,6 +108,8 @@ export const translations: typeof enTranslations = {
         "Su questa istanza non c’è nessun agente di nome {{name}}. Un nome vale solo sull’istanza che ha avviato l’agente.",
       missingSimilar:
         "Su questa istanza non c’è nessun agente di nome {{name}}. Nomi simili qui: {{names}}.",
+      outOfPublicReach:
+        "{{name}} non è un agente avviato da questa chat. Altre persone possono leggere le sue risposte, quindi raggiunge solo i propri agenti.",
       outOfReach:
         "{{name}} non è un agente avviato da questa esecuzione. Un'esecuzione che lavora in {{folder}} raggiunge solo i propri agenti, e solo quelli con la stessa cartella e lo stesso accesso, o meno.",
       stopPending:

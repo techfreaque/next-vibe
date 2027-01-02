@@ -104,6 +104,8 @@ export const translations: typeof enTranslations = {
         "Na tej instancji nie ma agenta o nazwie {{name}}. Nazwa działa tylko na instancji, która uruchomiła agenta.",
       missingSimilar:
         "Na tej instancji nie ma agenta o nazwie {{name}}. Podobne nazwy tutaj: {{names}}.",
+      outOfPublicReach:
+        "{{name}} to nie agent uruchomiony przez ten czat. Inni mogą czytać jego odpowiedzi, więc sięga tylko do własnych agentów.",
       outOfReach:
         "Ten przebieg nie uruchomił agenta {{name}}. Przebieg pracujący w {{folder}} ma dostęp tylko do własnych agentów, i to tych z tym samym folderem i dostępem albo mniejszym.",
       stopPending:

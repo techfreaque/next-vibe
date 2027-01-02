@@ -102,6 +102,8 @@ export const translations = {
         "There is no agent named {{name}} on this instance. A name counts only on the instance that started the agent.",
       missingSimilar:
         "There is no agent named {{name}} on this instance. Similar names here: {{names}}.",
+      outOfPublicReach:
+        "{{name}} is not an agent this chat started. Others can read what this chat answers, so it reaches only its own agents.",
       outOfReach:
         "{{name}} is not an agent this run started. A run that works in {{folder}} reaches only its own agents, and only those with the same folder and access or less.",
       stopPending: "{{name}} has not confirmed the stop yet. Stop it again.",

@@ -1,6 +1,9 @@
 import "server-only";
 
-import type { ToolExecutionContext } from "next-vibe/core/execution-context";
+import {
+  isReadInPublic,
+  type ToolExecutionContext,
+} from "next-vibe/core/execution-context";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import { confinedFolder } from "next-vibe/core/project-scope";
 import {
@@ -89,7 +92,9 @@ export function agentReach(
   context: ToolExecutionContext,
 ): AgentReach | undefined {
   const folder = confinedFolder();
-  return folder && { threadId: context.threadId, folder };
+  return folder || isReadInPublic(context)
+    ? { threadId: context.threadId, folder }
+    : undefined;
 }
 
 /** Message, stop, list and follow act on the agents of one account. */
@@ -109,14 +114,16 @@ export async function asAgentOwner<T>(
       });
 }
 
-/** A confined run asked for an agent it did not start. */
+/** A confined or public run asked for an agent it did not start. */
 export function agentOutOfReach(
   t: AiStreamRunT,
   name: string,
   reach: AgentReach,
 ): ErrorResponseType {
   return fail({
-    message: t("agent.errors.outOfReach", { name, folder: reach.folder.path }),
+    message: reach.folder
+      ? t("agent.errors.outOfReach", { name, folder: reach.folder.path })
+      : t("agent.errors.outOfPublicReach", { name }),
     errorType: ErrorResponseTypes.NOT_FOUND,
   });
 }

@@ -24,6 +24,7 @@ export function buildToolContext({
   confirmationSetWaitingForRemote,
   resolvedToolConfig,
   memoryDisabled,
+  startedInPublic,
   memoryLimit,
   favorite,
   resolvedMediaSelections,
@@ -38,6 +39,7 @@ export function buildToolContext({
   abortSignal: AbortSignal;
   confirmationSetWaitingForRemote: boolean;
   memoryDisabled: boolean;
+  startedInPublic: boolean;
   memoryLimit: number | null;
   resolvedToolConfig: Awaited<ReturnType<typeof resolveAgentContext>>;
   favorite: Awaited<ReturnType<typeof resolveTurnSlot>>;
@@ -46,6 +48,7 @@ export function buildToolContext({
 }): ToolExecutionContext {
   return {
     memoryDisabled,
+    startedInPublic,
     memoryLimit,
     // Ownership token for this stream's 'streaming' claim — only the owner
     // may clear the state later (clearStreamingState guard).

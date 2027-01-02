@@ -104,6 +104,8 @@ export const translations: typeof enTranslations = {
         "Na tejto inštancii neexistuje agent s názvom {{name}}. Názov platí len na inštancii, ktorá agenta spustila.",
       missingSimilar:
         "Na tejto inštancii neexistuje agent s názvom {{name}}. Podobné názvy tu: {{names}}.",
+      outOfPublicReach:
+        "{{name}} nie je agent, ktorého spustil tento chat. Jeho odpovede môžu čítať aj iní, preto dosiahne len na vlastných agentov.",
       outOfReach:
         "{{name}} nie je agent, ktorého spustil tento beh. Beh, ktorý pracuje v {{folder}}, dosiahne len na vlastných agentov, a to len na tých s rovnakým priečinkom a prístupom alebo menším.",
       stopPending: "{{name}} ešte nepotvrdil zastavenie. Zastav ho znova.",
