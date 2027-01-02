@@ -135,7 +135,32 @@ import {
 const COMPACTING_TEXT_CHAR_CAP = 80_000;
 
 /**
- * Cut every text longer than `charCap` to its head and tail. A summary cannot
+ * The length each text of one message may keep so that together they stay
+ * within `budget`: short texts keep all, the long ones share the rest evenly.
+ */
+function sharedTextCap(
+  parts: readonly { type: string; text?: string }[],
+  budget: number,
+): number {
+  const lengths = parts
+    .flatMap((part) => (part.type === "text" ? [part.text?.length ?? 0] : []))
+    .toSorted((a, b) => a - b);
+  let remaining = budget;
+  for (const [index, length] of lengths.entries()) {
+    const share = Math.floor(remaining / (lengths.length - index));
+    if (length > share) {
+      return share;
+    }
+    remaining -= length;
+  }
+  return budget;
+}
+
+/**
+ * Cut the text of every message longer than `charCap` to its head and tail.
+ * The texts of one message share the cap: a message is never split between
+ * stages, and six documents on one turn each within the cap still refused
+ * every compaction (prod 2027-01-02, wh-5FzY-3L7jX1qn). A summary cannot
  * carry a text larger than the window anyway, and without the cut one such
  * message makes every later compaction of the thread refuse: prod 2026-12-08
  * 15:38 (D16LfF) a 2.9M-token attachment the main turn had already refused
@@ -150,12 +175,12 @@ export function capOversizedCompactingText(
 ): { messages: ModelMessage[]; cappedTexts: number; omittedChars: number } {
   let cappedTexts = 0;
   let omittedChars = 0;
-  const cap = (text: string): string => {
-    if (text.length <= charCap) {
+  const cap = (text: string, limit = charCap): string => {
+    if (text.length <= limit) {
       return text;
     }
-    const headChars = Math.floor((charCap * 2) / 3);
-    const tailChars = charCap - headChars;
+    const headChars = Math.floor((limit * 2) / 3);
+    const tailChars = limit - headChars;
     const omitted = text.length - headChars - tailChars;
     cappedTexts += 1;
     omittedChars += omitted;
@@ -226,10 +251,13 @@ export function capOversizedCompactingText(
       if (typeof message.content === "string") {
         return { ...message, content: cap(message.content) };
       }
+      const textCap = sharedTextCap(message.content, charCap);
       return {
         ...message,
         content: message.content.map((part) =>
-          part.type === "text" ? { ...part, text: cap(part.text) } : part,
+          part.type === "text"
+            ? { ...part, text: cap(part.text, textCap) }
+            : part,
         ),
       };
     }
@@ -237,12 +265,13 @@ export function capOversizedCompactingText(
       if (typeof message.content === "string") {
         return { ...message, content: cap(message.content) };
       }
+      const textCap = sharedTextCap(message.content, charCap);
       return {
         ...message,
         content: message.content.map((part) => {
           switch (part.type) {
             case "text":
-              return { ...part, text: cap(part.text) };
+              return { ...part, text: cap(part.text, textCap) };
             case "tool-call":
               return { ...part, input: capCallInput(part.input) };
             case "tool-result":
