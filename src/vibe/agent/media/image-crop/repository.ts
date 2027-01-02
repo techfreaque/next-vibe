@@ -36,7 +36,7 @@ import {
   probeImage,
   withImageInputFailure,
 } from "../shared/image-ops";
-import { withStoredFilesHint } from "../shared/media-generation";
+import { collectMediaFailure } from "../shared/media-generation";
 import {
   loadOwnMediaFile,
   storeOwnToolMedia,
@@ -97,8 +97,7 @@ export class ImageCropRepository {
       );
     }
 
-    let referenceFailure = "unavailable";
-    let ownFilePaths: readonly string[] = [];
+    const missing = collectMediaFailure();
     const loaded = await loadOwnMediaFile({
       url: data.inputMediaUrl,
       position: 1,
@@ -111,27 +110,18 @@ export class ImageCropRepository {
         fetchImpl: createFixtureFetch(toolExecutionContext, logger),
         pageImage: true,
       },
-      onFailure: (reason, storedPaths) => {
-        referenceFailure = reason;
-        ownFilePaths = storedPaths ?? [];
-      },
+      onFailure: missing.onFailure,
     });
     if (!loaded) {
-      return withRouteFailureSource(
+      // A link to a file id never stored in this chat: the hint names the
+      // stored files so the next call copies a real path (prod
+      // nQggUZqhZt5Gu3kb 2026-12-18).
+      return missing.refusal(
         fail({
-          // A link to a file id never stored in this chat: name the stored
-          // files so the next call copies a real path (prod
-          // nQggUZqhZt5Gu3kb 2026-12-18).
-          message: withStoredFilesHint(
-            t("post.errors.imageUnavailable"),
-            ownFilePaths,
-            locale,
-          ),
+          message: missing.withHint(t("post.errors.imageUnavailable"), locale),
           errorType: ErrorResponseTypes.NOT_FOUND,
         }),
-        "handler-result",
         "image-crop-source-unavailable",
-        { referenceFailure, storedFilesShown: ownFilePaths.length },
       );
     }
     if (loaded.bytes.length > IMAGE_TOOL_MAX_INPUT_BYTES) {

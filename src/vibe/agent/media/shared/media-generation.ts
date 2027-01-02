@@ -144,6 +144,9 @@ export function withStoredFilesHint(
   );
 }
 
+/** The failure reason of a link that points at a private or local address. */
+export const PRIVATE_ADDRESS_REFERENCE = "public-url-private-address";
+
 /**
  * Collects why a media reference failed, for a tool that answers the model:
  * pass `onFailure` to the resolver, then build the answer with `withHint`.
@@ -175,8 +178,14 @@ export function collectMediaFailure(): {
     reason: () => failureReason,
     storedFilesShown: () => storedPaths.length,
     publicHttpStatus: () => publicStatus,
-    withHint: (message, locale) =>
-      withStoredFilesHint(message, storedPaths, locale),
+    withHint: (message, locale) => {
+      if (failureReason !== PRIVATE_ADDRESS_REFERENCE) {
+        return withStoredFilesHint(message, storedPaths, locale);
+      }
+      // "Could not be opened" alone had models resend the link with https.
+      const { t } = agentScopedTranslation.scopedT(locale);
+      return toTranslatedKey(`${message} ${t("media.remotePrivateAddress")}`);
+    },
     refusal: (error, denialCode) =>
       withRouteFailureSource(error, "handler-result", denialCode, {
         referenceFailure: failureReason,

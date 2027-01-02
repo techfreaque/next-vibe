@@ -9,6 +9,7 @@ import { afterAll, beforeAll, describe, expect, it, spyOn } from "bun:test";
 import { makeHeadlessContext } from "next-vibe/core/execution-context";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import { ErrorResponseTypes } from "next-vibe/core/route/response.schema";
+import { PRIVATE_ADDRESS_REFUSAL } from "next-vibe/core/utils/ssrf-guard";
 import { httpFailureSource } from "next-vibe/logger/security-event";
 import { UserPermissionRole } from "next-vibe/identity/roles/enum";
 import { createEndpointLogger } from "next-vibe/logger/server";
@@ -22,6 +23,7 @@ import { servePublicMedia } from "../../ai-stream/testing/public-media-server";
 import { getStorageAdapter } from "../../chat/storage/index";
 import { parseStorageFileRef } from "../../chat/storage/storage-url";
 import { ChatFileRepository } from "../../chat/threads/files/[threadId]/[filename]/repository";
+import * as directFetch from "../../tools/fetch-url-content/direct-fetch";
 import * as ownMediaFile from "../shared/own-media-file";
 import definition from "./definition";
 import { scopedTranslation } from "./i18n";
@@ -579,6 +581,39 @@ describe("crop_image (repository + storage + sharp)", () => {
         storedFilesShown: 2,
       },
     });
+  }, 60_000);
+
+  it("says a private address is why a link did not load", async () => {
+    if (!owner) {
+      expect.unreachable("owner not created");
+    }
+    // Development allows private targets, so the guard's production answer is
+    // stubbed (prod Z9E2f4hg).
+    const fetchFile = spyOn(directFetch, "fetchDirectFile").mockResolvedValue({
+      ok: false,
+      evidence: {
+        outcome: "ssrf-refused",
+        refusal: PRIVATE_ADDRESS_REFUSAL,
+        deadlineMs: 5000,
+        elapsedMs: 1,
+        startedAt: new Date(0).toISOString(),
+        phase: "target-request",
+      },
+    });
+    try {
+      const result = await run(
+        { inputMediaUrl: "https://192.168.1.20/photo.png", aspectRatio: "1:1" },
+        owner.user,
+      );
+      expect(result.success ? "" : result.message).toContain(
+        "private or local",
+      );
+      expect(result.success ? null : httpFailureSource(result)).toMatchObject({
+        evidence: { referenceFailure: "public-url-private-address" },
+      });
+    } finally {
+      fetchFile.mockRestore();
+    }
   }, 60_000);
 
   it("refuses another user's image", async () => {

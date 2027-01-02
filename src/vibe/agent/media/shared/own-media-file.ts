@@ -19,6 +19,7 @@ import {
   fail,
 } from "next-vibe/core/route/response.schema";
 import { parseError } from "next-vibe/core/utils/parse-error";
+import { PRIVATE_ADDRESS_REFUSAL } from "next-vibe/core/utils/ssrf-guard";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import { withRouteFailureSource } from "next-vibe/logger/security-event";
 import type { EndpointLogger } from "next-vibe/logger/types";
@@ -36,6 +37,7 @@ import {
 import {
   type MediaReferenceFailureHandler,
   ownFilePathsOfCurrentChat,
+  PRIVATE_ADDRESS_REFERENCE,
   resolveMediaSource,
 } from "./media-generation";
 import {
@@ -275,7 +277,9 @@ async function loadPublicMediaUrl(params: {
   );
   if (!fetched.ok) {
     onFailure?.(
-      `public-url-${fetched.evidence.outcome}`,
+      fetched.evidence.refusal === PRIVATE_ADDRESS_REFUSAL
+        ? PRIVATE_ADDRESS_REFERENCE
+        : `public-url-${fetched.evidence.outcome}`,
       undefined,
       fetched.evidence.status,
     );
