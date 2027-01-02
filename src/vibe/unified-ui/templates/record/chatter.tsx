@@ -11,6 +11,7 @@ import { Fragment, type JSX, type ReactNode, useState } from "react";
 import type { CountryLanguage } from "../../../core/i18n/core/config";
 import { toIntlLocale } from "../../../core/i18n/core/language-utils";
 import { cn } from "../../_shared/cn";
+import { formatDocDate } from "../../_shared/format-money";
 import { scopedTranslation } from "./i18n";
 
 export interface RecordChatterEvent {
@@ -131,7 +132,6 @@ export function RecordChatter({
   const { t } = scopedTranslation.scopedT(locale);
   const intl = toIntlLocale(locale);
   const time = new Intl.DateTimeFormat(intl, { timeStyle: "short" });
-  const day = new Intl.DateTimeFormat(intl, { dateStyle: "medium" });
   const number = new Intl.NumberFormat(intl);
   // Captured once per mount so render stays pure.
   const [now] = useState(() => Date.now());
@@ -180,7 +180,7 @@ export function RecordChatter({
                 ? t("today")
                 : key === yesterday
                   ? t("yesterday")
-                  : day.format(group.date);
+                  : formatDocDate(group.date, locale);
             return (
               <Fragment key={group.key}>
                 <Li

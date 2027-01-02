@@ -275,7 +275,9 @@ export function EstimateListWidget(): JSX.Element {
             <Span className="font-semibold">
               {money(row.total, row.currency)}
             </Span>
-            {row.companyName && <Span>{row.companyName}</Span>}
+            {!data?.selectedCompanyId && row.companyName && (
+              <Span>{row.companyName}</Span>
+            )}
             {row.validUntil && (
               <Span>
                 {t("widget.valid")} {formatDocDate(row.validUntil, locale)}

@@ -1,9 +1,9 @@
 export const translations = {
   figureNames: {
-    progress: "Bank lines matched so far",
-    total: "All bank lines",
-    matched: "Matched bank lines",
-    open: "Unmatched bank lines",
+    progress: "Bank transactions matched so far",
+    total: "All bank transactions",
+    matched: "Matched bank transactions",
+    open: "Unmatched bank transactions",
   },
   workList: {
     start: "Review payments ({{count}})",
@@ -13,7 +13,7 @@ export const translations = {
     check: "Check",
     none: "No match yet",
     maybe: "Could be: {{target}}",
-    suggestion: "Suggested answer",
+    suggestion: "Belongs to",
     accept: "Accept",
     acceptMany: "Accept {{count}} suggestions",
     review: "Review suggestion",
@@ -31,7 +31,7 @@ export const translations = {
   },
   adjustment: {
     confirmHint:
-      "Confirm to link the bank line and post the adjustments shown above.",
+      "Confirm to link the bank transaction and post the adjustments shown above.",
     autoMatch: "Match verified supplier payments automatically",
     autoMatched: "Matched automatically",
     followup: "Bank statement follow-up",
@@ -62,7 +62,7 @@ export const translations = {
     journal: "Adjustment journal",
     kind: "Match type",
     fxDifference: "FX gain or loss",
-    release: "Undo assignment",
+    release: "Unmatch",
     releaseHint:
       "Release this link and reverse its posted adjustment in an open period.",
     releaseSuccess: "Bank match released",
@@ -145,7 +145,7 @@ export const translations = {
     company: "Company",
     account: "Bank account",
     csv: "Bank statement",
-    line: "Bank line",
+    line: "Bank transaction",
     transactionId: "Transaction ID",
     bookedDate: "Booking date",
     amount: "Amount",
@@ -200,7 +200,7 @@ export const translations = {
     allMatchedHint:
       "Every imported line on this bank account is reconciled. Switch to All to review matched lines.",
     showAllLines: "Show all lines",
-    pickLineTitle: "Choose a bank line to match",
+    pickLineTitle: "Choose a bank transaction to match",
     pickLineHint:
       "Open Bank transactions and choose an unmatched statement line.",
     search: "Search",
@@ -224,7 +224,7 @@ export const translations = {
     importShort: "Import",
     importAction: "Import statement",
     connectionsAction: "Connected banks",
-    listAction: "Show bank lines",
+    listAction: "Show bank transactions",
     back: "Back",
     previous: "Previous",
     next: "Next",
@@ -251,7 +251,7 @@ export const translations = {
       description: "Your company role does not allow this action.",
     },
     notFound: {
-      title: "Bank line or account unavailable",
+      title: "Bank transaction or account unavailable",
       description: "Check the selected company and bank account.",
     },
     server: {
@@ -289,7 +289,7 @@ export const translations = {
     closingDifference: "Closing difference",
     openingLedger: "Review opening ledger entries",
     periodLedger: "Review ledger entries for this period",
-    reviewUnmatched: "Review unmatched bank lines",
+    reviewUnmatched: "Review unmatched bank transactions",
     differenceHint:
       "Differences show the bank balance minus the ledger balance. Check older entries if the opening balances differ.",
   },
@@ -332,7 +332,7 @@ export const translations = {
     confirmation:
       "Nothing was saved. Send the same call again with confirm set to true.",
     splitTotalMismatch:
-      "Split allocations must add up to the exact bank line amount.",
+      "Split allocations must add up to the exact bank transaction amount.",
     discountAccount:
       "Account {{code}} for discounts received is switched off. Switch it on in the chart of accounts, then match the line again.",
     splitMissingRate:
@@ -372,7 +372,7 @@ export const translations = {
     previewAction: "Preview matches",
     applyAction: "Apply matches",
     previewBanner: "Preview found {{count}} unambiguous matches.",
-    appliedBanner: "Matched {{count}} bank lines automatically.",
+    appliedBanner: "Matched {{count}} bank transactions automatically.",
     skippedHint: "{{count}} ambiguous lines skipped for manual review.",
     matchedCount: "Matched",
     invoiceMatches: "Invoices",
@@ -434,8 +434,8 @@ export const translations = {
   list: {
     title: "Bank transactions",
     description:
-      "Review imported bank lines and link them to posted journal entries.",
-    success: "Bank lines loaded",
+      "Review imported bank transactions and link them to posted journal entries.",
+    success: "Bank transactions loaded",
   },
   candidates: {
     title: "Match bank transaction",
@@ -445,8 +445,8 @@ export const translations = {
   },
   match: {
     title: "Confirm bank match",
-    description: "Link this bank line to its posted journal entry.",
-    success: "Bank line matched",
+    description: "Link this bank transaction to its posted journal entry.",
+    success: "Bank transaction matched",
   },
   reconcile: {
     linkDocument: "Link invoice",
@@ -483,7 +483,7 @@ export const translations = {
     skip: "Skip",
     otherwise: "Without a receipt or invoice",
     backToList: "Back to transactions",
-    undoing: "Undoing assignment…",
+    undoing: "Unmatching…",
     chooseCategory: "Choose what the payment was for to enable booking.",
     suggestedCategory:
       "We suggested this category based on the payment description. You can change it.",
@@ -498,7 +498,7 @@ export const translations = {
     reasons: {
       amount: "Same amount",
       date: "Date within 3 days",
-      counterparty: "Counterparty matches",
+      counterparty: "Name matches",
       reference: "Reference in text",
     },
   },

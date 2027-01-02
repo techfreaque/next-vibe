@@ -16,7 +16,7 @@ export const translations: typeof enTranslations = {
     check: "Periksa",
     none: "Belum ada yang cocok",
     maybe: "Mungkin: {{target}}",
-    suggestion: "Usulan pencocokan",
+    suggestion: "Cocok dengan",
     accept: "Terima",
     acceptMany: "Terima {{count}} usulan",
     review: "Periksa saran",

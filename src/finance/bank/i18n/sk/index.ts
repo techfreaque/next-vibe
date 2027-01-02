@@ -15,7 +15,7 @@ export const translations: typeof enTranslations = {
     check: "Skontrolovať",
     none: "Zatiaľ sa nenašla zhoda",
     maybe: "Mohlo by sedieť: {{target}}",
-    suggestion: "Navrhované priradenie",
+    suggestion: "Patrí k",
     accept: "Prijať",
     acceptMany: "Prijať návrhy ({{count}})",
     review: "Skontrolovať návrh",

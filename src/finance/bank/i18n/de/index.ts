@@ -15,7 +15,7 @@ export const translations: typeof enTranslations = {
     check: "Prüfen",
     none: "Noch kein Treffer",
     maybe: "Könnte passen: {{target}}",
-    suggestion: "Vorgeschlagene Zuordnung",
+    suggestion: "Gehört zu",
     accept: "Übernehmen",
     acceptMany: "{{count}} Vorschläge übernehmen",
     review: "Vorschlag prüfen",

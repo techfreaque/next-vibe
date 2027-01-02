@@ -40,7 +40,7 @@ export const translations = {
       description: "Your company role does not allow this action.",
     },
     notFound: {
-      title: "Bank line or account unavailable",
+      title: "Bank transaction or account unavailable",
       description: "Check the selected company and bank account.",
     },
     server: {
@@ -206,7 +206,7 @@ export const translations = {
     matches: "Matches",
     off: "Off by {{amount}}",
     formula:
-      "Bank change = booked + private + not booked yet. Not booked yet covers bank lines without a booking and payments waiting for your review.",
+      "Bank change = booked + private + not booked yet. Not booked yet covers bank transactions without a booking and payments waiting for your review.",
     noFeeds: "No bank feed set up",
     noFeedsHint:
       "Connect a bank under Bank accounts. The balance check starts with the first sync.",

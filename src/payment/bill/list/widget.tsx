@@ -607,7 +607,9 @@ export function BillListWidget(): JSX.Element {
         const meta = (
           <>
             {amount}
-            {row.companyName && <Span>{row.companyName}</Span>}
+            {!data?.selectedCompanyId && row.companyName && (
+              <Span>{row.companyName}</Span>
+            )}
             {row.dueDate && (
               <Span>
                 {t("widget.due")} {formatDocDate(row.dueDate, locale)}

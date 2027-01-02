@@ -15,7 +15,7 @@ export const translations: typeof enTranslations = {
     check: "जाँचें",
     none: "अभी कोई मेल नहीं मिला",
     maybe: "शायद यह: {{target}}",
-    suggestion: "सुझाया गया मिलान",
+    suggestion: "किससे जुड़ा है",
     accept: "स्वीकार करें",
     acceptMany: "{{count}} सुझाव स्वीकार करें",
     review: "सुझाव जाँचें",
