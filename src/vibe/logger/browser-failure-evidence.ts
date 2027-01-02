@@ -52,8 +52,24 @@ interface ObservedMediaPlay {
 
 let recentPlays: ObservedMediaPlay[] = [];
 
-/** Media playback events do not bubble, so observe them in the capture phase. */
+function recordInterruption(
+  target: HTMLMediaElement,
+  event: MediaInterruptionEvent,
+): void {
+  const play = recentPlays.find(({ element }) => element.deref() === target);
+  if (play) {
+    play.interruption = { event, at: performance.now() };
+  }
+}
+
+/**
+ * Media events do not bubble, so plays are observed in the capture phase. The
+ * player that stops is often one already taken off the page, whose events never
+ * reach the window (prod qxYw4tOHpLz7uNsZ): those are heard on the player.
+ */
 export function observeMediaPlays(): () => void {
+  const watched = new WeakSet<HTMLMediaElement>();
+  let isStopped = false;
   const stopPlay = addWindowListener(
     "play",
     (event) => {
@@ -68,6 +84,16 @@ export function observeMediaPlays(): () => void {
           },
           ...recentPlays.filter(({ element }) => element.deref() !== target),
         ].slice(0, MEDIA_PLAY_LIMIT);
+        if (!watched.has(target)) {
+          watched.add(target);
+          for (const interruption of MEDIA_INTERRUPTION_EVENTS) {
+            target.addEventListener(interruption, () => {
+              if (!isStopped) {
+                recordInterruption(target, interruption);
+              }
+            });
+          }
+        }
       }
     },
     true,
@@ -84,26 +110,10 @@ export function observeMediaPlays(): () => void {
     },
     true,
   );
-  const stopInterruptions = MEDIA_INTERRUPTION_EVENTS.map((event) =>
-    addWindowListener(
-      event,
-      ({ target }) => {
-        const play = recentPlays.find(
-          ({ element }) => element.deref() === target,
-        );
-        if (play) {
-          play.interruption = { event, at: performance.now() };
-        }
-      },
-      true,
-    ),
-  );
   return () => {
+    isStopped = true;
     stopPlay();
     stopPlaying();
-    for (const stop of stopInterruptions) {
-      stop();
-    }
   };
 }
 

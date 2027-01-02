@@ -254,3 +254,18 @@ it("knows a start the browser's own controls cancelled from a player that failed
   expect(cancelledNativeStart()).toBeNull();
   stop();
 });
+
+it("hears a player that was taken off the page before it began (prod qxYw4tOHpLz7uNsZ)", () => {
+  const stop = observeMediaPlays();
+  const video = dom.window.document.createElement("video");
+  video.controls = true;
+  dom.window.document.body.append(video);
+  video.dispatchEvent(new dom.window.Event("play"));
+  video.remove();
+  video.dispatchEvent(new dom.window.Event("pause"));
+  expect(cancelledNativeStart()).toMatchObject({
+    connected: false,
+    interruptionEvent: "pause",
+  });
+  stop();
+});
