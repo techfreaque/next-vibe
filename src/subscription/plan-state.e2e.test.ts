@@ -376,7 +376,7 @@ describe("E2E: credits pages and the state of the plan", () => {
         await row.click();
         for (const button of [
           page.locator("[data-hydrated]").getByTestId("pack-buy"),
-          picker.getByRole("button", { name: /\d{3}/ }),
+          picker.getByTestId("plan-change"),
         ]) {
           await button.waitFor();
           const lines = await button.evaluate((element) => {
