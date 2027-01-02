@@ -25,6 +25,7 @@ import {
 import { z } from "zod";
 
 import type { ToolCall } from "../../../chat/db";
+import { chatMediaNames } from "../../../chat/storage/chat-media-names";
 import { IMAGE_CONCAT_ALIAS } from "../../../media/image-concat/constants";
 import { IMAGE_CROP_ALIAS } from "../../../media/image-crop/constants";
 import { parseAspectRatio } from "../../../media/image-generation/aspect-ratio";
@@ -476,6 +477,7 @@ export async function logValidationFailure(
     .digest("base64url")
     .slice(0, 12);
   const wireHost = wire?.host?.trim();
+  const chatMedia = chatMediaNames(state.p.toolExecutionContext);
   const metadata = {
     model: state.p.model,
     modelFamily: modelFamily(state.p.model),
@@ -521,6 +523,11 @@ export async function logValidationFailure(
         .join(", "),
       aspectRatioFormat,
       promptChars,
+      // Whether a refused file name had any file to mean (prod FOfRQ-4I:
+      // incognito turns are not stored, so nothing else says it).
+      chatFileCount: chatMedia?.files().length,
+      unreadableAttachmentCount: chatMedia?.unreadableAttachmentCount,
+      historyExpected: !state.p.isIncognito,
       mediaModelArgument: targetFields?.mediaModelArgument,
       unknownFieldCount: targetFields?.unrecognizedFieldCount,
       // The evidence ring keeps primitives. Retain the scrubbed field names

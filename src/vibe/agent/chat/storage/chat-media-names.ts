@@ -294,6 +294,7 @@ export class ChatMediaNames {
   private readonly byPath = new Map<string, ChatMediaFile>();
   private readonly readable = new Map<string, Promise<string | null>>();
   private readonly missing = new Set<string>();
+  private readonly unreadableAttachments = new Set<string>();
 
   constructor(
     private readonly user: JwtPayloadType,
@@ -313,6 +314,11 @@ export class ChatMediaNames {
       ...newestFirst.filter(({ sharedHere }) => sharedHere),
       ...newestFirst.filter(({ sharedHere }) => !sharedHere),
     ];
+  }
+
+  /** Attachments the history names but this turn could not open. */
+  get unreadableAttachmentCount(): number {
+    return this.unreadableAttachments.size;
   }
 
   /** The user sent or a tool made this file now: it is the newest one. */
@@ -462,16 +468,22 @@ export class ChatMediaNames {
         : input.url;
       const inline = base64MediaHeader(path);
       if (!inline || !/^(?:image|video|audio)\//.test(inline.mimeType)) {
+        // Incognito history can name a file whose bytes the browser dropped.
+        this.unreadableAttachments.add(input.url || input.filename);
         return null;
       }
       return this.add(path, extension, path, inline.mimeType);
     }
-    return this.link(
+    const file = await this.link(
       input.url,
       input.mimeType,
       mediaExtension(input.url) ?? extension,
       "attachment",
     );
+    if (!file) {
+      this.unreadableAttachments.add(input.url);
+    }
+    return file;
   }
 
   shareAttachment(file: ChatMediaFile, filename: string): ChatMediaFile {

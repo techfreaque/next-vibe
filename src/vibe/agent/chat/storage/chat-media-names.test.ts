@@ -79,6 +79,15 @@ describe("chat media names", () => {
     }
   });
 
+  it("counts an attachment whose bytes the browser no longer sends", async () => {
+    const chat = names();
+    const dropped = { url: "", filename: "a.png", mimeType: "image/png" };
+    expect(await chat.attachment(dropped)).toBeNull();
+    expect(await chat.attachment(dropped)).toBeNull();
+    expect(chat.files()).toHaveLength(0);
+    expect(chat.unreadableAttachmentCount).toBe(1);
+  });
+
   it("says nothing to a model that can call no media tool", () => {
     expect(new ChatMediaNames(viewer, "en-GLOBAL", logger, false).modelNote()).toBe("");
   });
