@@ -21,6 +21,7 @@ import { IntelligenceLevelDB } from "../../../skills/enum";
 
 export type MediaWish =
   | "cheaper"
+  | "cheaperWithPicture"
   | "better"
   | "fromText"
   | "withSound"
@@ -32,24 +33,28 @@ export interface MediaChoice<TModel> {
 }
 
 /**
- * At most one model per wish. "better" and the special wishes keep the content
- * level of the set model where one exists, so that an uncensored wish does not
- * land on a model that refuses it.
+ * At most one model per wish. Every wish keeps the content level of the set
+ * model where one exists, so that an uncensored wish does not land on a model
+ * that refuses it. `pictureOnly` models cannot start from text: one is named
+ * when it is the only cheaper one at that level.
  */
 function choices<TModel extends ModelOptionBase>(
   set: TModel,
   usable: readonly TModel[],
   priceOf: (model: TModel) => number,
   special: [MediaWish, (model: TModel) => boolean][],
+  pictureOnly: readonly TModel[] = [],
 ): MediaChoice<TModel>[] {
-  const others = usable
-    .filter(
-      (model) =>
-        model.id !== set.id &&
-        model.adminOnly !== true &&
-        !isLegacyModel(model),
-    )
-    .toSorted((a, b) => priceOf(a) - priceOf(b));
+  const offerable = (pool: readonly TModel[]): TModel[] =>
+    pool
+      .filter(
+        (model) =>
+          model.id !== set.id &&
+          model.adminOnly !== true &&
+          !isLegacyModel(model),
+      )
+      .toSorted((a, b) => priceOf(a) - priceOf(b));
+  const others = offerable(usable);
   const sameContent = others.filter((model) => model.content === set.content);
   const rank = (model: TModel): number =>
     IntelligenceLevelDB.indexOf(model.intelligence);
@@ -57,12 +62,25 @@ function choices<TModel extends ModelOptionBase>(
     pool
       .filter((model) => rank(model) > rank(set))
       .toSorted((a, b) => rank(b) - rank(a) || priceOf(a) - priceOf(b))[0];
+  const cheaper = (pool: TModel[]): TModel | undefined =>
+    pool.find((model) => priceOf(model) < priceOf(set));
+  const cheaperSame = cheaper(sameContent);
   const byWish: [MediaWish, TModel | undefined][] = [
     ...special.map(([wish, fits]): [MediaWish, TModel | undefined] => [
       wish,
       sameContent.find(fits),
     ]),
-    ["cheaper", others.find((model) => priceOf(model) < priceOf(set))],
+    ["cheaper", cheaperSame ?? cheaper(others)],
+    [
+      "cheaperWithPicture",
+      cheaperSame
+        ? undefined
+        : cheaper(
+            offerable(pictureOnly).filter(
+              (model) => model.content === set.content,
+            ),
+          ),
+    ],
     ["better", better(sameContent) ?? better(others)],
   ];
   const result: MediaChoice<TModel>[] = [];
@@ -119,17 +137,18 @@ export function videoChoices(
     "longer",
     (model): boolean => longestClip(model) > longestClip(set),
   ]);
+  const generators = available.filter(
+    (model) =>
+      !isRetiredVideoModel(model.id) &&
+      // These change a finished video: a text alone gives them nothing to do.
+      !model.inputs.includes("video") &&
+      !model.inputs.includes("audio"),
+  );
   return choices(
     set,
-    available.filter(
-      (model) =>
-        !isRetiredVideoModel(model.id) &&
-        !videoGenModelRequiresImage(model.id) &&
-        // These change a finished video: a text alone gives them nothing to do.
-        !model.inputs.includes("video") &&
-        !model.inputs.includes("audio"),
-    ),
+    generators.filter((model) => !videoGenModelRequiresImage(model.id)),
     (model) => clipSizes(model)[0]?.credits ?? 0,
     special,
+    generators.filter((model) => videoGenModelRequiresImage(model.id)),
   );
 }

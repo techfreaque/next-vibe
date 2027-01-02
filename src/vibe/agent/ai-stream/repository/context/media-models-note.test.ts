@@ -114,6 +114,24 @@ describe("the other choices beside the set video model", () => {
     expect(text).toContain(`model "${String(cheaper?.model.id)}"`);
   });
 
+  // Prod 2027-01-02 6AiN7dB: the only cheaper offer was a model that refused.
+  it("offers an uncensored wish a cheaper model that does not refuse it", () => {
+    const set = getVideoGenModelById(VideoGenModelId.WAN_3_0_UNCENSORED);
+    if (!set) {
+      throw new Error("default video model missing");
+    }
+    const offered = videoChoices(set, videoGenModelOptions);
+    const withPicture = offered.find(({ wishes }) =>
+      wishes.includes("cheaperWithPicture"),
+    );
+    expect(withPicture?.model.content).toBe(set.content);
+    expect(
+      note({ video: set, choices: { video: offered } }),
+    ).toContain(
+      `(cheaper, only with a picture to animate): model "${String(withPicture?.model.id)}"`,
+    );
+  });
+
   it("offers a model without a picture when the set one needs one", () => {
     const set = model(VideoGenModelId.WAN_2_2_ENHANCED_UNCENSORED);
     const fromText = videoChoices(set, videoGenModelOptions).find(

@@ -96,6 +96,7 @@ function clipFacts(model: VideoGenModelOption): string {
 
 const WISH_WORDS: Record<MediaWish, string> = {
   cheaper: "cheaper",
+  cheaperWithPicture: "cheaper, only with a picture to animate",
   better: "better",
   fromText: "a video without a picture",
   withSound: "with sound",
