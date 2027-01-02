@@ -48,6 +48,8 @@ export function SampleStage({
         "[&_kbd]:hidden",
         // The title stands on the same line as the page below it.
         "lg:[&_[data-control-panel]]:px-4",
+        // What finishes the job is in view from the start, however long the form.
+        "[&_[data-form-actions]]:sticky [&_[data-form-actions]]:bottom-0 [&_[data-form-actions]]:z-10 [&_[data-form-actions]]:bg-card",
         className,
       )}
     >

@@ -137,6 +137,7 @@ function convertAnimationPropsToMoti(
         y?: number;
         rotate?: number;
         width?: string | number;
+        height?: string | number;
       }
     | string
     | boolean,
@@ -183,6 +184,9 @@ function convertAnimationPropsToMoti(
   // Map width (native supports number or string)
   if (props.width !== undefined) {
     result.width = props.width;
+  }
+  if (props.height !== undefined) {
+    result.height = props.height;
   }
 
   return result;

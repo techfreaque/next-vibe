@@ -39,6 +39,7 @@ export type MotionDivProps = {
   initial?:
     | {
         width?: string | number;
+        height?: string | number;
         left?: string | number;
         opacity?: number;
         scale?: number;
@@ -51,6 +52,7 @@ export type MotionDivProps = {
   animate?:
     | {
         width?: string | number;
+        height?: string | number;
         left?: string | number;
         opacity?: number;
         scale?: number;
@@ -62,6 +64,7 @@ export type MotionDivProps = {
   exit?:
     | {
         width?: string | number;
+        height?: string | number;
         left?: string | number;
         opacity?: number;
         scale?: number;

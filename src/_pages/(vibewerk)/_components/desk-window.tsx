@@ -27,6 +27,7 @@ import { useCallback, useEffect, useState } from "react";
 import { scopedTranslation } from "../i18n";
 import { Window } from "./app-window";
 import type { Field } from "./fields";
+import { FollowHeight } from "./follow-height";
 import { THEME } from "./frame";
 import { SampleStage, type SampleStart } from "./sample-company/stage";
 import type { SiteApp } from "./site-app";
@@ -55,13 +56,11 @@ export function placeOf(id: string): Place | undefined {
 const SIZES = {
   letter: {
     width: 800,
-    className:
-      "md:h-[min(37rem,calc(100dvh-4rem))] md:w-[min(50rem,calc(100vw-4rem))]",
+    className: "md:w-[min(50rem,calc(100vw-4rem))]",
   },
   table: {
     width: 1120,
-    className:
-      "md:h-[min(47rem,calc(100dvh-4rem))] md:w-[min(70rem,calc(100vw-4rem))]",
+    className: "md:w-[min(70rem,calc(100vw-4rem))]",
   },
 } as const;
 /** What the app says stands at the foot of the window, not in a far corner. */
@@ -211,54 +210,56 @@ export function DeskWindow({
           animate={leaving && !still ? { ...away, opacity: 1 } : open}
           transition={flight}
           className={cn(
-            "pointer-events-auto relative h-full w-full",
+            "pointer-events-auto relative h-full w-full md:h-auto",
             size.className,
           )}
         >
-          <Window
-            icon={<AppTile app={app} size="small" />}
-            name={app.name}
-            task={"job" in start && onDone ? face : undefined}
-            note={t("sample.note")}
-            end={
-              <Button
-                variant="ghost"
-                aria-label={t("desk.back")}
-                onClick={leave}
-                className="-mr-2 size-11 shrink-0 p-0"
-              >
-                <X className="size-5" />
-              </Button>
-            }
-            className="flex h-full flex-col border-0 max-md:rounded-none"
-          >
-            <DialogTitle className="sr-only">{face}</DialogTitle>
-            <SampleStage
-              locale={locale}
-              company={company}
-              start={start}
-              // A job that came from a note takes the note with it.
-              onDone={onDone && finish}
-              className="flex-1"
-            />
-            {finished && (
-              <Div className="flex shrink-0 flex-wrap items-center justify-between gap-x-6 gap-y-3 border-t border-border bg-muted px-5 py-4 max-sm:flex-col max-sm:items-stretch max-sm:text-center">
-                <P
-                  aria-live="polite"
-                  className="text-xl leading-tight font-bold [font-family:'Bricolage_Grotesque_Variable',var(--font-sans)]"
-                >
-                  {result}
-                </P>
+          <FollowHeight floats={screenWidth >= FLOATS_FROM} still={still}>
+            <Window
+              icon={<AppTile app={app} size="small" />}
+              name={app.name}
+              task={"job" in start && onDone ? face : undefined}
+              note={t("sample.note")}
+              end={
                 <Button
-                  id={AWAY_ID}
+                  variant="ghost"
+                  aria-label={t("desk.back")}
                   onClick={leave}
-                  className="h-12 px-6 text-base font-semibold"
+                  className="-mr-2 size-11 shrink-0 p-0"
                 >
-                  {finishLabel ?? t("desk.away")}
+                  <X className="size-5" />
                 </Button>
-              </Div>
-            )}
-          </Window>
+              }
+              className="flex min-h-0 flex-auto flex-col border-0 shadow-none max-md:rounded-none"
+            >
+              <DialogTitle className="sr-only">{face}</DialogTitle>
+              <SampleStage
+                locale={locale}
+                company={company}
+                start={start}
+                // A job that came from a note takes the note with it.
+                onDone={onDone && finish}
+                className="flex-auto md:min-h-64"
+              />
+              {finished && (
+                <Div className="flex shrink-0 flex-wrap items-center justify-between gap-x-6 gap-y-3 border-t border-border bg-muted px-5 py-4 max-sm:flex-col max-sm:items-stretch max-sm:text-center">
+                  <P
+                    aria-live="polite"
+                    className="text-xl leading-tight font-bold [font-family:'Bricolage_Grotesque_Variable',var(--font-sans)]"
+                  >
+                    {result}
+                  </P>
+                  <Button
+                    id={AWAY_ID}
+                    onClick={leave}
+                    className="h-12 px-6 text-base font-semibold"
+                  >
+                    {finishLabel ?? t("desk.away")}
+                  </Button>
+                </Div>
+              )}
+            </Window>
+          </FollowHeight>
           {/* The paper of the note. It covers the app until it has its full size. */}
           <MotionDiv
             initial={{ opacity: still ? 0 : 1 }}
