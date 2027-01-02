@@ -13,6 +13,7 @@ import { requestField } from "next-vibe/unified-ui/_shared/utils-i18n";
 import { z } from "zod";
 
 import { accountingDateSchema } from "@/chart-of-accounts/shared/calendar-date";
+import { lineShapeInput } from "@/finance/line-shape";
 
 import { scopedTranslation } from "../create/i18n";
 
@@ -29,6 +30,7 @@ export const estimateDraftLineSchema = z
       .optional(),
     taxRate: z.coerce.number().min(0).max(1).default(0),
     sortOrder: z.coerce.number().int().nonnegative().optional(),
+    ...lineShapeInput,
   })
   .refine(
     ({ productId, unitPrice }) =>

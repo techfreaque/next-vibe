@@ -8,6 +8,7 @@ import "server-only";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 
 import type { LedgerTransaction } from "@/chart-of-accounts/shared/ledger-write";
+import { type LineShape, lineShape } from "@/finance/line-shape";
 import { estimateProductScope } from "@/payment/estimate/shared/draft";
 import { resolveUnitPrice } from "@/sales/pricelist/shared/pricing";
 import type { LINE_SETTLEMENT_V1 } from "@/tax/line-settlement";
@@ -18,7 +19,7 @@ import { calculateInvoiceLine } from "./amounts";
 
 const LIMIT = 100_000_000;
 
-export interface InvoiceLineInput {
+export interface InvoiceLineInput extends LineShape {
   description: string;
   productId?: string | null;
   quantity: number;
@@ -29,12 +30,13 @@ export interface InvoiceLineInput {
   dimensionId?: string | null;
 }
 
-export type PreparedInvoiceLine = ReturnType<typeof calculateInvoiceLine> & {
-  description: string;
-  productId: string | null;
-  revenueAccountId: string | null;
-  dimensionId: string | null;
-};
+export type PreparedInvoiceLine = ReturnType<typeof calculateInvoiceLine> &
+  Required<LineShape> & {
+    description: string;
+    productId: string | null;
+    revenueAccountId: string | null;
+    dimensionId: string | null;
+  };
 
 export async function prepareInvoiceLine(
   tx: LedgerTransaction,
@@ -108,6 +110,7 @@ export async function prepareInvoiceLine(
   return {
     line: {
       ...amounts,
+      ...lineShape(line),
       description: line.description,
       productId: line.productId ?? null,
       revenueAccountId: line.revenueAccountId ?? null,

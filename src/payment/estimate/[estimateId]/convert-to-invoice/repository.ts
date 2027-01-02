@@ -23,6 +23,7 @@ import { lockLedgerCompany } from "@/chart-of-accounts/shared/ledger-write";
 import { contactPartners } from "@/contacts/db";
 import { getDocumentAccess } from "@/finance/document-company-scope";
 import { nextCompanyInvoiceSequence } from "@/finance/document-number";
+import { lineShape } from "@/finance/line-shape";
 import { salesOrders } from "@/sales/db";
 import {
   SalesInvoiceMode,
@@ -260,6 +261,7 @@ export class EstimateConvertToInvoiceRepository {
               taxRate: l.taxRate,
               taxAmount: l.taxAmount,
               lineTotal: l.lineTotal,
+              ...lineShape(l),
               sortOrder: l.sortOrder ?? 0,
             })),
           );

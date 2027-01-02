@@ -28,6 +28,7 @@ import { CompanyMemberRole } from "@/companies/enum";
 import { contactPartners } from "@/contacts/db";
 import { canManageCompanyDocuments } from "@/finance/document-company-scope";
 import { nextCompanyInvoiceSequence } from "@/finance/document-number";
+import { type LineShape, lineShape } from "@/finance/line-shape";
 import { paymentInvoiceLines, paymentInvoices } from "@/payment/db";
 import { InvoiceStatus } from "@/payment/enum";
 import { calculateInvoiceLine } from "@/payment/invoice/line/shared/amounts";
@@ -62,7 +63,7 @@ import type {
   SalesOrderInvoiceResponseOutput,
 } from "./definition";
 
-interface DraftLine {
+interface DraftLine extends LineShape {
   description: string;
   productId: string | null;
   quantity: number;
@@ -300,6 +301,7 @@ export class SalesOrderInvoiceRepository {
                   line.discountPercent,
                 ),
                 taxRate: line.taxRate,
+                ...lineShape(line),
               });
             }
           }
@@ -367,6 +369,7 @@ export class SalesOrderInvoiceRepository {
           description: line.description,
           productId: line.productId,
           sortOrder,
+          ...lineShape(line),
           ...calculateInvoiceLine(line, settlement),
         }));
         const regime = await getCompanyTaxRegime(tx, companyId, new Date());

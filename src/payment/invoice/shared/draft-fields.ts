@@ -14,6 +14,7 @@ import { requestField } from "next-vibe/unified-ui/_shared/utils-i18n";
 import { z } from "zod";
 
 import { accountingDateSchema } from "@/chart-of-accounts/shared/calendar-date";
+import { lineShapeInput } from "@/finance/line-shape";
 import { VatTreatment, VatTreatmentDB } from "@/tax/compliance/enum";
 
 import { scopedTranslation } from "../create/i18n";
@@ -153,6 +154,7 @@ export const invoiceDraftLineSchema = z.object({
   taxRate: z.number().min(0).max(1),
   revenueAccountId: z.uuid().optional(),
   dimensionId: z.uuid().optional(),
+  ...lineShapeInput,
 });
 
 export const invoiceDraftErrorTypes = {

@@ -38,6 +38,9 @@ import {
   uuid,
 } from "drizzle-orm/pg-core";
 
+import { lineShapeColumns } from "@/finance/line-columns";
+import { projects } from "@/projects/db";
+
 /**
  * Custom numeric type that returns numbers instead of strings
  * Used for monetary amounts in bill/estimate/invoice line tables
@@ -428,6 +431,7 @@ export const paymentInvoiceLines = pgTable("payment_invoice_lines", {
   taxRate: numericNumber("tax_rate").notNull().default(0),
   taxAmount: numericNumber("tax_amount").notNull().default(0),
   lineTotal: numericNumber("line_total").notNull().default(0),
+  ...lineShapeColumns(),
   sortOrder: integer("sort_order").notNull().default(0),
   createdAt: timestamp("created_at").defaultNow().notNull(),
   updatedAt: timestamp("updated_at").defaultNow().notNull(),
@@ -525,6 +529,10 @@ export const paymentEstimates = pgTable("payment_estimates", {
   declinedAt: timestamp("declined_at"),
   invoiceId: uuid("invoice_id"),
   metadata: jsonb("metadata"),
+  /** The project the quote is for. */
+  projectId: uuid("project_id").references(() => projects.id, {
+    onDelete: "set null",
+  }),
   createdAt: timestamp("created_at").defaultNow().notNull(),
   updatedAt: timestamp("updated_at").defaultNow().notNull(),
 });
@@ -545,6 +553,7 @@ export const paymentEstimateLines = pgTable("payment_estimate_lines", {
   taxRate: numericNumber("tax_rate").notNull().default(0),
   taxAmount: numericNumber("tax_amount").notNull().default(0),
   lineTotal: numericNumber("line_total").notNull().default(0),
+  ...lineShapeColumns(),
   sortOrder: integer("sort_order").notNull().default(0),
   createdAt: timestamp("created_at").defaultNow().notNull(),
   updatedAt: timestamp("updated_at").defaultNow().notNull(),

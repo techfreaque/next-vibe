@@ -8,6 +8,8 @@ import { EndpointErrorTypes } from "next-vibe/core/definition/enums";
 import { UserRole } from "next-vibe/identity/roles/enum";
 import { z } from "zod";
 
+import { lineShapeInput } from "@/finance/line-shape";
+
 export const salesAllowedRoles = [
   UserRole.ADMIN,
   UserRole.CUSTOMER,
@@ -62,6 +64,7 @@ export const salesLineInputSchema = z.object({
   unitPrice: z.number().nonnegative().max(99_999_999),
   discountPercent: z.number().min(0).max(100).default(0),
   taxRate: z.number().min(0).max(1).default(0),
+  ...lineShapeInput,
 });
 
 /** A quantity against one order line (deliveries and explicit invoicing). */

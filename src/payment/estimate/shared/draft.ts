@@ -14,6 +14,7 @@ import { UserRole, type UserRoleValue } from "next-vibe/identity/roles/enum";
 import type { LedgerTransaction } from "@/chart-of-accounts/shared/ledger-write";
 import { resolveDocumentCustomer } from "@/contacts/partner/shared/document-customer";
 import { canNameUserAsCustomer } from "@/finance/document-company-scope";
+import { type LineShape, lineShape } from "@/finance/line-shape";
 import { catalogProducts } from "@/products/db";
 import { resolveOrderLineUnitPrice } from "@/sales/pricelist/shared/pricing";
 import { TaxCalculator } from "@/tax/calculator";
@@ -35,15 +36,16 @@ export function estimateLine(
     unitPrice: number;
     taxRate?: number;
     sortOrder?: number;
-  },
+  } & LineShape,
   index: number,
   settlement?: typeof LINE_SETTLEMENT_V1,
 ):
-  | (ReturnType<typeof calculateInvoiceLine> & {
-      description: string;
-      productId: string | null;
-      sortOrder: number;
-    })
+  | (ReturnType<typeof calculateInvoiceLine> &
+      Required<LineShape> & {
+        description: string;
+        productId: string | null;
+        sortOrder: number;
+      })
   | null {
   const quantity = line.quantity ?? 1;
   const taxRate = line.taxRate ?? 0;
@@ -77,6 +79,7 @@ export function estimateLine(
     description: line.description.trim(),
     productId: line.productId ?? null,
     sortOrder: line.sortOrder ?? index,
+    ...lineShape(line),
     ...amounts,
   };
 }

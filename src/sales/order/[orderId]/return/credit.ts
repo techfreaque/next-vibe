@@ -16,6 +16,7 @@ import {
 import type { EndpointLogger } from "next-vibe/logger/types";
 import { z } from "zod";
 
+import { lineShape } from "@/finance/line-shape";
 import { CreditNoteCreateRepository } from "@/payment/credit-note/create/repository";
 import { paymentInvoiceLines, paymentInvoices } from "@/payment/db";
 import { InvoiceStatus } from "@/payment/enum";
@@ -180,6 +181,7 @@ export async function creditReturnedGoods(
         productId: source.productId,
         revenueAccountId: source.revenueAccountId,
         dimensionId: source.dimensionId,
+        ...lineShape(source),
       });
       returnedLineUnits[line.id] = units;
       left.set(line.id, (left.get(line.id) ?? 0) - units);

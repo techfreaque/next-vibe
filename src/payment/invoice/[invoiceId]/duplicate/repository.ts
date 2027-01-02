@@ -23,6 +23,7 @@ import { z } from "zod";
 import { lockLedgerCompany } from "@/chart-of-accounts/shared/ledger-write";
 import { getDocumentAccess } from "@/finance/document-company-scope";
 import { nextCompanyInvoiceSequence } from "@/finance/document-number";
+import { lineShape } from "@/finance/line-shape";
 
 import { paymentInvoiceLines, paymentInvoices } from "../../../db";
 import { InvoiceStatus } from "../../../enum";
@@ -156,6 +157,7 @@ export class InvoiceDuplicateRepository {
               taxRate: line.taxRate ?? 0,
               taxAmount: line.taxAmount,
               lineTotal: line.lineTotal,
+              ...lineShape(line),
               sortOrder: line.sortOrder ?? 0,
             });
             totalAmount += line.lineTotal;

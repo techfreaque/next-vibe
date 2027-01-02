@@ -37,6 +37,7 @@ import { companies } from "@/companies/db";
 import { CompanyMemberRole } from "@/companies/enum";
 import { CompanyAuthRepository } from "@/companies/repository";
 import { moveDealWithQuote } from "@/crm/opportunity/shared/quote";
+import { lineShape } from "@/finance/line-shape";
 import { salesOrders } from "@/sales/db";
 import { SalesOrderStatus } from "@/sales/enum";
 import {
@@ -267,6 +268,7 @@ export class EstimateAcceptRepository {
                   unitPrice: line.unitPrice,
                   discountPercent: 0,
                   taxRate: line.taxRate,
+                  ...lineShape(line),
                 })),
               });
               if (!created) {

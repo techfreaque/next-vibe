@@ -49,6 +49,7 @@ import {
 } from "@/finance/document-balance";
 import { getDocumentAccess } from "@/finance/document-company-scope";
 import { nextCompanyInvoiceSequence } from "@/finance/document-number";
+import { type LineShape, lineShape } from "@/finance/line-shape";
 import { readLegalSnapshot } from "@/tax/compliance/legal-snapshot";
 import { getLineSettlementPolicy } from "@/tax/line-settlement";
 import { CompanyTaxRegime } from "@/tax/regime/enum";
@@ -71,7 +72,7 @@ import type {
 import { scopedTranslation } from "./i18n";
 
 /** One line to credit, with positive amounts settled to the cent. */
-interface CreditedLine {
+interface CreditedLine extends LineShape {
   description: string;
   quantity: number;
   unitPrice: number;
@@ -271,6 +272,7 @@ export class CreditNoteCreateRepository {
           productId: line.productId,
           revenueAccountId: line.revenueAccountId,
           dimensionId: line.dimensionId,
+          ...lineShape(line),
         }))
       : data.lineItems?.length
         ? data.lineItems.map((line) => {
@@ -303,6 +305,7 @@ export class CreditNoteCreateRepository {
             productId: line.productId,
             revenueAccountId: line.revenueAccountId,
             dimensionId: line.dimensionId,
+            ...lineShape(line),
           }));
 
     const grossCents = Math.round(

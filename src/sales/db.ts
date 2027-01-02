@@ -20,6 +20,9 @@ import { createInsertSchema, createSelectSchema } from "drizzle-zod";
 import { users } from "next-vibe/identity/user/db";
 import type { z } from "zod";
 
+import { lineShapeColumns } from "@/finance/line-columns";
+import { projects } from "@/projects/db";
+
 import { companies } from "../companies/db";
 import { contactPartners } from "../contacts/db";
 import {
@@ -86,6 +89,10 @@ export const salesOrders = pgTable(
       .default(SalesInvoiceStatus.NOTHING),
     /** Soft ref to payment_estimates when created from a quotation. */
     estimateId: uuid("estimate_id"),
+    /** The project the order is for. */
+    projectId: uuid("project_id").references(() => projects.id, {
+      onDelete: "set null",
+    }),
     currency: text("currency").notNull(),
     orderDate: timestamp("order_date").defaultNow().notNull(),
     commitmentDate: timestamp("commitment_date"),
@@ -147,6 +154,7 @@ export const salesOrderLines = pgTable(
     quantityInvoiced: numericNumber12("quantity_invoiced").notNull().default(0),
     /** Came back and is not replaced: neither owed nor billed any more. */
     quantityReturned: numericNumber12("quantity_returned").notNull().default(0),
+    ...lineShapeColumns(),
     sortOrder: integer("sort_order").notNull().default(0),
   },
   (table) => [index("idx_sales_order_lines_order").on(table.orderId)],

@@ -20,6 +20,7 @@ import type { EndpointLogger } from "next-vibe/logger/types";
 
 import { lockLedgerCompany } from "@/chart-of-accounts/shared/ledger-write";
 import { getDocumentAccess } from "@/finance/document-company-scope";
+import { lineShape } from "@/finance/line-shape";
 import {
   getLineSettlementPolicy,
   LINE_SETTLEMENT_V1,
@@ -131,6 +132,7 @@ export class EstimateDuplicateRepository {
               taxRate: l.taxRate,
               taxAmount: l.taxAmount,
               lineTotal: l.lineTotal,
+              ...lineShape(l),
               sortOrder: l.sortOrder ?? 0,
             })),
           );

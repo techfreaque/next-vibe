@@ -26,6 +26,7 @@ import {
 } from "@/companies/enum";
 import { CompanyAuthRepository } from "@/companies/repository";
 import { contactPartners } from "@/contacts/db";
+import { type LineShape, lineShape } from "@/finance/line-shape";
 import { warehouses } from "@/inventory/db";
 import { paymentInvoices } from "@/payment/db";
 import { InvoiceStatus } from "@/payment/enum";
@@ -86,7 +87,7 @@ export function isSalesCurrency(
   return CurrenciesArr.some((code) => code === currency);
 }
 
-export interface SalesLineInput {
+export interface SalesLineInput extends LineShape {
   productId?: string | null;
   description: string;
   quantity: number;
@@ -586,6 +587,7 @@ export async function insertOrderLines(
       taxRate: amounts.taxRate,
       taxAmount: amounts.taxAmount,
       lineTotal: amounts.lineTotal,
+      ...lineShape(line),
       sortOrder: firstSortOrder + index,
     });
   }
