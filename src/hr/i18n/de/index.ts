@@ -646,6 +646,7 @@ export const translations: typeof enTranslations = {
       description: "Die Tage gehen vom Anspruch ab.",
     },
     widget: {
+      approvedFor: "Der Antrag von {{name}} ist genehmigt.",
       leftAfter: "Danach noch übrig",
       alsoAway: "In dieser Zeit fehlt auch",
       nobodyAway: "Niemand",

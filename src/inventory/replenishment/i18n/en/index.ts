@@ -107,7 +107,7 @@ export const translations = {
       "Draft orders are not sent. Review and send them from Purchasing.",
     success: {
       title: "Draft purchase orders created",
-      description: "Review and send them from Purchasing.",
+      description: "Next: review and send in Purchasing.",
     },
     response: {
       orders: "Draft purchase orders",

@@ -629,6 +629,7 @@ export const translations = {
       description: "The days come off the allowance.",
     },
     widget: {
+      approvedFor: "{{name}}’s request is approved.",
       leftAfter: "Left after that",
       alsoAway: "Also away then",
       nobodyAway: "Nobody",

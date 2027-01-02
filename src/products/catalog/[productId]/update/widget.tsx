@@ -130,11 +130,7 @@ export function CatalogUpdateWidget({
           </Button>
         }
       >
-        <ResultBanner
-          variant="success"
-          title={t("patch.success.title")}
-          message={t("patch.success.description")}
-        />
+        <ResultBanner variant="success" title={t("patch.success.title")} />
       </AdminForm>
     );
   }

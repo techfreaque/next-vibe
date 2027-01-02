@@ -460,6 +460,8 @@ export const translations: typeof enTranslations = {
     progress: "{{done}} von {{total}} zugeordnet",
     list: "Zu den offenen Zahlungen",
     linkedEntry: "Verknüpfte Buchung",
+    moneyIn: "{{amount}} von {{name}} gehören zu {{target}}.",
+    moneyOut: "{{amount}} an {{name}} gehören zu {{target}}.",
     linked: "Mit {{target}} verknüpft",
     booked: "Erfasst unter „{{target}}“",
     show: "Ansehen",

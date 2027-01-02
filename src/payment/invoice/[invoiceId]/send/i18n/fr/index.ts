@@ -105,6 +105,7 @@ export const translations: typeof enTranslations = {
       "Cette facture n'a pas de client : personne ne peut la recevoir. Recréez-la en choisissant un client.",
     emailFailed:
       "La facture est émise, mais l'e-mail n'est pas parti : {{reason}}",
+    issued: "Facture {{number}} émise.",
     sentTo: "Envoyée à {{email}}.",
     emailTo: "Envoyer à",
     explain:

@@ -319,9 +319,10 @@ export const translations: typeof enTranslations = {
     success: {
       title: "Abrechnung genehmigt",
       description:
-        "Die Auslage ist freigegeben. Jetzt kannst du sie in den Büchern erfassen. Eine Rückzahlung steht noch aus, wenn jemand privat bezahlt hat.",
+        "Als Nächstes kommt die Abrechnung in die Bücher. Eine Rückzahlung steht noch aus, wenn jemand privat bezahlt hat.",
     },
     widget: {
+      approvedFor: "{{amount}} für {{name}} sind freigegeben.",
       consequence:
         "Prüfe, wer bezahlt hat und wie viel Geld zurückgezahlt werden muss.",
       submit: "Genehmigen",

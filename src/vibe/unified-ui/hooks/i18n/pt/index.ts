@@ -73,7 +73,7 @@ export const translations: typeof enTranslations = {
         "Talvez alguém tenha excluído o registro ou o link esteja desatualizado.",
       loadFailed: "Não foi possível carregar {{title}}",
       serverError: "Ocorreu um erro no servidor. Tente de novo em instantes.",
-      technicalDetails: "Detalhes técnicos",
+      technicalDetails: "Mais dados",
       moreActions: "Mais ações",
       more: "Mais",
       confirmCancel: "Cancelar",

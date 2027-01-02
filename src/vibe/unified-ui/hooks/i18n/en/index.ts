@@ -68,7 +68,7 @@ export const translations = {
       notFoundMessage: "It may have been deleted, or the link is out of date.",
       loadFailed: "Could not load {{title}}",
       serverError: "Something went wrong on our side. Try again in a moment.",
-      technicalDetails: "Technical details",
+      technicalDetails: "More details",
       moreActions: "More actions",
       more: "More",
       confirmCancel: "Cancel",

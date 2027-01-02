@@ -46,6 +46,23 @@ export function ContractStatusWidget({
       push(contract.GET, { urlPathParams: { contractId } }),
     );
   };
+  const doneTitle = ({
+    title,
+    status,
+    endDate,
+  }: typeof definition.POST.types.ResponseOutput): string => {
+    if (action === ContractAction.ACTIVATE) {
+      return t("status.activated", { title });
+    }
+    return endDate
+      ? t(
+          action === ContractAction.TERMINATE
+            ? "status.terminated"
+            : "status.renewed",
+          { title, date: formatDocDate(endDate, locale) },
+        )
+      : `${title}: ${t(status)}`;
+  };
   return (
     <AdminForm
       title={chosen && action ? t(action) : t("status.title")}
@@ -61,12 +78,8 @@ export function ContractStatusWidget({
         data ? (
           <ResultBanner
             variant="success"
-            title={`${data.contractNumber}: ${t(data.status)}`}
-            message={
-              data.endDate
-                ? `${t("fields.endDate")}: ${formatDocDate(data.endDate, locale)} · ${t("fields.version")} ${data.version}`
-                : undefined
-            }
+            title={doneTitle(data)}
+            message={data.contractNumber}
           >
             {typeof contractId === "string" ? (
               <Button size="sm" onClick={openContract}>

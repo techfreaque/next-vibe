@@ -132,7 +132,7 @@ export const translations: typeof enTranslations = {
       },
     },
     success: {
-      title: "Produkt upravený",
+      title: "Zmeny sú uložené.",
       description: "Údaje produktu sa uložili.",
     },
     response: {

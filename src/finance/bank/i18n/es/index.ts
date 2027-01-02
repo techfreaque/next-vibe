@@ -465,6 +465,8 @@ export const translations: typeof enTranslations = {
     progress: "{{done}} de {{total}} conciliados",
     list: "Volver a los pagos pendientes",
     linkedEntry: "Asiento vinculado",
+    moneyIn: "{{amount}} de {{name}}: vinculado a {{target}}.",
+    moneyOut: "{{amount}} a {{name}}: vinculado a {{target}}.",
     linked: "Vinculado a {{target}}",
     booked: "Registrado en «{{target}}»",
     show: "Ver",

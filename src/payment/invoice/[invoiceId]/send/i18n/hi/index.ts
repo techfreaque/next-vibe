@@ -98,6 +98,7 @@ export const translations: typeof enTranslations = {
     customerMissing:
       "इस बिल में कोई ग्राहक नहीं है, इसलिए यह किसी को नहीं भेजा जा सकता। ग्राहक चुनकर इसे फिर से बनाएं।",
     emailFailed: "बिल जारी हो गया, लेकिन ईमेल नहीं गया: {{reason}}",
+    issued: "इनवॉइस {{number}} जारी हो गया।",
     sentTo: "{{email}} को भेज दिया गया।",
     emailTo: "किसे भेजें",
     explain: "ग्राहक को बिल PDF में मिलेगा। इसके बाद इसे बदला नहीं जा सकता।",

@@ -123,6 +123,7 @@ export const translations: typeof enTranslations = {
       loadingBill: "Memuat tagihan…",
       retry: "Coba lagi",
       submit: "Catat pembayaran",
+      paid: "Pembayaran {{amount}} ke {{supplier}} sudah dicatat.",
       paymentRecorded: "Pembayaran tercatat",
     },
   },

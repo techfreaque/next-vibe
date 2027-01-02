@@ -375,7 +375,7 @@ export function EstimateGetWidget({
     ...(canManage && !primaryAction ? [duplicateAction] : []),
   ];
 
-  const title = t("widget.estimateNumber");
+  const title = `${t("widget.estimateNumber")} ${data.estimateNumber}`;
   const facts = [
     { key: "total", label: t("widget.total"), value: money(data.total) },
     ...(data.customerName || data.customerEmail
@@ -444,13 +444,6 @@ export function EstimateGetWidget({
           variant: documentStatusVariant(data.status),
         }}
         facts={facts}
-        technicalDetails={[
-          {
-            key: "number",
-            label: t("widget.estimateNumber"),
-            value: data.estimateNumber,
-          },
-        ]}
         backButton={
           canGoBack && (
             <Button

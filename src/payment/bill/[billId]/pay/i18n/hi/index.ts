@@ -107,6 +107,7 @@ export const translations: typeof enTranslations = {
       loadingBill: "बिल लोड हो रहा है…",
       retry: "फिर कोशिश करें",
       submit: "भुगतान दर्ज करें",
+      paid: "{{supplier}} को {{amount}} का भुगतान दर्ज हो गया।",
       paymentRecorded: "पेमेंट दर्ज हो गया",
     },
   },

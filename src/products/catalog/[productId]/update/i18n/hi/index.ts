@@ -132,7 +132,7 @@ export const translations: typeof enTranslations = {
       },
     },
     success: {
-      title: "प्रोडक्ट अपडेट हुआ",
+      title: "बदलाव सेव हो गए।",
       description: "प्रोडक्ट का ब्योरा सेव हो गया।",
     },
     response: {

@@ -43,6 +43,7 @@ import { scopedTranslation } from "../hooks/i18n";
 import { useDeclaredRecordStatusShown } from "../templates/record/declared-status-context";
 import { RecordNextStep } from "../templates/record/next-step";
 import { useRecordPage } from "../templates/record/page-context";
+import { AdminFormMore } from "../widgets/containers/admin-form/more";
 import { cn } from "./cn";
 import { useOptionalWidgetLocale } from "./use-widget-context";
 
@@ -479,24 +480,22 @@ export function AdminRecordDetail({
             </>
           )}
           {!!technicalDetails?.length && (
-            <SectionGroup
-              title={t("widgets.recordState.technicalDetails")}
-              collapsible
-              defaultOpen={false}
-            >
-              <DetailGrid columns={2}>
-                {technicalDetails.map(({ key, label, value }) => (
-                  <DetailField
-                    key={key}
-                    label={label}
-                    value={value}
-                    mono
-                    copyable
-                    copyLabel={t("widgets.recordState.copy")}
-                  />
-                ))}
-              </DetailGrid>
-            </SectionGroup>
+            <AdminFormMore title={t("widgets.recordState.technicalDetails")}>
+              <Div className="col-span-full flex min-w-0 flex-col gap-3">
+                <DetailGrid columns={2}>
+                  {technicalDetails.map(({ key, label, value }) => (
+                    <DetailField
+                      key={key}
+                      label={label}
+                      value={value}
+                      mono
+                      copyable
+                      copyLabel={t("widgets.recordState.copy")}
+                    />
+                  ))}
+                </DetailGrid>
+              </Div>
+            </AdminFormMore>
           )}
         </>
       ) : state.kind === "loading" ? (

@@ -126,6 +126,7 @@ export const translations: typeof enTranslations = {
       loadingBill: "Chargement de la facture…",
       retry: "Réessayer",
       submit: "Enregistrer le paiement",
+      paid: "Paiement enregistré : {{amount}} à {{supplier}}.",
       paymentRecorded: "Paiement enregistré",
     },
   },

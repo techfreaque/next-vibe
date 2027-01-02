@@ -217,6 +217,9 @@ export const translations: typeof enTranslations = {
   },
   status: {
     title: "साइन, रिन्यू या खत्म करें",
+    terminated: "“{{title}}” खत्म किया गया, आखिरी दिन {{date}}।",
+    renewed: "“{{title}}” अब {{date}} तक चलेगा।",
+    activated: "“{{title}}” साइन हो गया और चालू है।",
     titleShort: "कॉन्ट्रैक्ट स्टेटस",
     description:
       "साइन करने से कॉन्ट्रैक्ट चालू होता है। रिन्यू करने से अंतिम तारीख आगे बढ़ती है। खत्म करने पर वजह के साथ कॉन्ट्रैक्ट बंद होता है।",

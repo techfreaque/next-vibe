@@ -230,6 +230,9 @@ export const translations: typeof enTranslations = {
   },
   status: {
     title: "Unterschreiben, verlängern oder kündigen",
+    terminated: "„{{title}}“ ist gekündigt und endet am {{date}}.",
+    renewed: "„{{title}}“ läuft jetzt bis {{date}}.",
+    activated: "„{{title}}“ ist unterschrieben und läuft.",
     titleShort: "Vertragsstatus",
     description:
       "Mit der Unterschrift wird der Vertrag aktiv. Eine Verlängerung schiebt das Vertragsende hinaus. Eine Kündigung beendet ihn mit Begründung.",

@@ -4,7 +4,6 @@ import { Button } from "next-vibe/ui/components/button";
 import { Div } from "next-vibe/ui/components/div";
 import { ChevronLeft } from "next-vibe/ui/components/icons/ChevronLeft";
 import { ResultBanner } from "next-vibe/ui/components/result-banner";
-import { SectionGroup } from "next-vibe/ui/components/section-group";
 import { withValue } from "next-vibe/unified-ui/_shared/field-helpers";
 import { formatMoney } from "next-vibe/unified-ui/_shared/format-money";
 import {
@@ -17,6 +16,7 @@ import {
   useWidgetValue,
 } from "next-vibe/unified-ui/_shared/use-widget-context";
 import { useOpenSaved } from "next-vibe/unified-ui/hooks/use-open-saved";
+import { AdminFormMore } from "next-vibe/unified-ui/widgets/containers/admin-form/more";
 import { AdminForm } from "next-vibe/unified-ui/widgets/containers/admin-form/widget";
 import { CurrencySelectFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/currency-select-field/widget";
 import { DateFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/date-field/widget";
@@ -177,12 +177,8 @@ export function OrderCreateWidget({
         >
           {null}
         </PurchaseLinesTotalBar>
-        <SectionGroup
-          title={t("deliveryProgress.details")}
-          collapsible
-          defaultOpen={false}
-        >
-          <Div className="flex flex-col gap-4">
+        <AdminFormMore title={t("deliveryProgress.details")}>
+          <Div className="col-span-full flex flex-col gap-4">
             <Div className="grid min-w-0 gap-4 @md:grid-cols-2 @2xl:grid-cols-3">
               <DateFieldWidget
                 fieldName="expectedDeliveryDate"
@@ -210,7 +206,7 @@ export function OrderCreateWidget({
               field={withValue(field.children.notes, undefined, null)}
             />
           </Div>
-        </SectionGroup>
+        </AdminFormMore>
       </Div>
     </AdminForm>
   );

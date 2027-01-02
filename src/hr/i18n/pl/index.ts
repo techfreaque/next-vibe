@@ -634,6 +634,7 @@ export const translations: typeof enTranslations = {
       description: "Dni odjęto od wymiaru.",
     },
     widget: {
+      approvedFor: "Wniosek zaakceptowany: {{name}}.",
       leftAfter: "Potem zostanie",
       alsoAway: "W tym czasie nie będzie też",
       nobodyAway: "Nikt inny",

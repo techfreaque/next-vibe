@@ -99,7 +99,7 @@ describe("Estimate detail", () => {
         );
         await fixtures.goto(tool, locale);
         const heading = page.getByRole("heading", {
-          name: t("widget.estimateNumber"),
+          name: `${t("widget.estimateNumber")} ${number}`,
           exact: true,
         });
         const retry = page.getByRole("button", {
@@ -112,18 +112,6 @@ describe("Estimate detail", () => {
           await retry.click();
         }
         await heading.waitFor();
-        const details = page.getByRole("button", {
-          name: recordTranslation
-            .scopedT(locale)
-            .t("widgets.recordState.technicalDetails"),
-          exact: true,
-        });
-        expect(
-          await page.getByText(number, { exact: true }).isVisible(),
-        ).toBe(false);
-        await details.click();
-        await page.getByText(number, { exact: true }).waitFor();
-        await details.click();
         await page.getByText(name, { exact: true }).first().waitFor();
         await page
           .getByText(formatDocDate(expires, locale), { exact: true })
@@ -541,10 +529,8 @@ describe("Estimate detail", () => {
         (url) => url.searchParams.get("arg.estimateId") === copy?.id,
       );
       await page
-        .getByRole("heading", {
-          name: t("widget.estimateNumber"),
-          exact: true,
-        })
+        .getByRole("heading", { name: t("widget.estimateNumber") })
+        .first()
         .waitFor();
 
       await fixtures.gotoReady(tool(sentId), () =>

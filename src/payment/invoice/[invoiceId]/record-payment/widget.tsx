@@ -218,11 +218,21 @@ export function InvoiceRecordPaymentWidget({
   };
 
   if (data?.success === true) {
+    const received = fx.foreign ? form.watch("paymentAmount") : enteredAmount;
+    const receivedCurrency = fx.foreign ? fx.paymentCurrency : currency;
+    const customer = invoice?.customerName ?? invoice?.companyName;
     return (
       <ResultBanner
         variant="success"
-        title={t("post.success.title")}
-        message={t("widget.paymentRecorded")}
+        title={
+          received && receivedCurrency && customer
+            ? t("widget.received", {
+                amount: formatMoney(received, receivedCurrency, locale),
+                customer,
+              })
+            : t("widget.paymentRecorded")
+        }
+        message={invoice?.invoiceNumber ?? undefined}
       >
         <Div className="flex flex-wrap gap-2">
           <Button

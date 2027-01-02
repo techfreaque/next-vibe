@@ -317,6 +317,7 @@ export const translations: typeof enTranslations = {
       description: "Księgowość może je teraz zaksięgować.",
     },
     widget: {
+      approvedFor: "Zatwierdzono {{amount}}: {{name}}.",
       consequence:
         "Kwoty są potwierdzone. Następny krok: księgowość księguje rozliczenie.",
       submit: "Zatwierdź",

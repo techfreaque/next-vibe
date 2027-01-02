@@ -651,6 +651,7 @@ export const translations: typeof enTranslations = {
       description: "I giorni vengono scalati da quelli spettanti.",
     },
     widget: {
+      approvedFor: "Richiesta di {{name}} approvata.",
       leftAfter: "Restano poi",
       alsoAway: "Assenti negli stessi giorni",
       nobodyAway: "Nessuno",

@@ -17,7 +17,6 @@ import { Kbd } from "next-vibe/ui/components/kbd";
 import { LoadingBlock } from "next-vibe/ui/components/loading-block";
 import { ProgressBlock } from "next-vibe/ui/components/progress-block";
 import { ResultBanner } from "next-vibe/ui/components/result-banner";
-import { SectionGroup } from "next-vibe/ui/components/section-group";
 import { Span } from "next-vibe/ui/components/span";
 import { P } from "next-vibe/ui/components/typography";
 import { WidgetShell } from "next-vibe/ui/components/widget-shell";
@@ -42,6 +41,7 @@ import {
 import { scopedTranslation as frameworkCopy } from "next-vibe/unified-ui/hooks/i18n";
 import { useApiMutation } from "next-vibe/unified-ui/hooks/use-api-mutation";
 import { useEndpoint } from "next-vibe/unified-ui/hooks/use-endpoint";
+import { AdminFormMore } from "next-vibe/unified-ui/widgets/containers/admin-form/more";
 import { FormAlertWidget } from "next-vibe/unified-ui/widgets/interactive/form-alert/widget";
 import { type JSX, useEffect, useMemo, useRef, useState } from "react";
 
@@ -394,7 +394,17 @@ function ReconcileLine({
               ],
             },
           }),
-      t("reconcile.linked", { target: selected.title }),
+      statementLine.counterparty
+        ? t(outgoing ? "reconcile.moneyOut" : "reconcile.moneyIn", {
+            amount: formatStatementMoney(
+              Math.abs(Number(statementLine.amount)),
+              statementLine.currency,
+              locale,
+            ),
+            name: statementLine.counterparty,
+            target: selected.title,
+          })
+        : t("reconcile.linked", { target: selected.title }),
     );
   };
   const book = async (
@@ -616,7 +626,7 @@ function ReconcileLine({
             <Span className="tabular-nums">
               {t("workList.overview", { open: total - done, done, total })}
             </Span>
-            {interactive && (
+            {interactive && done < total && (
               <Button
                 type="button"
                 variant="link"
@@ -827,7 +837,7 @@ function ReconcileLine({
                 </Div>
               )}
             {interactive && (
-              <Div className="flex flex-wrap gap-2">
+              <Div className="flex flex-wrap items-center gap-x-4 gap-y-2">
                 {next ? (
                   <Button
                     type="button"
@@ -948,13 +958,8 @@ function ReconcileLine({
                     {recordPayment}
                   </Div>
                 )}
-                <SectionGroup
-                  title={t("reconcile.moreOptions")}
-                  collapsible
-                  defaultOpen={false}
-                  wrapTitle
-                >
-                  <Div className="flex flex-col gap-3">
+                <AdminFormMore title={t("reconcile.moreOptions")}>
+                  <Div className="col-span-full flex flex-col gap-3">
                     {suggestions.length > 1 && (
                       <Div className="flex flex-wrap gap-2">
                         {suggestions.map((row) => (
@@ -1049,7 +1054,7 @@ function ReconcileLine({
                       {t("reconcile.keys")}
                     </P>
                   </Div>
-                </SectionGroup>
+                </AdminFormMore>
                 {advance && skipButton}
               </>
             )}

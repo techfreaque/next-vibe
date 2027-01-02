@@ -317,6 +317,7 @@ export const translations: typeof enTranslations = {
       description: "Účtovníctvo ho teraz môže zaúčtovať.",
     },
     widget: {
+      approvedFor: "Schválené {{amount}}: {{name}}.",
       consequence:
         "Sumy sú potvrdené. Ďalší krok: účtovníctvo vyúčtovanie zaúčtuje.",
       submit: "Schváliť",

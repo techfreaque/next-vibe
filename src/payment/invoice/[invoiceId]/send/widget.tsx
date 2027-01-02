@@ -119,7 +119,11 @@ export function InvoiceSendWidget({
       {sent ? (
         <ResultBanner
           variant={data.message ? "warning" : "success"}
-          title={t("post.success.title")}
+          title={
+            issued.data
+              ? t("widget.issued", { number: issued.data.number })
+              : t("post.success.title")
+          }
           message={
             data.message ??
             (data.emailedTo

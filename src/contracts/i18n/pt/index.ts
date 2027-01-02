@@ -225,6 +225,9 @@ export const translations: typeof enTranslations = {
   },
   status: {
     title: "Assinar, renovar ou rescindir",
+    terminated: "“{{title}}” foi rescindido e termina em {{date}}.",
+    renewed: "“{{title}}” agora vale até {{date}}.",
+    activated: "“{{title}}” está assinado e em vigor.",
     titleShort: "Status do contrato",
     description:
       "A assinatura ativa o contrato. A renovação estende o término. A rescisão encerra o contrato com um motivo.",

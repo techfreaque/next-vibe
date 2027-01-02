@@ -460,6 +460,8 @@ export const translations: typeof enTranslations = {
     progress: "Priradené {{done}} z {{total}}",
     list: "Späť na platby na kontrolu",
     linkedEntry: "Prepojený zápis",
+    moneyIn: "Priradená prijatá platba {{amount}} ({{name}}): {{target}}.",
+    moneyOut: "Priradená odoslaná platba {{amount}} ({{name}}): {{target}}.",
     linked: "Prepojené s {{target}}",
     booked: "Zaznamenané v kategórii „{{target}}“",
     show: "Zobraziť",

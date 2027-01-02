@@ -119,6 +119,7 @@ export const translations: typeof enTranslations = {
       loadingBill: "Načítava sa faktúra…",
       retry: "Skúsiť znova",
       submit: "Zaznamenať úhradu",
+      paid: "Zaevidovaná platba {{amount}}: {{supplier}}.",
       paymentRecorded: "Úhrada bola zaevidovaná",
     },
   },

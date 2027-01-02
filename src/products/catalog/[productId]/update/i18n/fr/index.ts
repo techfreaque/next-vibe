@@ -132,7 +132,7 @@ export const translations: typeof enTranslations = {
       },
     },
     success: {
-      title: "Produit mis à jour",
+      title: "Les modifications sont enregistrées.",
       description: "Les détails du produit ont été enregistrés.",
     },
     response: {

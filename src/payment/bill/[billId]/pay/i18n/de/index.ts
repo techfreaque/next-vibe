@@ -130,6 +130,7 @@ export const translations: typeof enTranslations = {
       loadingBill: "Rechnung wird geladen…",
       retry: "Erneut versuchen",
       submit: "Zahlung erfassen",
+      paid: "{{amount}} an {{supplier}} sind als bezahlt eingetragen.",
       paymentRecorded: "Zahlung erfasst",
     },
   },

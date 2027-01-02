@@ -639,6 +639,7 @@ export const translations: typeof enTranslations = {
       description: "Harinya dipotong dari jatah.",
     },
     widget: {
+      approvedFor: "Pengajuan {{name}} disetujui.",
       leftAfter: "Sisa setelah itu",
       alsoAway: "Juga tidak masuk pada hari itu",
       nobodyAway: "Tidak ada",

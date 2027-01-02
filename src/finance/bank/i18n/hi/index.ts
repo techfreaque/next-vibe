@@ -439,6 +439,8 @@ export const translations: typeof enTranslations = {
     progress: "{{total}} में से {{done}} मिलाए गए",
     list: "लंबित भुगतानों पर लौटें",
     linkedEntry: "जुड़ी हुई एंट्री",
+    moneyIn: "{{name}} से मिले {{amount}} अब {{target}} से जुड़े हैं।",
+    moneyOut: "{{name}} को दिए {{amount}} अब {{target}} से जुड़े हैं।",
     linked: "{{target}} से जोड़ दिया गया",
     booked: "{{target}} में दर्ज किया गया",
     show: "देखें",

@@ -464,6 +464,8 @@ export const translations: typeof enTranslations = {
     progress: "{{done}} sur {{total}} rapprochées",
     list: "Revenir aux paiements à traiter",
     linkedEntry: "Écriture liée",
+    moneyIn: "{{amount}} de {{name}} : associé à {{target}}.",
+    moneyOut: "{{amount}} à {{name}} : associé à {{target}}.",
     linked: "Associé à {{target}}",
     booked: "Enregistré dans « {{target}} »",
     show: "Voir",

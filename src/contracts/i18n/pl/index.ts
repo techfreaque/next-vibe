@@ -224,6 +224,9 @@ export const translations: typeof enTranslations = {
   },
   status: {
     title: "Podpisz, przedłuż lub wypowiedz",
+    terminated: "Umowa „{{title}}” jest wypowiedziana i kończy się {{date}}.",
+    renewed: "Umowa „{{title}}” obowiązuje teraz do {{date}}.",
+    activated: "Umowa „{{title}}” jest podpisana i obowiązuje.",
     titleShort: "Status umowy",
     description:
       "Podpis aktywuje umowę. Przedłużenie przesuwa datę zakończenia. Wypowiedzenie kończy umowę z podaniem powodu.",

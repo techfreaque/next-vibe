@@ -29,6 +29,19 @@ export const translations = {
       },
     },
   },
+  "vibe/agent/chat/threads/[threadId]/messages": {
+    widget: {
+      steps: {
+        usedTools_one: "Looked it up in the program",
+        usedTools_other: "Looked it up in the program",
+        usedToolsIn_one: "Looked it up in the program",
+        usedToolsIn_other: "Looked it up in the program",
+      },
+    },
+  },
+  "vibe/unified-ui/hooks": {
+    widgets: { toolCall: { status: { complete: "Done" } } },
+  },
   "messenger/greeting": {
     hey: "Hello,",
     heyNamed: "Hello {{fullName}},",

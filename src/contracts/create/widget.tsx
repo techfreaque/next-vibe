@@ -3,7 +3,6 @@
 import { Button } from "next-vibe/ui/components/button";
 import { Div } from "next-vibe/ui/components/div";
 import { ResultBanner } from "next-vibe/ui/components/result-banner";
-import { SectionGroup } from "next-vibe/ui/components/section-group";
 import {
   formatDocDate,
   formatMoney,
@@ -17,6 +16,7 @@ import {
   useWidgetTranslation,
   useWidgetValue,
 } from "next-vibe/unified-ui/_shared/use-widget-context";
+import { AdminFormMore } from "next-vibe/unified-ui/widgets/containers/admin-form/more";
 import {
   AdminForm,
   AdminFormSection,
@@ -166,17 +166,16 @@ export function ContractCreateWidget({
           field={c.noticeDays}
         />
       </AdminFormSection>
-      <SectionGroup
+      <AdminFormMore
         title={t("create.moreDetails")}
-        collapsible={interactive}
         key={errorField ?? "details"}
-        defaultOpen={
+        expanded={
           !interactive ||
           errorField === "projectId" ||
           errorField === "renewalMonths"
         }
       >
-        <Div className="flex flex-col gap-4">
+        <Div className="col-span-full flex flex-col gap-4">
           <AdminFormSection title={t("create.term")} columns={2}>
             <NumberFieldWidget
               presentation="quantity"
@@ -246,7 +245,7 @@ export function ContractCreateWidget({
             />
           </AdminFormSection>
         </Div>
-      </SectionGroup>
+      </AdminFormMore>
     </AdminForm>
   );
 }

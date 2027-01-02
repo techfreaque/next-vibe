@@ -109,7 +109,7 @@ export const translations: typeof enTranslations = {
       "Los borradores no se envían. Revísalos y envíalos desde Compras.",
     success: {
       title: "Borradores de pedido de compra creados",
-      description: "Revísalos y envíalos desde Compras.",
+      description: "Siguiente paso: revisar y enviar desde Compras.",
     },
     response: {
       orders: "Borradores de pedido de compra",

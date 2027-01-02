@@ -103,6 +103,7 @@ export const translations: typeof enTranslations = {
     customerMissing:
       "Faktur ini tidak punya pelanggan, jadi tidak ada penerimanya. Buat lagi dan pilih pelanggan.",
     emailFailed: "Faktur sudah terbit, tetapi email tidak terkirim: {{reason}}",
+    issued: "Faktur {{number}} sudah diterbitkan.",
     sentTo: "Terkirim ke {{email}}.",
     emailTo: "Kirim ke",
     explain:

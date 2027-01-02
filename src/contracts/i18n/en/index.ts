@@ -218,6 +218,9 @@ export const translations = {
   },
   status: {
     title: "Sign, renew or terminate",
+    terminated: "“{{title}}” is terminated and ends on {{date}}.",
+    renewed: "“{{title}}” now runs until {{date}}.",
+    activated: "“{{title}}” is signed and active.",
     titleShort: "Contract status",
     description:
       "Signing activates the contract. Renewing extends the end date. Terminating ends it with a reason.",

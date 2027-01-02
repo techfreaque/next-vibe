@@ -324,6 +324,7 @@ export const translations: typeof enTranslations = {
       description: "La comptabilité peut maintenant la comptabiliser.",
     },
     widget: {
+      approvedFor: "Note validée : {{amount}} pour {{name}}.",
       consequence:
         "Les montants sont confirmés. La comptabilité passe ensuite l'écriture.",
       submit: "Valider",

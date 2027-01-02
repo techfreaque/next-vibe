@@ -375,7 +375,14 @@ export function BillPayWidget({
       {complete ? (
         <ResultBanner
           variant="success"
-          title={t("post.widget.paymentRecorded")}
+          title={
+            amountToBook && bookingCurrency && bill?.supplierName
+              ? t("post.widget.paid", {
+                  amount: formatMoney(amountToBook, bookingCurrency, locale),
+                  supplier: bill.supplierName,
+                })
+              : t("post.widget.paymentRecorded")
+          }
           message={[
             data.status === BillStatus.APPROVED
               ? t("post.widget.partialRecorded", {

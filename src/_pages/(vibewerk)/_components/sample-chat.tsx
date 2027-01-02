@@ -28,7 +28,6 @@ import { STORY_DEMO_VISITOR } from "@/_pages/_components/samples/demo-visitor";
 import { MockChatProvider } from "@/_pages/_components/samples/mock-chat-provider";
 import contractList from "@/contracts/list/definition";
 import { CONTRACTS_ALIAS } from "@/contracts/list/layout";
-import deliver from "@/payment/invoice/[invoiceId]/deliver/definition";
 import invoiceList from "@/payment/invoice/list/definition";
 
 import { scopedTranslation } from "../i18n";
@@ -41,7 +40,6 @@ import {
   PHONE_CONTRACT_ID,
 } from "./samples/app-samples";
 import { sampleCalendar } from "./samples/calendar";
-import { companyTexts } from "./samples/company-texts";
 
 /** Names the tool and folds its screen, so the answer stays in view. */
 const toolFolded: CollapseStateStore = {
@@ -54,7 +52,6 @@ const toolFolded: CollapseStateStore = {
 };
 
 // The website itself writes no invoices, its server does not know these tools.
-definitionLoader.bring(deliver.POST);
 definitionLoader.bring(invoiceList.GET);
 definitionLoader.bring(contractList.GET);
 
@@ -134,22 +131,20 @@ function SampleChat({
 /** Days the customer gets to answer the reminder. */
 const REMINDER_TERM = 7;
 
-/** The letter about the late invoice, and the call that mails both. */
+/** The letter about the late invoice. */
 function useReminder(
   locale: CountryLanguage,
   field: Field,
 ): {
   customer: string;
   letter: string;
-  sent: ChatMessage | undefined;
 } {
   const { t } = scopedTranslation.scopedT(locale);
   return useMemo(() => {
     const samples = companySamples(field, locale);
-    const recipientEmail = companyTexts(field, locale)("mails.vogel");
     const late = samples.invoices.invoices.find(({ isOverdue }) => isOverdue);
     if (!late) {
-      return { customer: "", letter: "", sent: undefined };
+      return { customer: "", letter: "" };
     }
     const company = samples.settings;
     const invoice = late.invoiceNumber ?? "";
@@ -164,37 +159,6 @@ function useReminder(
     return {
       customer,
       letter,
-      sent: mkDemoToolMsg<typeof deliver.POST>({
-        id: "reminder-sent",
-        threadId: "sample-reminder",
-        sequenceId: "sample-reminder",
-        toolCallId: "toolu_sample_reminder",
-        toolName: "invoice-deliver-email",
-        args: {
-          recipientEmail,
-          recipientName: customer,
-          customMessage: letter,
-          isResend: false,
-        },
-        result: {
-          delivery: {
-            id: late.id,
-            documentType: "invoice",
-            documentId: late.id,
-            documentNumber: invoice,
-            recipientEmail,
-            senderEmail: company.email ?? "",
-            subject: invoice,
-            attachmentFilename: `${invoice}.pdf`,
-            status: "sent",
-            messageId: null,
-            errorMessage: null,
-            isResend: false,
-            sentAt: `${sampleCalendar().day(0)}T09:00:00.000Z`,
-          },
-        },
-        executionTime: 80,
-      }),
     };
   }, [field, locale, t]);
 }
@@ -205,7 +169,6 @@ function LetterSample({
   id,
   request,
   letter,
-  sent,
   confirmed,
   wasSent = false,
   onSent,
@@ -214,8 +177,6 @@ function LetterSample({
   id: string;
   request: string;
   letter: string;
-  /** The tool call that mailed it. */
-  sent?: ChatMessage;
   confirmed: string;
   /** It went out before this was opened. */
   wasSent?: boolean;
@@ -259,7 +220,6 @@ function LetterSample({
             locale={locale}
             id={`${id}-decided`}
             request={t(approved ? "day.approve" : "day.decline")}
-            tool={approved ? sent : undefined}
             answer={approved ? confirmed : t("talk.denied")}
           />
           {!(approved && onSent) && (
@@ -291,14 +251,13 @@ export function ReminderSample({
   onSent?: () => void;
 }): JSX.Element {
   const { t } = scopedTranslation.scopedT(locale);
-  const { customer, letter, sent } = useReminder(locale, field);
+  const { customer, letter } = useReminder(locale, field);
   return (
     <LetterSample
       locale={locale}
       id="sample-reminder"
       request={t("talk.message", { customer })}
       letter={letter}
-      sent={sent}
       confirmed={t("talk.confirmed", { customer })}
       wasSent={wasSent}
       onSent={onSent}

@@ -49,7 +49,11 @@ export function TimeOffRequestApproveWidget({
       }
       otherAnswer={{ label: t("widget.refuse"), onClick: refuse }}
       done={saved !== undefined}
-      doneTitle={t("requestApprove.success.title")}
+      doneTitle={
+        saved
+          ? t("requestApprove.widget.approvedFor", { name: saved.employeeName })
+          : t("requestApprove.success.title")
+      }
       doneMessage={t("requestApprove.success.description")}
       doneAction={
         saved

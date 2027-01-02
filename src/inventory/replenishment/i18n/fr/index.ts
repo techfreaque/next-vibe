@@ -110,7 +110,7 @@ export const translations: typeof enTranslations = {
       "Les brouillons ne sont pas envoyés. Vérifiez-les et envoyez-les depuis les Achats.",
     success: {
       title: "Brouillons de commande créés",
-      description: "Vérifiez-les et envoyez-les depuis les Achats.",
+      description: "Étape suivante : vérifier et envoyer depuis les Achats.",
     },
     response: {
       orders: "Brouillons de commande d'achat",

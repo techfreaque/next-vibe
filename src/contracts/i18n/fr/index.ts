@@ -227,6 +227,9 @@ export const translations: typeof enTranslations = {
   },
   status: {
     title: "Signer, renouveler ou résilier",
+    terminated: "« {{title}} » est résilié et prend fin le {{date}}.",
+    renewed: "« {{title}} » court désormais jusqu’au {{date}}.",
+    activated: "« {{title}} » est signé et en vigueur.",
     titleShort: "Statut du contrat",
     description:
       "La signature active le contrat. Le renouvellement repousse la date de fin. La résiliation y met fin, avec un motif.",

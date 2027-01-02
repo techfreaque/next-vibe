@@ -319,6 +319,7 @@ export const translations: typeof enTranslations = {
       description: "Contabilidad ya puede contabilizarlo.",
     },
     widget: {
+      approvedFor: "Aprobado: {{amount}} para {{name}}.",
       consequence:
         "Los importes quedan confirmados. A continuación, contabilidad registra el informe.",
       submit: "Aprobar",

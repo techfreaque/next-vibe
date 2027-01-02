@@ -3,7 +3,6 @@
 import { Button } from "next-vibe/ui/components/button";
 import { Div } from "next-vibe/ui/components/div";
 import { ResultBanner } from "next-vibe/ui/components/result-banner";
-import { SectionGroup } from "next-vibe/ui/components/section-group";
 import { withValue } from "next-vibe/unified-ui/_shared/field-helpers";
 import { formatDocDate } from "next-vibe/unified-ui/_shared/format-money";
 import {
@@ -226,15 +225,13 @@ export function TimesheetCreateWidget({
           title={t("response.workingTimeNotes")}
           notes={data.entry.workingTimeNotes}
         />
-        <SectionGroup
-          title={t("widget.sectionMore")}
-          collapsible
-          defaultOpen={false}
-        >
-          <Button type="button" variant="ghost" onClick={openLeave}>
-            {tHr("widget.newRequest")}
-          </Button>
-        </SectionGroup>
+        <AdminFormMore title={t("widget.sectionMore")}>
+          <Div className="col-span-full flex min-w-0 flex-col gap-3">
+            <Button type="button" variant="ghost" onClick={openLeave}>
+              {tHr("widget.newRequest")}
+            </Button>
+          </Div>
+        </AdminFormMore>
       </AdminForm>
     );
   }

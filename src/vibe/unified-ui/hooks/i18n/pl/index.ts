@@ -71,7 +71,7 @@ export const translations: typeof enTranslations = {
       loadFailed: "Nie udało się wczytać: {{title}}",
       serverError:
         "Coś poszło nie tak po naszej stronie. Spróbuj ponownie za chwilę.",
-      technicalDetails: "Szczegóły techniczne",
+      technicalDetails: "Więcej danych",
       moreActions: "Więcej akcji",
       more: "Więcej",
       confirmCancel: "Anuluj",

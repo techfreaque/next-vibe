@@ -108,7 +108,7 @@ export const translations: typeof enTranslations = {
       "Le bozze non vengono inviate. Controllale e inviale da Acquisti.",
     success: {
       title: "Bozze di ordini d'acquisto create",
-      description: "Controllale e inviale da Acquisti.",
+      description: "Prossimo passo: controllare e inviare da Acquisti.",
     },
     response: {
       orders: "Bozze di ordini d'acquisto",

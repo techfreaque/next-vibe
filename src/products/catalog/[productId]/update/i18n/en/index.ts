@@ -130,7 +130,7 @@ export const translations = {
       },
     },
     success: {
-      title: "Product updated",
+      title: "Your changes are saved.",
       description: "Product details have been saved.",
     },
     response: {

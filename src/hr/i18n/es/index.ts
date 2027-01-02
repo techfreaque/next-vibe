@@ -650,6 +650,7 @@ export const translations: typeof enTranslations = {
       description: "Los días se descuentan de los asignados.",
     },
     widget: {
+      approvedFor: "Solicitud de {{name}} aprobada.",
       leftAfter: "Quedan después",
       alsoAway: "También faltan esos días",
       nobodyAway: "Nadie",

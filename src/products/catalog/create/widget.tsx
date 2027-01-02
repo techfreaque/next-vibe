@@ -24,6 +24,7 @@ import {
   useWidgetValue,
 } from "next-vibe/unified-ui/_shared/use-widget-context";
 import { useApiQuery } from "next-vibe/unified-ui/hooks/use-api-query";
+import { AdminFormMore } from "next-vibe/unified-ui/widgets/containers/admin-form/more";
 import { AdminForm } from "next-vibe/unified-ui/widgets/containers/admin-form/widget";
 import { BooleanFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/boolean-field/widget";
 import { CurrencySelectFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/currency-select-field/widget";
@@ -494,13 +495,12 @@ export function CatalogCreateWidget({
             />
           )}
         {!stockEntry && categoryPicker}
-        <SectionGroup
+        <AdminFormMore
           title={t("opening.more")}
           key={String(hasVariants)}
-          collapsible={stockEntry || hasVariants}
-          defaultOpen={!stockEntry && !hasVariants}
+          expanded={!stockEntry && !hasVariants}
         >
-          <Div className="flex min-w-0 flex-col gap-4">
+          <Div className="col-span-full flex min-w-0 flex-col gap-4">
             {stockEntry && (
               <>
                 <EntityPickerFieldWidget
@@ -555,7 +555,7 @@ export function CatalogCreateWidget({
               field={withValue(fields.productDescription, undefined, null)}
             />
           </Div>
-        </SectionGroup>
+        </AdminFormMore>
       </Div>
     </AdminForm>
   );

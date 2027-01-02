@@ -73,7 +73,7 @@ export const translations: typeof enTranslations = {
       loadFailed: "{{title}} konnte nicht geladen werden",
       serverError:
         "Bei uns ist etwas schiefgelaufen. Versuche es gleich noch einmal.",
-      technicalDetails: "Technische Details",
+      technicalDetails: "Weitere Angaben",
       moreActions: "Weitere Aktionen",
       more: "Mehr",
       confirmCancel: "Abbrechen",

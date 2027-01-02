@@ -102,6 +102,7 @@ export const translations: typeof enTranslations = {
     customerMissing:
       "Ta faktura nie ma klienta, więc nikt jej nie dostanie. Utwórz ją ponownie i wybierz klienta.",
     emailFailed: "Faktura jest wystawiona, ale e-mail nie wyszedł: {{reason}}",
+    issued: "Faktura {{number}} jest wystawiona.",
     sentTo: "Wysłano na {{email}}.",
     emailTo: "Wyślij na adres",
     explain: "Klient dostanie fakturę w PDF. Potem nie można jej już zmienić.",

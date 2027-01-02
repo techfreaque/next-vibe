@@ -68,7 +68,7 @@ export const translations: typeof enTranslations = {
       notFoundMessage: "हो सकता है यह हटा दिया गया हो, या लिंक पुराना हो।",
       loadFailed: "{{title}} लोड नहीं हो सका",
       serverError: "हमारी तरफ़ कुछ गड़बड़ हुई। थोड़ी देर बाद दोबारा कोशिश करें।",
-      technicalDetails: "तकनीकी जानकारी",
+      technicalDetails: "और जानकारी",
       moreActions: "और कार्रवाइयाँ",
       more: "और",
       confirmCancel: "रद्द करें",

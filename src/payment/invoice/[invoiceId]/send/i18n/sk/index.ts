@@ -102,6 +102,7 @@ export const translations: typeof enTranslations = {
     customerMissing:
       "Táto faktúra nemá zákazníka, takže ju nemá kto dostať. Vytvorte ju znova a vyberte zákazníka.",
     emailFailed: "Faktúra je vystavená, ale e-mail neodišiel: {{reason}}",
+    issued: "Faktúra {{number}} je vystavená.",
     sentTo: "Odoslané na {{email}}.",
     emailTo: "Poslať na",
     explain: "Zákazník dostane faktúru v PDF. Potom sa už nedá zmeniť.",

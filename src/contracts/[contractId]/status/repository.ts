@@ -192,6 +192,7 @@ export class ContractStatusRepository {
       });
       return success({
         contractNumber: updated.row.contractNumber,
+        title: updated.row.title,
         status: updated.row.status,
         endDate: updated.row.endDate,
         version: updated.row.version,

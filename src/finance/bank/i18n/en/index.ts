@@ -457,6 +457,8 @@ export const translations = {
     progress: "{{done}} of {{total}} matched",
     list: "Back to open payments",
     linkedEntry: "Linked entry",
+    moneyIn: "{{amount}} from {{name}} belongs to {{target}}.",
+    moneyOut: "{{amount}} paid to {{name}} belongs to {{target}}.",
     linked: "Linked to {{target}}",
     booked: "Recorded as {{target}}",
     show: "View",

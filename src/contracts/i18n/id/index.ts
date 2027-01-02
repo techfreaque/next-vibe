@@ -229,6 +229,9 @@ export const translations: typeof enTranslations = {
   },
   status: {
     title: "Tanda tangani, perpanjang, atau putus",
+    terminated: "“{{title}}” diputus dan berakhir pada {{date}}.",
+    renewed: "“{{title}}” kini berlaku sampai {{date}}.",
+    activated: "“{{title}}” sudah ditandatangani dan berlaku.",
     titleShort: "Status kontrak",
     description:
       "Tanda tangan mengaktifkan kontrak. Perpanjangan memundurkan tanggal berakhir. Pemutusan mengakhiri kontrak disertai alasan.",

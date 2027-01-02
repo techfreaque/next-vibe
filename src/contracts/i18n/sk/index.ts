@@ -225,6 +225,9 @@ export const translations: typeof enTranslations = {
   },
   status: {
     title: "Podpísať, predĺžiť alebo vypovedať",
+    terminated: "Zmluva „{{title}}“ je vypovedaná a končí {{date}}.",
+    renewed: "Zmluva „{{title}}“ platí teraz do {{date}}.",
+    activated: "Zmluva „{{title}}“ je podpísaná a platí.",
     titleShort: "Stav zmluvy",
     description:
       "Podpisom zmluva nadobudne platnosť. Predĺženie posunie koniec platnosti. Výpoveď ju ukončí s uvedením dôvodu.",

@@ -307,6 +307,7 @@ export const translations: typeof enTranslations = {
       description: "अब अकाउंट्स टीम इसे पोस्ट कर सकती है।",
     },
     widget: {
+      approvedFor: "{{name}} के {{amount}} मंज़ूर हो गए।",
       consequence: "राशियां पक्की हो जाएंगी। इसके बाद अकाउंट्स टीम रिपोर्ट बुक करेगी।",
       submit: "मंज़ूर करें",
     },

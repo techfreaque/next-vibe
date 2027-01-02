@@ -71,7 +71,7 @@ export const translations: typeof enTranslations = {
       loadFailed: "{{title}} sa nepodarilo načítať",
       serverError:
         "Na našej strane sa niečo pokazilo. Skúste to o chvíľu znova.",
-      technicalDetails: "Technické podrobnosti",
+      technicalDetails: "Ďalšie údaje",
       moreActions: "Ďalšie akcie",
       more: "Viac",
       confirmCancel: "Zrušiť",

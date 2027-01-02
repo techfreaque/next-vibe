@@ -227,6 +227,9 @@ export const translations: typeof enTranslations = {
   },
   status: {
     title: "Firma, rinnova o disdici",
+    terminated: "«{{title}}» è disdetto e termina il {{date}}.",
+    renewed: "«{{title}}» ora vale fino al {{date}}.",
+    activated: "«{{title}}» è firmato e attivo.",
     titleShort: "Stato del contratto",
     description:
       "Firma il contratto per attivarlo, rinnova per prorogarne la scadenza o indica il motivo della disdetta.",

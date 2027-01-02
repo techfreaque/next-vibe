@@ -456,6 +456,8 @@ export const translations: typeof enTranslations = {
     progress: "Dopasowano {{done}} z {{total}}",
     list: "Wróć do płatności do sprawdzenia",
     linkedEntry: "Powiązany zapis",
+    moneyIn: "Dopasowano wpłatę {{amount}} ({{name}}): {{target}}.",
+    moneyOut: "Dopasowano wypłatę {{amount}} ({{name}}): {{target}}.",
     linked: "Połączono z {{target}}",
     booked: "Zapisano w kategorii „{{target}}”",
     show: "Zobacz",

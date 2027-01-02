@@ -123,6 +123,7 @@ export const translations: typeof enTranslations = {
       loadingBill: "Wczytywanie faktury…",
       retry: "Spróbuj ponownie",
       submit: "Zapisz płatność",
+      paid: "Zapisano płatność {{amount}}: {{supplier}}.",
       paymentRecorded: "Płatność zarejestrowana",
     },
   },

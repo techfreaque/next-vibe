@@ -131,7 +131,7 @@ export const translations: typeof enTranslations = {
       },
     },
     success: {
-      title: "Produkt zaktualizowany",
+      title: "Zmiany są zapisane.",
       description: "Szczegóły produktu zostały zapisane.",
     },
     response: {

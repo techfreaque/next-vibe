@@ -101,6 +101,11 @@ const { POST } = createEndpoint({
         label: "fields.contractNumber" as const,
         schema: z.string(),
       }),
+      title: responseField(scopedTranslation, {
+        type: WidgetType.TEXT,
+        label: "fields.title" as const,
+        schema: z.string(),
+      }),
       status: responseField(scopedTranslation, {
         type: WidgetType.TEXT,
         label: "fields.status" as const,
@@ -131,6 +136,7 @@ const { POST } = createEndpoint({
     responses: {
       default: {
         contractNumber: "CT-2026-0001",
+        title: "Office cleaning",
         status: ContractStatus.ACTIVE,
         endDate: "2027-12-31",
         version: 3,

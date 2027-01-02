@@ -635,6 +635,7 @@ export const translations: typeof enTranslations = {
       description: "Dni sa odpočítali z nároku.",
     },
     widget: {
+      approvedFor: "Žiadosť schválená: {{name}}.",
       leftAfter: "Potom zostane",
       alsoAway: "Vtedy chýba aj",
       nobodyAway: "Nikto",

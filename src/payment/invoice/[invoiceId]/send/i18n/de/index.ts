@@ -104,6 +104,7 @@ export const translations: typeof enTranslations = {
       "Du kannst diese Rechnung nicht versenden, weil der Kunde fehlt. Lege sie mit einem Kunden neu an.",
     emailFailed:
       "Die Rechnung ist ausgestellt, aber die E-Mail ging nicht raus: {{reason}}",
+    issued: "Rechnung {{number}} ist ausgestellt.",
     sentTo: "An {{email}} gesendet.",
     emailTo: "Senden an",
     explain:

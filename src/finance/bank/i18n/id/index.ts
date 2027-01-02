@@ -468,6 +468,8 @@ export const translations: typeof enTranslations = {
     progress: "{{done}} dari {{total}} cocok",
     list: "Kembali ke pembayaran yang belum ditangani",
     linkedEntry: "Jurnal terkait",
+    moneyIn: "{{amount}} dari {{name}} cocok dengan {{target}}.",
+    moneyOut: "{{amount}} ke {{name}} cocok dengan {{target}}.",
     linked: "Ditautkan ke {{target}}",
     booked: "Dicatat sebagai {{target}}",
     show: "Lihat",

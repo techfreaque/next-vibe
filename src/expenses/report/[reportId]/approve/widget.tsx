@@ -1,8 +1,10 @@
 "use client";
 
 import { Button } from "next-vibe/ui/components/button";
+import { formatMoney } from "next-vibe/unified-ui/_shared/format-money";
 import {
   useWidgetForm,
+  useWidgetLocale,
   useWidgetNavigation,
   useWidgetTranslation,
   useWidgetValue,
@@ -21,6 +23,7 @@ export function ExpenseReportApproveWidget(): JSX.Element {
   const data = useWidgetValue<typeof definition.POST>();
   const t = useWidgetTranslation<typeof definition.POST>();
   const navigation = useWidgetNavigation();
+  const locale = useWidgetLocale();
   const reportId =
     useWidgetForm<typeof definition.POST>()?.watch("reportId") ?? "";
 
@@ -37,7 +40,18 @@ export function ExpenseReportApproveWidget(): JSX.Element {
         />
       }
       done={data?.report !== undefined}
-      doneTitle={t("approve.success.title")}
+      doneTitle={
+        data?.report
+          ? t("approve.widget.approvedFor", {
+              amount: formatMoney(
+                data.report.total,
+                data.report.currency,
+                locale,
+              ),
+              name: data.report.employeeName,
+            })
+          : t("approve.success.title")
+      }
       doneMessage={t("approve.success.description")}
       afterDone={
         data?.report &&

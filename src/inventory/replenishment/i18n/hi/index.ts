@@ -107,7 +107,7 @@ export const translations: typeof enTranslations = {
     consequence: "ड्राफ़्ट ऑर्डर भेजे नहीं जाते। इन्हें परचेज़ में जाँचकर भेजें।",
     success: {
       title: "ड्राफ़्ट परचेज़ ऑर्डर बन गए",
-      description: "इन्हें परचेज़ में जाँचकर भेजें।",
+      description: "अगला कदम: परचेज़ में जाँचें और भेजें।",
     },
     response: {
       orders: "ड्राफ़्ट परचेज़ ऑर्डर",

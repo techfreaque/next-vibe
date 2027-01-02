@@ -107,7 +107,7 @@ export const translations: typeof enTranslations = {
     consequence: "Szkice nie są wysyłane. Sprawdź je i wyślij w module Zakupy.",
     success: {
       title: "Szkice zamówień zakupu utworzone",
-      description: "Sprawdź je i wyślij w module Zakupy.",
+      description: "Następny krok: sprawdzić i wysłać w module Zakupy.",
     },
     response: {
       orders: "Szkice zamówień zakupu",

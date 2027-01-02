@@ -71,7 +71,7 @@ export const translations: typeof enTranslations = {
         "Data mungkin sudah dihapus atau tautannya sudah kedaluwarsa.",
       loadFailed: "Gagal memuat {{title}}",
       serverError: "Terjadi kesalahan di sisi kami. Coba lagi sebentar lagi.",
-      technicalDetails: "Detail teknis",
+      technicalDetails: "Detail lainnya",
       moreActions: "Tindakan lainnya",
       more: "Lainnya",
       confirmCancel: "Batal",

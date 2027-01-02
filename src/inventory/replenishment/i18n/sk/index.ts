@@ -108,7 +108,7 @@ export const translations: typeof enTranslations = {
       "Koncepty sa neodosielajú. Skontrolujte ich a odošlite v module Nákup.",
     success: {
       title: "Koncepty nákupných objednávok vytvorené",
-      description: "Skontrolujte ich a odošlite v module Nákup.",
+      description: "Ďalší krok: skontrolovať a odoslať v module Nákup.",
     },
     response: {
       orders: "Koncepty nákupných objednávok",

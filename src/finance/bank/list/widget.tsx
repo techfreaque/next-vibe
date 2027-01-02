@@ -58,6 +58,7 @@ import { useApiMutation } from "next-vibe/unified-ui/hooks/use-api-mutation";
 import { ControlPanelActionsMenu } from "next-vibe/unified-ui/templates/control-panel";
 import { scopedTranslation as panelTranslation } from "next-vibe/unified-ui/templates/control-panel/i18n";
 import { ControlPanelSearch } from "next-vibe/unified-ui/templates/control-panel/search";
+import { AdminFormMore } from "next-vibe/unified-ui/widgets/containers/admin-form/more";
 import { FormAlertWidget } from "next-vibe/unified-ui/widgets/interactive/form-alert/widget";
 import { type JSX, useState } from "react";
 
@@ -1246,59 +1247,55 @@ export function BankListWidget(): JSX.Element {
         </Div>
       )}
       {statement ? (
-        <SectionGroup
-          title={t("balances.title")}
-          collapsible
-          defaultOpen={false}
-        >
-          <P className="text-sm text-muted-foreground">
-            {formatStatementPeriod(statement, locale)}
-          </P>
-          {interactive && (
-            <Div className="flex flex-wrap gap-2">
-              {Number(statement.openingDifference) !== 0 && (
+        <AdminFormMore title={t("balances.title")}>
+          <Div className="col-span-full flex min-w-0 flex-col gap-3">
+            <P className="text-sm text-muted-foreground">
+              {formatStatementPeriod(statement, locale)}
+            </P>
+            {interactive && (
+              <Div className="flex flex-wrap gap-2">
+                {Number(statement.openingDifference) !== 0 && (
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="outline"
+                    onClick={() => openLedger(true)}
+                  >
+                    {t("balances.openingLedger")}
+                  </Button>
+                )}
                 <Button
                   type="button"
                   size="sm"
                   variant="outline"
-                  onClick={() => openLedger(true)}
+                  onClick={() => openLedger(false)}
                 >
-                  {t("balances.openingLedger")}
+                  {t("balances.periodLedger")}
                 </Button>
-              )}
-              <Button
-                type="button"
-                size="sm"
-                variant="outline"
-                onClick={() => openLedger(false)}
-              >
-                {t("balances.periodLedger")}
-              </Button>
-              {count > matches && activeStatus !== "open" && (
-                <Button
-                  type="button"
-                  size="sm"
-                  variant="outline"
-                  onClick={() => submitStatus("open")}
-                >
-                  {t("balances.reviewUnmatched")}
-                </Button>
-              )}
-            </Div>
-          )}
-          <P className="text-sm text-muted-foreground">
-            {t("balances.differenceHint")}
-          </P>
-        </SectionGroup>
+                {count > matches && activeStatus !== "open" && (
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="outline"
+                    onClick={() => submitStatus("open")}
+                  >
+                    {t("balances.reviewUnmatched")}
+                  </Button>
+                )}
+              </Div>
+            )}
+            <P className="text-sm text-muted-foreground">
+              {t("balances.differenceHint")}
+            </P>
+          </Div>
+        </AdminFormMore>
       ) : null}
       {bankFigures && (
-        <SectionGroup
-          title={t("balances.overview")}
-          collapsible
-          defaultOpen={false}
-        >
-          {bankFigures}
-        </SectionGroup>
+        <AdminFormMore title={t("balances.overview")}>
+          <Div className="col-span-full flex min-w-0 flex-col gap-3">
+            {bankFigures}
+          </Div>
+        </AdminFormMore>
       )}
     </WidgetShell>
   );

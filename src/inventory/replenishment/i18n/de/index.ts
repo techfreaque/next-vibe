@@ -110,7 +110,7 @@ export const translations: typeof enTranslations = {
       "Bestellentwürfe werden nicht versendet. Prüfe und versende sie im Einkauf.",
     success: {
       title: "Bestellentwürfe angelegt",
-      description: "Prüfe und versende sie im Einkauf.",
+      description: "Weiter geht es im Einkauf: prüfen, dann versenden.",
     },
     response: {
       orders: "Bestellentwürfe",

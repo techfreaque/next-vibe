@@ -109,6 +109,7 @@ export const translations = {
       loadingBill: "Loading bill…",
       retry: "Try again",
       submit: "Record payment",
+      paid: "{{amount}} to {{supplier}} is recorded as paid.",
       paymentRecorded: "Payment recorded",
     },
   },

@@ -314,6 +314,7 @@ export const translations = {
       description: "Accounting can now post it.",
     },
     widget: {
+      approvedFor: "{{amount}} for {{name}} is approved.",
       consequence:
         "The amounts are confirmed. Accounting books the report next.",
       submit: "Approve",

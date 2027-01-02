@@ -316,6 +316,7 @@ export const translations: typeof enTranslations = {
       description: "Bagian akuntansi sekarang bisa mempostingnya.",
     },
     widget: {
+      approvedFor: "{{amount}} untuk {{name}} disetujui.",
       consequence:
         "Jumlahnya dikonfirmasi. Selanjutnya bagian akuntansi membukukan laporan ini.",
       submit: "Setujui",

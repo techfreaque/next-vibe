@@ -1096,12 +1096,8 @@ export function InvoiceGetWidget({
             )}
 
             {isVoid && (
-              <SectionGroup
-                title={t("widget.details")}
-                collapsible
-                defaultOpen={false}
-              >
-                <Div className="flex flex-col gap-3">
+              <AdminFormMore title={t("widget.details")}>
+                <Div className="col-span-full flex flex-col gap-3">
                   <DetailGrid columns={2}>
                     <DetailField
                       label={t("widget.originalTotal")}
@@ -1159,44 +1155,42 @@ export function InvoiceGetWidget({
                       </Div>
                     )}
                 </Div>
-              </SectionGroup>
+              </AdminFormMore>
             )}
 
-            <SectionGroup
-              title={t("widget.details")}
-              collapsible
-              defaultOpen={false}
-            >
-              <DetailGrid columns={2}>
-                <DetailField
-                  label={t("get.response.invoiceDate")}
-                  value={formatDocDate(data.invoiceDate, locale)}
-                />
-                {data.customerOpen !== undefined && !isDraft && (
+            <AdminFormMore title={t("widget.details")}>
+              <Div className="col-span-full flex min-w-0 flex-col gap-3">
+                <DetailGrid columns={2}>
                   <DetailField
-                    label={t("widget.customerOpen")}
-                    value={money(data.customerOpen)}
+                    label={t("get.response.invoiceDate")}
+                    value={formatDocDate(data.invoiceDate, locale)}
                   />
+                  {data.customerOpen !== undefined && !isDraft && (
+                    <DetailField
+                      label={t("widget.customerOpen")}
+                      value={money(data.customerOpen)}
+                    />
+                  )}
+                  {sourceEstimate && (
+                    <DetailField
+                      label={t("widget.sourceQuote")}
+                      value={sourceQuoteLink}
+                    />
+                  )}
+                  {data.companyName && (
+                    <DetailField
+                      label={t("get.response.companyName")}
+                      value={data.companyName}
+                    />
+                  )}
+                </DetailGrid>
+                {data.notes && (
+                  <P className="text-sm text-muted-foreground [overflow-wrap:anywhere]">
+                    {data.notes}
+                  </P>
                 )}
-                {sourceEstimate && (
-                  <DetailField
-                    label={t("widget.sourceQuote")}
-                    value={sourceQuoteLink}
-                  />
-                )}
-                {data.companyName && (
-                  <DetailField
-                    label={t("get.response.companyName")}
-                    value={data.companyName}
-                  />
-                )}
-              </DetailGrid>
-              {data.notes && (
-                <P className="text-sm text-muted-foreground [overflow-wrap:anywhere]">
-                  {data.notes}
-                </P>
-              )}
-            </SectionGroup>
+              </Div>
+            </AdminFormMore>
 
             {!!data.recentReminders?.length && (
               <SectionGroup title={t("widget.recentReminderDrafts")}>
@@ -1230,24 +1224,22 @@ export function InvoiceGetWidget({
             )}
 
             {!isVoid && data.journalEntryId && isInteractive && (
-              <SectionGroup
-                title={t("widget.journalEntry")}
-                collapsible
-                defaultOpen={false}
-              >
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  className="self-start"
-                  onClick={() =>
-                    data.journalEntryId && openJournal(data.journalEntryId)
-                  }
-                >
-                  <ExternalLink className="h-4 w-4" />
-                  {t("widget.viewJournalEntry")}
-                </Button>
-              </SectionGroup>
+              <AdminFormMore title={t("widget.journalEntry")}>
+                <Div className="col-span-full flex min-w-0 flex-col gap-3">
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    className="self-start"
+                    onClick={() =>
+                      data.journalEntryId && openJournal(data.journalEntryId)
+                    }
+                  >
+                    <ExternalLink className="h-4 w-4" />
+                    {t("widget.viewJournalEntry")}
+                  </Button>
+                </Div>
+              </AdminFormMore>
             )}
           </Div>
         </Div>

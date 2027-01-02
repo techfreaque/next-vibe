@@ -910,10 +910,6 @@ export const translations = {
       },
     },
     approve: {
-      success: {
-        description:
-          "Die Auslage ist freigegeben. Jetzt können Sie sie in den Büchern erfassen. Eine Rückzahlung steht noch aus, wenn jemand privat bezahlt hat.",
-      },
       widget: {
         consequence:
           "Prüfen Sie, wer bezahlt hat und wie viel Geld zurückgezahlt werden muss.",
@@ -1335,9 +1331,6 @@ export const translations = {
       description: "Sie bekommen einen Bestellentwurf je Lieferant und Lager.",
       consequence:
         "Es wird noch nichts verschickt. Prüfen und versenden Sie den Entwurf im Einkauf.",
-      success: {
-        description: "Prüfen und versenden Sie sie im Einkauf.",
-      },
     },
     fields: {
       companyId: {
@@ -1695,14 +1688,15 @@ export const translations = {
   "vibe/agent/chat/threads/[threadId]/messages": {
     widget: {
       steps: {
-        usedTools_one: "{{count}} Schritt im Programm",
-        usedTools_other: "{{count}} Schritte im Programm",
-        usedToolsIn_one: "In {{duration}} erledigt",
-        usedToolsIn_other: "{{count}} Schritte in {{duration}}",
+        usedTools_one: "Im Programm nachgesehen",
+        usedTools_other: "Im Programm nachgesehen",
+        usedToolsIn_one: "Im Programm nachgesehen",
+        usedToolsIn_other: "Im Programm nachgesehen",
       },
     },
   },
   "vibe/unified-ui/hooks": {
+    widgets: { toolCall: { status: { complete: "Erledigt" } } },
     formErrors: {
       email: email.invalid,
       confirm: "Bitte setzen Sie hier ein Häkchen.",

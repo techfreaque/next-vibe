@@ -100,6 +100,7 @@ export const translations = {
       "This invoice has no customer, so nobody can receive it. Create it again and choose a customer.",
     emailFailed:
       "The invoice is issued, but the email did not go out: {{reason}}",
+    issued: "Invoice {{number}} is issued.",
     sentTo: "Sent to {{email}}.",
     emailTo: "Send to",
     explain:
