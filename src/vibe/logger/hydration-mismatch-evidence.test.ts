@@ -119,6 +119,13 @@ describe("compareRejectedText", () => {
     ).toEqual(["button[class,type]"]);
   });
 
+  // Prod 3Hya9yB9IaYsj9x_: a password manager's icon carries no class.
+  it("names a node that only carries its add-on's data attributes", () => {
+    expect(
+      added(field('<div data-lastpass-icon-root="" style="x"></div>')),
+    ).toEqual(["div[data-lastpass-icon-root,style]"]);
+  });
+
   // Prod I-pSnSYrFyhVSfdG: React removed the form without the page around it.
   it("compares elements that lost their parents with the removal", () => {
     const removed = page(

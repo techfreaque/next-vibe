@@ -695,7 +695,8 @@ export function chunkNavigationType():
     : null;
 }
 
-function navigationDocumentPath(): string | null {
+/** The address this document was loaded from, before any client navigation. */
+export function loadedDocumentUrl(): string | null {
   if (
     typeof performance === "undefined" ||
     typeof performance.getEntriesByType !== "function"
@@ -703,10 +704,14 @@ function navigationDocumentPath(): string | null {
     return null;
   }
   const navigation = performance.getEntriesByType("navigation")[0];
-  if (!navigation || typeof navigation.name !== "string") {
-    return null;
-  }
-  return describeUrl(navigation.name);
+  return navigation && typeof navigation.name === "string"
+    ? navigation.name
+    : null;
+}
+
+function navigationDocumentPath(): string | null {
+  const url = loadedDocumentUrl();
+  return url === null ? null : describeUrl(url);
 }
 
 /**

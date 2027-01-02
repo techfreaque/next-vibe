@@ -79,6 +79,7 @@ import {
   currentBuildId,
   handleChunkLoadFailure,
   isChunkLoadError,
+  loadedDocumentUrl,
   observeChunkReloadOutcome,
 } from "./chunk-reload";
 import { isRouteFetchFailure } from "./chunk-reload-policy";
@@ -2010,7 +2011,9 @@ function handleWindowError(logger: EndpointLogger, event: Event): void {
       const browserLanguage = getLanguage();
       const browserEnvironment = readHydrationClientEnvironment();
       void locateHydrationMismatch(
-        getCurrentUrl(),
+        // The browser may already show the next address while this document
+        // is still the one it hydrates.
+        loadedDocumentUrl() ?? getCurrentUrl(),
         (evidence, htmlLang, { rejectedText, ...receipt }) => {
           const buildMismatch =
             receipt.clientBuildId !== null &&

@@ -668,18 +668,33 @@ function nodesBeyond(sent: Element, live: Element): Element[] | null {
   return awaited.length === 0 ? extra : null;
 }
 
+function dataNames(root: ParentNode): string[] {
+  return [...root.querySelectorAll("*")].flatMap((element) =>
+    element.getAttributeNames().filter((name) => name.startsWith("data-")),
+  );
+}
+
 /**
  * The page can differ between two requests, so a node counts as added by
- * somebody else only when it has classes and none of them is in our page.
+ * somebody else only when it has classes, or without any class `data-`
+ * attributes, and none of them is in our page.
  */
 function nodesAddedByOthers(
   live: readonly Element[],
   sent: readonly Element[],
   server: Document,
 ): Element[] | null {
-  const ours = new Set(classTokens(server));
+  const ours = new Set([...classTokens(server), ...dataNames(server)]);
   const foreign = (element: Element): boolean => {
-    const tokens = [...element.classList, ...classTokens(element)];
+    const classes = [...element.classList, ...classTokens(element)];
+    // A password manager's icon has no class, only its own data attributes.
+    const tokens =
+      classes.length > 0
+        ? classes
+        : [
+            ...element.getAttributeNames().filter((n) => n.startsWith("data-")),
+            ...dataNames(element),
+          ];
     return tokens.length > 0 && !tokens.some((token) => ours.has(token));
   };
   const explain = (
