@@ -110,7 +110,7 @@ export const translations: typeof enTranslations = {
     issueAndSend: "Vystaviť a poslať",
     back: "Späť",
     submit: "Vystaviť faktúru",
-    sent: "Faktúra bola vystavená bez odoslania e-mailu.",
+    sent: "Ešte nebola odoslaná.",
     copy: "Skopírovať odkaz pre zákazníka",
     copied: "Odkaz je skopírovaný",
     copyError:

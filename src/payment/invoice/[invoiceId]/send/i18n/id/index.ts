@@ -112,7 +112,7 @@ export const translations: typeof enTranslations = {
     issueAndSend: "Terbitkan dan kirim",
     back: "Kembali",
     submit: "Terbitkan faktur",
-    sent: "Faktur diterbitkan tanpa mengirim email.",
+    sent: "Belum dikirim.",
     copy: "Salin tautan pelanggan",
     copied: "Tautan disalin",
     copyError: "Gagal menyalin tautan. Pilih lalu salin URL di atas.",

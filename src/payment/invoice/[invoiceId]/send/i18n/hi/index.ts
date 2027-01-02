@@ -106,7 +106,7 @@ export const translations: typeof enTranslations = {
     issueAndSend: "जारी करें और भेजें",
     back: "वापस",
     submit: "इनवॉइस जारी करें",
-    sent: "बिल जारी हो गया है। ईमेल नहीं भेजा गया।",
+    sent: "इसे अभी भेजा नहीं गया है।",
     copy: "कस्टमर लिंक कॉपी करें",
     copied: "लिंक कॉपी हो गया",
     copyError: "लिंक कॉपी नहीं हो सका। ऊपर का URL चुनकर कॉपी करें।",

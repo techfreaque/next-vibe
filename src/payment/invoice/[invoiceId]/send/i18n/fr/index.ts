@@ -114,7 +114,7 @@ export const translations: typeof enTranslations = {
     issueAndSend: "Émettre et envoyer",
     back: "Retour",
     submit: "Émettre la facture",
-    sent: "La facture a été émise sans envoi par e-mail.",
+    sent: "Elle n’a pas encore été envoyée.",
     copy: "Copier le lien client",
     copied: "Lien copié",
     copyError:
