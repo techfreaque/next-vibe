@@ -13,6 +13,7 @@ import { scopedTranslation as industriesTranslation } from "../industries/i18n";
 import { Window } from "./app-window";
 import type { Field } from "./fields";
 import { SampleTool, sampleToolOf } from "./sample-tool";
+import { HowBuilt } from "./wish";
 
 /** The sentence, the question back and the finished app. */
 export function SentenceToApp({
@@ -52,6 +53,7 @@ export function SentenceToApp({
         >
           <SampleTool locale={locale} field={field} />
         </Window>
+        <HowBuilt locale={locale} className="mt-7" />
       </Div>
     </Div>
   );

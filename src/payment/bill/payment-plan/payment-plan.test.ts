@@ -24,6 +24,7 @@ import { formatDocDate } from "next-vibe/unified-ui/_shared/format-money";
 import { CompanyMemberRole } from "@/companies/enum";
 import { BANK_SPLIT_LEDGER_TEST_DDL } from "@/finance/bank/tests/split-ledger-ddl";
 import { BillStatus } from "@/payment/enum";
+import { nextBankingDay } from "@/payment/payment-terms/banking-day";
 
 import { PlanDateSource, PlanStatus } from "./enum";
 import { scopedTranslation } from "./i18n";
@@ -776,6 +777,10 @@ describe("payment plan", () => {
       await import("./schedule/repository");
     const { PaymentPlanRepository } = await import("./repository");
 
+    // The last day the discount (ten days from day(-2)) still counts: on a
+    // weekend that is the next banking day.
+    const payDay = nextBankingDay(day(8));
+
     const empty = await PaymentBatchCreateRepository.createBatch(
       accountantId,
       { companyId, requestedExecutionDate: day(-10) },
@@ -786,7 +791,7 @@ describe("payment plan", () => {
 
     const released = await PaymentBatchCreateRepository.createBatch(
       accountantId,
-      { companyId, requestedExecutionDate: day(10) },
+      { companyId, requestedExecutionDate: payDay },
       logger,
       locale,
     );
@@ -797,7 +802,7 @@ describe("payment plan", () => {
     // Skonto bill (980.00) + moved part payment (120.00).
     expect(released.data.itemCount).toBe(2);
     expect(released.data.controlSum).toBe("1100.00");
-    expect(released.data.requestedExecutionDateResponse).toBe(day(10));
+    expect(released.data.requestedExecutionDateResponse).toBe(payDay);
     const reasons = new Map(
       released.data.skipped.map((bill) => [bill.billNumber, bill.problem.kind]),
     );
@@ -838,7 +843,7 @@ describe("payment plan", () => {
     // A second release finds nothing new to pay.
     const again = await PaymentBatchCreateRepository.createBatch(
       accountantId,
-      { companyId, requestedExecutionDate: day(10) },
+      { companyId, requestedExecutionDate: payDay },
       logger,
       locale,
     );

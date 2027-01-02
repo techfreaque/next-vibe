@@ -1199,53 +1199,37 @@ function replenishment(
   };
 }
 
-/** How many jobs the first screen of the site shows. */
-const JOBS_NEXT = 3;
-
-/** One morning in the same business: money, jobs of the day, what runs out. */
-export function morningSamples(
-  t: SamplesT,
+/** What waits for the owner on the morning of the visit. */
+export function attentionSample(
   today?: Date,
-): Pick<AppSamples, "projects"> & {
-  attention: WorkspaceAttentionResponseOutput;
-} {
+): WorkspaceAttentionResponseOutput {
   const calendar = sampleCalendar(today);
   const late = invoices(calendar).invoices.filter(({ isOverdue }) => isOverdue);
   const toPay = bills(calendar).bills.filter(
     ({ status }) => status === BillStatus.APPROVED,
   );
-  const work = projects(t, calendar);
-  const tasks = work.tasks.slice(0, JOBS_NEXT);
   return {
-    attention: {
-      ...selected,
-      items: [
-        {
-          key: "overdueInvoices",
-          count: late.length,
-          amount: late.reduce((total, { amountDue }) => total + amountDue, 0),
-          currency,
-          alias: "payment-invoice-list",
-        },
-        {
-          key: "billsToPay",
-          count: toPay.length,
-          amount: toPay.reduce(
-            (total, { openAmount }) => total + (openAmount ?? 0),
-            0,
-          ),
-          currency,
-          alias: "payment-bill-list",
-        },
-        { key: "bankLinesToBook", count: 1, alias: "bank-statement-lines" },
-      ],
-    },
-    projects: {
-      ...work,
-      tasks,
-      total: tasks.length,
-      statusCounts: countBy(tasks.map(({ status }) => status)),
-    },
+    ...selected,
+    items: [
+      {
+        key: "overdueInvoices",
+        count: late.length,
+        amount: late.reduce((total, { amountDue }) => total + amountDue, 0),
+        currency,
+        alias: "payment-invoice-list",
+      },
+      {
+        key: "billsToPay",
+        count: toPay.length,
+        amount: toPay.reduce(
+          (total, { openAmount }) => total + (openAmount ?? 0),
+          0,
+        ),
+        currency,
+        alias: "payment-bill-list",
+      },
+      { key: "bankLinesToBook", count: 1, alias: "bank-statement-lines" },
+    ],
   };
 }
 

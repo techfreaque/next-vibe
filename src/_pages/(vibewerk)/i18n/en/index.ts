@@ -18,10 +18,15 @@ export const translations = {
   },
   hero: {
     title: "One program\nfor the whole business.",
-    text: "Invoices, stock, purchasing and hours in one place. For trades, offices and town halls. If something is missing, say so, and the AI adds it.",
+    text: "{{count}} apps for invoices, stock, purchasing and hours. For trades, offices and town halls. If one is missing, say so, and the AI adds it.",
     action: "Ask for a quote",
     price: "One price for everyone, not per person",
-    morning: "Today at work",
+    terms: "Cancel any month. Open source.",
+  },
+  program: {
+    try: "Click an app to open it.",
+    back: "All apps",
+    more: "More on this app",
   },
   day: {
     title: "The jobs that keep waiting.",
@@ -45,7 +50,6 @@ export const translations = {
     },
   },
   jobs: {
-    title: "Everything for the business, in five areas",
     names: {
       money: "Money",
       customers: "Customers",
@@ -56,7 +60,7 @@ export const translations = {
     all: "See all {{count}} apps",
   },
   trust: {
-    title: "Your business\nstays yours.",
+    title: "Everything stays\nin your hands.",
     promises: {
       data: {
         title: "Your data belongs to you.",
@@ -67,7 +71,7 @@ export const translations = {
         text: "You decide what the AI needs your yes for. What an employee may not see, the AI does not show them either.",
       },
       leave: {
-        title: "You can leave again.",
+        title: "You can switch any month.",
         text: "You cancel to the end of the month. Ask, and you take everything with you: the database and all files. We keep them for another 90 days.",
       },
     },
@@ -82,9 +86,9 @@ export const translations = {
   },
   sample: {
     note: "Example with sample data",
-    scheduleQuestion: "What do you do every day by yourself?",
+    scheduleQuestion: "What do you do every day without being asked?",
     scheduleAnswer:
-      "Every morning at 7 I go through your open tasks. The last time worked too.",
+      "Every morning at 7 I go through your open tasks. The last run had no errors.",
     schedule: "Open tasks in the morning",
     contractQuestion: "By when can we cancel the phone contract?",
     contractAnswer: "By {{date}}. After that the contract renews.",
@@ -199,7 +203,7 @@ export const translations = {
   /** For the one who runs the servers. */
   technology: {
     metaTitle: "The technology behind {{name}}",
-    title: "For the person\nwho looks after the IT.",
+    title: "For your IT.",
     text: "What runs where, what leaves the building, and how you get out again.",
     source: "Read the source code on GitHub",
     items: {
@@ -238,7 +242,7 @@ export const translations = {
     },
   },
   duties: {
-    title: "What your accountant\nwill ask.",
+    title: "E-invoices, tax\nand moving in.",
     items: {
       eInvoice: {
         title: "E-invoicing",
@@ -268,10 +272,11 @@ export const translations = {
     },
   },
   wish: {
-    title: "Something missing?\nSay it in one sentence.",
+    title: "Something missing?\nJust say it.",
     label: "Examples from four fields",
     builds: "The AI turns it into",
     own: "Describe your own",
+    how: "The AI builds the app, and you try it out. The time for it comes off the {{hours}} hours included at the start. Each further hour is {{price}}, and only if you order it.",
   },
   cost: {
     title: "One price.\nHowever many you are.",
@@ -289,7 +294,7 @@ export const translations = {
     usage: "You pay for the AI by what you use, up to the budget you set.",
     all: "All prices",
     perHead: {
-      title: "What that is per head, per month",
+      title: "Per head, per month",
       people: "{{people}} people",
       note: "The business always pays {{price}}. AI usage comes on top.",
     },
@@ -365,7 +370,8 @@ export const translations = {
     steps: {
       first: "We read your enquiry.",
       second: "You get our questions by e-mail, or a quote right away.",
-      third: "Once you say yes, we set everything up and build your first app.",
+      third:
+        "Once you say yes, we set everything up and have the AI build your first app.",
     },
     direct: "Prefer e-mail?",
     arrived: "Your sentence is here. Just add your name and e-mail address.",
@@ -427,11 +433,11 @@ export const translations = {
     },
     hosting: {
       title: "Where the data is kept",
-      text: "We rent our servers from Hostinger in data centres in Germany. Our mail server is at hosttech in Switzerland, which is covered by an EU adequacy decision.",
+      text: "We rent our servers from Hostinger in data centres in Germany. Our mail server is at hosttech in Switzerland, which is covered by an EU adequacy decision. E-mails to addresses at Microsoft and Deutsche Telekom go out through Amazon SES in Sweden.",
     },
     storage: {
       title: "How long we keep it",
-      text: "We delete error logs after 180 days. We delete visitor records after twelve months without a visit, and your enquiry as soon as you ask us to.",
+      text: "We delete error logs after 180 days. We delete your visitor record if you never wrote to us and have not been here for twelve months. Your enquiry is not deleted automatically, but as soon as you ask us to.",
     },
     rights: {
       title: "Your rights",

@@ -26,11 +26,10 @@ import { useEnquiryDraft, useTyped } from "./enquiry-draft";
 
 const contactSchema = contactDefinitions.POST.requestSchema;
 
-export const ENQUIRY_FORM_ID = "enquiry-form";
 export const ENQUIRY_MESSAGE_ID = "enquiry-message";
 
 /** In the order of the form. */
-const FIELDS = ["message", "name", "email"] as const;
+const FIELDS = ["name", "email", "message"] as const;
 
 /** Below this the endpoint takes a message for a slip. */
 const ENOUGH_WORDS = 10;
@@ -126,32 +125,12 @@ export function EnquiryForm({
 
   return (
     <FormElement onSubmit={send} noValidate className="flex flex-col gap-5">
-      <Div>
-        <Div aria-live="polite">
-          {arrived && (
-            <P className="mb-4 rounded-xl bg-[var(--site-yours)] px-4 py-3 text-lg font-semibold text-[#191b1c]">
-              {t("contact.arrived")}
-            </P>
-          )}
-        </Div>
-        <Label htmlFor={ENQUIRY_MESSAGE_ID}>
-          {t("contact.fields.message")}
-        </Label>
-        <Textarea
-          id={ENQUIRY_MESSAGE_ID}
-          value={message}
-          onChangeText={write}
-          rows={3}
-          className={cn(
-            "mt-1.5 text-base",
-            arrived && "border-2 border-[var(--site-yours)]",
-            mark("message"),
-          )}
-        />
-        {problem("message")}
-        <P className="mt-1.5 text-sm text-muted-foreground">
-          {t("contact.hint")}
-        </P>
+      <Div aria-live="polite" className="empty:hidden">
+        {arrived && (
+          <P className="rounded-xl bg-[var(--site-yours)] px-4 py-3 text-lg font-semibold text-[#191b1c]">
+            {t("contact.arrived")}
+          </P>
+        )}
       </Div>
       <Div className="grid gap-5 sm:grid-cols-2">
         <Div>
@@ -177,6 +156,26 @@ export function EnquiryForm({
           />
           {problem("email")}
         </Div>
+      </Div>
+      <Div>
+        <Label htmlFor={ENQUIRY_MESSAGE_ID}>
+          {t("contact.fields.message")}
+        </Label>
+        <Textarea
+          id={ENQUIRY_MESSAGE_ID}
+          value={message}
+          onChangeText={write}
+          rows={3}
+          className={cn(
+            "mt-1.5 text-base",
+            arrived && "border-2 border-[var(--site-yours)]",
+            mark("message"),
+          )}
+        />
+        {problem("message")}
+        <P className="mt-1.5 text-sm text-muted-foreground">
+          {t("contact.hint")}
+        </P>
       </Div>
       {failed && (
         <P role="alert" className="text-base text-destructive">

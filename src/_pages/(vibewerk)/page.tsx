@@ -12,7 +12,6 @@ import { EnquirySection } from "./_components/enquiry-section";
 import { SiteFrame } from "./_components/frame";
 import { Hero } from "./_components/hero";
 import { IndustryCards } from "./_components/industry-cards";
-import { Jobs } from "./_components/jobs";
 import { Band, Headline } from "./_components/section";
 import type { SiteApp } from "./_components/site-app";
 import { readSiteApps } from "./_components/site-apps.server";
@@ -62,12 +61,9 @@ export function TanstackPage({ locale, apps }: StartPageData): JSX.Element {
   return (
     <SiteFrame locale={locale} contact>
       <EnquiryDraftProvider>
-        <Hero locale={locale} />
+        <Hero locale={locale} apps={apps} />
         <Band>
           <Day locale={locale} apps={apps} />
-        </Band>
-        <Band ground="muted">
-          <Jobs locale={locale} apps={apps} />
         </Band>
         <Band ground="yours">
           <Wishes locale={locale} />

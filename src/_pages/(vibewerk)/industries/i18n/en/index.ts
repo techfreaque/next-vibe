@@ -3,12 +3,12 @@ export const translations = {
   title: "Where does it get stuck?",
   metaTitle: "{{name}} for your line of work",
   metaDescription:
-    "Trades, town hall, office and security team: which apps make the day easier, and what the AI adds to them.",
+    "Trades, town hall, office and IT security: which apps make the day easier, and what the AI adds to them.",
   pageTitle: "{{name}} for {{field}}",
   apps: "The apps that go with it",
   know: "Good to know",
   notYet: "Not possible yet:",
-  built: "One sentence becomes your app",
+  built: "One sentence, one question, your app",
   duties: "Accountant and moving your data",
   enquiry: "We would like to get to know {{name}}. Our field: {{field}}.",
   items: {
@@ -171,7 +171,7 @@ export const translations = {
       },
     },
     security: {
-      name: "Security team",
+      name: "IT security",
       hook: "The audit report is in a drawer.",
       help: "Every finding becomes a task with a date and a name.",
       text: "Here every finding becomes a task with a deadline and a name. None of them waits for the next audit.",
@@ -191,8 +191,8 @@ export const translations = {
       },
       know: {
         first: {
-          title: "Everything on your server",
-          text: "The system runs in your building, and the source code is open. Your team can read it before using it.",
+          title: "In your building if you like",
+          text: "The system runs on your own server, or on one we run for you alone. The source code is open. Your team can read it before using it.",
         },
         second: {
           title: "Someone leaves the team",

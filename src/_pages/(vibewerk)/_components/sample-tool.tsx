@@ -57,6 +57,7 @@ function Tool<TEndpoint extends CreateApiEndpointAny>({
     resolver: createFormResolver(endpoint, locale),
     values: added.length === 0 ? draft : empty,
   });
+  const refused = Object.keys(form.formState.errors).length > 0;
   return (
     <Div className="grid grid-cols-[minmax(0,1fr)] lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
       <Div className="border-border p-5 max-lg:order-last max-lg:border-t sm:p-6 lg:border-r">
@@ -97,7 +98,7 @@ function Tool<TEndpoint extends CreateApiEndpointAny>({
           />
         </NavigationStackProvider>
         <P aria-live="polite" className="mt-3 text-sm text-muted-foreground">
-          {t(added.length > 0 ? "tools.added" : "tools.note")}
+          {!refused && t(added.length > 0 ? "tools.added" : "tools.note")}
         </P>
       </Div>
     </Div>

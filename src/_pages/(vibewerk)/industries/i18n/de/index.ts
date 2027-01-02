@@ -5,12 +5,12 @@ export const translations: typeof enTranslations = {
   title: "Wo hakt es bei Ihnen?",
   metaTitle: "{{name}} für Ihre Branche",
   metaDescription:
-    "Handwerk, Rathaus, Büro und Sicherheitsteam: welche Apps den Tag leichter machen, und was die KI noch dazubaut.",
+    "Handwerk, Rathaus, Büro und IT-Sicherheit: welche Apps den Tag leichter machen, und was die KI noch dazubaut.",
   pageTitle: "{{name}} für {{field}}",
   apps: "Diese Apps passen dazu",
   know: "Gut zu wissen",
   notYet: "Geht noch nicht:",
-  built: "Aus einem Satz wird Ihre App",
+  built: "Ein Satz, eine Rückfrage, Ihre App",
   duties: "Steuerbüro und Umzug",
   enquiry: "Wir möchten {{name}} kennenlernen. Unser Bereich: {{field}}.",
   items: {
@@ -175,7 +175,7 @@ export const translations: typeof enTranslations = {
       },
     },
     security: {
-      name: "Sicherheitsteam",
+      name: "IT-Sicherheit",
       hook: "Der Prüfbericht liegt in der Schublade.",
       help: "Aus jedem Befund wird eine Aufgabe mit Frist und Namen.",
       text: "Hier wird aus jedem Befund eine Aufgabe, mit Frist und Namen. So bleibt keiner bis zur nächsten Prüfung liegen.",
@@ -195,8 +195,8 @@ export const translations: typeof enTranslations = {
       },
       know: {
         first: {
-          title: "Alles auf Ihrem Server",
-          text: "Das System läuft bei Ihnen im Haus, der Quellcode liegt offen. Ihr Team kann ihn lesen, bevor es ihn einsetzt.",
+          title: "Auf Wunsch in Ihrem Haus",
+          text: "Das System läuft auf Ihrem eigenen Server oder auf einem, den wir nur für Sie betreiben. Der Quellcode liegt offen. Ihr Team kann ihn lesen, bevor es ihn einsetzt.",
         },
         second: {
           title: "Jemand verlässt das Team",
