@@ -428,6 +428,10 @@ function targetInNameField(
  * on prod had fields only one offered tool takes ({ title, description },
  * { text, voiceId }, { url }), or fields the model had to choose for
  * ({ query, maxResults }).
+ *
+ * One named tool is rerouted: fetch-url with search words and no address can
+ * only be a web search. Both read only, and models kept sending it after the
+ * description and the refusal said so (prod Zlvoe8ma).
  */
 function resolveOfferedTarget(
   args: Record<string, WidgetData>,
@@ -437,6 +441,26 @@ function resolveOfferedTarget(
   const normalized = normalizeExecuteToolArgs(args);
   const { toolName, input, instanceId, callbackMode, ...outerFields } =
     normalized;
+  const searchByFetch =
+    typeof toolName === "string" &&
+    getPreferredName(toolName) === FETCH_URL_ALIAS &&
+    input &&
+    typeof input === "object" &&
+    Object.hasOwn(input, "query") &&
+    !Object.hasOwn(input, "url");
+  if (
+    searchByFetch &&
+    instanceId === undefined &&
+    Object.keys(outerFields).length === 0 &&
+    !Array.isArray(input) &&
+    !(input instanceof Date) &&
+    toolsTakingFields(offered, input, user).includes(WEB_SEARCH_ALIAS)
+  ) {
+    return {
+      args: { ...normalized, toolName: WEB_SEARCH_ALIAS },
+      candidates: [],
+    };
+  }
   if (
     instanceId !== undefined ||
     (typeof toolName === "string" &&

@@ -3018,7 +3018,7 @@ describe("model tool arguments", () => {
     }
   });
 
-  it("only suggests search tools offered to the model after a URL-less fetch", async () => {
+  it("runs a URL-less fetch with search words as web-search when that is offered", async () => {
     const user: JwtPrivatePayloadType = {
       isPublic: false,
       id: crypto.randomUUID(),
@@ -3039,17 +3039,18 @@ describe("model tool arguments", () => {
       });
       const schema = asSchema(result.tools?.["execute-tool"]?.inputSchema);
       const checked = await schema.validate?.(args);
+      if (searchOffered) {
+        // prod Zlvoe8ma: the logged shape now runs and is stored as a search.
+        expect(checked?.success && checked.value).toMatchObject({
+          toolName: WEB_SEARCH_ALIAS,
+          input: { query: "train schedules" },
+        });
+        continue;
+      }
       expect(checked).toMatchObject({ success: false });
       if (checked?.success === false) {
         expect(checked.error.message).toContain("Supply the exact page URL");
-        expect(checked.error.message.includes(WEB_SEARCH_ALIAS)).toBe(
-          searchOffered,
-        );
-        if (searchOffered) {
-          expect(checked.error.message).toContain(
-            "put its name in the outer toolName of execute-tool",
-          );
-        }
+        expect(checked.error.message).not.toContain(WEB_SEARCH_ALIAS);
       }
     }
   });
