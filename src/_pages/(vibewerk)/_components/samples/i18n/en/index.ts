@@ -115,6 +115,13 @@ export const translations = {
     third: "Power for the second shop",
     fourth: "Distribution board, old building",
   },
+  /** What stands in the papers of the sample file for the tax adviser. */
+  paper: {
+    net: "Net",
+    tax: "VAT",
+    total: "Total",
+    note: "Sample file: the company and its figures are invented. The documents are text files here, in the program they are the invoices themselves.",
+  },
   /** What the foreman wrote about his job. */
   progress: "Good progress today. We carry on tomorrow.",
   tasks: {

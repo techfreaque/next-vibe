@@ -418,9 +418,10 @@ function bank(own: Business): AppSamples["bank"] {
   };
 }
 
-/** The wages of the last month with what the company pays on top of them. */
-function wageCosts(): number {
-  return cents(PAYROLL[0][1] * (1 + EMPLOYER_SHARE));
+/** The wages of the last month: with what the company pays on top, and paid out. */
+export function lastWages(): { costs: number; net: number } {
+  const [[, gross, net]] = PAYROLL;
+  return { costs: cents(gross * (1 + EMPLOYER_SHARE)), net };
 }
 
 function reports(own: Business): AppSamples["reports"] {
@@ -430,7 +431,7 @@ function reports(own: Business): AppSamples["reports"] {
   const income = books.taxes
     ? [books.taxes, sumOf([sales.jobs, sales.service]), sales.parts]
     : [sales.jobs, sales.service, sales.parts];
-  const spent = [costs.material, wageCosts(), costs.vans, costs.office];
+  const spent = [costs.material, lastWages().costs, costs.vans, costs.office];
   const revenue = (["jobs", "service", "parts"] as const).map((key, index) => ({
     accountId: id(4100 + index),
     code: place.accounts.revenue[index] ?? "",
@@ -466,11 +467,24 @@ function reports(own: Business): AppSamples["reports"] {
 
 /** What goes to the tax adviser each month, with two earlier months below. */
 function taxAdviser(
-  { calendar, company, ledger: { sold, bought, month } }: Business,
+  { t, calendar, company, ledger: { sold, bought, month } }: Business,
   { lines }: AppSamples["bank"],
 ): AppSamples["taxAdviser"] {
   const inside = (day: string): boolean => day >= month.from && day <= month.to;
-  const papers = [...sold, ...bought].filter(({ day }) => inside(day));
+  const papers = [
+    ...sold.map(({ day, customer }) => ({ day, name: t(`names.${customer}`) })),
+    ...bought.map(({ day, supplier }) => ({
+      day,
+      name: t(`names.${supplier}`),
+    })),
+  ].filter(({ day }) => inside(day));
+  const booked = lines.filter(
+    ({ bookedDate, isMatched }) => isMatched && inside(bookedDate),
+  );
+  const partners = new Set<string>([
+    ...sold.map(({ customer }) => t(`names.${customer}`)),
+    ...bought.map(({ supplier }) => t(`names.${supplier}`)),
+  ]);
   const handovers = (
     [
       [-2, 49, 18],
@@ -496,14 +510,15 @@ function taxAdviser(
     settings: { consultantNumber: 1001, clientNumber: 1, accountLength: 4 },
     findings: [{ kind: "billsWithoutFile", blocking: false, count: 1 }],
     accounts: [],
-    bookingCount:
-      papers.length +
-      lines.filter(({ bookedDate }) => inside(bookedDate)).length,
+    // Follows from the bank, see settled().
+    bookingCount: 0,
     partnerCount: new Set([
-      ...sold.map(({ customer }) => customer),
-      ...bought.map(({ supplier }) => supplier),
+      ...papers.map(({ name }) => name),
+      ...booked
+        .map(({ counterparty }) => counterparty ?? "")
+        .filter((name) => partners.has(name)),
     ]).size,
-    documentCount: papers.length,
+    documentCount: papers.length - 1,
     handovers,
   };
 }

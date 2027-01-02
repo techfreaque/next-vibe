@@ -17,7 +17,7 @@ export interface PackageFile {
   /** Also the id in the booking's document link. Files with one id belong together. */
   id: string;
   filename: string;
-  bytes: Buffer;
+  bytes: Uint8Array;
 }
 
 export const isPackageFile = (filename: string): boolean =>
@@ -80,7 +80,7 @@ ${documents.join("")}  </content>
 export function documentPackage(
   originals: readonly PackageFile[],
   createdAt: Date,
-): Buffer {
+): Uint8Array<ArrayBuffer> {
   const names = packageNames(originals);
   const files = originals.map(({ id, bytes }, index) => ({
     id,
@@ -90,7 +90,7 @@ export function documentPackage(
   return archiveZip([
     {
       path: "document.xml",
-      bytes: Buffer.from(documentXml(files, createdAt), "utf8"),
+      bytes: new TextEncoder().encode(documentXml(files, createdAt)),
     },
     ...files.map(({ name, bytes }) => ({ path: name, bytes })),
   ]);

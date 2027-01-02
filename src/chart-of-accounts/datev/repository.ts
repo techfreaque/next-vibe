@@ -14,7 +14,6 @@ import { db } from "next-vibe/database";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
 import { companies } from "@/companies/db";
-import { archiveZip } from "@/finance/document-archive/zip";
 import { paymentBills, paymentInvoices } from "@/payment/db";
 import { BillStatus, InvoiceStatus } from "@/payment/enum";
 
@@ -35,18 +34,9 @@ import {
 } from "./collect";
 import { datevAccounts, datevExports, datevSettings } from "./db";
 import type { DatevRequestOutput, DatevResponseOutput } from "./definition";
-import { documentPackage } from "./documents";
 import type { DatevExportResponseOutput } from "./export/definition";
-import {
-  accountNameFile,
-  bookingFile,
-  handoverHeader,
-  invoiceFile,
-  partnerFile,
-  readFiles,
-  readMe,
-  storedFiles,
-} from "./files";
+import { invoiceFile, partnerDetails, readFiles, storedFiles } from "./files";
+import { bookingCount, handoverZip } from "./handover";
 import { blockers, type DatevFinding, hints } from "./model";
 import type { DatevSettingsRequestOutput } from "./settings/definition";
 import { refuse, refuseAccess } from "./shared";
@@ -295,10 +285,7 @@ export class DatevRepository {
             name,
             datevAccount,
           })),
-        bookingCount: collected.entries.reduce(
-          (sum, { rows }) => sum + rows.length,
-          0,
-        ),
+        bookingCount: bookingCount(collected.entries),
         partnerCount: collected.partners.length,
         documentCount:
           withFile.size +
@@ -399,75 +386,33 @@ export class DatevRepository {
       }
 
       const createdAt = new Date();
-      const header = handoverHeader(
-        { ...company, consultantNumber, clientNumber },
-        range.yearStart,
-        createdAt,
-      );
       const linked = new Set(documents.map(({ id }) => id));
-      const zip = archiveZip([
-        {
-          path: "EXTF_Buchungsstapel.csv",
-          bytes: bookingFile(
-            {
-              ...header,
-              batch: {
-                from: range.from,
-                to: range.to,
-                name: `Buchungen ${range.from.slice(0, 7)}`,
-              },
-            },
-            collected.entries,
-            linked,
-          ),
-        },
-        {
-          path: "EXTF_Debitoren_Kreditoren.csv",
-          bytes: await partnerFile(db, header, collected.partners),
-        },
-        {
-          path: "EXTF_Kontenbeschriftungen.csv",
-          bytes: accountNameFile(header, collected.accounts),
-        },
-        ...(documents.length > 0
-          ? [
-              {
-                path: "Belege.zip",
-                bytes: documentPackage(documents, createdAt),
-              },
-            ]
-          : []),
-        {
-          path: "LIESMICH.txt",
-          // With a byte order mark, so every editor shows the umlauts.
-          bytes: Buffer.from(
-            `\uFEFF${readMe(company.name, range.from, range.to)}`,
-            "utf8",
-          ),
-        },
-      ]);
-      const filename = `DATEV_${range.from}_${range.to}.zip`;
-      const bookingCount = collected.entries.reduce(
-        (sum, { rows }) => sum + rows.length,
-        0,
-      );
+      const { filename, bytes } = handoverZip({
+        company: { ...company, consultantNumber, clientNumber },
+        range,
+        collected,
+        partners: await partnerDetails(db, collected.partners),
+        documents,
+        createdAt,
+      });
+      const bookings = bookingCount(collected.entries);
       await db.insert(datevExports).values({
         companyId: company.id,
         dateFrom: range.from,
         dateTo: range.to,
         filename,
-        sha256: createHash("sha256").update(zip).digest("hex"),
-        bookingCount,
+        sha256: createHash("sha256").update(bytes).digest("hex"),
+        bookingCount: bookings,
         documentCount: linked.size,
         createdByUserId: userId,
         createdAt,
       });
       return success({
         filename,
-        bookingCount,
+        bookingCount: bookings,
         partnerCount: collected.partners.length,
         documentCount: linked.size,
-        contents: zip.toString("base64"),
+        contents: Buffer.from(bytes).toString("base64"),
       });
     } catch (error) {
       logger.error("DATEV export failed", parseError(error));

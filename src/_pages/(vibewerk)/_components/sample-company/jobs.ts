@@ -12,6 +12,7 @@ export const SAMPLE_JOBS = [
   "signOff",
   "extra",
   "logHours",
+  "handover",
 ] as const;
 export type SampleJob = (typeof SAMPLE_JOBS)[number];
 
@@ -26,6 +27,7 @@ export const JOB_APPS: Record<SampleJob, AppKey> = {
   signOff: "projects",
   extra: "sales",
   logHours: "projects",
+  handover: "accounting",
 };
 
 /** What every company does. */

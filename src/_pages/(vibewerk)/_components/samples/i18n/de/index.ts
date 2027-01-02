@@ -121,6 +121,13 @@ export const translations: typeof enTranslations = {
     third: "Strom für die zweite Filiale",
     fourth: "Verteiler im Altbau",
   },
+  /** What stands in the papers of the sample file for the tax adviser. */
+  paper: {
+    net: "Netto",
+    tax: "Umsatzsteuer",
+    total: "Gesamt",
+    note: "Musterdatei: Die Firma und ihre Zahlen sind erfunden. Die Belege sind hier Textdateien, im Programm sind es die Rechnungen selbst.",
+  },
   /** What the foreman wrote about his job. */
   progress: "Gut vorangekommen. Morgen geht es weiter.",
   tasks: {

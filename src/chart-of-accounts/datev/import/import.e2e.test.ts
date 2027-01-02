@@ -46,17 +46,19 @@ const bookingFile = (
   rows: Record<number, string>[],
   changed: Partial<ExtfHeader> = {},
 ): string =>
-  writeExtf(
-    BOOKINGS,
-    { ...header, ...changed },
-    rows.map(
-      (row) =>
-        new Map(
-          Object.entries({ 10: ddmm, ...row }).map(([column, value]) => [
-            Number(column),
-            value,
-          ]),
-        ),
+  Buffer.from(
+    writeExtf(
+      BOOKINGS,
+      { ...header, ...changed },
+      rows.map(
+        (row) =>
+          new Map(
+            Object.entries({ 10: ddmm, ...row }).map(([column, value]) => [
+              Number(column),
+              value,
+            ]),
+          ),
+      ),
     ),
   ).toString("base64");
 

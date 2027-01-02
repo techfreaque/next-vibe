@@ -33,12 +33,11 @@ import type { LedgerTransaction } from "../shared/ledger-write";
 import { accountFunction, datevAccountOf, type DatevChart } from "./accounts";
 import { type DatevBooking, entryBookings, type LedgerLine } from "./bookings";
 import { datevAccounts, datevPartnerAccounts, datevSettings } from "./db";
+import { DIVERSE } from "./handover";
 
 type Reader = Pick<LedgerTransaction, "select" | "selectDistinct">;
 export type PartnerSide = "customer" | "supplier";
 
-/** Numbers of entries without a known customer or supplier. */
-export const DIVERSE = { customer: 10_000, supplier: 70_000 } as const;
 const LAST = { customer: 69_999, supplier: 99_999 } as const;
 
 /** Entries that settle a document booked before. */

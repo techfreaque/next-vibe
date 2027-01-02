@@ -47,7 +47,7 @@ const LETTERS = new Map([
 ]);
 
 /** Bytes in Windows-1252, which every DATEV program reads. Other letters lose their accent. */
-export function windows1252(text: string): Buffer {
+export function windows1252(text: string): Uint8Array<ArrayBuffer> {
   const bytes: number[] = [];
   for (const char of text.normalize("NFC")) {
     const code = char.codePointAt(0) ?? 0;
@@ -62,7 +62,7 @@ export function windows1252(text: string): Buffer {
       bytes.push(special);
     }
   }
-  return Buffer.from(bytes);
+  return Uint8Array.from(bytes);
 }
 
 /** Text as the format allows it: one line, cut to the length of the field. */
@@ -151,7 +151,7 @@ export function writeExtf(
   format: ExtfFormat,
   header: ExtfHeader,
   records: readonly ExtfRecord[],
-): Buffer {
+): Uint8Array<ArrayBuffer> {
   const lines = records.map((record) =>
     format.columns
       .map((heading, index) => {

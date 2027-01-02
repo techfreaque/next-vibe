@@ -1,6 +1,9 @@
 import { expect, test } from "bun:test";
 import type { CreateApiEndpointAny } from "next-vibe/core/definition/endpoint-base";
 
+import taxAdviser from "@/chart-of-accounts/datev/definition";
+import handover from "@/chart-of-accounts/datev/export/definition";
+import { readExtf } from "@/chart-of-accounts/datev/extf";
 import candidates from "@/finance/bank/candidates/definition";
 import followup from "@/finance/bank/followup/definition";
 import bank from "@/finance/bank/list/definition";
@@ -36,9 +39,10 @@ interface Pushed {
   data?: Record<string, string | string[] | number>;
 }
 
-/** What a note opens now. */
+/** What a note opens now: its record, or the list if there is none. */
 function opened(company: SampleCompany, job: SampleJob): Pushed | undefined {
-  let pushed: Pushed | undefined;
+  const list = JOB_STARTS[job]?.list.GET;
+  let pushed: Pushed | undefined = list && { endpoint: list };
   JOB_STARTS[job]?.open?.(
     {
       push: (endpoint, options) => {
@@ -73,6 +77,17 @@ async function link(company: SampleCompany, lineId: string): Promise<void> {
         amount: statementLine.amount,
       },
     ],
+  });
+}
+
+async function lastMonth(
+  company: SampleCompany,
+): Promise<typeof taxAdviser.GET.types.ResponseOutput> {
+  const { from, to } = company.ledger.month;
+  return ask(company, taxAdviser.GET, {
+    companyId: company.companyId,
+    dateFrom: new Date(from),
+    dateTo: new Date(to),
   });
 }
 
@@ -185,6 +200,39 @@ const PLAYS: Partial<Record<SampleJob, Play>> = {
       expect(status).toBe(ProjectTaskStatus.DONE);
     },
   },
+  handover: {
+    subject: async (company) =>
+      (await lastMonth(company)).companyName,
+    expected: ({ t }) => t("names.company"),
+    finish: async (company) => {
+      const before = await lastMonth(company);
+      const file = await ask(company, handover.POST, {
+        companyId: company.companyId,
+        dateFrom: new Date(before.fromOut),
+        dateTo: new Date(before.toOut),
+      });
+      // The page promised exactly what is in the file.
+      expect(file).toMatchObject({
+        bookingCount: before.bookingCount,
+        partnerCount: before.partnerCount,
+        documentCount: before.documentCount,
+      });
+      const batch = readExtf(unzipped(file.contents, "EXTF_Buchungsstapel.csv"));
+      expect(batch?.rows).toHaveLength(file.bookingCount);
+      const revenue = company.records.reports.revenue.map(({ code }) => code);
+      const amounts = (batch?.rows ?? [])
+        .filter(({ fields }) => revenue.includes(fields[6] ?? ""))
+        .map(({ fields }) => Number((fields[0] ?? "").replace(",", ".")));
+      // With VAT, as DATEV wants it: the sales of the profit and loss.
+      expect(amounts.reduce((a, b) => a + b, 0)).toBeCloseTo(
+        company.records.reports.totalRevenue * 1.19,
+        0,
+      );
+      expect((await lastMonth(company)).handovers[0]?.filename).toBe(
+        file.filename,
+      );
+    },
+  },
   logHours: {
     subject: async (company, { data, params }) =>
       (
@@ -225,6 +273,14 @@ const PLAYS: Partial<Record<SampleJob, Play>> = {
     },
   },
 };
+
+/** The one file inside a ZIP whose entries are stored as they are. */
+function unzipped(contents: string, name: string): Uint8Array {
+  const zip = Buffer.from(contents, "base64");
+  const at = zip.indexOf(name) - 30;
+  const from = at + 30 + name.length;
+  return zip.subarray(from, from + zip.readUInt32LE(at + 18));
+}
 
 /** The chat draws the reminder itself: it has no record to open. */
 function playable(field: (typeof FIELDS)[number]): SampleJob[] {

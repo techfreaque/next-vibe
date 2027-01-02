@@ -750,7 +750,7 @@ export class ArchiveRepository {
       return success(
         {
           filename: `originals-${data.year}-through-${until}-after-${after}.zip`,
-          contents: archiveZip(entries).toString("base64"),
+          contents: Buffer.from(archiveZip(entries)).toString("base64"),
           count: index.length,
           selectedCompanyId: data.companyId,
           selectedYear: data.year,

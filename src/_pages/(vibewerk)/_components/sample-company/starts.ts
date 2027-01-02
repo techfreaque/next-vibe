@@ -1,5 +1,6 @@
 import type { UseNavigationStackReturn } from "next-vibe/unified-ui/hooks/use-navigation-stack";
 
+import taxAdviser from "@/chart-of-accounts/datev/definition";
 import candidates from "@/finance/bank/candidates/definition";
 import bank from "@/finance/bank/list/definition";
 import approve from "@/hr/time-off/request/[requestId]/approve/definition";
@@ -102,6 +103,7 @@ export const JOB_STARTS: Partial<Record<SampleJob, SampleStartScreen>> = {
     open: ({ push }) =>
       push(task.GET, { urlPathParams: { taskId: SIGN_OFF_TASK_ID } }),
   },
+  handover: { list: taxAdviser },
   logHours: {
     list: tasks,
     open: ({ push }, company) => {

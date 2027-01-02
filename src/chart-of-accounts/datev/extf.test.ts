@@ -4,6 +4,7 @@ import { ACCOUNT_NAMES, BOOKINGS, PARTNERS } from "./columns";
 import {
   extfAmount,
   extfDocumentNumber,
+  extfString,
   type ExtfHeader,
   extfText,
   readExtf,
@@ -29,7 +30,7 @@ describe("DATEV format", () => {
   });
 
   test("writes the header of DATEV's sample file", () => {
-    const [line] = writeExtf(BOOKINGS, header, []).toString("latin1").split("\r\n");
+    const [line] = extfString(writeExtf(BOOKINGS, header, [])).split("\r\n");
     // Sample file, without the initials of its author.
     expect(line).toBe(
       '"EXTF";700;21;"Buchungsstapel";13;20240130140140439;;"RE";"";"";29098;55003;20240101;4;20240101;20240831;"Buchungsstapel";"";1;0;0;"EUR";;"";;;"03";;;"";""',

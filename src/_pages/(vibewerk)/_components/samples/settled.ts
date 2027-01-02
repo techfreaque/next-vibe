@@ -65,6 +65,30 @@ function withSuggestion(
 }
 
 /**
+ * What the tax adviser gets for the month: a booking for each paper (for one
+ * the file is missing), two for the wages, and one for each payment that
+ * belongs to something.
+ */
+function withBookings({
+  taxAdviser: page,
+  bank,
+}: AppSamples): AppSamples["taxAdviser"] {
+  return (
+    page && {
+      ...page,
+      bookingCount:
+        page.documentCount +
+        1 +
+        2 +
+        bank.lines.filter(
+          ({ bookedDate, isMatched }) =>
+            isMatched && bookedDate >= page.fromOut && bookedDate <= page.toOut,
+        ).length,
+    }
+  );
+}
+
+/**
  * What the program works out from the other records: what each contact owes and
  * is owed, and which invoice a payment belongs to. After every change again.
  */
@@ -84,6 +108,7 @@ export function settled(
   };
   return {
     ...samples,
+    taxAdviser: withBookings(samples),
     bank: {
       ...bank,
       lines: bank.lines.map((line) => withSuggestion(samples, line)),

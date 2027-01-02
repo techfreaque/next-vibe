@@ -21,6 +21,11 @@ export interface SampleAnswer {
   toLookAt?: (company: SampleCompany, params: RecordParams) => boolean;
 }
 
+type Answer<T extends CreateApiEndpointAny> =
+  | T["types"]["ResponseOutput"]
+  | typeof ONLY_IN_PROGRAM
+  | undefined;
+
 interface Call<T extends CreateApiEndpointAny> {
   data: T["types"]["RequestOutput"];
   urlPathParams: T["types"]["UrlVariablesOutput"];
@@ -35,20 +40,20 @@ export function sampleAnswer<T extends CreateApiEndpointAny>(
   answer: (
     company: SampleCompany,
     call: Call<T>,
-  ) => T["types"]["ResponseOutput"] | typeof ONLY_IN_PROGRAM | undefined,
+  ) => Answer<T> | Promise<Answer<T>>,
 ): SampleAnswer {
   return {
     endpoint,
     routeFor: (company) => ({
       endpoint,
-      handler: ({
+      handler: async ({
         data,
         urlPathParams,
         locale,
-      }: Call<T> & { locale: CountryLanguage }): ResponseType<
-        T["types"]["ResponseOutput"]
+      }: Call<T> & { locale: CountryLanguage }): Promise<
+        ResponseType<T["types"]["ResponseOutput"]>
       > => {
-        const response = answer(company, { data, urlPathParams });
+        const response = await answer(company, { data, urlPathParams });
         if (response === ONLY_IN_PROGRAM) {
           return fail({
             message: company.t("onlyInProgram"),

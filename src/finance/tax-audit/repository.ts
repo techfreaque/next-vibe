@@ -215,7 +215,7 @@ export class TaxAuditRepository {
       filename: `Pruefung_${range.from}_${range.to}.zip`,
       mimeType: "application/zip",
       tables: tables.map(({ name, rows }) => ({ name, rows: rows.length })),
-      contents: zip.toString("base64"),
+      contents: Buffer.from(zip).toString("base64"),
     });
   }
 

@@ -19,46 +19,71 @@ function crc32(bytes: Uint8Array): number {
 
 interface ZipEntry {
   path: string;
-  bytes: Buffer;
+  bytes: Uint8Array;
+}
+
+/** A record of the ZIP format, its numbers least significant byte first. */
+function zipRecord(size: number): {
+  bytes: Uint8Array<ArrayBuffer>;
+  u16: (at: number, value: number) => void;
+  u32: (at: number, value: number) => void;
+} {
+  const bytes = new Uint8Array(size);
+  const view = new DataView(bytes.buffer);
+  return {
+    bytes,
+    u16: (at, value) => view.setUint16(at, value, true),
+    u32: (at, value) => view.setUint32(at, value, true),
+  };
 }
 
 /** ZIP with stored entries, ASCII paths and no source filenames in paths.
  * The caller bounds entry size/count and verifies original digests first. */
-export function archiveZip(entries: readonly ZipEntry[]): Buffer {
-  const localRecords: Buffer[] = [];
-  const directory: Buffer[] = [];
+export function archiveZip(
+  entries: readonly ZipEntry[],
+): Uint8Array<ArrayBuffer> {
+  const encoder = new TextEncoder();
+  const localRecords: Uint8Array[] = [];
+  const directory: Uint8Array[] = [];
   let offset = 0;
   let directorySize = 0;
   for (const { path, bytes } of entries) {
-    const name = Buffer.from(path, "ascii");
-    const info = Buffer.alloc(26);
-    info.writeUInt16LE(20, 0); // Version required
-    info.writeUInt16LE(33, 8); // DOS date, 1980-01-01
-    info.writeUInt32LE(crc32(bytes), 10);
-    info.writeUInt32LE(bytes.length, 14);
-    info.writeUInt32LE(bytes.length, 18);
-    info.writeUInt16LE(name.length, 22);
+    const name = encoder.encode(path);
+    const info = zipRecord(26);
+    info.u16(0, 20); // Version required
+    info.u16(8, 33); // DOS date, 1980-01-01
+    info.u32(10, crc32(bytes));
+    info.u32(14, bytes.length);
+    info.u32(18, bytes.length);
+    info.u16(22, name.length);
 
-    const local = Buffer.alloc(30);
-    local.writeUInt32LE(0x04034b50, 0);
-    info.copy(local, 4);
-    localRecords.push(local, name, bytes);
+    const local = zipRecord(30);
+    local.u32(0, 0x04034b50);
+    local.bytes.set(info.bytes, 4);
+    localRecords.push(local.bytes, name, bytes);
 
-    const central = Buffer.alloc(46);
-    central.writeUInt32LE(0x02014b50, 0);
-    central.writeUInt16LE(20, 4);
-    info.copy(central, 6);
-    central.writeUInt32LE(offset, 42);
-    directory.push(central, name);
-    directorySize += central.length + name.length;
-    offset += local.length + name.length + bytes.length;
+    const central = zipRecord(46);
+    central.u32(0, 0x02014b50);
+    central.u16(4, 20);
+    central.bytes.set(info.bytes, 6);
+    central.u32(42, offset);
+    directory.push(central.bytes, name);
+    directorySize += central.bytes.length + name.length;
+    offset += local.bytes.length + name.length + bytes.length;
   }
 
-  const end = Buffer.alloc(22);
-  end.writeUInt32LE(0x06054b50, 0);
-  end.writeUInt16LE(entries.length, 8);
-  end.writeUInt16LE(entries.length, 10);
-  end.writeUInt32LE(directorySize, 12);
-  end.writeUInt32LE(offset, 16);
-  return Buffer.concat([...localRecords, ...directory, end]);
+  const end = zipRecord(22);
+  end.u32(0, 0x06054b50);
+  end.u16(8, entries.length);
+  end.u16(10, entries.length);
+  end.u32(12, directorySize);
+  end.u32(16, offset);
+
+  const archive = new Uint8Array(offset + directorySize + end.bytes.length);
+  let at = 0;
+  for (const part of [...localRecords, ...directory, end.bytes]) {
+    archive.set(part, at);
+    at += part.length;
+  }
+  return archive;
 }
