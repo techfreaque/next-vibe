@@ -78,7 +78,7 @@ export const translations = {
     "These are platform subscribers. To reach particular customers, select their addresses individually.",
   everyone: "All platform subscribers",
   bodyHint:
-    "Leave a line empty between paragraphs. **bold**, > quote, [link](https://…). A bold link on its own line becomes a button. Start with “Preview: …” to choose the line shown in the inbox. For separate texts, put a heading such as “=== en active ===” above each one: language, then active, churned or never.",
+    "Leave a line empty between paragraphs. **bold**, > quote, [link](https://…). A bold link on its own line becomes a button. Start with “Preview: …” to choose the line shown in the inbox. For separate texts, put a heading such as “=== en active ===” above each one: language, then active, churned or never. Each language needs one text for everyone (“=== en ===”) or all three.",
   testTo: "Send the test to",
   testToHint: "Another address for the test, without tracked links.",
   textIncomplete:

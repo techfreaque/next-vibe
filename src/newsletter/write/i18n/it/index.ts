@@ -79,7 +79,7 @@ export const translations: typeof enTranslations = {
     "Questi sono gli iscritti alla piattaforma. Per raggiungere determinati clienti, seleziona i loro indirizzi uno alla volta.",
   everyone: "Tutti gli iscritti alla piattaforma",
   bodyHint:
-    "Separa i paragrafi con una riga vuota. **grassetto**, > citazione, [link](https://…). Un link in grassetto da solo su una riga diventa un pulsante. Inizia con “Preview: …” per scegliere la riga visibile nella posta in arrivo. Per più testi, metti sopra ognuno un titolo come “=== it active ===”: la lingua, poi active, churned o never.",
+    "Separa i paragrafi con una riga vuota. **grassetto**, > citazione, [link](https://…). Un link in grassetto da solo su una riga diventa un pulsante. Inizia con “Preview: …” per scegliere la riga visibile nella posta in arrivo. Per più testi, metti sopra ognuno un titolo come “=== it active ===”: la lingua, poi active, churned o never. Ogni lingua richiede un testo per tutti (“=== it ===”) oppure tutti e tre.",
   testTo: "Invia la prova a",
   testToHint: "Un altro indirizzo per la prova, senza contare i clic.",
   textIncomplete:

@@ -78,7 +78,7 @@ export const translations: typeof enTranslations = {
     "To lista subskrybentów platformy. Aby dotrzeć do konkretnych klientów, wybierz ich adresy pojedynczo.",
   everyone: "Wszyscy subskrybenci platformy",
   bodyHint:
-    "Oddzielaj akapity pustą linią. **pogrubienie**, > cytat, [link](https://…). Pogrubiony link w osobnej linii staje się przyciskiem. Zacznij od „Preview: …”, aby ustalić linię widoczną w skrzynce. Przy kilku tekstach wstaw nad każdym nagłówek, na przykład „=== pl active ===”: język, potem active, churned albo never.",
+    "Oddzielaj akapity pustą linią. **pogrubienie**, > cytat, [link](https://…). Pogrubiony link w osobnej linii staje się przyciskiem. Zacznij od „Preview: …”, aby ustalić linię widoczną w skrzynce. Przy kilku tekstach wstaw nad każdym nagłówek, na przykład „=== pl active ===”: język, potem active, churned albo never. Każdy język potrzebuje jednego tekstu dla wszystkich („=== pl ===”) albo wszystkich trzech.",
   testTo: "Wyślij próbę na",
   testToHint: "Inny adres dla próby, bez liczenia kliknięć.",
   textIncomplete:

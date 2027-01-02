@@ -77,7 +77,7 @@ export const translations: typeof enTranslations = {
     "Ide o odberateľov platformy. Ak chceš osloviť konkrétnych zákazníkov, vyber ich adresy jednotlivo.",
   everyone: "Všetci odberatelia platformy",
   bodyHint:
-    "Odseky oddeľ prázdnym riadkom. **tučné**, > citát, [odkaz](https://…). Tučný odkaz na vlastnom riadku sa zmení na tlačidlo. Začni riadkom „Preview: …“ a urči, čo bude vidno v doručenej pošte. Pri viacerých textoch daj nad každý nadpis ako „=== sk active ===“: jazyk, potom active, churned alebo never.",
+    "Odseky oddeľ prázdnym riadkom. **tučné**, > citát, [odkaz](https://…). Tučný odkaz na vlastnom riadku sa zmení na tlačidlo. Začni riadkom „Preview: …“ a urči, čo bude vidno v doručenej pošte. Pri viacerých textoch daj nad každý nadpis ako „=== sk active ===“: jazyk, potom active, churned alebo never. Každý jazyk potrebuje jeden text pre všetkých („=== sk ===“) alebo všetky tri.",
   testTo: "Poslať skúšku na",
   testToHint: "Iná adresa pre skúšku, bez počítania klikov.",
   textIncomplete:

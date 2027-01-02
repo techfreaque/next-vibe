@@ -82,7 +82,7 @@ export const translations: typeof enTranslations = {
     "Hier stehen Abonnenten der Plattform. Wähl die passenden Adressen für deinen Laden einzeln aus.",
   everyone: "Alle Plattform-Abonnenten",
   bodyHint:
-    "Trenne Absätze mit einer Leerzeile. **fett**, > Zitat, [Link](https://…). Ein fetter Link in einer eigenen Zeile wird zum Knopf. Beginne mit „Vorschau: …“, um die Zeile im Posteingang festzulegen. Für mehrere Texte setz über jeden eine Überschrift wie „=== de active ===“: Sprache, dann active, churned oder never.",
+    "Trenne Absätze mit einer Leerzeile. **fett**, > Zitat, [Link](https://…). Ein fetter Link in einer eigenen Zeile wird zum Knopf. Beginne mit „Vorschau: …“, um die Zeile im Posteingang festzulegen. Für mehrere Texte setz über jeden eine Überschrift wie „=== de active ===“: Sprache, dann active, churned oder never. Jede Sprache braucht einen Text für alle („=== de ===“) oder alle drei.",
   testTo: "Probe schicken an",
   testToHint: "Eine andere Adresse für die Probe, ohne gezählte Links.",
   textIncomplete:

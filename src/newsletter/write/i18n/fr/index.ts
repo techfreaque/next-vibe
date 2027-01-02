@@ -82,7 +82,7 @@ export const translations: typeof enTranslations = {
     "Il s’agit des abonnés de la plateforme. Pour joindre des clients précis, sélectionnez leurs adresses une par une.",
   everyone: "Tous les abonnés de la plateforme",
   bodyHint:
-    "Sépare les paragraphes par une ligne vide. **gras**, > citation, [lien](https://…). Un lien en gras seul sur sa ligne devient un bouton. Commence par « Preview: … » pour choisir la ligne visible dans la boîte de réception. Pour plusieurs textes, mets au-dessus de chacun un titre comme « === fr active === » : la langue, puis active, churned ou never.",
+    "Sépare les paragraphes par une ligne vide. **gras**, > citation, [lien](https://…). Un lien en gras seul sur sa ligne devient un bouton. Commence par « Preview: … » pour choisir la ligne visible dans la boîte de réception. Pour plusieurs textes, mets au-dessus de chacun un titre comme « === fr active === » : la langue, puis active, churned ou never. Chaque langue demande un texte pour tous (« === fr === ») ou les trois.",
   testTo: "Envoyer l’essai à",
   testToHint: "Une autre adresse pour l’essai, sans suivi des liens.",
   textIncomplete:

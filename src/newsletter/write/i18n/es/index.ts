@@ -79,7 +79,7 @@ export const translations: typeof enTranslations = {
     "Aquí están los suscriptores de la plataforma. Para llegar a clientes concretos, selecciona sus direcciones una por una.",
   everyone: "Todos los suscriptores de la plataforma",
   bodyHint:
-    "Separa los párrafos con una línea vacía. **negrita**, > cita, [enlace](https://…). Un enlace en negrita en su propia línea se convierte en botón. Empieza con «Preview: …» para elegir la línea que se ve en la bandeja. Si hay varios textos, pon encima de cada uno un título como «=== es active ===»: idioma y después active, churned o never.",
+    "Separa los párrafos con una línea vacía. **negrita**, > cita, [enlace](https://…). Un enlace en negrita en su propia línea se convierte en botón. Empieza con «Preview: …» para elegir la línea que se ve en la bandeja. Si hay varios textos, pon encima de cada uno un título como «=== es active ===»: idioma y después active, churned o never. Cada idioma necesita un texto para todos («=== es ===») o los tres.",
   testTo: "Enviar la prueba a",
   testToHint: "Otra dirección para la prueba, sin contar los clics.",
   textIncomplete:

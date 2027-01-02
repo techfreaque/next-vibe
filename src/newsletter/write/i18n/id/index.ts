@@ -78,7 +78,7 @@ export const translations: typeof enTranslations = {
     "Ini adalah pelanggan platform. Untuk menjangkau pelanggan tertentu, pilih alamat mereka satu per satu.",
   everyone: "Semua pelanggan platform",
   bodyHint:
-    "Pisahkan paragraf dengan baris kosong. **tebal**, > kutipan, [tautan](https://…). Tautan tebal di baris sendiri menjadi tombol. Mulai dengan “Preview: …” untuk memilih baris yang terlihat di kotak masuk. Untuk beberapa teks, beri judul seperti “=== id active ===” di atas masing-masing: bahasa, lalu active, churned, atau never.",
+    "Pisahkan paragraf dengan baris kosong. **tebal**, > kutipan, [tautan](https://…). Tautan tebal di baris sendiri menjadi tombol. Mulai dengan “Preview: …” untuk memilih baris yang terlihat di kotak masuk. Untuk beberapa teks, beri judul seperti “=== id active ===” di atas masing-masing: bahasa, lalu active, churned, atau never. Tiap bahasa perlu satu teks untuk semua (“=== id ===”) atau ketiganya.",
   testTo: "Kirim uji coba ke",
   testToHint: "Alamat lain untuk uji coba, tanpa menghitung klik.",
   textIncomplete:
