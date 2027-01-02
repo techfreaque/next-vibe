@@ -3,6 +3,7 @@ import { expect, it, mock } from "bun:test";
 import {
   fetchNanoGptDayUsage,
   judgeDayTotal,
+  unclaimedRollupLabels,
   nanoGptCatalogLabel,
   type NanoGptDayUsage,
 } from "./nano-gpt-day-total";
@@ -124,4 +125,16 @@ it("reads the day rollup and the model labels", async () => {
     ),
   });
   expect(notReady).toEqual({ kind: "failed", reason: "usage HTTP 503" });
+});
+
+it("names the rollup labels no listed model claims", () => {
+  expect(
+    unclaimedRollupLabels({
+      labels: new Map([["a/listed", "Listed"]]),
+      byLabel: new Map([
+        ["Listed", { requests: 1, netCostUsd: 0 }],
+        ["Gone Model", { requests: 8, netCostUsd: 0.1 }],
+      ]),
+    }),
+  ).toEqual(["Gone Model"]);
 });

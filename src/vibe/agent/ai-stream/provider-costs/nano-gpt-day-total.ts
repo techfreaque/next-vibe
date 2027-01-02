@@ -178,6 +178,15 @@ function rollupLabel(
 }
 
 /**
+ * Rollup labels with requests that no listed model claims: a delisted route's
+ * former label is one of them.
+ */
+export function unclaimedRollupLabels(usage: NanoGptDayUsage): string[] {
+  const claimed = new Set(usage.labels.values());
+  return [...usage.byLabel.keys()].filter((label) => !claimed.has(label));
+}
+
+/**
  * What the day total proves for one model's unresolved rows (pure).
  * `knownRequests` = that model-day's rows with a receipt (cost, also 0) or a
  * customer debit; `unresolvedRows` = rows neither settled.

@@ -77,6 +77,7 @@ import {
   fetchNanoGptDayUsage,
   judgeDayTotal,
   nanoGptCatalogLabel,
+  unclaimedRollupLabels,
 } from "./nano-gpt-day-total";
 import {
   lookupNanoGptReceipt,
@@ -766,7 +767,10 @@ export class ProviderCostsRepository {
           nanoGptCatalogLabel(providerModel),
         );
         if (verdict.kind === "unknown-model") {
-          await retryLater(rows, `model ${providerModel} has no NanoGPT label`);
+          await retryLater(
+            rows,
+            `model ${providerModel} has no NanoGPT label, unclaimed in the rollup: ${unclaimedRollupLabels(result.usage).join(" | ") || "none"}`,
+          );
           continue;
         }
         const note = `NanoGPT day total ${day}: ${String(verdict.billableRequests)} billable requests, ${String(verdict.knownRequests)} with a receipt or debit`;
