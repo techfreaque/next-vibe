@@ -8,7 +8,7 @@ import {
   saveAdminViewMatrix,
 } from "@/chart-of-accounts/tests/atlas-workflow-fixture";
 import { CATEGORY_REGISTRY } from "@/generated/categories/registry";
-import { scopedTranslation as purchasingTranslation } from "@/purchasing/i18n";
+import { scopedTranslation as figuresTranslation } from "@/purchasing/figures/i18n";
 import { scopedTranslation as aiTranslation } from "@/vibe/agent/summary/i18n";
 
 import definitions from "./definition";
@@ -98,9 +98,9 @@ describe("Admin landing actions and destinations", () => {
           const overviewLabel =
             category === "ai"
               ? aiTranslation.scopedT(locale).t("models")
-              : purchasingTranslation
+              : figuresTranslation
                   .scopedT(locale)
-                  .t("dashboard.get.widget.kpiDraft");
+                  .t("get.figures.ordersToReceive.label");
           const ready = async (): Promise<void> => {
             await cta.waitFor();
             await page

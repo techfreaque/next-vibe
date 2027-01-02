@@ -215,11 +215,13 @@ describe("Admin record recovery", () => {
             { times: 1 },
           );
         }
-        let stalledRead: Route | undefined;
+        // Every copy stalls: the page sends a read we never saw a second time.
+        const stalledReads: Route[] = [];
+        let stalling = true;
         if (locale === "de-DE") {
           await page.route(`**/api/${locale}/${transferPath}*`, (route) => {
-            if (!stalledRead) {
-              stalledRead = route;
+            if (stalling) {
+              stalledReads.push(route);
               return;
             }
             return route.continue({
@@ -236,7 +238,10 @@ describe("Admin record recovery", () => {
             )
             .waitFor({ state: "attached" });
           await page.getByText(stateT("failed"), { exact: true }).waitFor();
-          await stalledRead?.abort().catch(() => undefined);
+          stalling = false;
+          for (const stalled of stalledReads) {
+            await stalled.abort().catch(() => undefined);
+          }
           await capture(page, "transfer-timeout", locale);
         }
         if (locale !== "sk-SK") {

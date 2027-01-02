@@ -34,6 +34,7 @@ describe("My account billing placement", () => {
         const response = await getAtlasFixture(catalogUrl.href, {}, auth);
         expect(response.status).toBe(200);
         const { data } = catalog.parse(await response.json());
+        const { t } = subscriptionLocale.scopedT(locale);
         for (const tool of [
           "payment_GET",
           "payment_POST",
@@ -47,6 +48,10 @@ describe("My account billing placement", () => {
           expect(data.adminCatalogDestinations?.[tool]).toEqual({
             category: "accountSettings",
             subCategory: "billing",
+            // Only a listed page names itself, for its breadcrumb.
+            ...(tool === "subscription-update" && {
+              title: t("put.titleShort"),
+            }),
           });
         }
         for (const tool of [
@@ -59,7 +64,6 @@ describe("My account billing placement", () => {
           expect(operational).toBeDefined();
           expect(operational?.category).not.toBe("accountSettings");
         }
-        const { t } = subscriptionLocale.scopedT(locale);
         const actorTitle = t("get.titleShort");
         const accountLanding =
           data.adminCategoryLandings?.accountSettings?.destinations ?? [];

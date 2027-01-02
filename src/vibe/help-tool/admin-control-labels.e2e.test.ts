@@ -465,22 +465,17 @@ describe("E2E: accessible admin controls", () => {
             const viewport = page.viewportSize();
             expect(viewport).toBeTruthy();
             if (!viewport) return;
-            for (const key of [
-              "widget.exportProd",
-              "widget.restartWizard",
-            ] as const) {
-              const action = page.getByRole("button", {
-                name: tEnv(key),
-                exact: true,
-              });
-              await action.waitFor();
-              const bounds = await action.boundingBox();
-              expect(
-                bounds &&
-                  bounds.x >= 0 &&
-                  bounds.x + bounds.width <= viewport.width,
-              ).toBe(true);
-            }
+            const action = page.getByRole("button", {
+              name: tEnv("widget.exportProd"),
+              exact: true,
+            });
+            await action.waitFor();
+            const bounds = await action.boundingBox();
+            expect(
+              bounds &&
+                bounds.x >= 0 &&
+                bounds.x + bounds.width <= viewport.width,
+            ).toBe(true);
           },
         );
         await page

@@ -1,5 +1,7 @@
 import { mkdir } from "node:fs/promises";
 
+import { eq } from "drizzle-orm";
+import { db } from "next-vibe/database";
 import { E2E_LOCALE } from "next-vibe/tooling/testing/e2e/config";
 import type { E2ESubmitSent } from "next-vibe/tooling/testing/e2e/endpoint-form";
 import {
@@ -18,6 +20,7 @@ import { scopedTranslation as streamTranslation } from "../agent/ai-stream/strea
 import { createE2ECreditUser } from "../agent/ai-stream/testing/e2e-credit-user";
 import settings from "../agent/chat/settings/definition";
 import { scopedTranslation as consentTranslation } from "../agent/models/uncensored-consent/i18n";
+import { chatFavorites } from "../agent/skills/favorites/db";
 import { UserPermissionRole } from "../identity/roles/enum";
 import { scopedTranslation as widgetTranslation } from "../unified-ui/hooks/i18n";
 import { scopedTranslation as controlPanelTranslation } from "../unified-ui/templates/control-panel/i18n";
@@ -188,8 +191,22 @@ describe("E2E: whole-platform administration", () => {
   e2e.it(
     "walks the dark desktop launcher and an app, phone You menu and chat picker",
     async (fixtures) => {
-      const { capture, gotoReady, page } = fixtures;
-      await authAtlas(fixtures, await resolveTestAdminUser());
+      const { capture, cleanup, gotoReady, page } = fixtures;
+      const admin = await resolveTestAdminUser();
+      await authAtlas(fixtures, admin);
+      // Without a favorite the model selector shows its first-run setup instead.
+      const favoriteSlug = `e2e-admin-platform-${Date.now()}`;
+      cleanup(async () => {
+        await db
+          .delete(chatFavorites)
+          .where(eq(chatFavorites.slug, favoriteSlug));
+      });
+      await db.insert(chatFavorites).values({
+        userId: admin.id,
+        slug: favoriteSlug,
+        skillId: "coder",
+        position: 0,
+      });
       await mkdir(smokeDirectory, { recursive: true });
       await page.emulateMedia({ colorScheme: "dark" });
       await page.addInitScript(() => {
@@ -429,15 +446,12 @@ describe("E2E: whole-platform administration", () => {
           await catalogSearchReady(page)();
           await catalog.getByRole("button").first().waitFor();
         });
-      const menu = page.getByRole("button", {
-        name: controlPanelT("actions"),
-        exact: true,
-      });
-      const unpin = page.getByRole("menuitem", {
+      // The pin is this page's only action, so the header shows it as a button.
+      const unpin = page.getByRole("button", {
         name: shellT("unpin"),
         exact: true,
       });
-      const pin = page.getByRole("menuitem", {
+      const pin = page.getByRole("button", {
         name: shellT("pin"),
         exact: true,
       });
@@ -450,7 +464,6 @@ describe("E2E: whole-platform administration", () => {
       const favorite = catalog
         .getByRole("button")
         .filter({ has: page.getByText(toolTitle, { exact: true }) });
-      await menu.click();
       const unpinned = await capture(settings.POST, () => unpin.click());
       expect(unpinned.response.success).toBe(true);
       const unpinnedInput = settings.POST.requestSchema.safeParse(
@@ -463,12 +476,10 @@ describe("E2E: whole-platform administration", () => {
         toolId: toolRoute,
         value: false,
       });
-      await menu.click();
       await pin.waitFor();
       await goToFavorites();
       expect(await favorite.count()).toBe(0);
       await openProfile();
-      await menu.click();
       const pinned = await capture(settings.POST, () => pin.click());
       expect(pinned.response.success).toBe(true);
       const pinnedInput = settings.POST.requestSchema.safeParse(
@@ -479,7 +490,6 @@ describe("E2E: whole-platform administration", () => {
         toolId: toolRoute,
         value: true,
       });
-      await menu.click();
       await unpin.waitFor();
       await goToFavorites();
       await favorite.first().waitFor();
