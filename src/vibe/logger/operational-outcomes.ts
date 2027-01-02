@@ -198,6 +198,8 @@ export const OperationalOutcome = {
     "App image of an expired incognito thread's file answered not found",
   IN_PROCESS_UNKNOWN_CHAT_FILE_REFUSED:
     "In-process tool lookup for an unknown file in a healthy caller-owned namespace refused with stored paths",
+  ACCOUNT_SWITCHED_CHAT_FILE_REFUSED:
+    "In-process tool call in a browser-kept chat refused a file of the account that held it before a sign-in switched the browser to another one",
   CHAT_MESSAGE_DELETE_REPEATED:
     "[Chat] Repeat delete of a message this node had just deleted answered not found",
   REFUSED_SEND_DELETED:

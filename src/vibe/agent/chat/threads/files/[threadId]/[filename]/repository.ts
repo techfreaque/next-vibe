@@ -1093,18 +1093,38 @@ export class ChatFileRepository {
           // A restored incognito preview can refer to an attachment from a
           // different thread, and some image requests omit both navigation
           // headers. Record the lead state for those signed-in denials too.
+          // An in-process tool call (no request, so no referer to read) has
+          // no other way to learn it: run it there whenever the lead itself
+          // could explain the mismatch (prod rZxwaJfM4Zg27Wg1-adjacent report
+          // 2027-01-02: a shared browser's open tab sent RunCode a file of
+          // the account it held before somebody signed into another one).
           const fileLeadAccountState =
             !user.isPublic &&
             linkedLeadMatchesFile === false &&
             (requestEvidence.refererIsIncognito === true ||
-              (request !== undefined &&
-                requestEvidence.refererPage === null &&
+              request === undefined ||
+              (requestEvidence.refererPage === null &&
                 requestEvidence.fetchSite === null))
               ? await ChatFileRepository.describeFileLeadAccountState(
                   fileMetadata.leadId,
                   user.id,
                 )
               : null;
+          // A browser tab open to an incognito chat kept its old React state
+          // after the cookie jar signed into a different account elsewhere in
+          // the same browser: the tab's next tool call still names the file
+          // of the account the chat was continued under, with no request to
+          // read a referer from. Correctly refused; not the tool's fault.
+          if (
+            request === undefined &&
+            inProcessCaller !== undefined &&
+            fileLeadAccountState === "converted-to-other"
+          ) {
+            logger.info(OperationalOutcome.ACCOUNT_SWITCHED_CHAT_FILE_REFUSED, {
+              storage: agentEnv.CHAT_STORAGE_TYPE,
+            });
+            return { source: null, denialCode: "attachment-owner-mismatch" };
+          }
           // Guest denials: which tool asked in-process and how the two leads
           // relate (prod kTfbC3Xuyu28M6Q6 2026-12-18: an in-process guest
           // read of another lead's image, with neither recorded).
