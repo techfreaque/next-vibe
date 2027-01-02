@@ -79,7 +79,7 @@ describe("the sample data", () => {
     expect(wrong).toEqual([]);
   });
 
-  it.each(["de-DE", "en-US"] as const)(
+  it.each(["de-DE", "en-US", "pl-PL", "fr-FR", "it-IT", "es-ES", "sk-SK", "pt-BR", "hi-IN", "id-ID"] as const)(
     "has one sale on top of all four lists in %s, before anybody writes its invoice",
     (locale) => {
       const before = companySamples("trade", locale);

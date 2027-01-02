@@ -18,7 +18,7 @@ export const site = defineSite({
   },
   color: "#0b4350",
   theme: "device",
-  languages: ["de", "en"],
+  languages: ["de", "en", "pl", "fr", "it", "es", "sk", "pt", "hi", "id"],
   internationalEnglish: "en-GB",
   pages: ["(vibewerk)", "(account)", "(tools)"],
   // No customer works here, each one gets an own server. So this site runs a

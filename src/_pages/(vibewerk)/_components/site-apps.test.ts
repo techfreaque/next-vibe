@@ -25,7 +25,7 @@ function isShown(route: string): boolean {
 }
 
 describe("the apps on the site", () => {
-  it.each(["en-US", "de-DE"] as const)(
+  it.each(["en-US", "de-DE", "pl-PL", "fr-FR", "it-IT", "es-ES", "sk-SK", "pt-BR", "hi-IN", "id-ID"] as const)(
     "are the ones of the /tools launcher without the settings, each in one group (%s)",
     async (locale) => {
       const launcher = (await companyOwnerApps(locale)).filter(

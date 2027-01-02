@@ -169,7 +169,7 @@ it.each(
 
 it.each(
   FIELDS.flatMap((field) =>
-    (["de-DE", "de-AT", "en-US", "en-GLOBAL"] as const).map(
+    (["de-DE", "de-AT", "en-US", "en-GLOBAL", "pl-PL", "fr-FR", "sk-SK", "pt-BR", "hi-IN", "id-ID"] as const).map(
       (locale) => [field, locale] as const,
     ),
   ),

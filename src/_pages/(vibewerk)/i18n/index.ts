@@ -2,13 +2,18 @@ import { createScopedTranslation } from "next-vibe/core/i18n/core/scoped-transla
 
 import { translations as enTranslations } from "./en";
 
-/** German and English first. Every other language shows English until then. */
 export const scopedTranslation = createScopedTranslation(
   {
     en: enTranslations,
     de: () => require("./de").translations,
-    pl: enTranslations,
-    fr: enTranslations,
+    pl: () => require("./pl").translations,
+    fr: () => require("./fr").translations,
+    it: () => require("./it").translations,
+    es: () => require("./es").translations,
+    sk: () => require("./sk").translations,
+    pt: () => require("./pt").translations,
+    hi: () => require("./hi").translations,
+    id: () => require("./id").translations,
   },
   "_pages/(vibewerk)",
 );

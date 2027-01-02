@@ -5,7 +5,7 @@ import { buildVibewerkLlms } from "./llms";
 import { formatPrice, prices } from "./offer";
 
 describe("llms.txt of this site", () => {
-  it.each(["en-US", "de-DE"] as const)(
+  it.each(["en-US", "de-DE", "pl-PL", "fr-FR", "it-IT", "es-ES", "sk-SK", "pt-BR", "hi-IN", "id-ID"] as const)(
     "names every app and the prices of the offer (%s)",
     async (locale) => {
       const text = await buildVibewerkLlms(locale, true);

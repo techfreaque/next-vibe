@@ -1,6 +1,9 @@
 import "server-only";
 
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
+import { formatLanguageDisplayName } from "next-vibe/core/i18n/core/display-names";
+import { getLanguageFromLocale } from "next-vibe/core/i18n/core/language-utils";
+import { SEO_LOCALES } from "next-vibe/core/i18n/core/seo-locales";
 import type { SiteLlms } from "next-vibe/core/site/llms";
 
 import { configScopedTranslation } from "@/env/i18n";
@@ -26,6 +29,19 @@ function link(label: string, url: string, text?: string): string {
   return text === undefined
     ? `- [${label}](${url})`
     : `- [${label}](${url}): ${text}`;
+}
+
+/** The home page once per language, each under its own name. */
+function languageLinks(base: string): string[] {
+  const languages = new Set(SEO_LOCALES.map(getLanguageFromLocale));
+  return [...languages].map((language) => {
+    const locale = resolveLlmsLocale(language);
+    return link(
+      formatLanguageDisplayName(language, locale),
+      `${base}/${locale}`,
+      `${base}/llms.txt?locale=${locale}`,
+    );
+  });
 }
 
 /** Every word and number comes from where the public pages take theirs. */
@@ -92,6 +108,7 @@ export async function buildVibewerkLlms(
       ...(full ? [] : [link("llms-full.txt", `${base}/llms-full.txt${query}`)]),
       link("sitemap.xml", `${base}/sitemap.xml`),
     ].join("\n"),
+    languageLinks(base).join("\n"),
   ].join("\n\n")}\n`;
 }
 

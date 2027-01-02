@@ -7,12 +7,19 @@ import { translations as americanTranslations } from "./en-us";
 
 /**
  * The shared texts in the words of this site: "Sie", and nothing about chat or
- * credits. The site generator hands them to every translation. German and
- * English only, like the site. Every other language shows the English ones.
+ * credits. The site generator hands them to every translation.
  */
 export const siteTexts: SiteTexts = {
   en: enTranslations,
   "en-US": americanTranslations,
   de: () => require("./de").translations,
   "de-AT": austrianTranslations,
+  pl: () => require("./pl").translations,
+  fr: () => require("./fr").translations,
+  it: () => require("./it").translations,
+  es: () => require("./es").translations,
+  sk: () => require("./sk").translations,
+  pt: () => require("./pt").translations,
+  hi: () => require("./hi").translations,
+  id: () => require("./id").translations,
 };

@@ -277,7 +277,7 @@ const RECORDS = [
 
 test.each(
   FIELDS.flatMap((field) =>
-    (["de-DE", "de-AT", "en-GLOBAL"] as const).map(
+    (["de-DE", "de-AT", "en-GLOBAL", "pl-PL", "fr-FR", "it-IT", "es-ES", "sk-SK", "pt-BR", "hi-IN", "id-ID"] as const).map(
       (locale) => [field, locale] as const,
     ),
   ),
