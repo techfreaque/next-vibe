@@ -72,28 +72,30 @@ export interface StreamingDeleteCancellationEvidence {
 }
 
 /**
- * True when a direct (non-relayed) delete cleanly handled the thread's
- * non-idle state on this node:
- * - For `streaming`: aborted the exact local active stream run owned by this
- *   thread on the current node.
- * - For `aborting`: found the exact local run already winding down on this
- *   node (its controller was already aborted, so `localRunAbortedNow` is
- *   `false`; prod MwRVQG5WfxzcFljm).
- * - For `waiting` without a loop instance (parked for tool confirmation,
- *   async task, or deploy-drain handoff): no live local stream loop is running
- *   to abort, and cancel dispatch succeeded cleanly (prod MVrm-1dwEDYofKaK).
- * Relayed deletes, failed cancel deliveries, and unmatched/missing active
- * stream runs keep warning level.
+ * True when a direct (non-relayed) delete left nothing to report about the
+ * thread's non-idle state:
+ * - `streaming` or `aborting` with the run in this process: exactly that run
+ *   was aborted, or was already winding down (prod MwRVQG5WfxzcFljm).
+ * - No run in this process and no loop on a connected instance: the cancel
+ *   went over the hub to the process that runs it (prod 12-30 ksQZHuGZ, aborted
+ *   29 ms later). A run that does not stop reports itself from its own writes
+ *   (MessageDbWriter), and one parked in `waiting` has no loop (MVrm-1dwEDYofKaK).
+ * Relayed deletes, failed deliveries, connected-instance loops and a local run
+ * that does not match or did not abort stay warnings.
  */
-export function isVerifiedLocalStreamingThreadDeleteAbort(params: {
+export function isCleanStreamingThreadDelete(params: {
   relayed: boolean;
   streamingState?: ThreadStreamingState;
   hasLoopInstance?: boolean;
   streamingRunId: string | null;
   cancellationEvidence: StreamingDeleteCancellationEvidence;
 }): boolean {
-  if (params.relayed || params.cancellationEvidence.delivery !== "dispatched") {
+  const evidence = params.cancellationEvidence;
+  if (params.relayed || evidence.delivery !== "dispatched") {
     return false;
+  }
+  if (evidence.localRunFound === false) {
+    return !params.hasLoopInstance;
   }
   if (
     params.streamingState === ThreadStreamingState.WAITING &&
@@ -103,9 +105,9 @@ export function isVerifiedLocalStreamingThreadDeleteAbort(params: {
   }
   return (
     params.streamingRunId !== null &&
-    params.cancellationEvidence.localRunFound === true &&
-    params.cancellationEvidence.localRunMatchesDeletedRun === true &&
-    (params.cancellationEvidence.localRunAbortedNow === true ||
+    evidence.localRunFound === true &&
+    evidence.localRunMatchesDeletedRun === true &&
+    (evidence.localRunAbortedNow === true ||
       params.streamingState === ThreadStreamingState.ABORTING)
   );
 }
@@ -764,24 +766,20 @@ export class ThreadByIdRepository {
         }
         // Confirmation record for the stream's "[MessageDbWriter] Thread row
         // missing" warnings: THIS was a real delete action (user or relayed),
-        // not a wrong id / sync bug. When the local active run matching this
-        // thread was found and aborted immediately (tombstone committed,
-        // queued-speech discard emitted, stream-finished emitted next), record
-        // it as a counted operational outcome; keep warn for remote/unmatched
-        // or failed cancel deliveries.
-        const verifiedLocalAbort = isVerifiedLocalStreamingThreadDeleteAbort({
+        // not a wrong id / sync bug.
+        const cleanDelete = isCleanStreamingThreadDelete({
           relayed,
           streamingState: deletedThread.streamingState,
           hasLoopInstance: deletedThread.loopInstanceId !== null,
           streamingRunId: deletedThread.streamingRunId,
           cancellationEvidence,
         });
-        const logDeleteWhileStreaming = verifiedLocalAbort
+        const logDeleteWhileStreaming = cleanDelete
           ? logger.info.bind(logger)
           : logger.warn.bind(logger);
         logDeleteWhileStreaming(
-          verifiedLocalAbort
-            ? OperationalOutcome.STREAMING_THREAD_DELETED_ABORTED
+          cleanDelete
+            ? OperationalOutcome.STREAMING_THREAD_DELETED
             : "[thread-delete] Thread deleted while streaming",
           {
             threadId,

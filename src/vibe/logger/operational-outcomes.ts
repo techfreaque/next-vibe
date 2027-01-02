@@ -627,8 +627,8 @@ export const OperationalOutcome = {
   HOST_CPU_CONTENTION:
     "[EventLoop] Lag while other host processes saturated the CPU",
   RELATED_POOL_BURST_NOTIFIED: "Anti-farming related-pool burst alert sent",
-  STREAMING_THREAD_DELETED_ABORTED:
-    "[thread-delete] Deleted streaming thread after local abort",
+  STREAMING_THREAD_DELETED:
+    "[thread-delete] Deleted streaming thread and cancelled its run",
   PROXY_CLIENT_DISCONNECTED_BODY:
     "[Proxy] Client disconnected while sending request body",
   ANONYMOUS_RENDER_SHED:

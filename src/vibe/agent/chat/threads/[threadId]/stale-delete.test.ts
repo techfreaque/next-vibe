@@ -10,7 +10,7 @@ import { LocalStreamRuns } from "../../../ai-stream/repository/run-state/local-s
 import { useAIStreamStore } from "../../../ai-stream/stream/hooks/store";
 import { ThreadStreamingState } from "../../enum";
 import { scopedTranslation } from "./i18n";
-import { isVerifiedLocalStreamingThreadDeleteAbort } from "./repository";
+import { isCleanStreamingThreadDelete } from "./repository";
 import { isStaleThreadDelete } from "./stale-delete";
 
 const { t } = scopedTranslation.scopedT("en-US");
@@ -100,7 +100,7 @@ describe("thread-deleted delivery", () => {
         threadId,
         user,
         logger,
-        () => undefined,
+        { deliver: () => undefined },
       );
       expect(controller.signal.aborted).toBe(true);
       const evidence = {
@@ -110,23 +110,23 @@ describe("thread-deleted delivery", () => {
         localRunAbortedNow: cancellation.abortedNow,
       };
       expect(
-        isVerifiedLocalStreamingThreadDeleteAbort({
+        isCleanStreamingThreadDelete({
           relayed: false,
           streamingRunId: runId,
           cancellationEvidence: evidence,
         }),
       ).toBe(true);
 
-      // Relayed, unmatched run, failed delivery, or missing local run stay warnings.
+      // Relayed, unmatched run and failed delivery stay warnings.
       expect(
-        isVerifiedLocalStreamingThreadDeleteAbort({
+        isCleanStreamingThreadDelete({
           relayed: true,
           streamingRunId: runId,
           cancellationEvidence: evidence,
         }),
       ).toBe(false);
       expect(
-        isVerifiedLocalStreamingThreadDeleteAbort({
+        isCleanStreamingThreadDelete({
           relayed: false,
           streamingRunId: crypto.randomUUID(),
           cancellationEvidence: {
@@ -136,14 +136,14 @@ describe("thread-deleted delivery", () => {
         }),
       ).toBe(false);
       expect(
-        isVerifiedLocalStreamingThreadDeleteAbort({
+        isCleanStreamingThreadDelete({
           relayed: false,
           streamingRunId: runId,
           cancellationEvidence: { delivery: "failed", errorType: "Error" },
         }),
       ).toBe(false);
       expect(
-        isVerifiedLocalStreamingThreadDeleteAbort({
+        isCleanStreamingThreadDelete({
           relayed: false,
           streamingState: ThreadStreamingState.STREAMING,
           hasLoopInstance: false,
@@ -155,13 +155,13 @@ describe("thread-deleted delivery", () => {
             localRunAbortedNow: false,
           },
         }),
-      ).toBe(false);
+      ).toBe(true);
 
       // Already-aborting local run whose controller was already aborted
       // before delete (prod MwRVQG5WfxzcFljm): matching local run confirms
       // this node owns the winding-down run.
       expect(
-        isVerifiedLocalStreamingThreadDeleteAbort({
+        isCleanStreamingThreadDelete({
           relayed: false,
           streamingState: ThreadStreamingState.ABORTING,
           hasLoopInstance: false,
@@ -175,7 +175,7 @@ describe("thread-deleted delivery", () => {
         }),
       ).toBe(true);
       expect(
-        isVerifiedLocalStreamingThreadDeleteAbort({
+        isCleanStreamingThreadDelete({
           relayed: false,
           streamingState: ThreadStreamingState.ABORTING,
           hasLoopInstance: false,
@@ -187,9 +187,9 @@ describe("thread-deleted delivery", () => {
             localRunAbortedNow: false,
           },
         }),
-      ).toBe(false);
+      ).toBe(true);
       expect(
-        isVerifiedLocalStreamingThreadDeleteAbort({
+        isCleanStreamingThreadDelete({
           relayed: false,
           streamingState: ThreadStreamingState.STREAMING,
           hasLoopInstance: false,
@@ -206,7 +206,7 @@ describe("thread-deleted delivery", () => {
       // Parked waiting threads without a loop instance (e.g. deploy drain
       // handoff or pending confirmation) have no live local stream to abort.
       expect(
-        isVerifiedLocalStreamingThreadDeleteAbort({
+        isCleanStreamingThreadDelete({
           relayed: false,
           streamingState: ThreadStreamingState.WAITING,
           hasLoopInstance: false,
@@ -220,7 +220,7 @@ describe("thread-deleted delivery", () => {
         }),
       ).toBe(true);
       expect(
-        isVerifiedLocalStreamingThreadDeleteAbort({
+        isCleanStreamingThreadDelete({
           relayed: false,
           streamingState: ThreadStreamingState.WAITING,
           hasLoopInstance: true,
@@ -234,7 +234,7 @@ describe("thread-deleted delivery", () => {
         }),
       ).toBe(false);
       expect(
-        isVerifiedLocalStreamingThreadDeleteAbort({
+        isCleanStreamingThreadDelete({
           relayed: true,
           streamingState: ThreadStreamingState.WAITING,
           hasLoopInstance: false,
