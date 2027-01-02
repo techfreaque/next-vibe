@@ -235,11 +235,6 @@ export function EstimateDraftForm({
                 }}
               />
             </DocumentField>
-            <EntityPickerFieldWidget
-              fieldName="projectId"
-              field={withValue(fields.projectId, undefined, null)}
-              listData={companyId ? { companyId } : undefined}
-            />
             <DocumentField label={t("currency.label")}>
               <SelectFieldWidget
                 fieldName="currency"
@@ -250,6 +245,13 @@ export function EstimateDraftForm({
                 }}
               />
             </DocumentField>
+          </Div>
+          <Div className="grid min-w-0 gap-4 @md:grid-cols-2">
+            <EntityPickerFieldWidget
+              fieldName="projectId"
+              field={withValue(fields.projectId, undefined, null)}
+              listData={companyId ? { companyId } : undefined}
+            />
           </Div>
           <Div className="grid min-w-0 gap-4 @md:grid-cols-2">
             <TextFieldWidget

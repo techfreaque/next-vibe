@@ -645,8 +645,10 @@ export function generateDocumentPdf(input: DocumentPdfInput): Uint8Array {
     const rowHeight = Math.max(18, descLines.length * 12 + 6);
     const heading = headings[index];
     // A heading never stands alone at the foot of a page.
-    ensureSpace(rowHeight + 10 + (heading ? 18 : 0));
+    ensureSpace(rowHeight + 10 + (heading ? 24 : 0));
     if (heading) {
+      // Below the divider of the row before, which the letters would cross.
+      y -= index > 0 ? 6 : 0;
       drawText(heading, MARGIN_L + 6, y, 9.5, true, [0.3, 0.35, 0.42]);
       y -= 18;
     }
