@@ -412,7 +412,7 @@ describe("confirmation for existing accounts", () => {
     expect(inbox).toHaveLength(2);
   }, 60_000);
 
-  it("suppresses repeated delivery to invalid and bounced addresses and retries SMTP failures only on request", async () => {
+  it("suppresses repeated delivery to invalid and bounced addresses and retries a fresh SMTP failure only on request", async () => {
     const { user, email, inbox, notice, deliver, messageId, login } =
       await legacyAccount();
     const recipient = { ...user, email, privateName: "Fixture" };
@@ -440,14 +440,16 @@ describe("confirmation for existing accounts", () => {
       }),
     );
     expect(failure.success).toBe(false);
+    await login();
+    expect(inbox).toHaveLength(0);
     await db
       .update(accountEmailChallenges)
       .set({ sentAt: new Date(0) })
       .where(eq(accountEmailChallenges.userId, user.id));
     expect((await notice()).success).toBe(false);
-    await login();
     expect(inbox).toHaveLength(0);
-    await login({ resendPending: true });
+    // Weeks later the address still takes mail: the login sends again.
+    await login();
     expect(inbox).toHaveLength(1);
     expect(
       await recordSignupDeliveryReport(

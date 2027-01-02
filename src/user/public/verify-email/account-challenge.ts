@@ -109,11 +109,12 @@ export async function requestAccountChallenge(
       ? undefined
       : and(
           eq(challenges.bounced, false),
-          mode === "login" ? eq(challenges.deliveryFailed, false) : undefined,
           lt(challenges.sentAt, new Date(now.getTime() - resendAfter)),
         );
   // The primary key serializes simultaneous logins, tabs and manual resends.
-  // Once mailed, a banner never rotates a challenge. A login reuses its live code.
+  // Once mailed, a banner never rotates a challenge. A login reuses its live code
+  // and, once that expired, mails a new one: also after a failed send, which
+  // says nothing lasting about the address (a bounce does, and stays refused).
   const eligible = db
     .select({
       userId: users.id,
@@ -150,6 +151,7 @@ export async function requestAccountChallenge(
       .select()
       .from(challenges)
       .where(eq(challenges.userId, user.id));
+    // Only a resend button retries a send that failed a moment ago.
     if (
       !previous ||
       previous.email !== user.email ||
