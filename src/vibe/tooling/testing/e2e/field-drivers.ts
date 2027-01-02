@@ -376,7 +376,12 @@ const pickEntity: FieldDriver = {
       toScalarString(row["label"]) ??
       id;
     const dialog = ctx.page.getByRole("dialog").last();
-    await dialog.getByText(label, { exact: true }).first().click();
+    // A row may continue its label with details: "email · date · plan".
+    const escaped = label.replaceAll(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    await dialog
+      .getByText(new RegExp(`^${escaped}( · |$)`))
+      .first()
+      .click();
 
     await until(
       async () => {
