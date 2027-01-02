@@ -565,6 +565,7 @@ export function createPromptEngineeredProvider(
         provider: config.label,
         providerModel: parsedBody.model,
         callerSignal: init?.signal,
+        requestBody: init?.body,
         logger,
       });
     }

@@ -2007,6 +2007,7 @@ export function createNanoGPT(
           provider: "NanoGPT",
           providerModel: requestModel,
           exposeReceiptId: true,
+          requestBody: init?.body,
           onStreamOutcome: lastHeld
             ? (outcome) => {
                 logRetriedRequest(outcome.recovered, {

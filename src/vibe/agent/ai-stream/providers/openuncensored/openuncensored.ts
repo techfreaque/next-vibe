@@ -2453,6 +2453,7 @@ export function createOpenUncensored(
           provider: "OpenUncensored",
           requiresTerminalEvent: true,
           responseHost: failover.label,
+          requestBody: init?.body,
           onStreamOutcome: streamRecoveries.get(response),
           owesNoAnswer,
           logger,
@@ -2470,6 +2471,7 @@ export function createOpenUncensored(
         {
           provider: "OpenUncensored",
           providerModel: modelId,
+          requestBody: init?.body,
           requiresTerminalEvent: true,
           onStreamOutcome: streamRecoveries.get(response),
           responseHost: readResponseHost(response.headers),

@@ -181,6 +181,7 @@ export function createComputeCheap(
         provider: COMPUTE_CHEAP_LABEL,
         model,
         signal: init?.signal,
+        requestBody: init?.body,
       });
     }
     const upstreamError = summarizeUpstreamError(

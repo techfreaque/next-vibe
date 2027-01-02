@@ -18,10 +18,11 @@ export async function readNativeChatResponse(
     readonly provider: string;
     readonly model: string | null;
     readonly signal: AbortSignal | null | undefined;
+    readonly requestBody: BodyInit | null | undefined;
     readonly onRefusal?: () => void;
   },
 ): Promise<Response> {
-  const { signal, ...refusal } = opts;
+  const { signal, requestBody, ...refusal } = opts;
   // The buffer records the first output (turn timing, route speed) and reports
   // a broken stream; without it a route is invisible to both.
   return withBufferedToolCalls(
@@ -30,6 +31,7 @@ export async function readNativeChatResponse(
       provider: opts.provider,
       providerModel: opts.model ?? undefined,
       callerSignal: signal,
+      requestBody,
       logger: opts.logger,
     },
   );

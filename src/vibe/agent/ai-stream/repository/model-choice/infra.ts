@@ -559,6 +559,7 @@ export class ProviderFactory {
                       ? parsed["model"]
                       : undefined,
                   logger,
+                  requestBody: options.body,
                   requiresTerminalEvent:
                     replaceAfterRelease && !requestOwesNoAnswer(options.body)
                       ? "finish-or-done"

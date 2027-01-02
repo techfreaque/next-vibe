@@ -322,6 +322,7 @@ export function createAimlApi(
         provider: AIML_API_LABEL,
         model,
         signal: init?.signal,
+        requestBody: init?.body,
         ...(safetyIdentifier && model !== null
           ? {
               onRefusal: () => {

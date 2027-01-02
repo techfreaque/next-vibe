@@ -76,6 +76,7 @@ import {
 } from "../openrouter/replacement-attempts";
 import type { RouteStallEvidence } from "../routing/route-stall-breaker";
 import { openCancellableStreamReader } from "./cancellable-reader";
+import { offeredTools, readMarkupToolCalls } from "./leaked-tool-markup";
 import { readProviderFailureDetail } from "./provider-failure-detail";
 import {
   markProviderFailureLogged,
@@ -856,6 +857,8 @@ export interface ToolCallBufferOptions {
   /** Read the serving host of a replacement response independently. */
   readonly readResponseHost?: (response: Response) => string | undefined;
   readonly logger: EndpointLogger;
+  /** The request as sent: calls left in the text run for the tools it offers. */
+  readonly requestBody?: BodyInit | null;
   /** The caller can abort a request regardless of whether it can be re-sent. */
   readonly callerSignal?: AbortSignal | null;
   /**
@@ -1231,7 +1234,16 @@ async function* transformEvents(
   };
   let activeBody = first;
   let requiresTerminalEvent = opts.requiresTerminalEvent ?? false;
-  let source = readSseEvents(activeBody, signal, countBytes);
+  const tools = offeredTools(opts.requestBody);
+  const readEvents = (
+    body: ReadableStream<Uint8Array>,
+  ): AsyncGenerator<string> =>
+    readMarkupToolCalls(
+      readSseEvents(body, signal, countBytes),
+      tools,
+      opts.logger,
+    );
+  let source = readEvents(activeBody);
 
   function resetReplacedOutput(): void {
     // All subsequent deltas and synthesized tool chunks belong to the new
@@ -1630,7 +1642,7 @@ async function* transformEvents(
     providerResponseDate = readProviderResponseDate(response.headers);
     host = null;
     activeBody = response.body;
-    source = readSseEvents(activeBody, signal, countBytes);
+    source = readEvents(activeBody);
     openedAt = performance.now();
     readProgress = newReadProgress(readProgress.attempt + 1);
     textMarkers = newTextArgMarkers();
@@ -1672,7 +1684,7 @@ async function* transformEvents(
     providerResponseDate = readProviderResponseDate(response.headers);
     host = null;
     activeBody = body;
-    source = readSseEvents(activeBody, signal, countBytes);
+    source = readEvents(activeBody);
     openedAt = performance.now();
     readProgress = newReadProgress(readProgress.attempt + 1);
     textMarkers = newTextArgMarkers();

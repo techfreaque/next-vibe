@@ -299,6 +299,7 @@ export function createGabAI(
           {
             provider: "GabAI",
             providerModel: requestModel,
+            requestBody: resendInit?.body,
             logger,
             requiresTerminalEvent:
               replaceVisible && !requestOwesNoAnswer(resendInit?.body)

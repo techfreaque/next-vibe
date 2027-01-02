@@ -80,6 +80,7 @@ export function createOwnServer(
         provider: label,
         model,
         signal: init?.signal,
+        requestBody: init?.body,
       });
     }
     const upstreamError = summarizeUpstreamError(
