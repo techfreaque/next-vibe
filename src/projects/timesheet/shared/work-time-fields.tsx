@@ -61,13 +61,16 @@ export function WorkTimeFields({
 
   return (
     <>
-      <Div className="grid min-w-0 grid-cols-3 gap-3 @lg:col-span-2">
+      {/* Two to a row on a phone: a time input needs its clock button. */}
+      <Div className="grid min-w-0 grid-cols-2 gap-3 @lg:col-span-2 @lg:grid-cols-3">
         <TimeFieldWidget fieldName="startTime" field={fields.startTime} />
         <TimeFieldWidget fieldName="endTime" field={fields.endTime} />
-        <NumberFieldWidget
-          fieldName="breakMinutes"
-          field={fields.breakMinutes}
-        />
+        <Div className="col-span-2 @lg:col-span-1">
+          <NumberFieldWidget
+            fieldName="breakMinutes"
+            field={fields.breakMinutes}
+          />
+        </Div>
       </Div>
       {hours === null ? (
         hoursInput
