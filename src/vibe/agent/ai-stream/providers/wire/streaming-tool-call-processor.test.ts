@@ -946,10 +946,29 @@ describe("processStreamingResponseWithToolCalls", () => {
         upstreamFailureKind: "wire-error",
         upstreamReason: "errors.modelUnavailable",
         upstreamErrorCode: "access_denied",
+        upstreamErrorMessage: "The selected model provider denied access.",
         recovered: false,
         streamFailureEvidence: expect.objectContaining({
           proxyRequestId: "fixture-proxy-receipt",
         }),
+      }),
+    );
+  });
+
+  it("keeps the vendor's words for a bare 403 inside the stream (prod RmThp-y4ecL-Q5oU)", async () => {
+    const error = mock(() => undefined);
+    await run(
+      new Response(
+        `data: {"error":{"message":"Provider returned error ${"x".repeat(400)}","code":403}}\n\n`,
+      ),
+      true,
+      { ...logger, error },
+    );
+    expect(error).toHaveBeenCalledWith(
+      "[test] Upstream stream ended before the completion event",
+      expect.objectContaining({
+        upstreamErrorCode: 403,
+        upstreamErrorMessage: `Provider returned error ${"x".repeat(276)}`,
       }),
     );
   });

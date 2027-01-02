@@ -1567,6 +1567,8 @@ export async function processStreamingResponseWithToolCalls(
       let dataAfterDone = false;
       let upstreamErrorReceived = false;
       let upstreamErrorCode: string | number | undefined;
+      // The vendor's own words: a bare 403 does not say what was refused.
+      let upstreamErrorMessage: string | undefined;
       let upstreamReason: ReturnType<typeof providerErrorTranslationKey> = null;
       let malformedEvents = 0;
       let missingChoiceIndexEvents = 0;
@@ -1603,6 +1605,7 @@ export async function processStreamingResponseWithToolCalls(
           ? "wire-error"
           : "missing-finish",
         upstreamErrorCode,
+        upstreamErrorMessage,
         upstreamReason,
         recovered,
         ...(retrying !== undefined ? { retrying } : {}),
@@ -1866,6 +1869,7 @@ export async function processStreamingResponseWithToolCalls(
                 upstreamErrorReceived = true;
                 const error = streamedProviderError.safeParse(data.error).data;
                 upstreamErrorCode = error?.code;
+                upstreamErrorMessage = error?.message?.slice(0, 300);
                 upstreamReason = providerErrorTranslationKey(
                   [error?.code, error?.message].filter(Boolean).join(" "),
                 );
