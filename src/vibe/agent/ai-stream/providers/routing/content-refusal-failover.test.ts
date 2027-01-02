@@ -125,6 +125,33 @@ describe("content-policy failover", () => {
     expect(outcomes).toMatchObject([{ ending, recovered: ending === "recovered" }]);
   });
 
+  it("keeps the retryable failure of the first host when the next route refuses", async () => {
+    // Prod 2027-01-02: NanoGPT 503 "retry in 1 s", then AI/ML API 403 for our
+    // account ended the request.
+    const busy = apiError(503, '{"error":{"code":"service_unavailable"}}');
+    const primary = {
+      ...fakeModel("nano", []),
+      doGenerate: () => Promise.reject(busy),
+    };
+    const alternate = {
+      ...fakeModel("aiml", []),
+      doGenerate: () => Promise.reject(apiError(403, "{}")),
+    };
+    let failovers = 0;
+    const outcomes: RouteRefusalOutcome[] = [];
+    const model = withContentRefusalFailover(
+      primary,
+      async () => ({ model: alternate, onFailover: () => void failovers++ }),
+      (outcome) => outcomes.push(outcome),
+    );
+
+    await expect(model.doGenerate(options)).rejects.toBe(busy);
+    expect(failovers).toBe(0);
+    expect(outcomes).toMatchObject([
+      { ending: "next-route-failed", recovered: false, sdkRetries: true },
+    ]);
+  });
+
   it("asks the alternate at once when NanoGPT answers with a bare gateway 502", async () => {
     const logger = createEndpointLogger(false, "en-US");
     const send = mock(async () =>

@@ -272,7 +272,9 @@ export async function resolveRouteRefusalFailover(
   onServing: (next: ChatModelOption, provider: RouteProvider) => void,
   error: Error,
   options?: LanguageModelV4CallOptions,
-): Promise<ContentRefusalFailoverTarget | undefined> {
+): Promise<
+  (ContentRefusalFailoverTarget & { route: ChatModelOption }) | undefined
+> {
   if (kind === "content-policy" && endsOnContentRefusal(refused)) {
     return undefined;
   }
@@ -353,6 +355,7 @@ export async function resolveRouteRefusalFailover(
     routingTokens(inputTokens),
   );
   return {
+    route: next,
     model,
     maxOutputTokens: next.maxOutputTokens,
     sameHostFirst: dear,
@@ -463,9 +466,9 @@ export function logRouteRefusalOutcome(
   const pendingReceipt = pendingProviderReceiptKey(outcome.error);
   const providerReceiptPending =
     pendingReceipt !== undefined && isHostFailure(outcome.kind);
-  if (outcome.ending !== "no-other-route") {
-    // Only an alternate route takes the receipt over. With no alternate,
-    // the SDK can still retry and the provider records whether it succeeded.
+  if (outcome.ending !== "no-other-route" && !outcome.sdkRetries) {
+    // Only an alternate route takes the receipt over. Where the SDK still
+    // retries, the provider records whether that succeeded.
     settlePendingProviderReceipt(pendingReceipt, {
       recovered: outcome.recovered,
     });
@@ -821,7 +824,7 @@ export function withRouteRefusalFailover(
         }
       }
       promptOwedNoAnswer = promptOwesNoAnswer(options.prompt);
-      return resolveRouteRefusalFailover(
+      const target = await resolveRouteRefusalFailover(
         refused,
         kind,
         context,
@@ -832,6 +835,9 @@ export function withRouteRefusalFailover(
         error,
         options,
       );
+      // The outcome names the route it asked, also one that never served.
+      nextRoute = target?.route ?? nextRoute;
+      return target;
     },
     (outcome) => {
       logRouteRefusalOutcome(

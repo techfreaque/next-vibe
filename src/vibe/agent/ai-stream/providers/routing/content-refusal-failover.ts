@@ -950,12 +950,12 @@ export function withContentRefusalFailover(
     }
     failedOver = true;
     const next = await resolveNext(kind, options, outcome.error);
+    const sdkRetries =
+      outcome.refused === undefined &&
+      !options.abortSignal?.aborted &&
+      APICallError.isInstance(outcome.error) &&
+      outcome.error.isRetryable;
     if (!next || options.abortSignal?.aborted) {
-      const sdkRetries =
-        outcome.refused === undefined &&
-        !options.abortSignal?.aborted &&
-        APICallError.isInstance(outcome.error) &&
-        outcome.error.isRetryable;
       // The next try of this host is watched like the first one.
       failedOver = !sdkRetries;
       onOutcome?.({
@@ -970,20 +970,23 @@ export function withContentRefusalFailover(
         ? outcome.refused
         : Promise.reject(outcome.error);
     }
-    next.onFailover();
-    serving = next.model;
-    servingOutputLimit = next.maxOutputTokens;
     const nextOutcome = await Promise.resolve(
-      call(next.model, servingOptions(options)),
+      call(next.model, withOutputLimit(options, next.maxOutputTokens)),
     ).then(
       (value) => ({ ok: true as const, value }),
       (error: Error) => ({ ok: false as const, error }),
     );
-    if (nextOutcome.ok && observeAlternate) {
-      return observeAlternate(nextOutcome.value, {
-        kind,
-        error: outcome.error,
-      });
+    // The next route takes the turn only once it answered, as in the stream.
+    if (nextOutcome.ok) {
+      next.onFailover();
+      serving = next.model;
+      servingOutputLimit = next.maxOutputTokens;
+      if (observeAlternate) {
+        return observeAlternate(nextOutcome.value, {
+          kind,
+          error: outcome.error,
+        });
+      }
     }
     onOutcome?.({
       kind,
@@ -991,11 +994,15 @@ export function withContentRefusalFailover(
       ending: nextOutcome.ok ? "recovered" : "next-route-failed",
       error: outcome.error,
       nextError: nextOutcome.ok ? null : nextOutcome.error,
+      ...(!nextOutcome.ok && { sdkRetries }),
     });
     if (!nextOutcome.ok) {
-      return outcome.refused !== undefined
-        ? outcome.refused
-        : Promise.reject(nextOutcome.error);
+      if (outcome.refused !== undefined) {
+        return outcome.refused;
+      }
+      // The first host asked to be tried again: a next route that cannot
+      // take the request must not end it with its own refusal.
+      return Promise.reject(sdkRetries ? outcome.error : nextOutcome.error);
     }
     return nextOutcome.value;
   };

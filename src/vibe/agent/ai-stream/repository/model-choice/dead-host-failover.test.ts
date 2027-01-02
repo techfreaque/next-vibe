@@ -284,7 +284,8 @@ describe("a host that fails before the first word", () => {
     });
     expect(result.failed).toBe(true);
     expect(result.text).toBe("");
-  });
+    // The first host's failure may be retried, so the SDK backs off first.
+  }, 20_000);
 
   it("keeps a wrong request of ours on the host", async () => {
     const result = await turn({ [OPENROUTER]: failing(400) });
