@@ -371,7 +371,6 @@ describe("chat route paid margin after unsuccessful attempts", () => {
   // provider cost at the cash yield of the price step under test.
   it.each([
     [ChatModelId.GEMINI_4_NEON, ApiProvider.NANO_GPT, 4.75183, 0.568137],
-    [ChatModelId.QWEN4_DEALIGNAI, ApiProvider.NANO_GPT, 0.647606, 0.07679013],
     [ChatModelId.QWEN_3_8_FLASH, ApiProvider.OPENROUTER, 0.545893, 0.072404716],
     [
       ChatModelId.ABLITERATED_LARGE_FLASH_V2,

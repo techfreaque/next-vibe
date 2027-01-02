@@ -503,6 +503,12 @@ export const GAB_NO_SAMPLING: NoSampling = {
   source: "https://gab.ai/api",
   checked: "2026-12-26",
 };
+/** Synth 2.6 Flash R: NanoGPT, its only host, lists no default. */
+export const SYNTH_NO_SAMPLING: NoSampling = {
+  noValue: "notPublished",
+  source: "https://nano-gpt.com/api/v1/models?detailed=true",
+  checked: "2027-01-02",
+};
 /** UncensoredLM: no published values found. */
 export const UNCENSORED_LM_NO_SAMPLING: NoSampling = {
   noValue: "notPublished",
@@ -1571,6 +1577,7 @@ export const modelProviders: Record<string, ModelProvider> = {
   lyber: { name: "Lyber", icon: "brain" },
   arnict: { name: "Arnict", icon: "si-deepseek" },
   jiunsong: { name: "Jiunsong", icon: "brain" },
+  lucidity: { name: "Lucidity", icon: "brain" },
   jcartu: { name: "jcartu", icon: "si-deepseek" },
   tencent: { name: "Tencent", icon: "brain" },
   inclusionAI: { name: "inclusionAI", icon: "brain" },

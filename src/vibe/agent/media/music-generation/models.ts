@@ -70,7 +70,7 @@ export const musicGenModelDefinitions: Record<
         id: MusicGenModelId.MUSICGEN_STEREO,
         apiProvider: ApiProvider.REPLICATE,
         providerModel: "meta/musicgen",
-        creditCostPerClip: 4.3, // updated: 2027-01-01 from replicate-html-p50
+        creditCostPerClip: 5, // updated: 2027-01-02 from replicate-html-p50
         defaultDurationSeconds: 8,
         supportedDurations: ALL_DURATIONS,
       },

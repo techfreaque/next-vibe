@@ -126,10 +126,10 @@ describe("audited media prices", () => {
     ) {
       return;
     }
-    // https://replicate.com/meta/musicgen (2027-01-01): p50price "$0.043" -> 4.3 cr.
+    // https://replicate.com/meta/musicgen (2027-01-02): p50price "$0.05" -> 5 cr.
     // The p50 median moves a cent either way between refreshes (4.9 on 12-12,
-    // 5.1 on 12-17, 5 on 12-18).
-    expectNear(replicate.creditCostPerClip, 4.3, TOLERANCE.replicateMedian);
+    // 5.1 on 12-17, 4.3 on 01-01).
+    expectNear(replicate.creditCostPerClip, 5, TOLERANCE.replicateMedian);
     // The unbottled relay row refreshes from prod (markup moves); it must
     // never resell below the upstream clip price.
     expect(unbottled.creditCostPerClip ?? 0).toBeGreaterThanOrEqual(

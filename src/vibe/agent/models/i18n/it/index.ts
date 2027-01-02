@@ -1093,6 +1093,7 @@ export const translations: typeof enTranslations = {
     SUBQ_SAVANT_1_5: "SubQ Savant 1.5",
     GLM_5_4_UNCENSORED: "GLM 5.4 Uncensored",
     QWEN4_FP8_ABLITERATED: "Qwen4 35B A3B FP8 Abliterated",
+    SYNTH_2_6_FLASH_R: "Synth 2.6 Flash R",
     QWEN4_UNCENSORED_TEE: "Qwen4 35B A3B Uncensored TEE",
     GLM_5_3_FLASH_ROLEPLAY: "GLM 5.3 Flash Uncensored Roleplay",
     GEMMA_4_ROUTERHUB: "Gemma 4 26B Uncensored (RouterHub)",

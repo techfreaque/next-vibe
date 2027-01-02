@@ -437,6 +437,8 @@ export const translations = {
           "DeepSeek V4.1 Flash Uncensored TEE, build of December 14. Uncensored model with reasoning, image understanding, and tool calling. NanoGPT serves this variant in a trusted execution environment (TEE).",
         subqSavant15:
           "A long-context reasoning model for analyzing large document collections, tracing dependencies in codebases, and calling tools over multiple steps.",
+        synth26FlashR:
+          "Lucidity’s uncensored model for roleplay and stories. It calls tools and keeps track of long chats.",
         qwen4Fp8Abliterated:
           "Alibaba’s small Qwen4 with its refusals removed. It reads pictures, calls tools and holds very long chats. Thinking is optional.",
         qwen4UncensoredTee:

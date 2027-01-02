@@ -129,11 +129,6 @@ const chatRoutes: readonly (readonly [ChatModelId, ApiProvider, string])[] = [
     "orca/orcacyber-inkling-2-mini",
   ],
   [
-    ChatModelId.QWEN4_DEALIGNAI,
-    ApiProvider.NANO_GPT,
-    "dealignai/qwen4-35b-a3b-abliterated",
-  ],
-  [
     ChatModelId.ABLITERATED_LARGE_FLASH_V2,
     ApiProvider.VENICE_AI,
     "abliteration-abliterated-model-large-flash-v2",
@@ -143,6 +138,7 @@ const chatRoutes: readonly (readonly [ChatModelId, ApiProvider, string])[] = [
     ApiProvider.NANO_GPT,
     "qwen/qwen4-35b-a3b-fp8-abliterated",
   ],
+  [ChatModelId.SYNTH_2_6_FLASH_R, ApiProvider.NANO_GPT, "synth-2.6-flash-r"],
   [
     ChatModelId.QWEN4_UNCENSORED_TEE,
     ApiProvider.NANO_GPT,

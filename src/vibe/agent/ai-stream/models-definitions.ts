@@ -65,6 +65,7 @@ import {
   QWEN_INSTRUCT_SAMPLING,
   STEP_5_SAMPLING,
   SUBQ_NO_SAMPLING,
+  SYNTH_NO_SAMPLING,
   UNCENSORED_LM_NO_SAMPLING,
   VENICE_ROLEPLAY_NO_SAMPLING,
   VENICE_UNCENSORED_SAMPLING,
@@ -240,6 +241,7 @@ export enum ChatModelId {
   QWEN4_DEALIGNAI = "qwen4-35b-a3b-dealignai",
   QWEN4_CREEKSIDE = "qwen4-35b-a3b-creekside",
   QWEN4_FP8_ABLITERATED = "qwen4-35b-a3b-fp8-abliterated",
+  SYNTH_2_6_FLASH_R = "synth-2.6-flash-r",
   DEEPSEEK_V4_1_FLASH_CORALBRICKS = "deepseek-v4.1-flash-coralbricks",
   LING_3_2_FLASH_UNCENSORED = "ling-3.2-flash-uncensored",
   QWEN4_UNCENSORED_TEE = "qwen4-35b-a3b-uncensored-tee",
@@ -690,6 +692,7 @@ export const chatModelDefinitions: Record<ChatModelId, ChatModelDefinition> = {
     // vision-capable TEE/gemma4-31b-heretic is the candidate successor once it
     // proves stable (TEE builds go offline during enclave re-verification).
     // 2026-12-11: still gone from Venice's /models, direct call OK again.
+    // 2027-01-02: same, a call through the app answered.
     // OpenUncensored routes the same Venice weights ("gemma-4-uncensored",
     // text only on its side), so it is the failover when Venice drops it.
     name: "Gemma 4 26B Uncensored",
@@ -10042,6 +10045,7 @@ export const chatModelDefinitions: Record<ChatModelId, ChatModelDefinition> = {
     weaknesses: [ModelUtility.ROLEPLAY, ModelUtility.CONTROVERSIAL],
   },
   [ChatModelId.QWEN4_DEALIGNAI]: {
+    enabled: false, // delisted: NanoGPT, its only host, no longer lists it (verified 2027-01-02); last answer 2026-12-30
     name: "Qwen4 35B A3B Abliterated (DealignAI)",
     by: "alibaba",
     description: "chat.models.descriptions.qwen4DealignAI",
@@ -10286,6 +10290,46 @@ export const chatModelDefinitions: Record<ChatModelId, ChatModelDefinition> = {
       ...defaultFeatures,
       toolCalling: true,
       sampling: QWEN_4_SAMPLING,
+    },
+  },
+  [ChatModelId.SYNTH_2_6_FLASH_R]: {
+    name: "Synth 2.6 Flash R",
+    by: "lucidity",
+    description: "chat.models.descriptions.synth26FlashR",
+    parameterCount: undefined,
+    contextWindow: 128000, // updated: 2027-01-02 from nano-gpt-api
+    icon: "brain",
+    // Text only: NanoGPT lists pictures, but its route answered every one with
+    // 503 all_providers_failed (three calls, 2027-01-02). Text and tools work.
+    inputs: ["text"],
+    outputs: ["text"],
+    providers: [
+      {
+        id: ChatModelId.SYNTH_2_6_FLASH_R,
+        apiProvider: ApiProvider.NANO_GPT,
+        providerModel: "synth-2.6-flash-r",
+        creditCost: calculateCreditCost,
+        inputTokenCost: 0.03, // updated: 2027-01-02 from nano-gpt-api
+        outputTokenCost: 0.1, // updated: 2027-01-02 from nano-gpt-api
+        // NanoGPT publishes no limit: our conservative one.
+        maxOutputTokens: 16384,
+      },
+    ],
+    utilities: [
+      ModelUtility.UNCENSORED,
+      ModelUtility.CHAT,
+      ModelUtility.ROLEPLAY,
+      ModelUtility.CREATIVE,
+      ModelUtility.FAST,
+    ],
+    supportsTools: true,
+    intelligence: IntelligenceLevel.QUICK,
+    content: ContentLevel.UNCENSORED,
+    uncensoredMethod: "fineTuned",
+    features: {
+      ...defaultFeatures,
+      toolCalling: true,
+      sampling: SYNTH_NO_SAMPLING,
     },
   },
   [ChatModelId.QWEN4_UNCENSORED_TEE]: {
