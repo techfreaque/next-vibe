@@ -16,9 +16,8 @@ import {
   buildTurnSegments,
   getForcedCollapsed,
   getLiveStep,
-  getToolImageUrls,
   isCompactDisplay,
-  isImageInText,
+  isResultInText,
   isNarrationText,
   lastLineSnippet,
   showsToolInAnswersOnly,
@@ -130,21 +129,16 @@ describe("modes", () => {
 });
 
 describe("Answers only result cards", () => {
-  it("keeps tool failures, voice results, and video results", () => {
+  it("keeps tool failures and transcripts", () => {
     expect(showsToolInAnswersOnly(toolCall({ status: "failed" }))).toBe(true);
     expect(
       showsToolInAnswersOnly(
-        toolCall({ result: { audioUrl: "https://example.com/voice.mp3" } }),
-      ),
-    ).toBe(true);
-    expect(
-      showsToolInAnswersOnly(
-        toolCall({ result: { videoUrl: "https://example.com/clip.mp4" } }),
+        toolCall({ result: { response: { text: "Hello" } } }),
       ),
     ).toBe(true);
   });
 
-  it("leaves image previews to the existing inline renderer", () => {
+  it("leaves files to the box their tool opens", () => {
     expect(
       showsToolInAnswersOnly(
         toolCall({ result: { imageUrl: "https://example.com/picture.png" } }),
@@ -436,65 +430,34 @@ describe("buildTurnSegments", () => {
     expect(segments.map((s) => s.kind)).toEqual(["content"]);
   });
 
-  it("lifts generated images out of the fold unless the answer embeds them", () => {
-    const image = {
-      toolName: "generate_image",
-      args: { prompt: "a red apple" },
-      result: { imageUrl: "https://x/apple.png" },
-    };
-    const shown = buildTurnSegments([
-      tool("t1", image, 0),
-      assistant("a1", "Here you go.", 4),
-    ]);
-    expect(shown[0]).toMatchObject({
-      kind: "steps",
-      images: [{ url: "https://x/apple.png", prompt: "a red apple" }],
-    });
-    const embedded = buildTurnSegments([
-      tool("t1", image, 0),
-      assistant("a1", "![apple](/api/files/apple.png)", 4),
-    ]);
-    expect(embedded[0]).toMatchObject({ kind: "steps", images: [] });
-  });
-
-  it("lifts download links out of the fold so old files stay clickable", () => {
-    const run = {
-      toolName: "run-code",
-      result: {
-        outputFiles: [
-          {
-            path: "/documents/exports/shops.xlsx",
-            downloadUrl:
-              "https://x/api/cortex/read?download=true&path=%2Fa%2Fshops.xlsx",
-          },
+  it("opens the result a definition asks for, unless the answer shows it", () => {
+    const picture = { result: { imageUrl: "https://x/a.png" } };
+    const turn = (answer: string): Segments =>
+      buildTurnSegments(
+        [
+          tool("t1", picture, 0),
+          tool("t2", done, 1),
+          assistant("a1", answer, 2),
         ],
-      },
-    };
-    const first = buildTurnSegments([
-      tool("t1", run, 0),
-      assistant("a1", "Done.", 4),
-    ]);
-    expect(first[0]).toMatchObject({
-      kind: "steps",
-      files: [{ name: "shops.xlsx" }],
-    });
-    // The next turn does not change the earlier turn's segments.
-    const later = buildTurnSegments([
-      tool("t1", run, 0),
-      assistant("a1", "Done.", 4),
-    ]);
-    expect(later[0]).toEqual(first[0]);
-    const embedded = buildTurnSegments([
-      tool("t1", run, 0),
-      assistant(
-        "a1",
-        "[file](https://x/api/cortex/read?download=true&path=%2Fa%2Fshops.xlsx)",
-        4,
-      ),
-    ]);
-    expect(embedded[0]).toMatchObject({ kind: "steps", files: [] });
+        (call) => (call.result === picture.result ? "open" : "row"),
+      );
+    const openIn = (segments: Segments): string[] =>
+      segments.flatMap((segment) =>
+        segment.kind === "steps" ? segment.open.map(({ key }) => key) : [],
+      );
+    expect(openIn(turn("Here you go."))).toEqual(["t1"]);
+    expect(stepsAt(turn("Here you go."), 0).steps).toHaveLength(2);
+    expect(openIn(turn("![](https://x/a.png)"))).toEqual([]);
   });
-
+  it("leaves a hidden call out, but never one that waits for the person", () => {
+    const messages = [
+      tool("t1", done, 0),
+      tool("t2", { waitingForConfirmation: true }, 1),
+    ];
+    expect(
+      buildTurnSegments(messages, () => "hidden").map(({ kind }) => kind),
+    ).toEqual(["pendingTool"]);
+  });
   it("streams: an open thinking section is the live step", () => {
     const segments = buildTurnSegments([
       assistant("a1", "<think>Checking the docs\nthen the **API**", 0, {
@@ -555,57 +518,18 @@ describe("helpers", () => {
   });
 });
 
-describe("getToolImageUrls", () => {
-  it("finds a generate_image result", () => {
-    expect(
-      getToolImageUrls(
-        toolCall({
-          toolName: "generate_image",
-          result: { imageUrl: "https://x/a.png", creditCost: 3 },
-        }),
-      ),
-    ).toEqual(["https://x/a.png"]);
+it("isResultInText wants every file of the call, by address or name", () => {
+  const call = toolCall({
+    result: {
+      outputFiles: [{ downloadUrl: "https://x/a.csv" }, { downloadUrl: "/b.csv" }],
+    },
   });
-  it("finds the image when execute-tool wraps the call, without duplicates", () => {
-    expect(
-      getToolImageUrls(
-        toolCall({
-          toolName: "execute-tool",
-          result: {
-            result: { imageUrl: "https://x/b.png" },
-            items: [{ imageUrl: "https://x/b.png" }],
-          },
-        }),
-      ),
-    ).toEqual(["https://x/b.png"]);
-  });
-  it("ignores errors, empty and missing results", () => {
-    expect(getToolImageUrls(toolCall({}))).toEqual([]);
-    expect(getToolImageUrls(toolCall({ result: { imageUrl: "" } }))).toEqual(
-      [],
-    );
-    expect(
-      getToolImageUrls(
-        toolCall({
-          result: { imageUrl: "https://x/c.png" },
-          error: fail({
-            message: scopedTranslation
-              .scopedT("en-US")
-              .t("get.errors.server.title"),
-            errorType: ErrorResponseTypes.INTERNAL_ERROR,
-          }),
-        }),
-      ),
-    ).toEqual([]);
-  });
-  it("isImageInText matches the URL or its file name", () => {
-    expect(isImageInText("https://x/a.png?v=1", "see a.png")).toBe(true);
-    expect(isImageInText("https://x/a.png", "")).toBe(false);
-    expect(isImageInText("https://x/a.png", "no image here")).toBe(false);
-  });
+  expect(isResultInText(call, "see /b.csv and a.csv")).toBe(true);
+  expect(isResultInText(call, "see a.csv")).toBe(false);
+  expect(isResultInText(toolCall(done), "anything")).toBe(false);
 });
 
-it("keeps the preparing box and a wrapped image refusal visible in Compact mode", () => {
+it("folds a call being prepared and keeps a wrapped image refusal visible", () => {
   const request = { prompt: "A red kite over a blue lake" };
   const preparing = tool("preparing", {
     toolName: "",
@@ -626,7 +550,7 @@ it("keeps the preparing box and a wrapped image refusal visible in Compact mode"
   });
   expect(
     buildTurnSegments([preparing, image]).map((segment) => segment.kind),
-  ).toEqual(["pendingTool", "pendingTool"]);
+  ).toEqual(["steps", "pendingTool"]);
 });
 
 it("counts a declined call and a stopped call apart from a call that failed", () => {

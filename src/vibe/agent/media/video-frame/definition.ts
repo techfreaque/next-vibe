@@ -65,6 +65,7 @@ const { POST } = createEndpoint({
   },
 
   defaultExpanded: true,
+  compactDisplay: ({ response }) => (response?.imageUrl ? "open" : "row"),
 
   fields: customWidgetObject({
     render: VideoFrameContainer,

@@ -53,7 +53,7 @@ async function downloadFirstFile(
   page: Page,
   timeoutMs = 60_000,
 ): Promise<Buffer> {
-  const button = page.getByTestId("run-code-download").first();
+  const button = page.getByTestId("file-result-download").first();
   await waitVisibleThroughDevReload(page, button, undefined, timeoutMs);
   const [download] = await Promise.all([
     page.waitForEvent("download"),

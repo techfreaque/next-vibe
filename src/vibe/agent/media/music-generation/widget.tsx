@@ -4,6 +4,7 @@ import {
   StoredAudio,
   StoredFileLink,
 } from "next-vibe/agent/chat/storage/stored-media";
+import { withMediaResult } from "next-vibe/agent/media/shared/media-result-view";
 import { Badge } from "next-vibe/ui/components/badge";
 import { Button } from "next-vibe/ui/components/button";
 import { Div } from "next-vibe/ui/components/div";
@@ -72,7 +73,7 @@ const STYLE_CHIPS = [
   "Acoustic folk",
 ];
 
-export function MusicGenerationContainer({
+function MusicGenerationContainerView({
   field,
 }: CustomWidgetProps): JSX.Element {
   const isSubmitting = useWidgetIsSubmitting();
@@ -365,3 +366,8 @@ export function MusicGenerationContainer({
     </Div>
   );
 }
+
+export const MusicGenerationContainer = withMediaResult(
+  "audio",
+  MusicGenerationContainerView,
+);

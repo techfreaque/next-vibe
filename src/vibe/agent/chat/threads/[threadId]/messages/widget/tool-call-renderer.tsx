@@ -110,6 +110,7 @@ import {
   unwrapDirectToolResult,
 } from "./tool-call-result";
 import { toolNeedsUncensoredConsent } from "./tool-consent";
+import { getCallDefinitions, type ToolDefinitions } from "./tool-definitions";
 import { getDefinitionOpenState } from "./tool-open-state";
 
 const NATIVE_CLI_LABELS: Record<NativeCli, string> = {
@@ -130,6 +131,12 @@ function parseStoredToolResult(result: string): WidgetData {
     return result;
   }
 }
+
+/**
+ * A call that stands open in the answer shows twice: its `result` there, and
+ * its `details` (arguments, code, log) as a closed card in the fold.
+ */
+export type ToolCardPart = "result" | "details";
 
 interface ToolCallRendererProps {
   toolCall: ToolCall;
@@ -165,6 +172,16 @@ interface ToolCallRendererProps {
   onCancel?: () => void;
   /** Decision state for batch mode - used to style buttons and manage collapse */
   decision?: ToolDecision;
+  part?: ToolCardPart;
+  /** Definitions the chat has loaded already: no placeholder before them. */
+  definitions?: ToolDefinitions;
+}
+
+function expandsByDefault(
+  definition: CreateApiEndpointAny,
+  part: ToolCardPart | undefined,
+): boolean | undefined {
+  return part ? part === "result" : definition.defaultExpanded;
 }
 
 /**
@@ -185,6 +202,8 @@ export function ToolCallRenderer({
   decision,
   logger,
   platformOverride,
+  part,
+  definitions,
 }: ToolCallRendererProps): JSX.Element {
   const { t } = reactScopedTranslation.scopedT(locale);
   const loadPlatform = platformOverride ?? Platform.NEXT_PAGE;
@@ -214,8 +233,11 @@ export function ToolCallRenderer({
   };
   const [isOpen, setIsOpen] = useState(getIsOpen);
 
+  const [known] = useState(() =>
+    definitions ? getCallDefinitions(toolCall, definitions) : null,
+  );
   const [definition, setDefinition] = useState<CreateApiEndpointAny | null>(
-    null,
+    known?.outer ?? null,
   );
 
   // When outer tool is execute-tool, also load the inner tool definition for display title
@@ -223,7 +245,7 @@ export function ToolCallRenderer({
   const [loadedInnerTool, setLoadedInnerTool] = useState<{
     name: string;
     definition: CreateApiEndpointAny;
-  } | null>(null);
+  } | null>(known?.inner ?? null);
 
   const [unreadyApprovalDetails, setUnreadyApprovalDetails] = useState(0);
   const blockApproval = useCallback(() => {
@@ -372,6 +394,7 @@ export function ToolCallRenderer({
           user,
           logger,
           locale,
+          skipAccessValidation: part === "result",
         });
         if (result.success) {
           return result;
@@ -387,7 +410,7 @@ export function ToolCallRenderer({
         locale,
       });
     },
-    [loadPlatform, user, logger, locale],
+    [loadPlatform, user, logger, locale, part],
   );
 
   useEffect(() => {
@@ -410,22 +433,25 @@ export function ToolCallRenderer({
         // For defaultExpanded=true tools: collapsed while executing/backgrounded, expanded
         // once done (the completion effect below re-opens when the result arrives).
         // A call waiting for confirmation stays open (its Confirm/Deny live inside).
-        const openState = getDefinitionOpenState(result.data.defaultExpanded, {
-          isPartial: toolCall.isPartial,
-          result: toolCall.result,
-          error: toolCall.error,
-          waitingForConfirmation: toolCall.waitingForConfirmation,
-          status: toolCall.status,
-          callbackMode: toolCall.callbackMode,
-        });
+        const openState = getDefinitionOpenState(
+          expandsByDefault(result.data, part),
+          {
+            isPartial: toolCall.isPartial,
+            result: toolCall.result,
+            error: toolCall.error,
+            waitingForConfirmation: toolCall.waitingForConfirmation,
+            status: toolCall.status,
+            callbackMode: toolCall.callbackMode,
+          },
+        );
         if (openState !== null) {
           const hasUserOverride =
             collapseState &&
             messageId !== undefined &&
             collapseState.isCollapsed(
               { messageId, sectionType: "tool", sectionIndex: toolIndex },
-              !result.data.defaultExpanded,
-            ) !== !result.data.defaultExpanded;
+              !expandsByDefault(result.data, part),
+            ) !== !expandsByDefault(result.data, part);
           if (!hasUserOverride) {
             setIsOpen(openState);
           }
@@ -448,6 +474,7 @@ export function ToolCallRenderer({
     collapseState,
     messageId,
     toolIndex,
+    part,
   ]);
 
   const isAwaitTaskOuter = Boolean(
@@ -508,22 +535,25 @@ export function ToolCallRenderer({
       if (!abort.signal.aborted && result.success) {
         setLoadedInnerTool({ name: innerToolName, definition: result.data });
         // Same rule as the outer definition: a waiting call stays open.
-        const openState = getDefinitionOpenState(result.data.defaultExpanded, {
-          isPartial: toolCall.isPartial,
-          result: toolCall.result,
-          error: toolCall.error,
-          waitingForConfirmation: toolCall.waitingForConfirmation,
-          status: toolCall.status,
-          callbackMode: toolCall.callbackMode,
-        });
+        const openState = getDefinitionOpenState(
+          expandsByDefault(result.data, part),
+          {
+            isPartial: toolCall.isPartial,
+            result: toolCall.result,
+            error: toolCall.error,
+            waitingForConfirmation: toolCall.waitingForConfirmation,
+            status: toolCall.status,
+            callbackMode: toolCall.callbackMode,
+          },
+        );
         if (openState !== null) {
           const hasUserOverride =
             collapseState &&
             messageId !== undefined &&
             collapseState.isCollapsed(
               { messageId, sectionType: "tool", sectionIndex: toolIndex },
-              !result.data.defaultExpanded,
-            ) !== !result.data.defaultExpanded;
+              !expandsByDefault(result.data, part),
+            ) !== !expandsByDefault(result.data, part);
           if (!hasUserOverride) {
             setIsOpen(openState);
           }
@@ -547,6 +577,7 @@ export function ToolCallRenderer({
     toolCall.waitingForConfirmation,
     toolCall.status,
     toolCall.callbackMode,
+    part,
   ]);
 
   // defaultExpanded tools stay collapsed while executing (the definition-load
@@ -565,7 +596,8 @@ export function ToolCallRenderer({
   // expands if a deferred result arrives.
   const isParkedBackground = isParkedInBackground(toolCall);
   const shouldAutoExpand = Boolean(
-    expandDefinition?.defaultExpanded &&
+    expandDefinition &&
+    expandsByDefault(expandDefinition, part) &&
     isCallDone &&
     !toolCall.isPartial &&
     !isParkedBackground,
@@ -1003,38 +1035,61 @@ export function ToolCallRenderer({
           ? `${DOM_IDS.APPROVAL_PREFIX}${messageId}`
           : undefined
       }
-      className="rounded-lg border border-border/50 bg-muted overflow-hidden"
+      className={cn(
+        "rounded-lg border border-border/50 bg-muted overflow-hidden",
+        // As wide as the picture in it.
+        part === "result" && "mt-2 max-w-[33.5rem]",
+      )}
     >
       <Collapsible open={isOpen} onOpenChange={handleToggle}>
         {/* Header */}
         <CollapsibleTrigger asChild>
           <Div
             className={cn(
-              "flex flex-wrap items-center justify-between gap-x-2 gap-y-1 p-3 cursor-pointer",
+              "flex items-center justify-between gap-x-2 gap-y-1 p-3 cursor-pointer",
+              part !== "result" && "flex-wrap",
               "hover:bg-accent transition-colors",
             )}
           >
-            <Div className="flex min-w-0 flex-wrap items-center gap-2">
+            <Div
+              className={cn(
+                "flex min-w-0 items-center gap-2",
+                part !== "result" && "flex-wrap",
+              )}
+            >
               {/* Expand/Collapse Icon */}
               {isOpen ? (
-                <ChevronDown className="h-4 w-4 text-muted-foreground" />
+                <ChevronDown className="h-4 w-4 shrink-0 text-muted-foreground" />
               ) : (
-                <ChevronRight className="h-4 w-4 text-muted-foreground" />
+                <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground" />
               )}
 
-              <Div className="flex items-center gap-2">
+              <Div className="flex min-w-0 items-center gap-2">
                 {icon && (
-                  <Icon icon={icon} className="h-4 w-4 text-muted-foreground" />
+                  <Icon
+                    icon={icon}
+                    className="h-4 w-4 shrink-0 text-muted-foreground"
+                  />
                 )}
                 {displayName && (
-                  <Span className="font-medium text-sm break-all">
+                  <Span
+                    className={cn(
+                      "font-medium text-sm",
+                      part === "result" ? "truncate" : "break-all",
+                    )}
+                  >
                     {displayName}
                   </Span>
                 )}
               </Div>
 
               {mediaModelName && (
-                <Span className="break-words text-xs font-medium text-muted-foreground">
+                <Span
+                  className={cn(
+                    "text-xs font-medium text-muted-foreground",
+                    part === "result" ? "shrink-0" : "break-words",
+                  )}
+                >
                   {mediaModelName}
                 </Span>
               )}
@@ -1045,7 +1100,7 @@ export function ToolCallRenderer({
               )}
 
               {/* Credits */}
-              {creditsDisplay && (
+              {creditsDisplay && part !== "result" && (
                 <Span className="text-xs text-muted-foreground">
                   {creditsDisplay}
                 </Span>
@@ -1055,18 +1110,20 @@ export function ToolCallRenderer({
             {/* Status Badge: wraps below the title at narrow widths */}
             <Div className="flex min-w-0 max-w-full flex-wrap items-center gap-2">
               {/* Copy JSON button - when expanded and any data is available */}
-              {isOpen && (hasResult || hasError || toolCall.args) && (
-                <Div
-                  className="flex items-center gap-1 px-1.5 py-0.5 rounded text-xs text-muted-foreground hover:text-foreground hover:bg-accent transition-colors cursor-pointer"
-                  onClick={handleCopyJson}
-                >
-                  {copied ? (
-                    <Check className="h-3 w-3" />
-                  ) : (
-                    <Copy className="h-3 w-3" />
-                  )}
-                </Div>
-              )}
+              {isOpen &&
+                part !== "result" &&
+                (hasResult || hasError || toolCall.args) && (
+                  <Div
+                    className="flex items-center gap-1 px-1.5 py-0.5 rounded text-xs text-muted-foreground hover:text-foreground hover:bg-accent transition-colors cursor-pointer"
+                    onClick={handleCopyJson}
+                  >
+                    {copied ? (
+                      <Check className="h-3 w-3" />
+                    ) : (
+                      <Copy className="h-3 w-3" />
+                    )}
+                  </Div>
+                )}
               {wasStopped && (
                 <Span className="text-xs px-2 py-0.5 rounded-full bg-muted text-muted-foreground">
                   {t("widgets.toolCall.status.stopped")}
@@ -1304,6 +1361,7 @@ export function ToolCallRenderer({
                 </Span>
               )}
               {(hasResult || isTerminalStatus) &&
+                part !== "result" &&
                 !hasError &&
                 !isPartial &&
                 !isWaitingForConfirmation &&
@@ -1609,7 +1667,7 @@ export function ToolCallRenderer({
 
                   return (
                     <Div
-                      className="p-4 space-y-4"
+                      className={cn("space-y-4", part !== "result" && "p-4")}
                       data-tool-editable={needsConfirmation}
                     >
                       {/* Show pending confirmation banner */}
@@ -1662,7 +1720,28 @@ export function ToolCallRenderer({
                               }}
                             >
                               {approvalBanner(true)}
-                              {wrappedVideoDefinition && nestedRequest ? (
+                              {part === "result" ? (
+                                <EndpointRenderer
+                                  user={user}
+                                  endpoint={innerToolDefinition ?? definition}
+                                  locale={locale}
+                                  data={{
+                                    ...argumentsForDisplay(
+                                      innerToolRequest ?? toolArgs ?? {},
+                                      innerToolDefinition ?? definition,
+                                    ),
+                                    ...(innerToolResponse ?? resultObj),
+                                  }}
+                                  logger={logger}
+                                  platform={loadPlatform}
+                                  disabled
+                                  responseOnly
+                                  response={{
+                                    success: true,
+                                    data: innerToolResponse ?? resultObj,
+                                  }}
+                                />
+                              ) : wrappedVideoDefinition && nestedRequest ? (
                                 <NavigationStackProvider>
                                   <EndpointRenderer
                                     key={wrappedVideoDefinition.path.join("/")}

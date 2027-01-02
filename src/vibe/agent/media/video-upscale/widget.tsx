@@ -1,5 +1,6 @@
 "use client";
 
+import { withMediaResult } from "next-vibe/agent/media/shared/media-result-view";
 import { Button } from "next-vibe/ui/components/button";
 import { Div } from "next-vibe/ui/components/div";
 import { ExternalLink } from "next-vibe/ui/components/link";
@@ -31,7 +32,7 @@ import type definition from "./definition";
 
 type Endpoint = typeof definition.POST;
 
-export function VideoUpscaleWidget({
+function VideoUpscaleWidgetView({
   field,
 }: {
   field: Endpoint["fields"];
@@ -150,3 +151,8 @@ export function VideoUpscaleWidget({
     </WidgetShell>
   );
 }
+
+export const VideoUpscaleWidget = withMediaResult(
+  "video",
+  VideoUpscaleWidgetView,
+);

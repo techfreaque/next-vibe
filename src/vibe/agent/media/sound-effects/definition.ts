@@ -65,6 +65,7 @@ const { POST } = createEndpoint({
   },
 
   defaultExpanded: true,
+  compactDisplay: ({ response }) => (response?.audioUrl ? "open" : "row"),
   dynamicCredits: ({ response }) => response?.creditCost,
 
   fields: customWidgetObject({

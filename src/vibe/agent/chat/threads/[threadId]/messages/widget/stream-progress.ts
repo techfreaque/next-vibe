@@ -134,6 +134,10 @@ export function getTurnIndicator<M extends StepMessage>(turn: {
     (turn.inProgress ||
       turn.isWriting ||
       (step.kind === "thinking" && step.isOpen) ||
-      (step.kind === "tool" && isToolRunning(step.toolCall)));
+      // Calls of one step come back in any order.
+      (last?.kind === "steps" &&
+        last.steps.some(
+          (each) => each.kind === "tool" && isToolRunning(each.toolCall),
+        )));
   return { stepsRunning, thinkingLine: turn.inProgress && !stepsRunning };
 }

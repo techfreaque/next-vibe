@@ -4,6 +4,7 @@ import {
   StoredFileLink,
   StoredVideo,
 } from "next-vibe/agent/chat/storage/stored-media";
+import { withMediaResult } from "next-vibe/agent/media/shared/media-result-view";
 import { decodeSegment } from "next-vibe/core/utils/decode-segment";
 import { Badge } from "next-vibe/ui/components/badge";
 import { Button } from "next-vibe/ui/components/button";
@@ -48,7 +49,7 @@ interface CustomWidgetProps {
   field: (typeof definition.POST)["fields"];
 }
 
-export function VideoFrameContainer({ field }: CustomWidgetProps): JSX.Element {
+function VideoFrameContainerView({ field }: CustomWidgetProps): JSX.Element {
   const locale = useWidgetLocale();
   const { t } = scopedTranslation.scopedT(locale);
   const form = useWidgetForm<typeof definition.POST>();
@@ -214,3 +215,8 @@ export function VideoFrameContainer({ field }: CustomWidgetProps): JSX.Element {
     </Div>
   );
 }
+
+export const VideoFrameContainer = withMediaResult(
+  "image",
+  VideoFrameContainerView,
+);

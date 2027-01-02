@@ -4,6 +4,7 @@ import {
   StoredAudio,
   StoredFileLink,
 } from "next-vibe/agent/chat/storage/stored-media";
+import { withMediaResult } from "next-vibe/agent/media/shared/media-result-view";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import { Badge } from "next-vibe/ui/components/badge";
 import { Button } from "next-vibe/ui/components/button";
@@ -180,9 +181,7 @@ export function pickSoundEffectModel(
   }
 }
 
-export function SoundEffectContainer({
-  field,
-}: CustomWidgetProps): JSX.Element {
+function SoundEffectContainerView({ field }: CustomWidgetProps): JSX.Element {
   const locale = useWidgetLocale();
   const { t } = scopedTranslation.scopedT(locale);
   const form = useWidgetForm<typeof definition.POST>();
@@ -302,3 +301,8 @@ export function SoundEffectContainer({
     </Div>
   );
 }
+
+export const SoundEffectContainer = withMediaResult(
+  "audio",
+  SoundEffectContainerView,
+);

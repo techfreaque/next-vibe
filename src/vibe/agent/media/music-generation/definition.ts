@@ -82,6 +82,7 @@ const { POST } = createEndpoint({
   },
 
   defaultExpanded: true,
+  compactDisplay: ({ response }) => (response?.audioUrl ? "open" : "row"),
   resultSummary: ({ response }) => ({
     tracks: [response.audioUrl ?? undefined],
   }),

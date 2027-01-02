@@ -6,6 +6,7 @@
 
 "use client";
 
+import { FileResults } from "next-vibe/agent/chat/storage/file-result";
 import { Badge } from "next-vibe/ui/components/badge";
 import { Button } from "next-vibe/ui/components/button";
 import { Card, CardContent } from "next-vibe/ui/components/card";
@@ -18,6 +19,8 @@ import { downloadFromUrl } from "next-vibe/ui/lib/download";
 import {
   useWidgetDisabled,
   useWidgetForm,
+  useWidgetLocale,
+  useWidgetResponseOnly,
   useWidgetTranslation,
   useWidgetValue,
 } from "next-vibe/unified-ui/_shared/use-widget-context";
@@ -42,11 +45,18 @@ export function RunCodeWidget({ field }: CustomWidgetProps): React.JSX.Element {
   const form = useWidgetForm<typeof definition.POST>();
   const t = useWidgetTranslation<typeof definition.POST>();
   const isDisabled = useWidgetDisabled();
+  const locale = useWidgetLocale();
+  // The box in an answer: the files alone. Code and log are in the fold.
+  const filesOnly = useWidgetResponseOnly() === true;
   const children = field.children;
   const code = form?.watch("code") ?? "";
   const output = [value?.stdout, value?.stderr]
     .filter((part): part is string => Boolean(part))
     .join("\n");
+
+  if (filesOnly && value?.outputFiles?.length) {
+    return <FileResults files={value.outputFiles} locale={locale} />;
+  }
 
   // Partial result while earlier runs hold the sandbox.
   if (value?.queuePosition !== undefined) {

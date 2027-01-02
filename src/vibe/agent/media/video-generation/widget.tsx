@@ -3,6 +3,7 @@ import {
   StoredFileLink,
   StoredVideo,
 } from "next-vibe/agent/chat/storage/stored-media";
+import { withMediaResult } from "next-vibe/agent/media/shared/media-result-view";
 import {
   useApprovalDetailsReady,
   useApprovalTarget,
@@ -154,7 +155,7 @@ function buildDurationPresets(
   });
 }
 
-export function VideoGenerationContainer({
+function VideoGenerationContainerView({
   field,
 }: CustomWidgetProps): JSX.Element {
   const isSubmitting = useWidgetIsSubmitting();
@@ -745,3 +746,8 @@ export function VideoGenerationContainer({
     </Div>
   );
 }
+
+export const VideoGenerationContainer = withMediaResult(
+  "video",
+  VideoGenerationContainerView,
+);

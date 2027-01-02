@@ -57,6 +57,7 @@ const { POST } = createEndpoint({
   },
 
   defaultExpanded: true,
+  compactDisplay: ({ response }) => (response?.audioUrl ? "open" : "row"),
 
   fields: customWidgetObject({
     render: AudioConcatContainer,

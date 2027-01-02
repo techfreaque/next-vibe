@@ -1,6 +1,7 @@
 "use client";
 
 import { StoredFileLink } from "next-vibe/agent/chat/storage/stored-media";
+import { withMediaResult } from "next-vibe/agent/media/shared/media-result-view";
 import { CONTENT_TIER_ORDER } from "next-vibe/agent/models/public-catalog/model-facts";
 import { tierName } from "next-vibe/agent/models/public-catalog/model-format";
 import {
@@ -120,7 +121,7 @@ interface TextToSpeechContainerProps {
   field: (typeof definition.POST)["fields"];
 }
 
-export function TextToSpeechContainer({
+function TextToSpeechContainerView({
   field,
 }: TextToSpeechContainerProps): JSX.Element {
   const isSubmitting = useWidgetIsSubmitting();
@@ -562,3 +563,8 @@ export function TextToSpeechContainer({
     </Div>
   );
 }
+
+export const TextToSpeechContainer = withMediaResult(
+  "audio",
+  TextToSpeechContainerView,
+);

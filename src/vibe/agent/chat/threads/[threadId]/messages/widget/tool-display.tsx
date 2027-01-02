@@ -13,7 +13,8 @@ import type { JSX } from "react";
 import { memo } from "react";
 
 import type { ToolCall } from "../../../../db";
-import { ToolCallRenderer } from "./tool-call-renderer";
+import { ToolCallRenderer, type ToolCardPart } from "./tool-call-renderer";
+import type { ToolDefinitions } from "./tool-definitions";
 
 /**
  * Tool Display Props
@@ -56,6 +57,9 @@ interface ToolDisplayProps {
   defaultOpen?: boolean;
   /** Decision state for batch mode */
   decision?: ToolDecision;
+  /** Set for a call that stands open in the answer: which half this is. */
+  part?: ToolCardPart;
+  definitions?: ToolDefinitions;
 }
 
 /**
@@ -91,6 +95,8 @@ export const ToolDisplay = memo(function ToolDisplay({
   onCancel,
   defaultOpen: defaultOpenProp,
   decision,
+  part,
+  definitions,
   logger,
 }: ToolDisplayProps): JSX.Element | null {
   if (!toolCall) {
@@ -98,7 +104,7 @@ export const ToolDisplay = memo(function ToolDisplay({
   }
 
   // defaultExpanded is declared in each endpoint's definition - no hardcoded list here.
-  const defaultOpen = defaultOpenProp ?? false;
+  const defaultOpen = defaultOpenProp ?? part === "result";
 
   return (
     <Div className="flex flex-col gap-3 mb-3">
@@ -108,7 +114,9 @@ export const ToolDisplay = memo(function ToolDisplay({
         defaultOpen={defaultOpen}
         threadId={threadId}
         messageId={messageId}
-        toolIndex={0}
+        toolIndex={part === "result" ? 1 : 0}
+        part={part}
+        definitions={definitions}
         collapseState={collapseState}
         user={user}
         platformOverride={platformOverride}

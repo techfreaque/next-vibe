@@ -89,6 +89,7 @@ const { POST } = createEndpoint({
   },
 
   defaultExpanded: true,
+  compactDisplay: ({ response }) => (response?.imageUrl ? "open" : "row"),
   resultSummary: ({ response }) => ({
     images: [response.imageUrl ?? undefined],
   }),

@@ -1,6 +1,5 @@
 "use client";
 import { chatProse } from "next-vibe/agent/chat/design-tokens";
-import { getMediaModelName } from "next-vibe/agent/media/media-studio/model-name";
 import {
   formatOwnerUsage,
   OwnerUsageFooter,
@@ -14,36 +13,14 @@ import type {
 } from "next-vibe/execute-tool/tool-confirmation";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import type { EndpointLogger } from "next-vibe/logger/types";
-import type { Platform } from "next-vibe/platforms/platforms";
-import { Audio } from "next-vibe/ui/components/audio";
+import { Platform } from "next-vibe/platforms/platforms";
 import { Button } from "next-vibe/ui/components/button";
 import { Div } from "next-vibe/ui/components/div";
-import { Check } from "next-vibe/ui/components/icons/Check";
-import { Copy } from "next-vibe/ui/components/icons/Copy";
-import { Download } from "next-vibe/ui/components/icons/Download";
-import { X } from "next-vibe/ui/components/icons/X";
-import { Image } from "next-vibe/ui/components/image";
-import { ExternalLink } from "next-vibe/ui/components/link";
 import { Markdown } from "next-vibe/ui/components/markdown";
 import { Span } from "next-vibe/ui/components/span";
 import { P } from "next-vibe/ui/components/typography";
-import { Video } from "next-vibe/ui/components/video";
-import {
-  copyImageToClipboard,
-  copyToClipboard,
-} from "next-vibe/ui/lib/clipboard";
-import { downloadFromUrl } from "next-vibe/ui/lib/download";
 import { cn } from "next-vibe/unified-ui/_shared/cn";
-import { useWidgetLogger } from "next-vibe/unified-ui/_shared/use-widget-context";
-import {
-  type JSX,
-  memo,
-  type ReactNode,
-  useCallback,
-  useEffect,
-  useMemo,
-  useState,
-} from "react";
+import { type JSX, memo, useEffect, useMemo, useState } from "react";
 
 import { getChatModelById } from "../../../../../ai-stream/models";
 import {
@@ -57,9 +34,7 @@ import type { ChatMessage } from "../../../../db";
 import { ChatMessageRole } from "../../../../enum";
 import { useChatBootContext } from "../../../../hooks/context";
 import { DetailsDisplay } from "../../../../settings/enum";
-import { DeletedMediaPlaceholder } from "../../../../storage/deleted-media-placeholder";
-import { withAttachmentLinkVia } from "../../../../storage/signed-file-url-params";
-import { useSignedChatFileUrl } from "../../../../storage/use-signed-file-url";
+import { MediaResult } from "../../../../storage/media-result";
 import type { CollapseStateStore } from "../hooks/use-collapse-state";
 import { scopedTranslation } from "../i18n";
 import { showsOwnerMetering, showsTurnCost } from "../usage-visibility";
@@ -71,8 +46,6 @@ import {
   buildTurnSegments,
   isCompactDisplay,
   showsToolInAnswersOnly,
-  type StepFile,
-  type StepImage,
   useDetailsDisplay,
 } from "./details-display";
 import { useMessageGroupName } from "./embedded-context";
@@ -82,8 +55,8 @@ import { MessageAuthorInfo } from "./message-author";
 import { type MessageGroup, sumGroupCreditCost } from "./message-grouping";
 import { StepsGroup } from "./steps-group";
 import { getTurnIndicator } from "./stream-progress";
+import { getCompactDisplay, useToolDefinitions } from "./tool-definitions";
 import { ToolDisplay } from "./tool-display";
-import { useImageLoadRetry } from "./use-image-load-retry";
 import {
   type ConfirmationSender,
   useToolConfirmations,
@@ -255,248 +228,6 @@ interface AssistantContentMessageProps {
   locale: CountryLanguage;
 }
 
-/**
- * Copy/Download action buttons for generated media (image or audio).
- */
-function MediaActions({
-  url,
-  type,
-  locale,
-  model,
-  children,
-}: {
-  url: string;
-  type: "image" | "audio" | "video";
-  locale: CountryLanguage;
-  model?: string | null;
-  /** Further buttons of the same row. */
-  children?: ReactNode;
-}): JSX.Element | null {
-  const { t } = scopedTranslation.scopedT(locale);
-  const logger = useWidgetLogger();
-  const [copyResult, setCopyResult] = useState<"copied" | "failed" | null>(
-    null,
-  );
-  // The download hands the file to the browser's downloader, which on
-  // iOS/WebKit fetches it without our cookies: it needs the signed link.
-  const downloadUrl = useSignedChatFileUrl(url);
-
-  const handleCopy = useCallback((): void => {
-    const source = {
-      component: "MediaActions",
-      operation: `copyGenerated-${type}`,
-    };
-    const copy =
-      type === "image"
-        ? copyImageToClipboard(url, logger, source)
-        : // The link only works in this browser, and the marker identifies
-          // copied links when a later fetch arrives without cookies.
-          copyToClipboard(withAttachmentLinkVia(url, "copy"), logger, source);
-    void copy.then((copiedOk) => {
-      setCopyResult(copiedOk ? "copied" : "failed");
-      setTimeout(() => setCopyResult(null), 2000);
-      return undefined;
-    });
-  }, [url, type, logger]);
-
-  const handleDownload = useCallback((): void => {
-    if (!downloadUrl) {
-      return;
-    }
-    const ext = type === "image" ? "jpg" : type === "audio" ? "mp3" : "mp4";
-    const filename = `generated-${type}-${Date.now()}.${ext}`;
-    downloadFromUrl(filename, downloadUrl);
-  }, [downloadUrl, type]);
-
-  if (downloadUrl === null) {
-    return null;
-  }
-
-  const copyLabel =
-    copyResult === "copied"
-      ? t("widget.common.generatedMediaActions.copied")
-      : copyResult === "failed"
-        ? t("widget.common.copyButton.copyFailed")
-        : t("widget.common.generatedMediaActions.copy");
-
-  const modelName = getMediaModelName(model);
-
-  return (
-    <Div className="flex flex-wrap items-center gap-1 mt-1.5">
-      <Button
-        variant="ghost"
-        size="unset"
-        onClick={handleCopy}
-        title={copyLabel}
-        className="flex items-center gap-1 px-1.5 py-0.5 rounded text-xs text-muted-foreground hover:text-foreground"
-      >
-        {copyResult === "copied" ? (
-          <Check className="h-3.5 w-3.5 text-success" />
-        ) : copyResult === "failed" ? (
-          <X className="h-3.5 w-3.5 text-destructive" />
-        ) : (
-          <Copy className="h-3.5 w-3.5" />
-        )}
-        {copyLabel}
-      </Button>
-      <Button
-        variant="ghost"
-        size="unset"
-        onClick={handleDownload}
-        disabled={!downloadUrl}
-        title={t("widget.common.generatedMediaActions.download")}
-        className="flex items-center gap-1 px-1.5 py-0.5 rounded text-xs text-muted-foreground hover:text-foreground"
-      >
-        <Download className="h-3.5 w-3.5" />
-        {t("widget.common.generatedMediaActions.download")}
-      </Button>
-      {modelName && (
-        <Span className="py-0.5 text-xs text-muted-foreground">
-          {modelName}
-        </Span>
-      )}
-      {children}
-    </Div>
-  );
-}
-
-/**
- * Generated image with prompt toggle.
- * Shows the image by default; clicking "Show prompt" swaps it for the refined prompt text.
- */
-function GeneratedImageWithPrompt({
-  url,
-  prompt,
-  locale,
-  model,
-  onError,
-}: {
-  url: string;
-  prompt: string;
-  locale: CountryLanguage;
-  model?: string | null;
-  onError: () => void;
-}): JSX.Element {
-  const { t } = scopedTranslation.scopedT(locale);
-  const [showPrompt, setShowPrompt] = useState(false);
-  // A load that fails right after the tab resumed is read once more before
-  // the answer shows "unavailable" (prod W02o2NYy06N3aZDj).
-  const retry = useImageLoadRetry(url);
-  useEffect(() => {
-    if (retry.failed) {
-      onError();
-    }
-  }, [retry.failed, onError]);
-
-  return (
-    <Div className="mt-2 max-w-lg">
-      {showPrompt ? (
-        <P className="text-sm text-muted-foreground italic px-1">{prompt}</P>
-      ) : (
-        <Image
-          key={retry.key}
-          src={url}
-          alt={prompt || "Generated image"}
-          unoptimized
-          width={1024}
-          height={1024}
-          onLoad={retry.onLoad}
-          onError={retry.onError}
-          className="rounded-lg w-full h-auto"
-        />
-      )}
-      <Div className="mt-1.5">
-        <MediaActions url={url} type="image" locale={locale} model={model}>
-          {prompt ? (
-            <Button
-              variant="ghost"
-              size="unset"
-              onClick={() => setShowPrompt((v) => !v)}
-              className="flex items-center gap-1 px-1.5 py-0.5 rounded text-xs text-muted-foreground hover:text-foreground"
-            >
-              {showPrompt
-                ? t("widget.common.generatedMediaActions.hidePrompt")
-                : t("widget.common.generatedMediaActions.showPrompt")}
-            </Button>
-          ) : null}
-        </MediaActions>
-      </Div>
-    </Div>
-  );
-}
-
-/** An image a tool generated, shown inline in the answer below the steps row. */
-function ToolGeneratedImage({
-  url,
-  prompt,
-  locale,
-  model,
-}: {
-  url: string;
-  prompt: string;
-  locale: CountryLanguage;
-  model?: string | null;
-}): JSX.Element {
-  const [failed, setFailed] = useState(false);
-  if (failed) {
-    return <DeletedMediaPlaceholder locale={locale} unavailable />;
-  }
-  return (
-    <GeneratedImageWithPrompt
-      url={url}
-      prompt={prompt}
-      locale={locale}
-      model={model}
-      onError={() => setFailed(true)}
-    />
-  );
-}
-
-/** Images the tools of a steps run generated: part of the answer, never folded. */
-function StepImages({
-  images,
-  locale,
-}: {
-  images: StepImage[];
-  locale: CountryLanguage;
-}): JSX.Element {
-  return (
-    <Div className="mt-1">
-      {images.map((image) => (
-        <ToolGeneratedImage
-          key={image.key}
-          url={image.url}
-          prompt={image.prompt}
-          model={image.model}
-          locale={locale}
-        />
-      ))}
-    </Div>
-  );
-}
-
-/** Download links of a steps run's tool results: part of the answer, never folded. */
-function StepFiles({ files }: { files: StepFile[] }): JSX.Element {
-  return (
-    <Div className="mt-2 flex flex-wrap gap-2" data-testid="step-files">
-      {files.map((file) => (
-        <ExternalLink
-          key={file.key}
-          href={file.url}
-          download={file.name}
-          target="_blank"
-          rel="noopener noreferrer"
-          title={file.name}
-          className="inline-flex max-w-full items-center gap-1.5 rounded-lg border border-border bg-muted/40 px-3 py-1.5 text-sm font-medium text-primary hover:bg-muted"
-        >
-          <Download className="h-3.5 w-3.5 shrink-0" />
-          <Span className="truncate">{file.name}</Span>
-        </ExternalLink>
-      ))}
-    </Div>
-  );
-}
-
 const AssistantContentMessage = memo(
   function AssistantContentMessage({
     message,
@@ -506,14 +237,6 @@ const AssistantContentMessage = memo(
     locale,
   }: AssistantContentMessageProps): JSX.Element | null {
     const generatedMedia = message.metadata?.generatedMedia;
-    const mediaUrl = generatedMedia?.url;
-    const [failedUrl, setFailedUrl] = useState<string>();
-    const handleMediaError = (): void => setFailedUrl(mediaUrl);
-    const playbackUrl = useSignedChatFileUrl(
-      generatedMedia?.type === "audio" || generatedMedia?.type === "video"
-        ? mediaUrl
-        : null,
-    );
 
     if (
       !text.trim() &&
@@ -534,54 +257,15 @@ const AssistantContentMessage = memo(
             isMessageStreaming={Boolean(message.metadata?.isStreaming)}
           />
         ) : null}
-        {/* Generated Media (image / audio / video) */}
-        {mediaUrl &&
-        (failedUrl === mediaUrl ||
-          ((generatedMedia?.type === "audio" ||
-            generatedMedia?.type === "video") &&
-            playbackUrl === null)) ? (
-          <DeletedMediaPlaceholder locale={locale} unavailable />
-        ) : generatedMedia ? (
-          generatedMedia.type === "image" && generatedMedia.url ? (
-            <GeneratedImageWithPrompt
-              url={generatedMedia.url}
-              prompt={generatedMedia.prompt ?? ""}
-              model={generatedMedia.modelId}
-              locale={locale}
-              onError={handleMediaError}
-            />
-          ) : generatedMedia.type === "audio" && generatedMedia.url ? (
-            <Div className="mt-2 w-full">
-              <Audio
-                src={playbackUrl ?? undefined}
-                controls
-                className="w-full"
-                onError={handleMediaError}
-              />
-              <MediaActions
-                url={generatedMedia.url}
-                model={generatedMedia.modelId}
-                type="audio"
-                locale={locale}
-              />
-            </Div>
-          ) : generatedMedia.type === "video" && generatedMedia.url ? (
-            <Div className="mt-2 max-w-lg">
-              <Video
-                src={playbackUrl ?? undefined}
-                controls
-                onError={handleMediaError}
-                className="rounded-lg w-full h-auto"
-              />
-              <MediaActions
-                url={generatedMedia.url}
-                model={generatedMedia.modelId}
-                type="video"
-                locale={locale}
-              />
-            </Div>
-          ) : null
-        ) : null}
+        {generatedMedia?.url && (
+          <MediaResult
+            type={generatedMedia.type}
+            url={generatedMedia.url}
+            prompt={generatedMedia.prompt}
+            model={generatedMedia.modelId}
+            locale={locale}
+          />
+        )}
         <RemovedAttachments metadata={message.metadata} locale={locale} />
 
         {/* File Attachments */}
@@ -648,9 +332,25 @@ const MessagesList = memo(function MessagesList({
 
   // Compact (beta): folded runs of thinking + tool calls, answer text,
   // pending tools, errors and compaction notices.
+  const toolCalls = compact
+    ? allMessages.flatMap(({ metadata }) =>
+        metadata?.toolCall ? [metadata.toolCall] : [],
+      )
+    : [];
+  const definitions = useToolDefinitions(toolCalls, {
+    locale,
+    user,
+    logger,
+    platform: platformOverride ?? Platform.NEXT_PAGE,
+  });
   const segments = useMemo(
-    () => (compact ? buildTurnSegments(allMessages) : []),
-    [allMessages, compact],
+    () =>
+      compact
+        ? buildTurnSegments(allMessages, (toolCall) =>
+            getCompactDisplay(toolCall, definitions),
+          )
+        : [],
+    [allMessages, compact, definitions],
   );
 
   // Other modes: index of the first tool waiting for confirmation (banner placement)
@@ -786,29 +486,32 @@ const MessagesList = memo(function MessagesList({
         const isLast = index === segments.length - 1;
 
         if (segment.kind === "steps") {
+          const results = segment.open.map((step) => (
+            <ToolDisplay
+              key={step.key}
+              toolCall={step.toolCall}
+              locale={locale}
+              user={user}
+              platformOverride={platformOverride ?? undefined}
+              threadId={step.message.threadId}
+              messageId={step.message.id}
+              collapseState={collapseState ?? undefined}
+              part="result"
+              definitions={definitions}
+              logger={logger}
+            />
+          ));
           if (answersOnly) {
             const tools = segment.steps.filter(
               (step) =>
                 step.kind === "tool" && showsToolInAnswersOnly(step.toolCall),
             );
-            if (
-              tools.length === 0 &&
-              segment.images.length === 0 &&
-              segment.files.length === 0
-            ) {
-              return null;
-            }
-            return (
+            return tools.length === 0 && results.length === 0 ? null : (
               <Div key={segment.key} className="mb-3 last:mb-0">
                 {tools.map((step) =>
                   renderToolMessage(step.message, step.key, false),
                 )}
-                {segment.images.length > 0 && (
-                  <StepImages images={segment.images} locale={locale} />
-                )}
-                {segment.files.length > 0 && (
-                  <StepFiles files={segment.files} />
-                )}
+                {results}
               </Div>
             );
           }
@@ -825,23 +528,12 @@ const MessagesList = memo(function MessagesList({
                 platformOverride={platformOverride}
                 collapseState={collapseState}
               />
-              {segment.images.length > 0 && (
-                <StepImages images={segment.images} locale={locale} />
-              )}
-              {segment.files.length > 0 && <StepFiles files={segment.files} />}
+              {results}
             </Div>
           );
         }
 
         if (segment.kind === "pendingTool") {
-          if (
-            answersOnly &&
-            segment.toolCall.isInputStreaming &&
-            !segment.toolCall.waitingForConfirmation &&
-            !showsToolInAnswersOnly(segment.toolCall)
-          ) {
-            return null;
-          }
           return renderToolMessage(
             segment.message,
             segment.key,

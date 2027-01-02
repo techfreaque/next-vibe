@@ -57,6 +57,7 @@ import {
   type TranslatedKeyType,
 } from "../i18n/core/scoped-translation";
 import type { TParams } from "../i18n/core/static-types";
+import type { CompactCallState, CompactDisplay } from "./compact-display";
 import {
   buildDefinitionSchemas,
   makeRequiresAuthentication,
@@ -347,6 +348,19 @@ export interface ApiEndpoint<
     request: Partial<InferRequestInput<TFields>>;
     response?: Partial<InferResponseInput<TFields>>;
   }) => readonly (UnsavedFile | undefined)[];
+
+  /**
+   * Where a call stands in a chat that folds its steps: `hidden`, a `row` in
+   * the fold (default), or `open`, its result standing in the answer. Fixed,
+   * or decided from the call. `response` is there only once the call is done.
+   */
+  readonly compactDisplay?:
+    | CompactDisplay
+    | ((data: {
+        state: CompactCallState;
+        request?: Partial<InferRequestInput<TFields>>;
+        response?: Partial<InferResponseInput<TFields>>;
+      }) => CompactDisplay);
 
   /**
    * Optional status badge config for AI tool call display.
@@ -943,6 +957,7 @@ export function buildEndpoint<
     resultSummary: config.resultSummary,
     resultFiles: config.resultFiles,
     unsavedFiles: config.unsavedFiles,
+    compactDisplay: config.compactDisplay,
     category: config.category,
     subCategory: config.subCategory,
     tags: config.tags,

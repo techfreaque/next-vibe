@@ -8,6 +8,7 @@
 
 "use client";
 
+import { FileResults } from "next-vibe/agent/chat/storage/file-result";
 import { InputHeightProvider } from "next-vibe/agent/chat/threads/[threadId]/messages/widget/input-height";
 import { getFullPath } from "next-vibe/core/core-utils/path";
 import type { CreateApiEndpointAny } from "next-vibe/core/definition/endpoint-base";
@@ -16,7 +17,7 @@ import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import { ErrorResponseTypes } from "next-vibe/core/route/response.schema";
 import { useToolList } from "next-vibe/help-tool/hooks";
 import { UserPermissionRole } from "next-vibe/identity/roles/enum";
-import { Platform } from "next-vibe/platforms/platforms";
+import { isCliPlatform, Platform } from "next-vibe/platforms/platforms";
 import type { AutocompleteOption } from "next-vibe/ui/components/autocomplete-field";
 import { AutocompleteField } from "next-vibe/ui/components/autocomplete-field";
 import { Badge } from "next-vibe/ui/components/badge";
@@ -1126,7 +1127,21 @@ export function AiRunWidget({ field }: CustomWidgetProps): JSX.Element {
   const widgetPlatform = useWidgetPlatform();
   const responseOnly = useWidgetResponseOnly();
   const responseData = useWidgetValue<typeof definition.POST>();
+  const locale = useWidgetLocale();
   const threadId = responseData?.threadId ?? null;
+
+  // The box in an answer: the files the run made, its report is in the fold.
+  const madeFiles = responseData?.writtenFiles?.flatMap(
+    ({ path, downloadUrl }) => (downloadUrl ? [{ path, downloadUrl }] : []),
+  );
+  if (
+    responseOnly &&
+    widgetPlatform !== Platform.MCP &&
+    !isCliPlatform(widgetPlatform) &&
+    madeFiles?.length
+  ) {
+    return <FileResults files={madeFiles} locale={locale} />;
+  }
 
   // MCP or CLI non-interactive (responseOnly=true): compact text output only
   if (widgetPlatform === Platform.MCP || responseOnly) {

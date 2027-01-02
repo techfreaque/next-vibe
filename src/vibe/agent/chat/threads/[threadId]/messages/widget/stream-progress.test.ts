@@ -226,6 +226,11 @@ describe("one indicator while an answer runs", () => {
     ["a tool that runs", [answer("a", "File."), running], ["steps"]],
     ["a tool that returned", [answer("a", "File."), returned], ["steps"]],
     [
+      "a tool that runs beside one that returned",
+      [answer("a", "File."), running, { ...returned, id: "other" }],
+      ["steps"],
+    ],
+    [
       "an empty next step after a tool",
       [answer("a", "File."), returned, answer("b", "", true)],
       ["steps"],

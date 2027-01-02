@@ -1,6 +1,7 @@
 "use client";
 
 import { StoredFileLink } from "next-vibe/agent/chat/storage/stored-media";
+import { withMediaResult } from "next-vibe/agent/media/shared/media-result-view";
 import { Badge } from "next-vibe/ui/components/badge";
 import { Button } from "next-vibe/ui/components/button";
 import { Div } from "next-vibe/ui/components/div";
@@ -150,9 +151,7 @@ function shownSource(source: string): string | undefined {
     : undefined;
 }
 
-export function ImageUpscaleContainer({
-  field,
-}: CustomWidgetProps): JSX.Element {
+function ImageUpscaleContainerView({ field }: CustomWidgetProps): JSX.Element {
   const locale = useWidgetLocale();
   const { t } = scopedTranslation.scopedT(locale);
   const form = useWidgetForm<typeof definition.POST>();
@@ -234,3 +233,8 @@ export function ImageUpscaleContainer({
     </Div>
   );
 }
+
+export const ImageUpscaleContainer = withMediaResult(
+  "image",
+  ImageUpscaleContainerView,
+);

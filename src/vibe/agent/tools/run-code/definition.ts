@@ -74,6 +74,8 @@ export const { POST } = createEndpoint({
   subCategory: "Tools",
   tags: ["post.tags.code" as const, "post.tags.files" as const],
   defaultExpanded: true,
+  compactDisplay: ({ response }) =>
+    response?.outputFiles?.length ? "open" : "row",
   // Base price per run; CPU time past the included seconds is billed after
   // the run (repository.ts, FEATURE_COSTS.RUN_CODE_PER_CPU_SECOND).
   credits: FEATURE_COSTS.RUN_CODE,

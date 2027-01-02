@@ -42,6 +42,7 @@ const { POST } = createEndpoint({
   icon: "film",
   cli: { firstCliArgKey: "inputVideoUrl" },
   defaultExpanded: true,
+  compactDisplay: ({ response }) => (response?.videoUrl ? "open" : "row"),
   timeoutMs: 0,
   outlivesClient: true,
   idempotencyKey: true,

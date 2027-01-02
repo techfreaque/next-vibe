@@ -55,6 +55,7 @@ const { POST } = createEndpoint({
   tags: ["tags.video", "tags.audio", "tags.ai"],
 
   defaultExpanded: true,
+  compactDisplay: ({ response }) => (response?.videoUrl ? "open" : "row"),
 
   fields: customWidgetObject({
     render: VideoAudioMuxContainer,

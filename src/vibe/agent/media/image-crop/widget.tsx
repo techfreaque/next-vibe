@@ -1,6 +1,7 @@
 "use client";
 
 import { StoredFileLink } from "next-vibe/agent/chat/storage/stored-media";
+import { withMediaResult } from "next-vibe/agent/media/shared/media-result-view";
 import { Badge } from "next-vibe/ui/components/badge";
 import { Div } from "next-vibe/ui/components/div";
 import { Download } from "next-vibe/ui/components/icons/Download";
@@ -31,7 +32,7 @@ interface CustomWidgetProps {
   field: (typeof definition.POST)["fields"];
 }
 
-export function ImageCropContainer({ field }: CustomWidgetProps): JSX.Element {
+function ImageCropContainerView({ field }: CustomWidgetProps): JSX.Element {
   const locale = useWidgetLocale();
   const { t } = scopedTranslation.scopedT(locale);
   const form = useWidgetForm<typeof definition.POST>();
@@ -157,3 +158,8 @@ export function ImageCropContainer({ field }: CustomWidgetProps): JSX.Element {
     </Div>
   );
 }
+
+export const ImageCropContainer = withMediaResult(
+  "image",
+  ImageCropContainerView,
+);

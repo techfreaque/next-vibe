@@ -7,13 +7,10 @@
  * Used by the Compact (beta) details display only.
  */
 
-import type { CreateApiEndpointAny } from "next-vibe/core/definition/endpoint-base";
 import { definitionLoader } from "next-vibe/core/definition/loader";
 import { mergeResultSummaries } from "next-vibe/core/definition/result-summary";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import { getLanguageFromLocale } from "next-vibe/core/i18n/core/language-utils";
-import { AWAIT_TASK_ALIAS } from "next-vibe/execute-tool/await-task/constants";
-import { EXECUTE_TOOL_ALIAS } from "next-vibe/execute-tool/constants";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import type { EndpointLogger } from "next-vibe/logger/types";
 import { Platform } from "next-vibe/platforms/platforms";
@@ -28,10 +25,7 @@ import { Wrench } from "next-vibe/ui/components/icons/Wrench";
 import { Span } from "next-vibe/ui/components/span";
 import { cn } from "next-vibe/unified-ui/_shared/cn";
 import { scopedTranslation as hooksTranslation } from "next-vibe/unified-ui/hooks/i18n";
-import { readResourceRecord } from "next-vibe/unified-ui/templates/collection/projection";
 import { type JSX, memo, type ReactNode, useEffect, useState } from "react";
-
-import { pathToAliasMap } from "@/generated/endpoints/alias-map";
 
 import type { ChatMessage, ToolCall } from "../../../../db";
 import type { CollapseStateStore } from "../hooks/use-collapse-state";
@@ -47,14 +41,16 @@ import {
 } from "./details-display";
 import {
   hasToolAnswer,
-  type InnerCall,
   isStillBeingMade,
   isToolDeclined,
   isToolStopped,
   mediaStopNote,
-  resolveInnerCall,
-  unwrapDirectToolResult,
 } from "./tool-call-result";
+import {
+  getEffectiveToolName,
+  readOwnCall,
+  useToolDefinitions,
+} from "./tool-definitions";
 import { ToolDisplay } from "./tool-display";
 import { useElapsed } from "./use-elapsed";
 
@@ -67,27 +63,6 @@ type StepsSegment = Extract<TurnSegment<ChatMessage>, { kind: "steps" }>;
 function humanizeToolName(name: string): string {
   const spaced = name.replaceAll(/[-_]+/g, " ").trim();
   return spaced ? spaced.charAt(0).toUpperCase() + spaced.slice(1) : name;
-}
-
-const toolAliases = new Map<string, string>(Object.entries(pathToAliasMap));
-
-/** The tool's own name, without the instance it ran on. */
-function toolIdentifier(name: string): string {
-  const own = name.includes("__") ? name.slice(name.indexOf("__") + 2) : name;
-  return toolAliases.get(own) ?? own;
-}
-
-/** What a wrapper (execute-tool, await-task) ran; undefined for other tools. */
-function getInnerCall(toolCall: ToolCall): InnerCall | undefined {
-  const outer = toolIdentifier(toolCall.toolName);
-  return resolveInnerCall(toolCall, {
-    isExecuteTool: outer === EXECUTE_TOOL_ALIAS,
-    isAwaitTaskOuter: outer === AWAIT_TASK_ALIAS,
-  });
-}
-
-function getEffectiveToolName(toolCall: ToolCall): string {
-  return toolIdentifier(getInnerCall(toolCall)?.name ?? toolCall.toolName);
 }
 
 /** Localized tool title from its definition, humanized name until it loads. */
@@ -146,9 +121,6 @@ function useResultSummary(
   logger: EndpointLogger,
   platform: Platform,
 ): string {
-  const [definitions, setDefinitions] = useState<
-    ReadonlyMap<string, CreateApiEndpointAny>
-  >(() => new Map());
   const calls = finished
     ? steps.flatMap((step) =>
         step.kind === "tool" &&
@@ -160,56 +132,21 @@ function useResultSummary(
           : [],
       )
     : [];
-  const names = [...new Set(calls.map(getEffectiveToolName))]
-    .filter((name) => !definitions.has(name))
-    .toSorted()
-    .join("\n");
-
-  useEffect(() => {
-    if (!names) {
-      return undefined;
-    }
-    const request = { cancelled: false };
-    void Promise.all(
-      names.split("\n").map(async (name) => {
-        const result = await definitionLoader.load({
-          identifier: name,
-          platform,
-          user,
-          logger,
-          locale,
-        });
-        return result.success ? ([[name, result.data]] as const) : [];
-      }),
-    ).then((loaded) => {
-      const found = loaded.flat();
-      if (!request.cancelled && found.length > 0) {
-        setDefinitions((known) => new Map([...known, ...found]));
-      }
-      return undefined;
-    });
-    return (): void => {
-      request.cancelled = true;
-    };
-  }, [names, platform, user, logger, locale]);
+  const definitions = useToolDefinitions(calls, {
+    locale,
+    user,
+    logger,
+    platform,
+  });
 
   const { t } = scopedTranslation.scopedT(locale);
   const plural = new Intl.PluralRules(getLanguageFromLocale(locale));
   return mergeResultSummaries(
     calls.filter(hasToolAnswer).map((toolCall) => {
       const definition = definitions.get(getEffectiveToolName(toolCall));
-      const inner = getInnerCall(toolCall);
-      const response = inner
-        ? inner.response
-        : unwrapDirectToolResult(toolCall.result, definition, {
-            isExecuteTool: false,
-            isAwaitTaskOuter: false,
-          });
+      const { request, response } = readOwnCall(toolCall, definition);
       return response
-        ? definition?.resultSummary?.({
-            request: inner ? inner.request : readResourceRecord(toolCall.args),
-            response,
-          })
+        ? definition?.resultSummary?.({ request, response })
         : undefined;
     }),
   )
@@ -259,6 +196,8 @@ function TimelineItem({
 
 interface TimelineProps {
   steps: TurnStep<ChatMessage>[];
+  /** Keys of the steps whose result stands open below the row. */
+  open: ReadonlySet<string>;
   active: boolean;
   cutOff: boolean;
   locale: CountryLanguage;
@@ -270,6 +209,7 @@ interface TimelineProps {
 
 function Timeline({
   steps,
+  open,
   active,
   cutOff,
   locale,
@@ -324,6 +264,7 @@ function Timeline({
                 threadId={step.message.threadId}
                 messageId={step.message.id}
                 collapseState={collapseState ?? undefined}
+                part={open.has(step.key) ? "details" : undefined}
                 logger={logger}
               />
             </Div>
@@ -435,9 +376,11 @@ export const StepsGroup = memo(function StepsGroup({
   let detail = "";
   if (active) {
     if (live.kind === "tool") {
-      label = live.running
-        ? t("widget.steps.runningTool", { tool: toolTitle })
-        : t("widget.steps.working");
+      // The tool behind a call still being written is not known yet.
+      label =
+        live.running && !live.toolCall.isInputStreaming
+          ? t("widget.steps.runningTool", { tool: toolTitle })
+          : t("widget.steps.working");
     } else if (live.kind === "thinking") {
       label = t("widget.steps.thinking");
       detail = live.snippet;
@@ -578,6 +521,7 @@ export const StepsGroup = memo(function StepsGroup({
       {!collapsed && (
         <Timeline
           steps={segment.steps}
+          open={new Set(segment.open.map(({ key }) => key))}
           active={active}
           cutOff={cutOff}
           locale={locale}

@@ -9,14 +9,16 @@
  *   folds into ONE row ("Used 3 tools in 14s") that opens into an ordered
  *   timeline, like ChatGPT and Claude.
  *
- * In every mode the answer, generated images, tools waiting for the user's
- * confirmation, errors and compaction notices stay outside any fold.
+ * In every mode the answer, tools waiting for the user's confirmation, errors and compaction notices stay outside any fold.
  *
  * Pure helpers (unit tested) + an HMR-stable context so the memoized message
  * components read the setting without prop threading.
  */
 
-import { decodeSegment } from "next-vibe/core/utils/decode-segment";
+import {
+  type CompactDisplay,
+  DEFAULT_COMPACT_DISPLAY,
+} from "next-vibe/core/definition/compact-display";
 import type { WidgetData } from "next-vibe/core/utils/json";
 import { type Context, createContext, useContext } from "react";
 
@@ -185,152 +187,52 @@ export function stripThinking(content: string): string {
 }
 
 // ============================================================================
-// Images produced by tools
+// Files a result stands for
 // ============================================================================
 
-const MAX_IMAGE_SEARCH_DEPTH = 4;
+const FILE_FIELDS = new Set([
+  "imageUrl",
+  "videoUrl",
+  "audioUrl",
+  "downloadUrl",
+]);
+const MAX_FILE_SEARCH_DEPTH = 6;
 
-function collectImageUrls(
-  value: WidgetData,
-  depth: number,
-  out: string[],
-): void {
-  if (depth > MAX_IMAGE_SEARCH_DEPTH || !value || typeof value !== "object") {
-    return;
-  }
-  if (value instanceof Date) {
-    return;
+function collectFileUrls(value: WidgetData, depth = 0): string[] {
+  if (
+    depth > MAX_FILE_SEARCH_DEPTH ||
+    !value ||
+    typeof value !== "object" ||
+    value instanceof Date
+  ) {
+    return [];
   }
   if (Array.isArray(value)) {
-    for (const item of value) {
-      collectImageUrls(item, depth + 1, out);
-    }
-    return;
+    return value.flatMap((item) => collectFileUrls(item, depth + 1));
   }
-  for (const [key, child] of Object.entries(value)) {
-    if (key === "imageUrl" && typeof child === "string" && child.length > 0) {
-      if (!out.includes(child)) {
-        out.push(child);
-      }
-      continue;
-    }
-    collectImageUrls(child, depth + 1, out);
-  }
+  return Object.entries(value).flatMap(([key, child]) =>
+    typeof child === "string"
+      ? FILE_FIELDS.has(key) && child
+        ? [child]
+        : []
+      : collectFileUrls(child, depth + 1),
+  );
 }
 
-/** Image URLs a tool call produced (e.g. generate_image, also when wrapped by execute-tool). */
-export function getToolImageUrls(toolCall: ToolCall): string[] {
-  const urls: string[] = [];
-  if (toolCall.error || toolCall.result === undefined) {
-    return urls;
-  }
-  collectImageUrls(toolCall.result, 0, urls);
-  return urls;
-}
-
-export interface StepFile {
-  key: string;
-  url: string;
-  name: string;
-}
-
-function downloadFileName(url: string, path: string | null): string {
-  const fromPath = path?.split("/").filter(Boolean).pop();
-  if (fromPath) {
-    return fromPath;
-  }
-  const [base, query = ""] = url.split("#", 1)[0].split("?", 2);
-  const queryPath = new URLSearchParams(query).get("path");
-  const candidate = (queryPath ?? base).split("/").filter(Boolean).pop() ?? "";
-  return decodeSegment(candidate) || url;
-}
-
-function collectDownloadFiles(
-  value: WidgetData,
-  depth: number,
-  out: { url: string; name: string }[],
-): void {
-  if (depth > 6 || value === null || typeof value !== "object") {
-    return;
-  }
-  if (value instanceof Date) {
-    return;
-  }
-  if (Array.isArray(value)) {
-    for (const item of value) {
-      collectDownloadFiles(item, depth + 1, out);
-    }
-    return;
-  }
-  const url = value.downloadUrl;
-  if (typeof url === "string" && url.length > 0) {
-    if (!out.some((file) => file.url === url)) {
-      const path =
-        typeof value.path === "string"
-          ? value.path
-          : typeof value.savedPath === "string"
-            ? value.savedPath
-            : null;
-      out.push({ url, name: downloadFileName(url, path) });
-    }
-    return;
-  }
-  for (const child of Object.values(value)) {
-    collectDownloadFiles(child, depth + 1, out);
-  }
-}
-
-/**
- * Files a tool call produced for download (run-code output files, saved
- * fetch-url-content files, also when wrapped by execute-tool). They stay
- * clickable outside the fold once later turns collapse the tool card.
- */
-export function getToolDownloadFiles(
-  toolCall: ToolCall,
-): { url: string; name: string }[] {
-  const files: { url: string; name: string }[] = [];
-  if (toolCall.error || toolCall.result === undefined) {
-    return files;
-  }
-  collectDownloadFiles(toolCall.result, 0, files);
-  return files;
-}
-
-/** True when the answer text already shows this image (e.g. a markdown image of the same file). */
-export function isImageInText(url: string, text: string): boolean {
-  if (!text) {
-    return false;
-  }
-  const fileName = url.split(/[?#]/)[0].split("/").pop();
-  return text.includes(url) || Boolean(fileName && text.includes(fileName));
-}
-
-/** The prompt a generate-image style call used, for the image's alt text and prompt toggle. */
-export function getToolPrompt(toolCall: ToolCall): string {
-  const args = toolCall.args;
-  if (
-    !args ||
-    typeof args !== "object" ||
-    Array.isArray(args) ||
-    args instanceof Date
-  ) {
-    return "";
-  }
-  if (typeof args.prompt === "string") {
-    return args.prompt;
-  }
-  // execute-tool wraps the real tool's input
-  const input = args.input;
-  if (
-    input &&
-    typeof input === "object" &&
-    !Array.isArray(input) &&
-    !(input instanceof Date) &&
-    typeof input.prompt === "string"
-  ) {
-    return input.prompt;
-  }
-  return "";
+/** True when the answer itself already shows or links every file of the call. */
+export function isResultInText(toolCall: ToolCall, text: string): boolean {
+  const urls = collectFileUrls(toolCall.result);
+  return (
+    urls.length > 0 &&
+    urls.every((url) => {
+      const fileName = url.split(/[?#]/)[0].split("/").pop();
+      return (
+        text.includes(url) ||
+        // The name alone is enough for an image: it is its stored file's.
+        Boolean(fileName?.includes(".") && text.includes(fileName))
+      );
+    })
+  );
 }
 
 // ============================================================================
@@ -355,12 +257,10 @@ export type TurnStep<M extends StepMessage> =
   | { kind: "narration"; key: string; message: M; text: string }
   | { kind: "tool"; key: string; message: M; toolCall: ToolCall };
 
-export interface StepImage {
-  key: string;
-  url: string;
-  prompt: string;
-  model?: string | null;
-}
+export type ToolStep<M extends StepMessage> = Extract<
+  TurnStep<M>,
+  { kind: "tool" }
+>;
 
 export type TurnSegment<M extends StepMessage> =
   | {
@@ -369,10 +269,8 @@ export type TurnSegment<M extends StepMessage> =
       /** First message of the run, used as the stable collapse key. */
       anchorId: string;
       steps: TurnStep<M>[];
-      /** Images the tools in this run produced, shown inline below the row. */
-      images: StepImage[];
-      /** Files the tools in this run produced for download, shown below the row. */
-      files: StepFile[];
+      /** Calls whose result stands open below the row. */
+      open: ToolStep<M>[];
       /** Wall time of the run in ms, null when it cannot be measured. */
       durationMs: number | null;
     }
@@ -408,10 +306,7 @@ export function showsToolInAnswersOnly(toolCall: ToolCall): boolean {
   if (isToolFailed(toolCall) || isToolStopped(toolCall)) {
     return true;
   }
-  const media = readStoredChatMediaResult(toolCall);
-  return Boolean(
-    media && (media.transcript || getToolImageUrls(toolCall).length === 0),
-  );
+  return Boolean(readStoredChatMediaResult(toolCall)?.transcript);
 }
 
 function isStepAtom<M extends StepMessage>(atom: Atom<M>): atom is TurnStep<M> {
@@ -422,7 +317,10 @@ function isStepAtom<M extends StepMessage>(atom: Atom<M>): atom is TurnStep<M> {
   );
 }
 
-function toAtoms<M extends StepMessage>(messages: readonly M[]): Atom<M>[] {
+function toAtoms<M extends StepMessage>(
+  messages: readonly M[],
+  displayOf: (toolCall: ToolCall) => CompactDisplay,
+): Atom<M>[] {
   const atoms: Atom<M>[] = [];
   for (const message of messages) {
     const metadata = message.metadata;
@@ -433,12 +331,18 @@ function toAtoms<M extends StepMessage>(messages: readonly M[]): Atom<M>[] {
       if (!toolCall || toolCall.toolName.endsWith("_gen")) {
         continue;
       }
+      // A call that waits for the person stands open, whatever its definition
+      // says and before it is loaded: folding it would stall the turn.
+      const needsPerson =
+        readImageToolRefusal(toolCall) ||
+        toolCall.waitingForConfirmation ||
+        toolNeedsUncensoredConsent(toolCall) ||
+        toolNeedsVoiceConsent(toolCall);
+      if (!needsPerson && displayOf(toolCall) === "hidden") {
+        continue;
+      }
       atoms.push(
-        toolCall.isInputStreaming ||
-          readImageToolRefusal(toolCall) ||
-          toolCall.waitingForConfirmation ||
-          toolNeedsUncensoredConsent(toolCall) ||
-          toolNeedsVoiceConsent(toolCall)
+        needsPerson
           ? { kind: "pendingTool", key: message.id, message, toolCall }
           : { kind: "tool", key: message.id, message, toolCall },
       );
@@ -488,12 +392,14 @@ function toAtoms<M extends StepMessage>(messages: readonly M[]): Atom<M>[] {
  * Split one assistant turn into what the linear view renders, in order:
  * runs of thinking + tool calls (+ short narration between them) become one
  * "steps" segment; answer text, pending confirmations, errors and compaction
- * notices stay standalone.
+ * notices stay standalone. `displayOf` says what each tool's definition asks.
  */
 export function buildTurnSegments<M extends StepMessage>(
   messages: readonly M[],
+  displayOf: (toolCall: ToolCall) => CompactDisplay = (): CompactDisplay =>
+    DEFAULT_COMPACT_DISPLAY,
 ): TurnSegment<M>[] {
-  const atoms = toAtoms(messages);
+  const atoms = toAtoms(messages, displayOf);
 
   // The turn's last text is its answer, even when steps follow it (a silent
   // thread rename, a support form): folding it as narration hid short answers
@@ -556,39 +462,18 @@ export function buildTurnSegments<M extends StepMessage>(
           key: `steps:${step.message.id}`,
           anchorId: step.message.id,
           steps: [],
-          images: [],
-          files: [],
+          open: [],
           durationMs: null,
         };
         segments.push(run);
       }
       run.steps.push(step);
-      if (step.kind === "tool") {
-        for (const file of getToolDownloadFiles(step.toolCall)) {
-          if (
-            !answerText.includes(file.url) &&
-            !run.files.some((existing) => existing.url === file.url)
-          ) {
-            run.files.push({
-              key: `${step.key}:${file.url}`,
-              url: file.url,
-              name: file.name,
-            });
-          }
-        }
-        const media = readStoredChatMediaResult(step.toolCall);
-        for (const url of getToolImageUrls(step.toolCall)) {
-          if (!isImageInText(url, answerText)) {
-            run.images.push({
-              key: `${step.key}:${url}`,
-              url,
-              prompt: getToolPrompt(step.toolCall),
-              ...(media?.url === url && media.model
-                ? { model: media.model }
-                : {}),
-            });
-          }
-        }
+      if (
+        step.kind === "tool" &&
+        displayOf(step.toolCall) === "open" &&
+        !isResultInText(step.toolCall, answerText)
+      ) {
+        run.open.push(step);
       }
       continue;
     }
@@ -754,7 +639,11 @@ export function lastLineSnippet(text: string): string {
 export function getLiveStep<M extends StepMessage>(
   steps: readonly TurnStep<M>[],
 ): LiveStep<M> {
-  const last = steps.at(-1);
+  // Calls of one step come back in any order: the one still out is the live one.
+  const last =
+    steps.findLast(
+      (step) => step.kind === "tool" && isToolRunning(step.toolCall),
+    ) ?? steps.at(-1);
   if (!last) {
     return { kind: "idle", message: null };
   }

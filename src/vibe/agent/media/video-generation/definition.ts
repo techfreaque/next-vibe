@@ -80,6 +80,7 @@ const { POST } = createEndpoint({
   },
 
   defaultExpanded: true,
+  compactDisplay: ({ response }) => (response?.videoUrl ? "open" : "row"),
   resultSummary: ({ response }) => ({
     videos: [response.videoUrl ?? undefined],
   }),

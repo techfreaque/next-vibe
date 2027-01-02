@@ -1,6 +1,7 @@
 "use client";
 
 import { StoredFileLink } from "next-vibe/agent/chat/storage/stored-media";
+import { withMediaResult } from "next-vibe/agent/media/shared/media-result-view";
 import { toIntlLocale } from "next-vibe/core/i18n/core/language-utils";
 import { UserPermissionRole } from "next-vibe/identity/roles/enum";
 import {
@@ -138,7 +139,7 @@ const QUALITY_OPTIONS = [
   { labelKey: "post.quality.hd" as const, value: "post.quality.hd" as const },
 ] as const;
 
-export function ImageGenerationContainer({
+function ImageGenerationContainerView({
   field,
 }: CustomWidgetProps): JSX.Element {
   const isSubmitting = useWidgetIsSubmitting();
@@ -735,3 +736,8 @@ export function ImageGenerationContainer({
     </Div>
   );
 }
+
+export const ImageGenerationContainer = withMediaResult(
+  "image",
+  ImageGenerationContainerView,
+);

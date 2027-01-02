@@ -67,6 +67,8 @@ const { POST } = createEndpoint({
   tags: ["tags.speech", "tags.tts", "tags.ai"],
   dynamicCredits: ({ response }) => response?.creditCost,
 
+  compactDisplay: ({ response }) => (response?.audioUrl ? "open" : "row"),
+
   fields: customWidgetObject({
     render: TextToSpeechContainer,
     usage: { request: "data", response: true } as const,

@@ -83,6 +83,7 @@ const { POST } = createEndpoint({
   },
 
   defaultExpanded: true,
+  compactDisplay: ({ response }) => (response?.imageUrl ? "open" : "row"),
   dynamicCredits: ({ response }) => response?.creditCost,
 
   fields: customWidgetObject({

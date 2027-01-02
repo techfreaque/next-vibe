@@ -1260,6 +1260,19 @@ resultSummary: ({ response }) => ({ filesChanged: [response.responsePath] }),
 - The kinds are fixed in `core/definition/result-summary.ts`. A new kind needs its texts in the chat messages i18n (`widget.steps.results`, forms `one`, `few`, `other`).
 - Count from the response: a call that only started in the background must count nothing.
 
+### Where a call stands in Compact: `compactDisplay`
+
+Compact folds the calls of a turn into one row. A tool says what its own call does there; the chat knows no tool by name:
+
+```typescript
+compactDisplay: ({ response }) => (response?.imageUrl ? "open" : "row"),
+```
+
+- `"row"` (default): a step in the fold. `"open"`: also its result in a box in the answer. `"hidden"`: no trace, unless it fails or is stopped.
+- A fixed value or a function of `state` (`running`, `done`, `failed`, `stopped`), `request` and `response`. `response` is there only once the call is done.
+- A call that waits for the person always stands open. No definition can change that.
+- The box renders the tool's own widget with `useWidgetResponseOnly()`: show the result alone there, without form, code or log. Media tools get it from `withMediaResult`.
+
 ### Module Verification Checklist
 
 When building or auditing a module, verify these in order:

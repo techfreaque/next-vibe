@@ -4,6 +4,7 @@ import {
   StoredAudio,
   StoredFileLink,
 } from "next-vibe/agent/chat/storage/stored-media";
+import { withMediaResult } from "next-vibe/agent/media/shared/media-result-view";
 import { Badge } from "next-vibe/ui/components/badge";
 import { Div } from "next-vibe/ui/components/div";
 import { Download } from "next-vibe/ui/components/icons/Download";
@@ -33,7 +34,7 @@ interface CustomWidgetProps {
   field: (typeof definition.POST)["fields"];
 }
 
-export function VideoAudioExtractContainer({
+function VideoAudioExtractContainerView({
   field,
 }: CustomWidgetProps): JSX.Element {
   const locale = useWidgetLocale();
@@ -139,3 +140,8 @@ export function VideoAudioExtractContainer({
     </Div>
   );
 }
+
+export const VideoAudioExtractContainer = withMediaResult(
+  "audio",
+  VideoAudioExtractContainerView,
+);
