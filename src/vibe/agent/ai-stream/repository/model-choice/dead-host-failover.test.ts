@@ -342,6 +342,28 @@ describe("a host that fails before the first word", () => {
     );
   }, 15_000);
 
+  // Prod 2027-01-02 tDPbOMrunvoBgZG9: a 503, then a retry that answered 200
+  // with only an error. The warning came before that retry.
+  it("says nothing about a dear host when the retry streams only an error", async () => {
+    let failures = 1;
+    const result = await turn(
+      {
+        [OPENUNCENSORED]: () =>
+          failures-- > 0
+            ? failing(503, "no_provider_available")()
+            : sse(
+                `data: ${JSON.stringify({ error: { message: "busy", code: "no_provider_available" } })}\n\ndata: [DONE]\n\n`,
+              ),
+      },
+      { id: ChatModelId.DEEPSEEK_RSI, firstHost: OPENUNCENSORED },
+    );
+    expect(result.failed).toBe(true);
+    expect(asked).toEqual([OPENUNCENSORED, OPENUNCENSORED]);
+    expect(result.warnings).not.toContain(
+      "[Route failover] Next host not asked: below our margin at the price shown",
+    );
+  }, 15_000);
+
   // Prod 2026-12-27 37j_Cz7T9u1UDiLe: NanoGPT was out and OpenUncensored,
   // dearer than the price shown, took the request.
   it("asks a dear host last when the first one says it is out, and logs it", async () => {
