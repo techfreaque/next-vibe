@@ -44,7 +44,7 @@ export const translations: typeof enTranslations = {
       /** The evening on the start page. It is the trade company too. */
       start: {
         sample:
-          "Un soir chez Électricité Carvelle, 12 personnes. Données d’exemple.",
+          "Un soir chez Électricité Carvelle, {{people}} personnes. Données d’exemple.",
         notes: {
           reminder: {
             text: "Le cabinet du Dr Loiseau n’a toujours pas payé.",
@@ -66,7 +66,7 @@ export const translations: typeof enTranslations = {
       },
       trade: {
         sample:
-          "Un soir chez Électricité Carvelle, 12 personnes. Données d’exemple.",
+          "Un soir chez Électricité Carvelle, {{people}} personnes. Données d’exemple.",
         notes: {
           signOff: {
             text: "L’Hôtel Coronelle a réceptionné l’éclairage du couloir.",
@@ -88,14 +88,14 @@ export const translations: typeof enTranslations = {
       },
       townHall: {
         sample:
-          "Un soir à la mairie de Valombre, 12 personnes. Données d’exemple.",
+          "Un soir à la mairie de Valombre, {{people}} personnes. Données d’exemple.",
         notes: {
           quoteToInvoice: {
             text: "L’harmonie a fait sa fête. Rien n’a été facturé.",
             done: "La facture est partie.",
           },
           payment: {
-            text: "L’Auberge Delorme-Vantier a payé. Pour quoi ?",
+            text: "L’Auberge du Tilleul-Doux a payé. Pour quoi ?",
             done: "Le paiement est rapproché.",
           },
           cable: {
@@ -110,10 +110,10 @@ export const translations: typeof enTranslations = {
       },
       office: {
         sample:
-          "Un soir chez Fauconnet Études, 12 personnes. Données d’exemple.",
+          "Un soir chez Fauconnet Études, {{people}} personnes. Données d’exemple.",
         notes: {
           reminder: {
-            text: "Le cabinet du Dr Loiseau n’a toujours pas payé.",
+            text: "Le cabinet du Dr Seyrac n’a toujours pas payé.",
             done: "La relance est partie.",
           },
           quoteToInvoice: {
@@ -132,14 +132,14 @@ export const translations: typeof enTranslations = {
       },
       security: {
         sample:
-          "Un soir chez Louvel Cybersécurité, 12 personnes. Données d’exemple.",
+          "Un soir chez Louvel Cybersécurité, {{people}} personnes. Données d’exemple.",
         notes: {
           quoteToInvoice: {
-            text: "Le test au Garage Lindret est fini. Pas de facture.",
+            text: "Le test chez Fauquerel est fini. Pas de facture.",
             done: "La facture est partie.",
           },
           payment: {
-            text: "L’Auberge Delorme-Vantier a payé. Quelle facture ?",
+            text: "L’Auberge Mont-Paisible a payé. Quelle facture ?",
             done: "Le paiement est rapproché.",
           },
           cable: {

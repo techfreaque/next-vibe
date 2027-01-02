@@ -21,7 +21,7 @@ export const translations: typeof enTranslations = {
     account: "Account",
   },
   hero: {
-    title: "Si va a casa\ncon la scrivania libera.",
+    title: "A casa, con la\nscrivania libera.",
     text: "Vibewerk è un solo programma per tutta l’azienda: fatture, ore, magazzino, personale. Prenda pure un foglietto.",
     action: "Chieda un preventivo",
     price: "Un prezzo unico per tutti, non a persona",
@@ -43,7 +43,8 @@ export const translations: typeof enTranslations = {
     companies: {
       /** The evening on the start page. It is the trade company too. */
       start: {
-        sample: "Una sera da Elettrica Valdroni, 12 persone. Dati di esempio.",
+        sample:
+          "Una sera da Elettrica Valdroni, {{people}} persone. Dati di esempio.",
         notes: {
           reminder: {
             text: "Lo studio Fringuelli non ha ancora pagato.",
@@ -64,7 +65,8 @@ export const translations: typeof enTranslations = {
         },
       },
       trade: {
-        sample: "Una sera da Elettrica Valdroni, 12 persone. Dati di esempio.",
+        sample:
+          "Una sera da Elettrica Valdroni, {{people}} persone. Dati di esempio.",
         notes: {
           signOff: {
             text: "Hotel Coronetta ha collaudato le luci del corridoio.",
@@ -86,14 +88,14 @@ export const translations: typeof enTranslations = {
       },
       townHall: {
         sample:
-          "Una sera al Comune di Borgo Valmirto, 12 persone. Dati di esempio.",
+          "Una sera al Comune di Borgo Valmirto, {{people}} persone. Dati di esempio.",
         notes: {
           quoteToInvoice: {
             text: "La banda ha fatto festa. Nessuno l’ha fatturata.",
             done: "Fattura inviata.",
           },
           payment: {
-            text: "Locanda Porto Quieto ha pagato. Per cosa?",
+            text: "Locanda del Tiglio Quieto ha pagato. Per cosa?",
             done: "Incasso abbinato.",
           },
           cable: {
@@ -108,10 +110,10 @@ export const translations: typeof enTranslations = {
       },
       office: {
         sample:
-          "Una sera allo Studio Falchetti Progetti, 12 persone. Dati di esempio.",
+          "Una sera allo Studio Falchetti Progetti, {{people}} persone. Dati di esempio.",
         notes: {
           reminder: {
-            text: "Lo studio Fringuelli non ha ancora pagato.",
+            text: "Lo studio Seitani non ha ancora pagato.",
             done: "Il sollecito è partito.",
           },
           quoteToInvoice: {
@@ -130,14 +132,14 @@ export const translations: typeof enTranslations = {
       },
       security: {
         sample:
-          "Una sera da Lupini Sicurezza Informatica, 12 persone. Dati di esempio.",
+          "Una sera da Lupini Sicurezza Informatica, {{people}} persone. Dati di esempio.",
         notes: {
           quoteToInvoice: {
-            text: "Il test da Lindori è finito. Manca la fattura.",
+            text: "Il test da Falcarotta è finito. Manca la fattura.",
             done: "Fattura inviata.",
           },
           payment: {
-            text: "Locanda Porto Quieto ha pagato. Quale fattura?",
+            text: "Locanda Monte Placido ha pagato. Quale fattura?",
             done: "Incasso abbinato.",
           },
           cable: {

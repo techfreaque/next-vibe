@@ -263,7 +263,7 @@ export function SampleTool({
           endpoint={sampleTools.calls}
           listTitle={t("tools.calls.list")}
           draft={{
-            caller: samplesT("names.lindner"),
+            caller: officeT("names.lindner"),
             about: t("tools.calls.sample.about"),
             who: officeT("names.vogt"),
             due: day(1),
@@ -271,13 +271,13 @@ export function SampleTool({
           empty={{ caller: "", about: "", who: "", due: "" }}
           entries={[
             {
-              caller: samplesT("names.huber"),
+              caller: officeT("names.huber"),
               about: t("tools.calls.entries.first.about"),
               who: officeT("names.lang"),
               due: day(0),
             },
             {
-              caller: samplesT("names.berger"),
+              caller: officeT("names.berger"),
               about: t("tools.calls.entries.second.about"),
               who: officeT("names.hofer"),
               due: day(1),

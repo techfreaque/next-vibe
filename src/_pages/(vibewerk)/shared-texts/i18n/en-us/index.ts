@@ -4,7 +4,6 @@ import type { OwnScopeTexts } from "next-vibe/core/site/site-texts";
 import type { SharedScopes } from "../../scopes";
 
 const NEXT_DAY = "We’ll reply by the next business day.";
-const INN_HAS_PAID = "Harbor Inn has paid. Which invoice, though?";
 
 /** English is British here. This is what an American would say differently. */
 export const translations = {
@@ -22,7 +21,7 @@ export const translations = {
         start: {
           notes: {
             reminder: { text: "Dr. Marsh’s practice still hasn’t paid." },
-            payment: { text: INN_HAS_PAID },
+            payment: { text: "Harbor Inn has paid. Which invoice, though?" },
             cable: { text: "We’re almost out of cable." },
           },
         },
@@ -35,19 +34,16 @@ export const translations = {
         },
         townHall: {
           notes: {
-            payment: { text: "Harbor Inn has paid. What for, though?" },
             cable: { text: "We’re almost out of road salt." },
           },
         },
         office: {
           notes: {
-            reminder: { text: "Dr. Marsh’s practice still hasn’t paid." },
             cable: { text: "We’re almost out of copy paper." },
           },
         },
         security: {
           notes: {
-            payment: { text: INN_HAS_PAID },
             cable: { text: "We’re almost out of network cable." },
           },
         },

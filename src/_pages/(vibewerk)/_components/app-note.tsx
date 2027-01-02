@@ -15,6 +15,7 @@ import { scopedTranslation } from "../i18n";
 import { DeskWindow, type Place, placeOf } from "./desk-window";
 import { Done, NoteFace, PAPER } from "./note";
 import type { DeskNote } from "./notes";
+import { TEAM } from "./sample-company/jobs";
 import { resetSampleCompany } from "./sample-company/stage";
 import type { SiteApp } from "./site-app";
 
@@ -79,7 +80,9 @@ export function AppNote({
             {t("desk.back")}
           </Button>
         ) : (
-          <P className="text-balance">{t("desk.companies.trade.sample")}</P>
+          <P className="text-balance">
+            {t("desk.companies.trade.sample", { people: TEAM.trade })}
+          </P>
         )}
       </Div>
       {from && (

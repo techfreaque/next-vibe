@@ -17,7 +17,7 @@ import { DeskWindow, type Place, placeOf } from "./desk-window";
 import { useEvening } from "./evening";
 import { Done, NoteFace, PAPER, WORDS } from "./note";
 import { deskNotes, type DeskOf } from "./notes";
-import { JOB_APPS, type SampleJob } from "./sample-company/jobs";
+import { JOB_APPS, type SampleJob, TEAM } from "./sample-company/jobs";
 import { resetSampleCompany } from "./sample-company/stage";
 import type { SiteApp } from "./site-app";
 import { YoursNote } from "./yours-note";
@@ -160,7 +160,7 @@ export function Desk({
             {t("desk.again")}
           </Button>
         ) : (
-          <P>{t(`desk.companies.${of}.sample`)}</P>
+          <P>{t(`desk.companies.${of}.sample`, { people: TEAM[company] })}</P>
         )}
       </Div>
 

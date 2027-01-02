@@ -44,7 +44,7 @@ export const translations: typeof enTranslations = {
       /** The evening on the start page. It is the trade company too. */
       start: {
         sample:
-          "Suatu sore di Wijaya Listrik Terang, tim 12 orang. Semua datanya contoh.",
+          "Suatu sore di Wijaya Listrik Terang, tim {{people}} orang. Semua datanya contoh.",
         notes: {
           reminder: {
             text: "Praktik dr. Hartono belum juga bayar.",
@@ -66,7 +66,7 @@ export const translations: typeof enTranslations = {
       },
       trade: {
         sample:
-          "Suatu sore di Wijaya Listrik Terang, tim 12 orang. Semua datanya contoh.",
+          "Suatu sore di Wijaya Listrik Terang, tim {{people}} orang. Semua datanya contoh.",
         notes: {
           signOff: {
             text: "Hotel Mahkota sudah setuju lampu lorongnya.",
@@ -88,14 +88,14 @@ export const translations: typeof enTranslations = {
       },
       townHall: {
         sample:
-          "Suatu sore di Kantor Desa Karya Sembada, 12 orang. Semua datanya contoh.",
+          "Suatu sore di Kantor Desa Karya Sembada, {{people}} orang. Semua datanya contoh.",
         notes: {
           quoteToInvoice: {
             text: "Sanggar musik sudah pentas. Belum ditagih.",
             done: "Faktur sudah terkirim.",
           },
           payment: {
-            text: "Kenanga Teduh sudah transfer. Tapi untuk apa?",
+            text: "Rindang Trembesi sudah transfer. Tapi untuk apa?",
             done: "Pembayaran sudah dicocokkan.",
           },
           cable: {
@@ -110,10 +110,10 @@ export const translations: typeof enTranslations = {
       },
       office: {
         sample:
-          "Suatu sore di Studio Rancang Pranata, tim 12 orang. Semua datanya contoh.",
+          "Suatu sore di Studio Rancang Pranata, tim {{people}} orang. Semua datanya contoh.",
         notes: {
           reminder: {
-            text: "Praktik dr. Hartono belum juga bayar.",
+            text: "Praktik drg. Setiadi belum juga bayar.",
             done: "Pengingat sudah terkirim.",
           },
           quoteToInvoice: {
@@ -132,14 +132,14 @@ export const translations: typeof enTranslations = {
       },
       security: {
         sample:
-          "Suatu sore di Benteng Siber Nusa, tim 12 orang. Semua datanya contoh.",
+          "Suatu sore di Benteng Siber Nusa, tim {{people}} orang. Semua datanya contoh.",
         notes: {
           quoteToInvoice: {
-            text: "Uji di Lintang Timur sudah beres. Belum ditagih.",
+            text: "Uji di Elang Falaya sudah beres. Belum ditagih.",
             done: "Faktur sudah terkirim.",
           },
           payment: {
-            text: "Kenanga Teduh sudah transfer. Tapi faktur yang mana?",
+            text: "Bukit Tenang sudah transfer. Tapi faktur yang mana?",
             done: "Pembayaran sudah dicocokkan.",
           },
           cable: {

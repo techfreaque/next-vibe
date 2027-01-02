@@ -42,7 +42,8 @@ export const translations: typeof enTranslations = {
     companies: {
       /** The evening on the start page. It is the trade company too. */
       start: {
-        sample: "Večer vo firme Elektro Vŕbik, 12 ľudí. Ukážkové údaje.",
+        sample:
+          "Večer vo firme Elektro Vŕbik, {{people}} ľudí. Ukážkové údaje.",
         notes: {
           reminder: {
             text: "Ambulancia MUDr. Sýkorkovej stále nezaplatila.",
@@ -63,7 +64,8 @@ export const translations: typeof enTranslations = {
         },
       },
       trade: {
-        sample: "Večer vo firme Elektro Vŕbik, 12 ľudí. Ukážkové údaje.",
+        sample:
+          "Večer vo firme Elektro Vŕbik, {{people}} ľudí. Ukážkové údaje.",
         notes: {
           signOff: {
             text: "Hotel Medený Džbán prevzal svetlá na chodbe.",
@@ -84,14 +86,15 @@ export const translations: typeof enTranslations = {
         },
       },
       townHall: {
-        sample: "Večer na obecnom úrade Jaseňový Dol, 12 ľudí. Ukážkové údaje.",
+        sample:
+          "Večer na obecnom úrade Jaseňový Dol, {{people}} ľudí. Ukážkové údaje.",
         notes: {
           quoteToInvoice: {
             text: "Dychovka mala zábavu. Faktúru ešte nikto nevystavil.",
             done: "Faktúra odoslaná.",
           },
           payment: {
-            text: "Penzión Limbová Šiška poslal peniaze. Len za čo?",
+            text: "Penzión Lipový Tieň poslal peniaze. Len za čo?",
             done: "Platba priradená k faktúre.",
           },
           cable: {
@@ -106,10 +109,10 @@ export const translations: typeof enTranslations = {
       },
       office: {
         sample:
-          "Večer v Projektovej kancelárii Sokolík, 12 ľudí. Ukážkové údaje.",
+          "Večer v Projektovej kancelárii Sokolík, {{people}} ľudí. Ukážkové údaje.",
         notes: {
           reminder: {
-            text: "Ambulancia MUDr. Sýkorkovej stále nezaplatila.",
+            text: "Ambulancia MUDr. Sejáka stále nezaplatila.",
             done: "Upomienka odoslaná.",
           },
           quoteToInvoice: {
@@ -127,14 +130,15 @@ export const translations: typeof enTranslations = {
         },
       },
       security: {
-        sample: "Večer vo firme Vĺčok IT bezpečnosť, 12 ľudí. Ukážkové údaje.",
+        sample:
+          "Večer vo firme Vĺčok IT bezpečnosť, {{people}} ľudí. Ukážkové údaje.",
         notes: {
           quoteToInvoice: {
-            text: "Test v Auto Lindava je hotový. Faktúra chýba.",
+            text: "Test v Doprave Sokolec je hotový. Faktúra chýba.",
             done: "Faktúra odoslaná.",
           },
           payment: {
-            text: "Penzión Limbová Šiška zaplatil. Len ktorú faktúru?",
+            text: "Penzión Tichý Svah zaplatil. Len ktorú faktúru?",
             done: "Platba priradená k faktúre.",
           },
           cable: {

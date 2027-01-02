@@ -21,7 +21,7 @@ export const translations: typeof enTranslations = {
     account: "Sua conta",
   },
   hero: {
-    title: "Vá para casa\ncom a mesa limpa.",
+    title: "Vá para casa\nde mesa limpa.",
     text: "O Vibewerk é um programa só para a empresa inteira: faturas, horas, estoque, equipe. Pode pegar um bilhete.",
     action: "Pedir orçamento",
     price: "Um preço para a equipe toda, não por pessoa",
@@ -44,7 +44,7 @@ export const translations: typeof enTranslations = {
       /** The evening on the start page. It is the trade company too. */
       start: {
         sample:
-          "Um fim de tarde na Elétrica Tamarindo, 12 pessoas. Dados de exemplo.",
+          "Um fim de tarde na Elétrica Tamarindo, {{people}} pessoas. Dados de exemplo.",
         notes: {
           reminder: {
             text: "O consultório da Dra. Siqueira não pagou.",
@@ -66,7 +66,7 @@ export const translations: typeof enTranslations = {
       },
       trade: {
         sample:
-          "Um fim de tarde na Elétrica Tamarindo, 12 pessoas. Dados de exemplo.",
+          "Um fim de tarde na Elétrica Tamarindo, {{people}} pessoas. Dados de exemplo.",
         notes: {
           signOff: {
             text: "O hotel aprovou as luzes do corredor.",
@@ -88,14 +88,14 @@ export const translations: typeof enTranslations = {
       },
       townHall: {
         sample:
-          "Um fim de tarde na Prefeitura de Vale das Paineiras, 12 pessoas. Dados de exemplo.",
+          "Um fim de tarde na Prefeitura de Vale das Paineiras, {{people}} pessoas. Dados de exemplo.",
         notes: {
           quoteToInvoice: {
             text: "A banda já fez a festa. Ninguém cobrou.",
             done: "Fatura enviada.",
           },
           payment: {
-            text: "A pousada pagou. Mas é pelo quê?",
+            text: "A Sombra da Tília pagou. Mas é pelo quê?",
             done: "Pagamento conciliado.",
           },
           cable: {
@@ -110,10 +110,10 @@ export const translations: typeof enTranslations = {
       },
       office: {
         sample:
-          "Um fim de tarde na Gavião Pardo Projetos, 12 pessoas. Dados de exemplo.",
+          "Um fim de tarde na Gavião Pardo Projetos, {{people}} pessoas. Dados de exemplo.",
         notes: {
           reminder: {
-            text: "O consultório da Dra. Siqueira não pagou.",
+            text: "A clínica Sete Ipês Claros não pagou.",
             done: "Lembrete enviado.",
           },
           quoteToInvoice: {
@@ -132,14 +132,14 @@ export const translations: typeof enTranslations = {
       },
       security: {
         sample:
-          "Um fim de tarde na Guará Manso Segurança Digital, 12 pessoas. Dados de exemplo.",
+          "Um fim de tarde na Guará Manso Segurança Digital, {{people}} pessoas. Dados de exemplo.",
         notes: {
           quoteToInvoice: {
-            text: "O teste na Ipezal acabou. Ninguém cobrou.",
+            text: "O teste na Falcoeira acabou. Ninguém cobrou.",
             done: "Fatura enviada.",
           },
           payment: {
-            text: "A pousada pagou. Mas qual fatura?",
+            text: "A Serra Calada pagou. Mas qual fatura?",
             done: "Pagamento conciliado.",
           },
           cable: {

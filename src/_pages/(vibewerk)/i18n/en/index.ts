@@ -42,7 +42,7 @@ export const translations = {
       /** The evening on the start page. It is the trade company too. */
       start: {
         sample:
-          "An evening at Whitfield Electric, a team of 12. All sample data.",
+          "An evening at Whitfield Electric, a team of {{people}}. All sample data.",
         notes: {
           reminder: {
             text: "Dr Marsh’s practice still hasn’t paid.",
@@ -64,7 +64,7 @@ export const translations = {
       },
       trade: {
         sample:
-          "An evening at Whitfield Electric, a team of 12. All sample data.",
+          "An evening at Whitfield Electric, a team of {{people}}. All sample data.",
         notes: {
           signOff: {
             text: "Crown Hotel has signed off the hallway lights.",
@@ -86,14 +86,14 @@ export const translations = {
       },
       townHall: {
         sample:
-          "An evening at Ashford Green town hall, a team of 12. All sample data.",
+          "An evening at Ashford Green town hall, a team of {{people}}. All sample data.",
         notes: {
           quoteToInvoice: {
             text: "The music club had its party. Nobody has billed it.",
             done: "Invoice sent.",
           },
           payment: {
-            text: "Harbour Guest House has paid. What for, though?",
+            text: "The Linden Inn has paid. What for, though?",
             done: "Payment matched.",
           },
           cable: {
@@ -108,10 +108,10 @@ export const translations = {
       },
       office: {
         sample:
-          "An evening at Falconer Planning, a team of 12. All sample data.",
+          "An evening at Falconer Planning, a team of {{people}}. All sample data.",
         notes: {
           reminder: {
-            text: "Dr Marsh’s practice still hasn’t paid.",
+            text: "Seaton Dental still hasn’t paid.",
             done: "Reminder sent.",
           },
           quoteToInvoice: {
@@ -130,14 +130,14 @@ export const translations = {
       },
       security: {
         sample:
-          "An evening at Wolfe IT Security, a team of 12. All sample data.",
+          "An evening at Wolfe IT Security, a team of {{people}}. All sample data.",
         notes: {
           quoteToInvoice: {
-            text: "The test at Lindley Motors is finished. Nobody has billed it.",
+            text: "Fawley Transport’s test is done. Nobody has billed it.",
             done: "Invoice sent.",
           },
           payment: {
-            text: "Harbour Guest House has paid. Which invoice, though?",
+            text: "Hillview Guest House has paid. Which invoice, though?",
             done: "Payment matched.",
           },
           cable: {

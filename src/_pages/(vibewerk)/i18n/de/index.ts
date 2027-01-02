@@ -43,7 +43,7 @@ export const translations: typeof enTranslations = {
       /** The evening on the start page. It is the trade company too. */
       start: {
         sample:
-          "Ein Abend bei Elektro Weidner, 12 Leute. Beispiel mit Musterdaten.",
+          "Ein Abend bei Elektro Weidner, {{people}} Leute. Beispiel mit Musterdaten.",
         notes: {
           reminder: {
             text: "Praxis Dr. Vogel hat nicht bezahlt.",
@@ -65,7 +65,7 @@ export const translations: typeof enTranslations = {
       },
       trade: {
         sample:
-          "Ein Abend bei Elektro Weidner, 12 Leute. Beispiel mit Musterdaten.",
+          "Ein Abend bei Elektro Weidner, {{people}} Leute. Beispiel mit Musterdaten.",
         notes: {
           signOff: {
             text: "Hotel Krone hat das Flurlicht abgenommen.",
@@ -87,14 +87,14 @@ export const translations: typeof enTranslations = {
       },
       townHall: {
         sample:
-          "Ein Abend in der Gemeinde Musterdorf, 12 Leute. Beispiel mit Musterdaten.",
+          "Ein Abend in der Gemeinde Ahornried, {{people}} Leute. Beispiel mit Musterdaten.",
         notes: {
           quoteToInvoice: {
             text: "Der Musikverein hat gefeiert. Die Rechnung fehlt noch.",
             done: "Die Rechnung ist raus.",
           },
           payment: {
-            text: "Pension Huber hat überwiesen. Nur wofür?",
+            text: "Gasthaus Lindenwirt hat überwiesen. Nur wofür?",
             done: "Bank und Rechnung stimmen überein.",
           },
           cable: {
@@ -109,10 +109,10 @@ export const translations: typeof enTranslations = {
       },
       office: {
         sample:
-          "Ein Abend im Planungsbüro Falkenberg, 12 Leute. Beispiel mit Musterdaten.",
+          "Ein Abend im Planungsbüro Falkenberg, {{people}} Leute. Beispiel mit Musterdaten.",
         notes: {
           reminder: {
-            text: "Praxis Dr. Vogel hat nicht bezahlt.",
+            text: "Zahnarztpraxis Dr. Seitz hat nicht bezahlt.",
             done: "Die Erinnerung ist raus.",
           },
           quoteToInvoice: {
@@ -131,14 +131,14 @@ export const translations: typeof enTranslations = {
       },
       security: {
         sample:
-          "Ein Abend bei Wolf IT-Sicherheit, 12 Leute. Beispiel mit Musterdaten.",
+          "Ein Abend bei Wolf IT-Sicherheit, {{people}} Leute. Beispiel mit Musterdaten.",
         notes: {
           quoteToInvoice: {
-            text: "Der Test bei Autohaus Lindner ist fertig. Die Rechnung fehlt.",
+            text: "Der Test bei Spedition Falk ist fertig. Die Rechnung fehlt.",
             done: "Die Rechnung ist raus.",
           },
           payment: {
-            text: "Pension Huber hat bezahlt. Nur welche Rechnung?",
+            text: "Gästehaus Bergblick hat bezahlt. Nur welche Rechnung?",
             done: "Bank und Rechnung stimmen überein.",
           },
           cable: {

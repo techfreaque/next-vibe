@@ -44,7 +44,7 @@ export const translations: typeof enTranslations = {
       /** The evening on the start page. It is the trade company too. */
       start: {
         sample:
-          "Una tarde en Electricidad Robledal, 12 personas. Datos de ejemplo.",
+          "Una tarde en Electricidad Robledal, {{people}} personas. Datos de ejemplo.",
         notes: {
           reminder: {
             text: "La consulta Valcárcel sigue sin pagar.",
@@ -66,7 +66,7 @@ export const translations: typeof enTranslations = {
       },
       trade: {
         sample:
-          "Una tarde en Electricidad Robledal, 12 personas. Datos de ejemplo.",
+          "Una tarde en Electricidad Robledal, {{people}} personas. Datos de ejemplo.",
         notes: {
           signOff: {
             text: "El hotel ha dado el visto bueno al pasillo.",
@@ -88,14 +88,14 @@ export const translations: typeof enTranslations = {
       },
       townHall: {
         sample:
-          "Una tarde en el Ayuntamiento de Villaserena, 12 personas. Datos de ejemplo.",
+          "Una tarde en el Ayuntamiento de Villaserena, {{people}} personas. Datos de ejemplo.",
         notes: {
           quoteToInvoice: {
             text: "La banda ya hizo su fiesta. Nadie la ha facturado.",
             done: "Factura enviada.",
           },
           payment: {
-            text: "La Farola Azul ha pagado. Pero ¿de qué es?",
+            text: "El Tilo Sereno ha pagado. Pero ¿de qué es?",
             done: "Cobro asignado.",
           },
           cable: {
@@ -110,10 +110,10 @@ export const translations: typeof enTranslations = {
       },
       office: {
         sample:
-          "Una tarde en Estudio Cernícalo, 12 personas. Datos de ejemplo.",
+          "Una tarde en Estudio Cernícalo, {{people}} personas. Datos de ejemplo.",
         notes: {
           reminder: {
-            text: "La consulta Valcárcel sigue sin pagar.",
+            text: "La clínica Sietecolinas sigue sin pagar.",
             done: "Recordatorio enviado.",
           },
           quoteToInvoice: {
@@ -132,14 +132,14 @@ export const translations: typeof enTranslations = {
       },
       security: {
         sample:
-          "Una tarde en Lobato Ciberseguridad, 12 personas. Datos de ejemplo.",
+          "Una tarde en Lobato Ciberseguridad, {{people}} personas. Datos de ejemplo.",
         notes: {
           quoteToInvoice: {
-            text: "La auditoría de Valdemira está lista. Sin facturar.",
+            text: "La auditoría de Halconera está lista. Sin facturar.",
             done: "Factura enviada.",
           },
           payment: {
-            text: "La Farola Azul ha pagado. Pero ¿qué factura?",
+            text: "Cumbre Callada ha pagado. Pero ¿qué factura?",
             done: "Cobro asignado.",
           },
           cable: {

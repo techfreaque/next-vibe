@@ -42,7 +42,8 @@ export const translations: typeof enTranslations = {
     companies: {
       /** The evening on the start page. It is the trade company too. */
       start: {
-        sample: "Wieczór w firmie Elektro Wrzosek, 12 osób. Dane przykładowe.",
+        sample:
+          "Wieczór w firmie Elektro Wrzosek, {{people}} osób. Dane przykładowe.",
         notes: {
           reminder: {
             text: "Gabinet dr Sikorki dalej nie zapłacił.",
@@ -63,7 +64,8 @@ export const translations: typeof enTranslations = {
         },
       },
       trade: {
-        sample: "Wieczór w firmie Elektro Wrzosek, 12 osób. Dane przykładowe.",
+        sample:
+          "Wieczór w firmie Elektro Wrzosek, {{people}} osób. Dane przykładowe.",
         notes: {
           signOff: {
             text: "Hotel Złota Szyszka odebrał światło na korytarzu.",
@@ -85,14 +87,14 @@ export const translations: typeof enTranslations = {
       },
       townHall: {
         sample:
-          "Wieczór w urzędzie gminy Jesionowy Jar, 12 osób. Dane przykładowe.",
+          "Wieczór w urzędzie gminy Jesionowy Jar, {{people}} osób. Dane przykładowe.",
         notes: {
           quoteToInvoice: {
             text: "Orkiestra miała zabawę. Faktury jeszcze nie ma.",
             done: "Faktura wysłana.",
           },
           payment: {
-            text: "Modrzewianka przelała pieniądze. Tylko za co?",
+            text: "Lipowy Cień przelał pieniądze. Tylko za co?",
             done: "Wpłata przypisana do faktury.",
           },
           cable: {
@@ -107,10 +109,10 @@ export const translations: typeof enTranslations = {
       },
       office: {
         sample:
-          "Wieczór w Pracowni Projektowej Sokolnik, 12 osób. Dane przykładowe.",
+          "Wieczór w Pracowni Projektowej Sokolnik, {{people}} osób. Dane przykładowe.",
         notes: {
           reminder: {
-            text: "Gabinet dr Sikorki dalej nie zapłacił.",
+            text: "Gabinet dr Siewnik dalej nie zapłacił.",
             done: "Przypomnienie wysłane.",
           },
           quoteToInvoice: {
@@ -129,14 +131,14 @@ export const translations: typeof enTranslations = {
       },
       security: {
         sample:
-          "Wieczór w firmie Wilczek Bezpieczeństwo IT, 12 osób. Dane przykładowe.",
+          "Wieczór w firmie Wilczek Bezpieczeństwo IT, {{people}} osób. Dane przykładowe.",
         notes: {
           quoteToInvoice: {
-            text: "Test u Borkowicza skończony. Faktury brak.",
+            text: "Test w firmie Sokolec skończony. Faktury brak.",
             done: "Faktura wysłana.",
           },
           payment: {
-            text: "Modrzewianka zapłaciła. Tylko za którą fakturę?",
+            text: "Ciche Zbocze zapłaciło. Tylko za którą fakturę?",
             done: "Wpłata przypisana do faktury.",
           },
           cable: {
