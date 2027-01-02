@@ -169,17 +169,17 @@ interface SeedEntry {
   variant: SeedVariant | null;
 }
 
+/**
+ * Only which skill and mode: the create path takes the mode's selections from
+ * the skill itself. Sending copies made a signup's batch 33 KB, and one was cut
+ * halfway through its upload on a phone line.
+ */
 function seedRequest(
   entry: SeedEntry,
 ): FavoritesCreateBatchRequestOutput["favorites"][number] {
-  const { variant } = entry;
   return {
-    skillId: formatSkillId(entry.skillId, variant?.id),
+    skillId: formatSkillId(entry.skillId, entry.variant?.id),
     icon: entry.icon ?? undefined,
-    modelSelection: variant?.modelSelection,
-    imageVisionModelSelection: variant?.imageVisionModelSelection ?? undefined,
-    videoVisionModelSelection: variant?.videoVisionModelSelection ?? undefined,
-    audioVisionModelSelection: variant?.audioVisionModelSelection ?? undefined,
   };
 }
 

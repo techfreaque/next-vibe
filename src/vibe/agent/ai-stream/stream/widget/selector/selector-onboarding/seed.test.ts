@@ -321,8 +321,8 @@ describe("onboarding links to variantless skills", () => {
         PRODUCTION_CATALOG_AVAILABILITY,
       ),
     ).toEqual({ id: "my-research-favorite", skillId: slug });
-    expect(create.mock.calls[0]?.[3]).toMatchObject({
-      favorites: [{ skillId: slug, modelSelection: undefined }],
+    expect(create.mock.calls[0]?.[3]).toStrictEqual({
+      favorites: [{ skillId: slug, icon: undefined }],
     });
     expect(select).toHaveBeenCalledWith(
       expect.objectContaining({

@@ -8,7 +8,7 @@
 import "server-only";
 
 import { afterAll, beforeAll, describe, expect, it } from "bun:test";
-import { eq } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import type { CreateApiEndpointAny } from "next-vibe/core/definition/endpoint-base";
 import { makeHeadlessContext } from "next-vibe/core/execution-context";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
@@ -150,5 +150,51 @@ describe("favorites batch create", () => {
     const other = await create({ ...first, customVariantName: "Other" });
     expect(other.success).toBe(true);
     expect(await stored()).toHaveLength(before.length + 2);
+  });
+
+  it("stores a mode named only by its id like one sent with its selections", async () => {
+    const variant = companion?.variants.at(-1);
+    if (!companion || !variant) {
+      expect.unreachable("The companion needs a variant");
+    }
+    const { t } = createScopedTranslation.scopedT(defaultLocale);
+    const skillId = formatSkillId(companion.id, variant.id);
+    const storedFor = async (
+      data: FavoriteCreateRequestOutput,
+    ): Promise<Partial<typeof chatFavorites.$inferSelect>> => {
+      await db.delete(chatFavorites).where(eq(chatFavorites.userId, user.id));
+      const created = await FavoritesCreateRepository.createFavorite(
+        data,
+        user,
+        logger,
+        t,
+        defaultLocale,
+      );
+      expect(created.success).toBe(true);
+      const [row] = await db
+        .select({
+          modelSelection: chatFavorites.modelSelection,
+          imageVisionModelSelection: chatFavorites.imageVisionModelSelection,
+          videoVisionModelSelection: chatFavorites.videoVisionModelSelection,
+          audioVisionModelSelection: chatFavorites.audioVisionModelSelection,
+        })
+        .from(chatFavorites)
+        .where(
+          and(
+            eq(chatFavorites.userId, user.id),
+            eq(chatFavorites.variantId, variant.id),
+          ),
+        );
+      return row ?? {};
+    };
+
+    const echoed = await storedFor({
+      skillId,
+      modelSelection: variant.modelSelection,
+      imageVisionModelSelection: variant.imageVisionModelSelection,
+      videoVisionModelSelection: variant.videoVisionModelSelection,
+      audioVisionModelSelection: variant.audioVisionModelSelection,
+    });
+    expect(await storedFor({ skillId })).toEqual(echoed);
   });
 });
