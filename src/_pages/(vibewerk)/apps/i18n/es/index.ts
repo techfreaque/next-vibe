@@ -59,8 +59,8 @@ export const translations: typeof enTranslations = {
       done: "Gasóleo aprobado.",
     },
     handover: {
-      text: "La gestoría está esperando las cuentas.",
-      done: "El archivo para la gestoría está listo.",
+      text: "La asesoría está esperando las cuentas.",
+      done: "El archivo para la asesoría está listo.",
     },
     logHours: {
       text: "Javier estuvo 3 horas en casa de la señora Barrios.",
@@ -389,17 +389,17 @@ export const translations: typeof enTranslations = {
         },
         third: {
           title: "Vea también lo que cobran",
-          text: "Importe la nómina de la gestoría. Bruto, neto y lo pendiente de pago, mes a mes.",
+          text: "Importe la nómina de la asesoría. Bruto, neto y lo pendiente de pago, mes a mes.",
         },
       },
     },
     payroll: {
       question: "¿Cuánto cuesta su equipo al mes?",
-      answer: "La nómina de la gestoría y lo que aún tiene que pagar.",
+      answer: "La nómina de la asesoría y lo que aún tiene que pagar.",
       things: {
         first: {
           title: "Importe la nómina",
-          text: "Suba el archivo de la gestoría en vez de teclearlo. Calcular las nóminas sigue siendo cosa suya.",
+          text: "Suba el archivo de la asesoría en vez de teclearlo. Calcular las nóminas sigue siendo cosa suya.",
         },
         second: {
           title: "Vea los sueldos junto a los demás costes",

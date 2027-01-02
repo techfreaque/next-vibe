@@ -460,11 +460,11 @@ export const translations: typeof enTranslations = {
       people: {
         RATES: {
           title: "Nóminas y desplazamientos",
-          text: "La gestoría calcula las nóminas y usted las importa. {{name}} conoce la dieta y el precio por kilómetro de su país.",
+          text: "Su asesoría calcula las nóminas y usted las importa. {{name}} conoce la dieta y el precio por kilómetro de su país.",
         },
         NO_RATES: {
           title: "Nóminas y desplazamientos",
-          text: "La gestoría calcula las nóminas y usted las importa. En los viajes, apunta lo que ha gastado de verdad.",
+          text: "Su asesoría calcula las nóminas y usted las importa. En los viajes, apunta lo que ha gastado de verdad.",
         },
       },
       move: {
