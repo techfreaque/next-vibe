@@ -48,13 +48,16 @@ async function refusal(
 
 describe("refused model calls", () => {
   it("names web-search when search words come with saveTo or an invented field", async () => {
-    for (const extra of ["saveTo", "query_extra"]) {
+    for (const extra of ["saveTo", "query_extra", "size"]) {
       const message = await refusal(
         [FETCH_URL_ALIAS, WEB_SEARCH_ALIAS],
         "execute-tool",
         {
           toolName: FETCH_URL_ALIAS,
-          input: { query: "train times", [extra]: "/documents/data/" },
+          input: {
+            query: "train times",
+            [extra]: extra === "size" ? 50 : "/documents/data/",
+          },
         },
       );
       expect(message).toContain(
