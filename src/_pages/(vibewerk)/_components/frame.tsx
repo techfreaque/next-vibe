@@ -49,6 +49,9 @@ export const YOURS_ID = "your-app";
  * the shared components, so everything inside follows them.
  */
 export const THEME = cn(
+  // The apps are made for somebody at work in them. Here somebody looks over
+  // their shoulder: their small print gets the size of their text.
+  "[--text-xs:0.875rem]",
   "[--site-yours:#ffc72c] [--site-ground:#0b4350] [--site-ground-line:#2b6570] [--site-paper:#ffffff] dark:[--site-yours:#f2bb2e] dark:[--site-ground:#0c323c] dark:[--site-ground-line:#28535d] dark:[--site-paper:#eceeec]",
   "[--color-background:#fcfcfb] [--color-foreground:#191b1c] [--color-card:#ffffff] [--color-card-foreground:#191b1c] [--color-popover:#ffffff] [--color-popover-foreground:#191b1c]",
   "[--color-muted:#f2f2f0] [--color-muted-foreground:#5b6062] [--color-border:#dcddda] [--color-input:#c9cbc7]",

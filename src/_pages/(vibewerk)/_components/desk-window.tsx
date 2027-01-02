@@ -27,9 +27,10 @@ import { useCallback, useEffect, useState } from "react";
 import { scopedTranslation } from "../i18n";
 import { Window } from "./app-window";
 import type { Field } from "./fields";
-import { FollowHeight } from "./follow-height";
+import { FollowHeight, GROW_S } from "./follow-height";
 import { THEME } from "./frame";
 import { SampleStage, type SampleStart } from "./sample-company/stage";
+import { useSettled } from "./settled";
 import type { SiteApp } from "./site-app";
 import { FLOATS_FROM } from "./window-size";
 
@@ -67,12 +68,16 @@ const SIZES = {
 const MESSAGES_AT_THE_FOOT =
   "[&_ol.fixed]:top-auto [&_ol.fixed]:bottom-4 [&_ol.fixed]:left-1/2 [&_ol.fixed]:right-auto [&_ol.fixed]:-translate-x-1/2";
 
+/** The work is done: what the app offers next stands back behind that button. */
+const ONE_STRONG =
+  "[&_:is(button,a).bg-primary]:!border [&_:is(button,a).bg-primary]:!border-input [&_:is(button,a).bg-primary]:!bg-background [&_:is(button,a).bg-primary]:!text-foreground";
+
 /** The button that ends a finished job takes the focus. */
 const AWAY_ID = "desk-window-away";
 
 const FLIGHT_S = 0.42;
-/** Words and app never show at the same time: one goes before the other comes. */
-const SWAP_S = 0.14;
+/** The paper of the note gives way to the app, or comes back over it. */
+const SWAP_S = 0.16;
 
 /**
  * A note grown to the window of its app. It starts where the note lies. When
@@ -118,6 +123,7 @@ export function DeskWindow({
   const { dismiss } = useToast();
   const [finished, setFinished] = useState(false);
   const [leaving, setLeaving] = useState(false);
+  const settled = useSettled();
   const [landing, setLanding] = useState<Place>();
   // The same function every time: the stage counts on it while records change.
   const finish = useCallback((): void => setFinished(true), []);
@@ -214,11 +220,15 @@ export function DeskWindow({
             size.className,
           )}
         >
-          <FollowHeight floats={screenWidth >= FLOATS_FROM} still={still}>
+          <FollowHeight
+            floats={screenWidth >= FLOATS_FROM}
+            still={still}
+            settled={settled}
+            fixed={finished}
+          >
             <Window
               icon={<AppTile app={app} size="small" />}
               name={app.name}
-              task={"job" in start && onDone ? face : undefined}
               note={t("sample.note")}
               end={
                 <Button
@@ -239,34 +249,42 @@ export function DeskWindow({
                 start={start}
                 // A job that came from a note takes the note with it.
                 onDone={onDone && finish}
-                className="flex-auto md:min-h-64"
+                className={cn("flex-auto md:min-h-64", finished && ONE_STRONG)}
               />
-              {finished && (
-                <Div className="flex shrink-0 flex-wrap items-center justify-between gap-x-6 gap-y-3 border-t border-border bg-muted px-5 py-4 max-sm:flex-col max-sm:items-stretch max-sm:text-center">
+              {onDone && (
+                <Div className="flex min-h-24 shrink-0 items-center justify-between gap-x-4 border-t border-border bg-muted px-4 py-2 md:min-h-20 md:gap-x-6 md:px-5">
                   <P
                     aria-live="polite"
-                    className="text-xl leading-tight font-bold [font-family:'Bricolage_Grotesque_Variable',var(--font-sans)]"
+                    className={cn(
+                      "text-base/tight [font-family:'Bricolage_Grotesque_Variable',var(--font-sans)]",
+                      finished
+                        ? "font-bold md:text-xl"
+                        : "font-semibold text-muted-foreground",
+                    )}
                   >
-                    {result}
+                    {finished ? result : face}
                   </P>
-                  <Button
-                    id={AWAY_ID}
-                    onClick={leave}
-                    className="h-12 px-6 text-base font-semibold"
-                  >
-                    {finishLabel ?? t("desk.away")}
-                  </Button>
+                  {finished && (
+                    <Button
+                      id={AWAY_ID}
+                      onClick={leave}
+                      className="h-12 shrink-0 px-5 text-base font-semibold md:px-6"
+                    >
+                      {finishLabel ?? t("desk.away")}
+                    </Button>
+                  )}
                 </Div>
               )}
             </Window>
           </FollowHeight>
-          {/* The paper of the note. It covers the app until it has its full size. */}
+          {/* The paper of the note, with its words until the app is there. */}
           <MotionDiv
             initial={{ opacity: still ? 0 : 1 }}
-            animate={{ opacity: leaving && !still ? 1 : 0 }}
+            animate={{ opacity: !still && (leaving || !settled) ? 1 : 0 }}
             transition={{
               duration: still ? 0 : SWAP_S,
-              delay: leaving || still ? 0 : FLIGHT_S,
+              // First the sheet takes the size of the app.
+              delay: leaving || still ? 0 : GROW_S,
             }}
             className={cn(
               "pointer-events-none absolute inset-0 grid place-items-center overflow-hidden md:rounded-xl",
@@ -276,21 +294,12 @@ export function DeskWindow({
             {finished ? (
               <Icon icon={app.icon} className="size-1/2" />
             ) : (
-              <MotionDiv
-                initial={{ opacity: 1 }}
-                animate={{ opacity: leaving ? 1 : 0 }}
-                transition={{
-                  duration: still ? 0 : SWAP_S,
-                  delay: leaving && !still ? FLIGHT_S : 0,
-                }}
+              <Span
+                aria-hidden={true}
+                className="block p-[8%] text-[2.6rem] leading-[1.08] font-bold tracking-[-0.02em] text-balance text-[#191b1c] md:text-[5.5rem] [font-family:'Bricolage_Grotesque_Variable',var(--font-sans)]"
               >
-                <Span
-                  aria-hidden={true}
-                  className="block p-[8%] text-[2.6rem] leading-[1.08] font-bold tracking-[-0.02em] text-balance text-[#191b1c] md:text-[5.5rem] [font-family:'Bricolage_Grotesque_Variable',var(--font-sans)]"
-                >
-                  {face}
-                </Span>
-              </MotionDiv>
+                {face}
+              </Span>
             )}
           </MotionDiv>
         </MotionDiv>

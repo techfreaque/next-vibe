@@ -10,8 +10,6 @@ export interface SiteApp {
   slug: string;
   name: string;
   icon: IconKey;
-  /** What its top bar says. */
-  menus: readonly string[];
 }
 
 /** The apps behind these keys, in the order of the keys. */

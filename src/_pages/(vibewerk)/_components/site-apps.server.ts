@@ -15,7 +15,7 @@ export async function readSiteApps(
   locale: CountryLanguage,
 ): Promise<SiteApp[]> {
   const apps = await companyOwnerApps(locale);
-  return apps.flatMap(({ key, label, icon, group, sections }) =>
+  return apps.flatMap(({ key, label, icon, group }) =>
     group !== "system" && hasAppFacts(key)
       ? [
           {
@@ -23,7 +23,6 @@ export async function readSiteApps(
             slug: appSlug(key),
             name: label,
             icon,
-            menus: sections.map((section) => section.label),
           },
         ]
       : [],
