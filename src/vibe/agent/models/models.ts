@@ -1013,6 +1013,16 @@ export interface ReferenceImageLimits {
   source: string;
 }
 
+/**
+ * Provider credits a route bills per megapixel (1024x1024, rounded up, at most
+ * four) on top of creditCostPerImage, which covers the first one it renders. An
+ * edit renders at the size of its reference and also bills that reference.
+ */
+export interface MegapixelPricing {
+  extraOutput: number;
+  reference: number;
+}
+
 export interface ModelProviderConfigImageBased {
   id: ImageGenModelId;
   apiProvider: ApiProvider;
@@ -1021,6 +1031,7 @@ export interface ModelProviderConfigImageBased {
   creditCostPerImage: number;
   /** Additional provider credits for the single input image. */
   creditCostPerReferenceImage?: number;
+  megapixelPricing?: MegapixelPricing;
   /** The id this host takes for edits, where it differs from the create id. */
   editProviderModel?: string;
   /** Which image sizes this model supports (empty = no size option; undefined = all sizes) */
@@ -1377,6 +1388,7 @@ export function isModelOptionImageBased(
 export interface ModelOptionImageBased extends ModelOptionBase {
   creditCostPerImage: number;
   creditCostPerReferenceImage?: number;
+  megapixelPricing?: MegapixelPricing;
   /** The id this host takes for edits, where it differs from the create id. */
   editProviderModel?: string;
   /** Which image sizes this model supports (empty = no size option; undefined = all sizes) */

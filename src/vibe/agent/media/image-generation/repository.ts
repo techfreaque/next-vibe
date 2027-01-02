@@ -149,7 +149,7 @@ import {
   type ImageGenModelOption,
   type ImageGenModelSelection,
 } from "./models";
-import { priceImageGeneration } from "./pricing";
+import { LARGEST_BILLED_REFERENCE, priceImageGeneration } from "./pricing";
 import { getImagePromptLimit } from "./prompt-limits";
 import {
   classifyImageProviderError,
@@ -682,42 +682,6 @@ export class ImageGenerationRepository {
       });
     }
 
-    const { creditCost, catalogProviderCredits } = priceImageGeneration(
-      imageModel,
-      size,
-      data.quality,
-      Boolean(data.inputMediaUrl),
-    );
-
-    logger.debug("[ImageGen] Starting image generation", {
-      model: data.model,
-      provider: imageModel.apiProvider,
-      creditCost,
-      promptLength: data.prompt.length,
-      requestedSize: data.size,
-      size,
-      requestedAspectRatio: data.aspectRatio ?? null,
-      aspectRatio: aspectRatio ?? null,
-      aspectRatioIgnoredForEdit: ratioIgnored && Boolean(data.aspectRatio),
-    });
-
-    const balanceCheck = await checkMediaBalance(
-      user,
-      creditCost,
-      locale,
-      logger,
-      imageModel,
-      // Hold the credits until the image is billed: inside a chat turn the
-      // turn's model steps hold theirs too, so this tool never spends what
-      // they already used (prod U72o8f8EsJhBPOsA, 2026-12-06).
-      { reserve: true },
-    );
-    if (!balanceCheck.success) {
-      return balanceCheck;
-    }
-    const { tCredits, holdId, releaseHold, publicCapReservationId } =
-      balanceCheck.data;
-    let holdSettled = false;
     let referenceMs = 0;
     const referenceTiming: MediaReferenceTiming = {};
     let deliveryMs = 0;
@@ -725,6 +689,8 @@ export class ImageGenerationRepository {
     let imageProcessingMs: number | undefined;
     let storageMs: number | undefined;
     const providerAttempts: MediaProviderAttempt[] = [];
+    let holdSettled = false;
+    let releaseHold: ((settled?: boolean) => Promise<void>) | undefined;
 
     try {
       // One fixture-aware fetch per generation - carries the repeat counter for
@@ -734,6 +700,7 @@ export class ImageGenerationRepository {
       // Reference image: own storage files are read here with the caller's
       // permissions and handed over as a data URI (providers have no session,
       // so a private-thread URL 404s for them); browser uploads already are one.
+      // It is read before the price: some routes bill it by its size.
       let inputMediaUrl: string | undefined;
       let referenceSize: ImageDimensions | null = null;
       if (data.inputMediaUrl) {
@@ -755,7 +722,45 @@ export class ImageGenerationRepository {
         inputMediaUrl = mediaSourceUrl(reference.data.source);
         referenceSize = reference.data.dimensions;
       }
+      const billedReference = data.inputMediaUrl
+        ? (referenceSize ?? LARGEST_BILLED_REFERENCE)
+        : false;
 
+      const { creditCost, catalogProviderCredits } = priceImageGeneration(
+        imageModel,
+        size,
+        data.quality,
+        billedReference,
+      );
+
+      logger.debug("[ImageGen] Starting image generation", {
+        model: data.model,
+        provider: imageModel.apiProvider,
+        creditCost,
+        promptLength: data.prompt.length,
+        requestedSize: data.size,
+        size,
+        requestedAspectRatio: data.aspectRatio ?? null,
+        aspectRatio: aspectRatio ?? null,
+        aspectRatioIgnoredForEdit: ratioIgnored && Boolean(data.aspectRatio),
+      });
+
+      const balanceCheck = await checkMediaBalance(
+        user,
+        creditCost,
+        locale,
+        logger,
+        imageModel,
+        // Hold the credits until the image is billed: inside a chat turn the
+        // turn's model steps hold theirs too, so this tool never spends what
+        // they already used (prod U72o8f8EsJhBPOsA, 2026-12-06).
+        { reserve: true },
+      );
+      if (!balanceCheck.success) {
+        return balanceCheck;
+      }
+      const { tCredits, holdId, publicCapReservationId } = balanceCheck.data;
+      releaseHold = balanceCheck.data.releaseHold;
       // Same-model routes that can take over when the provider of this
       // route is DOWN or fails a polled job on its side. A remote unbottled
       // instance is another wallet and another price, never an in-flight
@@ -1201,7 +1206,7 @@ export class ImageGenerationRepository {
               imageRoute,
               size,
               data.quality,
-              Boolean(data.inputMediaUrl),
+              billedReference,
             ).catalogProviderCredits;
 
       if (!generationResult.success) {

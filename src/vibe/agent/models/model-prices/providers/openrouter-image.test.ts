@@ -67,3 +67,42 @@ describe("OpenRouter FLUX 3.1 image prices", () => {
     );
   });
 });
+
+describe("OpenRouter reference image surcharge", () => {
+  it("keeps the published price of an input image with the route", async () => {
+    const originalKey = agentEnv.OPENROUTER_API_KEY;
+    const providerModel = "qwen/qwen-image-3";
+    const fetchMock = spyOn(globalThis, "fetch")
+      .mockResolvedValueOnce(Response.json({ data: [{ id: providerModel }] }))
+      .mockResolvedValueOnce(
+        Response.json({
+          id: providerModel,
+          endpoints: [
+            {
+              provider_slug: "alibaba",
+              pricing: [
+                { billable: "input_image", unit: "image", cost_usd: 0.003 },
+                { billable: "output_image", unit: "image", cost_usd: 0.03 },
+              ],
+            },
+          ],
+        }),
+      );
+    try {
+      agentEnv.OPENROUTER_API_KEY = "test-key";
+      const result = await new OpenRouterImagePriceFetcher().fetch(
+        createEndpointLogger(false, defaultLocale),
+      );
+      expect(result.settingsUpdates).toContainEqual(
+        expect.objectContaining({
+          providerModel,
+          field: "creditCostPerReferenceImage",
+          tsLiteral: "0.3",
+        }),
+      );
+    } finally {
+      agentEnv.OPENROUTER_API_KEY = originalKey;
+      fetchMock.mockRestore();
+    }
+  });
+});

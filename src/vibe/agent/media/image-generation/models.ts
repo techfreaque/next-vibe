@@ -196,6 +196,8 @@ export const imageGenModelDefinitions: Record<
         apiProvider: ApiProvider.OPENROUTER,
         providerModel: "black-forest-labs/flux.2-max",
         creditCostPerImage: 7, // updated: 2026-03-31 from openrouter-api
+        // Black Forest Labs per-megapixel price, checked against receipts 2027-01-02.
+        megapixelPricing: { extraOutput: 3, reference: 3 },
         supportedSizes: [],
         supportedQualities: [],
       },
@@ -251,6 +253,7 @@ export const imageGenModelDefinitions: Record<
         apiProvider: ApiProvider.OPENROUTER,
         providerModel: "black-forest-labs/flux.2-klein-4b",
         creditCostPerImage: 1.4, // updated: 2026-03-31 from openrouter-api
+        megapixelPricing: { extraOutput: 0.1, reference: 0.1 }, // openrouter-api 2027-01-02 (AkashML row)
         supportedSizes: [],
         supportedQualities: [],
       },
@@ -518,6 +521,7 @@ export const imageGenModelDefinitions: Record<
         apiProvider: ApiProvider.OPENROUTER,
         providerModel: "black-forest-labs/flux.2-flex",
         creditCostPerImage: 6, // updated: 2026-03-31 from openrouter-api
+        megapixelPricing: { extraOutput: 6, reference: 6 }, // openrouter-api 2027-01-02
         supportedSizes: [],
         supportedQualities: [],
       },
@@ -559,6 +563,8 @@ export const imageGenModelDefinitions: Record<
         apiProvider: ApiProvider.OPENROUTER,
         providerModel: "black-forest-labs/flux.2-pro",
         creditCostPerImage: 3, // updated: 2026-03-31 from openrouter-api
+        // Black Forest Labs per-megapixel price, checked against receipts 2027-01-02.
+        megapixelPricing: { extraOutput: 1.5, reference: 1.5 },
         supportedSizes: [],
         supportedQualities: [],
       },
@@ -1207,6 +1213,7 @@ export const imageGenModelDefinitions: Record<
         apiProvider: ApiProvider.OPENROUTER,
         providerModel: "x-ai/grok-imagine-image-2.0",
         creditCostPerImage: 4, // updated: 2026-08-16 from openrouter-api ($0.04/image → 4 credits)
+        creditCostPerReferenceImage: 1, // updated: 2027-01-02 from openrouter-api
         supportedSizes: [],
         supportedQualities: [],
       },
@@ -1245,6 +1252,7 @@ export const imageGenModelDefinitions: Record<
         apiProvider: ApiProvider.OPENROUTER,
         providerModel: "qwen/qwen-image-3",
         creditCostPerImage: 3, // updated: 2026-08-16 from openrouter-api ($0.03/image → 3 credits)
+        creditCostPerReferenceImage: 0.3, // updated: 2027-01-02 from openrouter-api
         supportedSizes: [],
         supportedQualities: [],
       },
@@ -1329,6 +1337,7 @@ export const imageGenModelDefinitions: Record<
         apiProvider: ApiProvider.OPENROUTER,
         providerModel: "qwen/qwen-image-3-pro",
         creditCostPerImage: 4, // updated: 2026-08-16 from openrouter-api ($0.04/image → 4 credits)
+        creditCostPerReferenceImage: 0.3, // updated: 2027-01-02 from openrouter-api
         supportedSizes: [],
         supportedQualities: [],
       },
@@ -1370,6 +1379,7 @@ export const imageGenModelDefinitions: Record<
         providerModel: "bytedance-seed/seedream-5-5",
         referenceImageLimits: SEEDREAM_REFERENCE_LIMITS,
         creditCostPerImage: 2, // updated: 2026-11-13 from openrouter-api ($0.02/image, $0.035 high-res)
+        creditCostPerReferenceImage: 0.8, // updated: 2027-01-02 from openrouter-api
         supportedSizes: [],
         supportedQualities: [],
       },
@@ -2292,6 +2302,7 @@ function buildImageGenOption(
       ...base,
       creditCostPerImage: p.creditCostPerImage,
       creditCostPerReferenceImage: p.creditCostPerReferenceImage,
+      megapixelPricing: p.megapixelPricing,
       editProviderModel: p.editProviderModel,
       supportedSizes: p.supportedSizes,
       supportedQualities: p.supportedQualities,

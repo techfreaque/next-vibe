@@ -70,6 +70,8 @@ type ImageEndpoint = z.infer<typeof imageEndpointSchema>;
 
 interface ParsedImageModel {
   usdPerImage: number;
+  /** Surcharge for each input image of an edit, billed on top. */
+  usdPerReferenceImage?: number;
   /** resolution label → USD price (e.g. { "1024px": 0.15, "2048px": 0.15, "4096px": 0.33 }) */
   resolutionTiers?: Record<string, number>;
 }
@@ -221,6 +223,14 @@ function parseModelPrice(
   const reasons: string[] = [];
   for (const endpoint of endpoints) {
     const result = parseEndpointPrice(endpoint, defaultVariant);
+    if (result.ok) {
+      result.parsed.usdPerReferenceImage = endpoint.pricing.find(
+        (row) =>
+          row.billable === "input_image" &&
+          row.unit === "image" &&
+          row.cost_usd > 0,
+      )?.cost_usd;
+    }
     if (!result.ok) {
       reasons.push(`${endpoint.provider_slug}: ${result.reason}`);
       continue;
@@ -435,6 +445,16 @@ export class OpenRouterImagePriceFetcher extends PriceFetcher {
           source,
           providerModel: providerConfig.providerModel,
         });
+
+        if (parsed.usdPerReferenceImage !== undefined) {
+          settingsUpdates.push({
+            apiProvider: ApiProvider.OPENROUTER,
+            providerModel: providerConfig.providerModel,
+            field: "creditCostPerReferenceImage",
+            tsLiteral: String(this.usdToCredits(parsed.usdPerReferenceImage)),
+            source,
+          });
+        }
 
         // Emit resolution tier pricing and supportedResolutions when available
         if (parsed.resolutionTiers) {

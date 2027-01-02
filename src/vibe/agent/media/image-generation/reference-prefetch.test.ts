@@ -170,7 +170,7 @@ describe("image generation reference links", () => {
     expect(provider).not.toHaveBeenCalled();
     expect(calls.map((call) => call.url)).toEqual([LOOKASIDE]);
     expect(deduct).not.toHaveBeenCalled();
-    expect(releaseCalls).toEqual([false]);
+    expect(releaseCalls).toEqual([]);
     expect(takeMediaToolTiming({ threadId: undefined, callerToolCallId: callerToolCallId })).toMatchObject({
       tool: "generate_image",
       referenceMs: expect.any(Number),
@@ -251,7 +251,7 @@ describe("image generation reference links", () => {
     });
     expect(provider).not.toHaveBeenCalled();
     expect(deduct).not.toHaveBeenCalled();
-    expect(releaseCalls).toEqual([false]);
+    expect(releaseCalls).toEqual([]);
   });
 
   it("follows og:image on an HTML share page and sends the image bytes to the provider", async () => {
@@ -306,7 +306,7 @@ describe("image generation reference links", () => {
     expect(calls.map((call) => call.url)).toEqual([LOOKASIDE, SIGNED_CDN]);
     expect(provider).not.toHaveBeenCalled();
     expect(deduct).not.toHaveBeenCalled();
-    expect(releaseCalls).toEqual([false]);
+    expect(releaseCalls).toEqual([]);
   });
 
   it("sends a fetchable third-party image to the provider as bytes", async () => {
@@ -391,7 +391,7 @@ describe("image generation reference links", () => {
     expect(calls.map((call) => call.url)).toEqual([PROVIDER_IMAGE]);
   });
 
-  it("refuses a truncated raster after prefetch and releases the hold", async () => {
+  it("refuses a truncated raster after prefetch without holding credits", async () => {
     const jpeg = await sharp({
       create: { width: 128, height: 128, channels: 3, background: "#fff" },
     })
@@ -410,7 +410,7 @@ describe("image generation reference links", () => {
     expect(calls.map((call) => call.url)).toEqual([SIGNED_CDN]);
     expect(provider).not.toHaveBeenCalled();
     expect(deduct).not.toHaveBeenCalled();
-    expect(releaseCalls).toEqual([false]);
+    expect(releaseCalls).toEqual([]);
   });
 
   it("refuses private, metadata and redirect-to-metadata links before any fetch of them", async () => {
