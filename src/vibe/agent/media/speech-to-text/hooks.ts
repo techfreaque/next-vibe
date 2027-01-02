@@ -36,6 +36,7 @@ import {
   type DirectRecordingResult,
   finishDirectRecording,
   isBelowMinimumRecordingDuration,
+  isMutedThroughout,
   type MicrophoneTrackEnd,
   MIN_STT_AUDIO_BYTES,
   preferredRecordingMimeType,
@@ -822,7 +823,9 @@ export function useEdenAISpeech({
         return t("hooks.stt.microphone-silent");
       }
       logger.warn("STT: Recording too short - discarded", context);
-      return t("hooks.stt.audio-not-captured");
+      return shortRecording === "muted-input"
+        ? t("hooks.stt.microphone-silent")
+        : t("hooks.stt.audio-not-captured");
     },
     [logger, t],
   );
@@ -851,6 +854,7 @@ export function useEdenAISpeech({
       cleanup();
 
       if (
+        isMutedThroughout(shortRecordingEvidence) ||
         isBelowMinimumRecordingDuration(
           shortRecordingEvidence.recordingDurationMs,
         ) ||
@@ -1460,6 +1464,7 @@ export function useEdenAISpeech({
                 onError?.(message, { errorName: null, alreadyLogged: true });
               },
               shortRecordingEvidence.recordingDurationMs,
+              isMutedThroughout(shortRecordingEvidence),
             ),
           );
         };

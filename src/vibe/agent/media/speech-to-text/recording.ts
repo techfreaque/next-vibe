@@ -60,8 +60,10 @@ export function finishDirectRecording(
   file: File,
   reportTooShort: () => void,
   recordingDurationMs: number | null = null,
+  mutedThroughout = false,
 ): DirectRecordingResult {
   if (
+    mutedThroughout ||
     file.size < MIN_STT_AUDIO_BYTES ||
     isBelowMinimumRecordingDuration(recordingDurationMs)
   ) {
@@ -123,13 +125,21 @@ export const STT_SILENT_INPUT_MIN_SAMPLES = 10;
  * the complete answer. "silent-input": a live, unmuted track whose every
  * analyser frame read digital silence, so the device (OS privacy block,
  * mute switch, dead input) sent zeros and the user is told to check exactly
- * that. "no-audio": anything else (a longer press with some signal, an ended
- * or muted track, a missing start time or level); it stays a warning with
- * this evidence.
+ * that. "muted-input": the browser itself reports the live track as muted and
+ * no frame carried signal; the user is told the same, and it stays a warning.
+ * "no-audio": anything else (a longer press with some signal, an ended track,
+ * a missing start time or level); it stays a warning with this evidence.
  */
 export function classifyShortRecording(
   evidence: ShortRecordingEvidence,
-): "tap" | "silent-input" | "no-audio" {
+): "tap" | "silent-input" | "muted-input" | "no-audio" {
+  if (
+    evidence.trackReadyState === "live" &&
+    evidence.trackMuted === true &&
+    (evidence.inputPeakRms ?? 0) < STT_DIGITAL_SILENCE_RMS
+  ) {
+    return "muted-input";
+  }
   const liveUnmuted =
     evidence.trackReadyState === "live" && evidence.trackMuted === false;
   if (
@@ -149,6 +159,20 @@ export function classifyShortRecording(
     return "silent-input";
   }
   return "no-audio";
+}
+
+/**
+ * True when the browser reports the track muted and enough analyser frames all
+ * read digital silence: such a recording is never uploaded at any length, since
+ * a provider bills it and may invent words for it. Without a level reading the
+ * mute can have started just before the stop, so the audio is kept.
+ */
+export function isMutedThroughout(evidence: ShortRecordingEvidence): boolean {
+  return (
+    classifyShortRecording(evidence) === "muted-input" &&
+    typeof evidence.inputPeakRms === "number" &&
+    (evidence.inputLevelSamples ?? 0) >= STT_SILENT_INPUT_MIN_SAMPLES
+  );
 }
 
 /** The parts of an AudioContext the tap start needs (tests pass a fake). */

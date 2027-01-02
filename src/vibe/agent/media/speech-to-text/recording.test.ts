@@ -4,6 +4,7 @@ import { MIN_STT_AUDIO_DURATION_MS } from "./audio-container";
 import {
   classifyShortRecording,
   finishDirectRecording,
+  isMutedThroughout,
   MIN_STT_AUDIO_BYTES,
   preferredRecordingMimeType,
   sealRecordedChunk,
@@ -95,7 +96,6 @@ it("counts a sub-second press on a live, unmuted microphone as a tap", () => {
 
 it.each([
   ["a press of one second or more", STT_TAP_MAX_MS, "live", false],
-  ["a muted microphone", 200, "live", true],
   ["an ended microphone track", 200, "ended", false],
   ["an unknown start time", null, "live", false],
   ["an unknown track state", 200, null, null],
@@ -129,7 +129,7 @@ it.each([
   ["a quiet room noise floor", 0.0004, 140, "live", false],
   ["too few analyser frames", 0, STT_SILENT_INPUT_MIN_SAMPLES - 1, "live", false],
   ["no level read at all", null, 0, "live", false],
-  ["a muted track", 0, 140, "live", true],
+  ["a muted track that carried signal", 0.0004, 140, "live", true],
   ["an ended track", 0, 140, "ended", false],
 ] as const)(
   "keeps %s as a device warning",
@@ -145,6 +145,46 @@ it.each([
     ).toBe("no-audio");
   },
 );
+
+it.each([
+  // prod eVS8R2hhwunaDqUG: 3 s press, browser-muted track, 865 bytes.
+  ["a silent press", 3017, 0, 178],
+  ["a short press", 200, 0, 12],
+  ["a press without a level", 2000, null, 0],
+] as const)(
+  "names a muted microphone after %s",
+  (_label, recordingDurationMs, inputPeakRms, inputLevelSamples) => {
+    expect(
+      classifyShortRecording({
+        recordingDurationMs,
+        trackReadyState: "live",
+        trackMuted: true,
+        inputPeakRms,
+        inputLevelSamples,
+      }),
+    ).toBe("muted-input");
+  },
+);
+
+it("never uploads a recording the browser reports muted and silent throughout", () => {
+  const evidence = {
+    recordingDurationMs: 7000,
+    trackReadyState: "live",
+    trackMuted: true,
+    inputPeakRms: 0,
+    inputLevelSamples: 400,
+  };
+  expect(isMutedThroughout(evidence)).toBe(true);
+  expect(isMutedThroughout({ ...evidence, inputPeakRms: 0.02 })).toBe(false);
+  expect(isMutedThroughout({ ...evidence, inputPeakRms: null })).toBe(false);
+  expect(isMutedThroughout({ ...evidence, trackMuted: false })).toBe(false);
+  const reportDiscarded = mock(() => undefined);
+  const file = new File([new Uint8Array(4 * MIN_STT_AUDIO_BYTES)], "a.webm");
+  expect(finishDirectRecording(file, reportDiscarded, 7000, true)).toEqual({
+    status: "too-short",
+  });
+  expect(reportDiscarded).toHaveBeenCalledTimes(1);
+});
 
 it("still counts a sub-second silent press as a tap", () => {
   expect(
