@@ -81,7 +81,19 @@ export function Tooltip(props: TooltipRootProps): React.JSX.Element {
 
 export function TooltipTrigger(props: TooltipTriggerProps): React.JSX.Element {
   const triggerRef = React.useContext(TooltipTriggerRefContext);
-  return <TooltipPrimitive.Trigger {...props} ref={triggerRef} />;
+  return (
+    <TooltipPrimitive.Trigger
+      {...props}
+      ref={triggerRef}
+      // A dialog that opens puts the focus on its first button. That is nobody
+      // asking for help, so only focus from the keyboard opens the tooltip.
+      onFocus={(event) => {
+        if (!event.currentTarget.matches(":focus-visible")) {
+          event.preventDefault();
+        }
+      }}
+    />
+  );
 }
 
 /** Mounted inside the content, so it listens only while the tooltip is open. */
