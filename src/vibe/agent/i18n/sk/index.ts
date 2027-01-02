@@ -2,6 +2,8 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   media: {
+    remotePrivateAddress:
+      "Táto adresa je súkromná alebo lokálna, preto sa súbor nepodarilo načítať. Pošli verejný odkaz alebo nahraj súbor.",
     remoteHostUnknown:
       "Stránka {{host}} neexistuje, preto sa súbor nepodarilo načítať. Skontroluj odkaz.",
     remoteImageMissing:

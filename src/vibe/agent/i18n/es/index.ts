@@ -2,6 +2,8 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   media: {
+    remotePrivateAddress:
+      "Esta dirección es privada o local, por eso no se pudo cargar el archivo. Envía un enlace público o sube el archivo.",
     remoteHostUnknown:
       "El sitio {{host}} no existe, por eso no se pudo cargar el archivo. Revisa el enlace.",
     remoteImageMissing:

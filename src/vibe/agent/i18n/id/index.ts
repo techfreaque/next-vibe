@@ -2,6 +2,8 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   media: {
+    remotePrivateAddress:
+      "Alamat ini privat atau lokal, jadi file tidak bisa dimuat. Kirim tautan publik atau unggah filenya.",
     remoteHostUnknown:
       "Situs {{host}} tidak ada, jadi file tidak bisa dimuat. Periksa tautannya.",
     remoteImageMissing:

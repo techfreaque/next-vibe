@@ -8,6 +8,7 @@ import { MAX_UPLOAD_BYTES } from "next-vibe/core/route/body-limit";
 import { combineAbortSignals } from "next-vibe/core/utils/combine-abort-signals";
 import {
   fetchPublicUrl,
+  PRIVATE_ADDRESS_REFUSAL,
   UNKNOWN_HOST_REFUSAL,
 } from "next-vibe/core/utils/ssrf-guard";
 import type { EndpointLogger } from "next-vibe/logger/types";
@@ -103,6 +104,7 @@ export function visionDownloadFailureEvidence(
   byteLength: number | undefined;
   declaredByteLength: number | undefined;
   elapsedMs: number | undefined;
+  policyReason: string | undefined;
 } {
   return {
     disposition: evidence.disposition,
@@ -117,6 +119,8 @@ export function visionDownloadFailureEvidence(
     byteLength: evidence.byteLength,
     declaredByteLength: evidence.declaredByteLength,
     elapsedMs: evidence.elapsedMs,
+    // The guard's own fixed sentence, no address in it.
+    policyReason: evidence.policyReason,
   };
 }
 
@@ -130,6 +134,9 @@ export function visionDownloadFailureMessage(
     (evidence.status === 401 || evidence.status === 403)
   ) {
     return scopedTranslation.scopedT(locale).t("media.remoteAccessDenied");
+  }
+  if (evidence.policyReason === PRIVATE_ADDRESS_REFUSAL) {
+    return scopedTranslation.scopedT(locale).t("media.remotePrivateAddress");
   }
   if (evidence.policyReason === UNKNOWN_HOST_REFUSAL && evidence.host) {
     return scopedTranslation

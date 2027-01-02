@@ -1,6 +1,9 @@
 import { expect, it } from "bun:test";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
-import { UNKNOWN_HOST_REFUSAL } from "next-vibe/core/utils/ssrf-guard";
+import {
+  PRIVATE_ADDRESS_REFUSAL,
+  UNKNOWN_HOST_REFUSAL,
+} from "next-vibe/core/utils/ssrf-guard";
 
 import { scopedTranslation } from "../../i18n";
 import { visionDownloadFailureMessage } from "./fixture-download";
@@ -24,4 +27,11 @@ it("names a website that does not exist, and keeps other refusals general", () =
       defaultLocale,
     ),
   ).toBe(fallback);
+  expect(
+    visionDownloadFailureMessage(
+      { ...refusal, policyReason: PRIVATE_ADDRESS_REFUSAL },
+      fallback,
+      defaultLocale,
+    ),
+  ).toBe(t("media.remotePrivateAddress"));
 });

@@ -1,5 +1,7 @@
 export const translations = {
   media: {
+    remotePrivateAddress:
+      "This address is private or local, so the file could not be loaded. Send a public link or upload the file.",
     remoteHostUnknown:
       "The website {{host}} does not exist, so the file could not be loaded. Check the link.",
     remoteImageMissing:
