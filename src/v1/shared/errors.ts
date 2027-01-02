@@ -6,11 +6,15 @@
 
 import { APICallError, RetryError, StreamProviderError } from "ai";
 import {
+  classifyRouteRefusal,
   isModelFamilyPause,
   isProviderPolicyUnavailable,
   isUnsupportedModelRoute,
 } from "next-vibe/agent/ai-stream/providers/routing/content-refusal-failover";
-import { isProviderFailureLogged } from "next-vibe/agent/ai-stream/providers/wire/provider-failure-receipt";
+import {
+  isProviderFailureLogged,
+  pendingProviderReceiptKey,
+} from "next-vibe/agent/ai-stream/providers/wire/provider-failure-receipt";
 import { OVERLOADED_MODEL_CODES } from "next-vibe/agent/ai-stream/providers/wire/upstream-error";
 import {
   PROVIDER_REQUEST_CONTEXT_CODE,
@@ -125,13 +129,17 @@ function findApiCallError(error: Error | undefined): APICallError | undefined {
 export function upstreamFailureReceipt(error: Error | undefined): {
   logged: boolean;
   requestId: string | null;
+  /** Receipt the provider's wrapper holds for a further try of its host. */
+  pendingKey?: string;
 } {
+  const pendingKey = pendingProviderReceiptKey(error);
   const apiError = findApiCallError(error);
   return {
     logged: isProviderFailureLogged(error),
     requestId: apiError
       ? upstreamHttpAttempt(apiError).providerRequestId
       : null,
+    ...(pendingKey === undefined ? {} : { pendingKey }),
   };
 }
 
@@ -196,6 +204,9 @@ export function extractUpstreamRateLimit(
 export const UPSTREAM_PROVIDER_POLICY_UNAVAILABLE =
   "upstream_provider_policy_unavailable";
 
+/** No answer at all: connection refused or reset, DNS, TLS, timeout. */
+export const UPSTREAM_UNREACHABLE = "upstream_unreachable";
+
 /**
  * Content-free class of an upstream failure for the outcome log:
  * Preserve provider HTTP statuses and busy signals from inside a stream.
@@ -217,6 +228,10 @@ export function upstreamErrorClass(error: Error | undefined): string {
   }
   if (apiError?.statusCode !== undefined) {
     return `upstream_http_${apiError.statusCode}`;
+  }
+  const lost = apiError ?? error;
+  if (lost && classifyRouteRefusal(lost) === "provider-unreachable") {
+    return UPSTREAM_UNREACHABLE;
   }
   if (StreamProviderError.isInstance(error)) {
     const status =

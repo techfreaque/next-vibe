@@ -26,6 +26,7 @@ import { takeRunCodeTurnTiming } from "../../../tools/run-code/turn-timing-evide
 import { takeWebSearchTurnTiming } from "../../../tools/web-search/turn-timing-evidence";
 import type { ChatModelId } from "../../models";
 import { recordRouteWait } from "../../providers/routing/route-speed";
+import { recordRouteOutput } from "../../providers/routing/route-stall-breaker";
 import type {
   ProviderGateRelease,
   ProviderResponseTiming,
@@ -407,6 +408,11 @@ export class TurnTiming {
             );
           }
           if (attempt.apiProvider && attempt.providerModel) {
+            recordRouteOutput(
+              attempt.apiProvider,
+              attempt.providerModel,
+              receivedAtMs - attempt.sentAtMs,
+            );
             recordRouteWait(
               {
                 apiProvider: attempt.apiProvider,

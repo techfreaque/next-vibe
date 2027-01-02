@@ -323,6 +323,8 @@ const RETRY_ARRIVAL_GRACE_MS = 65_000;
 
 /** One failed NanoGPT attempt: its full log row and the part kept per retry. */
 interface FailedAttempt {
+  /** Key of the receipt held for the SDK's retry. */
+  receiptKey?: string;
   metadata: { [key: string]: LoggerMetadata };
   shapeKey?: string;
   emptyGateway?: boolean;
@@ -1008,12 +1010,13 @@ export function createNanoGPT(
       recovered = false,
     ): void => {
       clearTimeout(retryArrivalTimer);
-      forgetPendingProviderReceipt(attempt.summary.providerRequestId);
+      forgetPendingProviderReceipt(attempt.receiptKey);
       logRequestOutcome(attempt, heldFailures, ending, recovered);
       heldFailures = [];
     };
     /**
-     * Logs the failure now (returns true) or holds it for the SDK's retry.
+     * Logs the failure now, or holds it for the SDK's retry and returns the
+     * key of that receipt.
      * A logged failure's response carries the receipt mark, so the chat
      * loop's error part for it is info (one provider event, one error row).
      */
@@ -1021,7 +1024,7 @@ export function createNanoGPT(
       attempt: FailedAttempt,
       retried: boolean,
       signal: AbortSignal | null | undefined,
-    ): boolean => {
+    ): string | undefined => {
       // The raw replacement makes one request. It returns its own receipt
       // before the caller records the failover outcome.
       if (requestKind === "route-failover" || !retried || signal?.aborted) {
@@ -1029,11 +1032,11 @@ export function createNanoGPT(
           attempt,
           signal?.aborted ? "request-aborted" : "not-retried",
         );
-        return true;
+        return undefined;
       }
       if (heldFailures.length + 1 >= SDK_ATTEMPTS_PER_REQUEST) {
         logFailedRequest(attempt, "retries-exhausted");
-        return true;
+        return undefined;
       }
       heldFailures.push(attempt);
       clearTimeout(retryArrivalTimer);
@@ -1048,7 +1051,7 @@ export function createNanoGPT(
       retryArrivalTimer = arrivalTimer;
       // The chat's route failover may take this request over before the SDK
       // retries it: it then settles the receipt with its real outcome.
-      registerPendingProviderReceipt(
+      attempt.receiptKey = registerPendingProviderReceipt(
         attempt.summary.providerRequestId,
         ({ recovered }) => {
           if (heldFailures.at(-1) === attempt) {
@@ -1073,7 +1076,7 @@ export function createNanoGPT(
         },
         { once: true },
       );
-      return false;
+      return attempt.receiptKey;
     };
     return async (
       input: RequestInfo | URL,
@@ -1385,7 +1388,7 @@ export function createNanoGPT(
           }
           // The supplier can reject several SDK attempts for the same model.
           // Keep the request and retry evidence outside the outage fingerprint.
-          const unavailableLogged = holdOrLogFailure(
+          const unavailableReceipt = holdOrLogFailure(
             {
               summary: {
                 ...gatewayTiming,
@@ -1421,11 +1424,14 @@ export function createNanoGPT(
             response,
             upstreamError,
           );
-          if (unavailableLogged) {
+          if (unavailableReceipt === undefined) {
             return markResponseFailureLogged(unavailableResponse);
           }
           // A route failover can finish before the SDK retry's receipt flushes.
-          unavailableResponse.headers.set(PROVIDER_FAILURE_PENDING_HEADER, "1");
+          unavailableResponse.headers.set(
+            PROVIDER_FAILURE_PENDING_HEADER,
+            unavailableReceipt,
+          );
           return unavailableResponse;
         }
         const spendCap =
@@ -1797,7 +1803,7 @@ export function createNanoGPT(
             },
           );
         }
-        const failureLogged = holdOrLogFailure(
+        const pendingReceipt = holdOrLogFailure(
           {
             shapeKey: emptyShapeKey,
             emptyGateway,
@@ -1888,10 +1894,10 @@ export function createNanoGPT(
           errorResponse.headers.delete("content-length");
         }
         errorResponse.headers.set(
-          failureLogged
+          pendingReceipt === undefined
             ? PROVIDER_FAILURE_LOGGED_HEADER
             : PROVIDER_FAILURE_PENDING_HEADER,
-          "1",
+          pendingReceipt ?? "1",
         );
         if (repeatedEmptyResponse || repeatedBareGateway502) {
           const headers = new Headers(errorResponse.headers);

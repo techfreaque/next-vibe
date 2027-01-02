@@ -125,7 +125,7 @@ describe("content-policy failover", () => {
     expect(outcomes).toMatchObject([{ ending, recovered: ending === "recovered" }]);
   });
 
-  it("uses an alternate after NanoGPT exhausts its bare gateway retry", async () => {
+  it("asks the alternate at once when NanoGPT answers with a bare gateway 502", async () => {
     const logger = createEndpointLogger(false, "en-US");
     const send = mock(async () =>
       new Response("", {
@@ -153,7 +153,7 @@ describe("content-policy failover", () => {
 
     try {
       expect(await streamText({ model, prompt: "Offline fixture" }).text).toBe("alternate");
-      expect(send).toHaveBeenCalledTimes(2);
+      expect(send).toHaveBeenCalledTimes(1);
       expect(alternate.calls).toBe(1);
       expect(outcomes).toMatchObject([
         { kind: "provider-unreachable", recovered: true },
@@ -520,8 +520,43 @@ describe("content-policy failover", () => {
     ]);
   });
 
-  it("keeps every other error on the route (the SDK retries it there)", async () => {
-    const busy = apiError(503, JSON.stringify({ error: { code: "busy" } }));
+  it.each([401, 402, 408, 429, 500, 502, 503, 504, 524])(
+    "sends the request to the next host on an unnamed %i",
+    async (status) => {
+      for (const body of ["", "<html>", '{"error":{"message":"down","code":1}}']) {
+        const model = withContentRefusalFailover(
+          fakeModel("first", [apiError(status, body)]),
+          async () => ({ model: fakeModel("alt", []), onFailover: () => undefined }),
+        );
+        expect(await readParts(model)).toEqual([
+          { type: "text-delta", id: "alt", delta: "alt" },
+        ]);
+      }
+    },
+  );
+
+  it("reads a lost connection and a host's timeout as its failure, a stop never", () => {
+    const refusedConnection = new APICallError({
+      message: "Cannot connect to API: Unable to connect",
+      url: "https://example.com/v1/chat/completions",
+      requestBodyValues: {},
+      isRetryable: true,
+    });
+    for (const error of [
+      refusedConnection,
+      new TypeError("fetch failed"),
+      new DOMException("The operation timed out.", "TimeoutError"),
+    ]) {
+      expect(classifyRouteRefusal(error)).toBe("provider-unreachable");
+    }
+    expect(
+      classifyRouteRefusal(new DOMException("Stopped", "AbortError")),
+    ).toBeNull();
+    expect(classifyRouteRefusal(new Error("our own bug"))).toBeNull();
+  });
+
+  it("keeps a wrong request on the route", async () => {
+    const busy = apiError(400, JSON.stringify({ error: { code: "context_length_exceeded" } }));
     const nano = fakeModel("nano", [busy]);
     let resolved = 0;
     const model = withContentRefusalFailover(nano, async () => {

@@ -54,6 +54,7 @@ import {
   classifyRouteRefusalPart,
   type ContentRefusalFailoverTarget,
   endsOnContentRefusal,
+  isHostFailure,
   type RouteRefusalKind,
   type RouteRefusalOutcome,
   withContentRefusalFailover,
@@ -68,6 +69,8 @@ import {
   isRouteStalled,
   type ProviderFamilyHold,
   type ProviderModelHold,
+  recordRouteStall,
+  routeStallRequester,
 } from "../../providers/routing/route-stall-breaker";
 import {
   compareRouteMargin,
@@ -80,7 +83,7 @@ import {
   isProviderRequestFailureLogged,
   markProviderFailureLogged,
   markProviderRequestFailureLogged,
-  PROVIDER_FAILURE_PENDING_HEADER,
+  pendingProviderReceiptKey,
   settlePendingProviderReceipt,
 } from "../../providers/wire/provider-failure-receipt";
 import type { AiStreamT } from "../../stream/i18n";
@@ -111,6 +114,8 @@ interface RouteRefusalContext {
   readonly timing?: TurnTiming;
   /** The route whose price the person sees; the refused one if absent. */
   readonly shownPrice?: ChatModelOption;
+  /** Hosts that failed this request before the refused one. */
+  readonly tried?: readonly ChatModelOption[];
 }
 
 /**
@@ -126,6 +131,18 @@ export async function nextRouteAfter(
   requiredInputs: boolean | readonly Modality[] = false,
   shown = failed,
   inputTokens?: number,
+  {
+    tried = [],
+    keepsMargin = false,
+    logger,
+  }: {
+    /** Hosts that failed this request before `failed`. */
+    tried?: readonly ChatModelOption[];
+    /** Only a host that keeps TARGET_NET_MARGIN at the price shown. */
+    keepsMargin?: boolean;
+    /** Names a host passed over for its margin. */
+    logger?: EndpointLogger;
+  } = {},
 ): Promise<ChatModelOption | undefined> {
   const modalities: readonly Modality[] =
     requiredInputs === true ? ["image"] : requiredInputs || [];
@@ -134,6 +151,7 @@ export async function nextRouteAfter(
   const isUnsuitable = (option: ChatModelOption): boolean =>
     (option.apiProvider === failed.apiProvider &&
       (!ended || option.providerModel === failed.providerModel)) ||
+    tried.some((host) => host.apiProvider === option.apiProvider) ||
     (inputTokens !== undefined &&
       !promptFitsContextWindow(
         inputTokens,
@@ -144,7 +162,8 @@ export async function nextRouteAfter(
     isRouteStalled(option, undefined, threadId ?? undefined) ||
     isQuotaRouteShort(option, null);
   const tokens = routingTokens(inputTokens);
-  return findChatModelRouteForUser(
+  // Hosts that keep the margin come first: a first one below it is the last.
+  const next = findChatModelRouteForUser(
     failed.id,
     user,
     availability,
@@ -152,6 +171,21 @@ export async function nextRouteAfter(
     compareRouteRequestCost(tokens),
     compareRouteMargin(shown, tokens),
   );
+  if (next && keepsMargin && !keepsMarginAtShownPrice(next, shown, tokens)) {
+    logger?.warn(
+      "[Route failover] Next host not asked: below our margin at the price shown",
+      {
+        model: failed.id,
+        failedProvider: failed.apiProvider,
+        skippedProvider: next.apiProvider,
+        skippedProviderModel: next.providerModel,
+        shownProvider: shown.apiProvider,
+        threadId,
+      },
+    );
+    return undefined;
+  }
+  return next;
 }
 
 /**
@@ -205,7 +239,7 @@ export async function resolveRouteRefusalFailover(
   if (kind === "content-policy" && endsOnContentRefusal(refused)) {
     return undefined;
   }
-  const { user, logger, threadId, source } = context;
+  const { user, logger, threadId, source, tried = [] } = context;
   const requiredInputs = new Set<Modality>();
   for (const message of options?.prompt ?? []) {
     if (!Array.isArray(message.content)) {
@@ -234,6 +268,7 @@ export async function resolveRouteRefusalFailover(
     [...requiredInputs],
     shown,
     inputTokens,
+    { tried, keepsMargin: isHostFailure(kind), logger },
   );
   if (!next) {
     logger.info("[AI Stream] Route refusal: no other route", {
@@ -258,8 +293,25 @@ export async function resolveRouteRefusalFailover(
   if (nextModel.specificationVersion !== "v4") {
     return undefined;
   }
+  // The next host may be down too: its own wrapper asks the one after it. It
+  // can move before this host is reported as serving, so its report waits.
+  let serving = false;
+  const reportsAfter: Array<() => void> = [];
+  const model = withRouteRefusalFailover(
+    nextModel,
+    next,
+    { ...context, shownPrice: shown, tried: [...tried, refused] },
+    (later, laterProvider) => {
+      const report = (): void => onServing(later, laterProvider);
+      if (serving) {
+        report();
+      } else {
+        reportsAfter.push(report);
+      }
+    },
+  );
   return {
-    model: nextModel,
+    model,
     maxOutputTokens: next.maxOutputTokens,
     sameHostFirst: !keepsMarginAtShownPrice(
       next,
@@ -277,7 +329,26 @@ export async function resolveRouteRefusalFailover(
         servingProviderModel: next.providerModel,
         threadId,
       });
+      const requester = threadId ?? routeStallRequester(logger);
+      if (
+        isHostFailure(kind) &&
+        // One prompt can come back empty from a host that serves every other.
+        kind !== "upstream-empty-response" &&
+        // Without a requester one failed request would hold it for everyone.
+        requester !== undefined &&
+        !isRouteStalled(refused, undefined, requester)
+      ) {
+        // The person's next message starts on a host that answers.
+        recordRouteStall(refused.apiProvider, refused.providerModel, {
+          kind: "provider-unavailable",
+          requester,
+        });
+      }
+      serving = true;
       onServing(next, provider);
+      for (const report of reportsAfter.splice(0)) {
+        report();
+      }
     },
   };
 }
@@ -340,24 +411,15 @@ export function logRouteRefusalOutcome(
         : null,
     },
   };
+  const pendingReceipt = pendingProviderReceiptKey(outcome.error);
   const providerReceiptPending =
-    outcome.kind === "upstream-overloaded" &&
-    refused.apiProvider === ApiProvider.NANO_GPT &&
-    APICallError.isInstance(outcome.error) &&
-    outcome.error.responseHeaders?.[PROVIDER_FAILURE_PENDING_HEADER] === "1";
-  if (
-    outcome.ending !== "no-other-route" &&
-    (refused.apiProvider === ApiProvider.NANO_GPT ||
-      refused.apiProvider === ApiProvider.OPENUNCENSORED) &&
-    APICallError.isInstance(outcome.error) &&
-    outcome.error.responseHeaders?.[PROVIDER_FAILURE_PENDING_HEADER] === "1"
-  ) {
+    pendingReceipt !== undefined && isHostFailure(outcome.kind);
+  if (outcome.ending !== "no-other-route") {
     // Only an alternate route takes the receipt over. With no alternate,
     // the SDK can still retry and the provider records whether it succeeded.
-    settlePendingProviderReceipt(
-      upstreamHttpAttempt(outcome.error).providerRequestId,
-      { recovered: outcome.recovered },
-    );
+    settlePendingProviderReceipt(pendingReceipt, {
+      recovered: outcome.recovered,
+    });
   }
   const refusedFailureLogged = isProviderFailureLogged(outcome.error);
   const replacement = outcome.replacementStream;
@@ -406,6 +468,7 @@ export function logRouteRefusalOutcome(
       outcome.kind === "model-unavailable" ||
       outcome.kind === "request-rejected" ||
       outcome.kind === "upstream-overloaded" ||
+      outcome.kind === "provider-unreachable" ||
       outcome.kind === "answer-interrupted" ||
       outcome.kind === "upstream-empty-response") &&
     outcome.ending === "next-route-failed" &&
@@ -444,12 +507,14 @@ export function logRouteRefusalOutcome(
   // same request a second, contradicting error row (prod 2026-12-18 04:19,
   // UZctLj2k3qGcI-em next to wewZA15oJ9m8jY0n: NanoGPT 503
   // all_fallbacks_failed, recovered by the SDK retry 2.4 s later).
-  // Only routes whose provider writes that receipt: elsewhere this row is the
-  // failure's only record and stays an error.
+  // OpenRouter and the other routes outside `hasRouteRefusalFailover` report
+  // a request that stays unanswered through the turn's own error row.
+  // Elsewhere this row is the failure's only record and stays an error.
   if (
     outcome.ending === "no-other-route" &&
     outcome.sdkRetries === true &&
-    PROVIDERS_WITH_RETRY_RECEIPTS.has(refused.apiProvider)
+    (PROVIDERS_WITH_RETRY_RECEIPTS.has(refused.apiProvider) ||
+      !hasRouteRefusalFailover(refused))
   ) {
     context.logger.info(
       "[Route failover] No other route: the same route is retried",
@@ -641,7 +706,7 @@ const RESENDS_ITSELF: ReadonlySet<ApiProvider> = new Set([
   ApiProvider.UNCENSORED_AI,
 ]);
 
-/** Routes whose refusals go through `withRouteRefusalFailover`. */
+/** Routes whose content refusals go to the model's next route as well. */
 export function hasRouteRefusalFailover(
   route: Pick<ChatModelOption, "apiProvider">,
 ): boolean {
@@ -668,11 +733,10 @@ export function isLoggedUncensoredRouteFilter(
 }
 
 /**
- * Wrap SDK routes for explicit lifecycle refusals. NanoGPT, Gab AI, Venice,
- * AI/ML API and compute.cheap also handle temporary and content refusals. AI/ML API fails
- * over by HTTP status (402, 429, 5xx), a network failure or a model refusal
- * before any output (the `refusal` field, surfaced as a content-filter
- * finish); compute.cheap the same way plus 401/403 (key or balance refused).
+ * Wrap a route's model so that a host that fails before the first word hands
+ * the request to the model's next host, and that one to the host after it.
+ * Every provider's failures count (`classifyRouteRefusal`). A content refusal
+ * moves once, and only from the routes of `hasRouteRefusalFailover`.
  */
 export function withRouteRefusalFailover(
   routeModel: LanguageModelV4,
@@ -680,7 +744,8 @@ export function withRouteRefusalFailover(
   context: RouteRefusalContext,
   onServing: (next: ChatModelOption, provider: RouteProvider) => void,
 ): LanguageModelV4 {
-  const handlesOtherRefusals = hasRouteRefusalFailover(refused);
+  const firstHost = !context.tried?.length;
+  const movesContentRefusals = firstHost && hasRouteRefusalFailover(refused);
   const continuesOnItsOwn =
     nanoGptHasRouteFailover(routeModel) ||
     openUncensoredHasRouteFailover(routeModel);
@@ -735,17 +800,16 @@ export function withRouteRefusalFailover(
       ) {
         return "model-unavailable";
       }
-      if (!handlesOtherRefusals) {
+      if (!continuesBrokenAnswers(refused)) {
         return null;
       }
-      switch (refused.apiProvider) {
-        case ApiProvider.AIMLAPI:
-          return classifyAimlApiRouteRefusal(error);
-        case ApiProvider.COMPUTE_CHEAP:
-          return classifyComputeCheapRouteRefusal(error);
-        default:
-          return classifyRouteRefusal(error);
-      }
+      const kind =
+        refused.apiProvider === ApiProvider.AIMLAPI
+          ? classifyAimlApiRouteRefusal(error)
+          : refused.apiProvider === ApiProvider.COMPUTE_CHEAP
+            ? classifyComputeCheapRouteRefusal(error)
+            : classifyRouteRefusal(error);
+      return kind === "content-policy" && !movesContentRefusals ? null : kind;
     },
     // NanoGPT also sends refusals as the first event of an HTTP 200 stream;
     // both answer a model's `refusal` field as a content-filter finish
@@ -753,12 +817,20 @@ export function withRouteRefusalFailover(
     refused.apiProvider === ApiProvider.NANO_GPT ||
       refused.apiProvider === ApiProvider.AIMLAPI ||
       refused.apiProvider === ApiProvider.COMPUTE_CHEAP
-      ? classifyRouteRefusalPart
+      ? (part): RouteRefusalKind | null => {
+          const kind = classifyRouteRefusalPart(part);
+          return kind === "content-policy" && !movesContentRefusals
+            ? null
+            : kind;
+        }
       : refused.apiProvider === ApiProvider.GAB_AI
         ? classifyGabRouteRefusalPart
         : undefined,
     continuesBrokenAnswers(refused) && !continuesOnItsOwn
-      ? { sameHostAgain: !RESENDS_ITSELF.has(refused.apiProvider) }
+      ? {
+          sameHostAgain: !RESENDS_ITSELF.has(refused.apiProvider),
+          beforeOutputOnly: !firstHost,
+        }
       : undefined,
   );
 }

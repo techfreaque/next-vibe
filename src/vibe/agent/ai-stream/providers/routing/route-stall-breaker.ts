@@ -316,6 +316,34 @@ export function recordRouteAnswer(
   }
 }
 
+/**
+ * The route sent output: it can be reached again, whoever saw it down before
+ * this request started. Only "provider-unavailable" ends here: every other
+ * kind needs a completed answer (recordRouteAnswer).
+ */
+export function recordRouteOutput(
+  apiProvider: string,
+  providerModel: string,
+  elapsedMs: number,
+  now: number = Date.now(),
+): void {
+  const key = routeKey(apiProvider, providerModel);
+  const startedAt = now - elapsedMs;
+  const wide = stalls.get(key);
+  if (
+    wide?.evidence.kind === "provider-unavailable" &&
+    startedAt >= wide.stalledAt
+  ) {
+    stalls.delete(key);
+  }
+  const byRequester = requesterStalls.get(key);
+  for (const [requester, { at, kind }] of byRequester ?? []) {
+    if (kind === "provider-unavailable" && startedAt >= at) {
+      byRequester?.delete(requester);
+    }
+  }
+}
+
 function recordRouteWideStall(
   apiProvider: string,
   providerModel: string,

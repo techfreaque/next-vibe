@@ -2052,8 +2052,10 @@ it.each([true, false])(
             }
           : failed("Second host failed."),
     });
-    const route = spyOn(routeFailover, "nextRouteAfter").mockResolvedValue(
-      next,
+    const route = spyOn(routeFailover, "nextRouteAfter").mockImplementation(
+      // Two hosts in all: none is left once the first has failed the request.
+      async (...[, , , , , , { tried = [] } = {}]) =>
+        tried.length > 0 ? undefined : next,
     );
     const provider = spyOn(
       ProviderFactory,

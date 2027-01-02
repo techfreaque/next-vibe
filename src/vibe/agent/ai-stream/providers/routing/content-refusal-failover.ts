@@ -1,7 +1,9 @@
 /**
- * Route-refusal failover: a chat request that NanoGPT refuses before any
- * output goes ONCE to the model's next route instead of ending the turn.
- * Two refusals qualify (`classifyRouteRefusal`):
+ * Route failover: a chat request that a host cannot or will not answer goes
+ * to the model's next route before any output, instead of ending the turn.
+ * `classifyRouteRefusal` decides which failures qualify: every failure of the
+ * host itself (`hostFailureKind`), and refusals that another host may not
+ * share, for example:
  *
  * - `content-policy`: HTTP 400 `content_policy_violation`. OpenRouter refuses
  *   every Anthropic / Google / OpenAI request of our account since
@@ -20,9 +22,10 @@
  * billed. The wrapped model sends the same call options to the next route's
  * model; every later request of the turn stays there. `onFailover` runs
  * before the next route's first request, so the turn bills, logs and records
- * the route that actually served it. A refusal by the next route ends the
- * turn as before: one failover only. For streaming requests, `onOutcome`
- * records whether the replacement produced usable output.
+ * the route that actually served it. This wrapper moves a request once; the
+ * next route's model carries its own wrapper for the host after it
+ * (route-refusal-failover.ts). For streaming requests, `onOutcome` records
+ * whether the replacement produced usable output.
  *
  * `continueBrokenAnswer` covers the other half: a stream that breaks after it
  * started (`answer-interrupted`) continues at the next route the same way, for
@@ -59,10 +62,7 @@ import {
 import { pauseBeforeSameHost } from "../wire/same-host-pause";
 import { UPSTREAM_COMPLETION_MISSING } from "../wire/tool-call-delta-buffer";
 import { readNanoGptStreamReceiptId } from "../wire/upstream-cost";
-import {
-  OVERLOADED_MODEL_CODES,
-  parseContentPolicyRefusal,
-} from "../wire/upstream-error";
+import { parseContentPolicyRefusal } from "../wire/upstream-error";
 import { endedRouteCode } from "./ended-route-code";
 
 const unsupportedModelErrorSchema = z.object({
@@ -76,12 +76,6 @@ const familyRestrictionErrorSchema = z.object({
   error: z.object({
     message: z.string().nullish().catch(null),
     code: z.literal("account_temporarily_restricted"),
-  }),
-});
-
-const overloadedErrorSchema = z.object({
-  error: z.object({
-    code: z.enum(OVERLOADED_MODEL_CODES),
   }),
 });
 
@@ -312,14 +306,74 @@ export function isUnsupportedModelRoute(
   }
 }
 
-/** Which route refusal this is, if any (provider error codes only). */
+/** The host itself could not answer: nothing about the request is wrong. */
+const HOST_FAILURE_KINDS: ReadonlySet<RouteRefusalKind> = new Set([
+  "insufficient-balance",
+  "upstream-overloaded",
+  "upstream-empty-response",
+  "provider-unreachable",
+]);
+
+export function isHostFailure(kind: RouteRefusalKind): boolean {
+  return HOST_FAILURE_KINDS.has(kind);
+}
+
+/**
+ * What an HTTP status alone says about the host: our key or balance refused,
+ * busy, timed out or broken. Null when the request itself can be the reason.
+ */
+export function hostFailureKind(
+  status: number | undefined,
+):
+  | "insufficient-balance"
+  | "upstream-overloaded"
+  | "provider-unreachable"
+  | null {
+  if (status === 402) {
+    return "insufficient-balance";
+  }
+  if (status === 429) {
+    return "upstream-overloaded";
+  }
+  return status === 401 ||
+    status === 408 ||
+    (status !== undefined && status >= 500 && status <= 599)
+    ? "provider-unreachable"
+    : null;
+}
+
+/** A stop, never a failure. A host's own timeout carries an abort's name too. */
+function isStop(error: Error): boolean {
+  return (
+    isStreamAbort(error) ||
+    (isAbortError(error) && error.name !== "TimeoutError")
+  );
+}
+
+/**
+ * Which route refusal this is, if any: what the provider's answer names, else
+ * what its status says about the host, else a host that gave no answer.
+ */
 export function classifyRouteRefusal(
   error: Error | APICallError,
 ): RouteRefusalKind | null {
-  if (
-    !APICallError.isInstance(error) ||
-    typeof error.responseBody !== "string"
-  ) {
+  if (isStop(error) || (error.cause instanceof Error && isStop(error.cause))) {
+    return null;
+  }
+  if (!APICallError.isInstance(error)) {
+    // The fetch itself failed (connection refused or reset, DNS, TLS, timeout).
+    return error instanceof TypeError || isAbortError(error)
+      ? "provider-unreachable"
+      : null;
+  }
+  if (error.statusCode === undefined) {
+    return error.isRetryable ? "provider-unreachable" : null;
+  }
+  return namedRouteRefusal(error) ?? hostFailureKind(error.statusCode);
+}
+
+function namedRouteRefusal(error: APICallError): RouteRefusalKind | null {
+  if (typeof error.responseBody !== "string") {
     return null;
   }
   // 402 is our own account at this provider: too little balance for this
@@ -348,62 +402,27 @@ export function classifyRouteRefusal(
     return "region-restricted";
   }
   if (error.statusCode === 429) {
-    if (overloadedErrorSchema.safeParse(error.data).success) {
-      return "upstream-overloaded";
-    }
     try {
-      if (
-        keySpendCapErrorSchema.safeParse(JSON.parse(error.responseBody)).success
-      ) {
-        return "insufficient-balance";
-      }
-      return overloadedErrorSchema.safeParse(JSON.parse(error.responseBody))
+      return keySpendCapErrorSchema.safeParse(JSON.parse(error.responseBody))
         .success
+        ? "insufficient-balance"
+        : null;
+    } catch {
+      return null;
+    }
+  }
+  if (error.statusCode === 503) {
+    try {
+      return z
+        .union([serviceUnavailableErrorSchema, hostDeclinedRetryErrorSchema])
+        .safeParse(JSON.parse(error.responseBody)).success
         ? "upstream-overloaded"
         : null;
     } catch {
       return null;
     }
   }
-  // The NanoGPT adapter makes its second bare gateway 502 non-retryable.
-  // No completion started, so an eligible alternate can take the request.
-  if (
-    error.statusCode === 502 &&
-    !error.isRetryable &&
-    error.responseBody === "" &&
-    error.responseHeaders?.server?.toLowerCase() === "caddy"
-  ) {
-    return "provider-unreachable";
-  }
-  if (error.statusCode === 503) {
-    try {
-      const unavailable = serviceUnavailableErrorSchema.safeParse(
-        JSON.parse(error.responseBody),
-      );
-      // A route that cannot resume a partial stream may still serve an
-      // unopened request. If no alternate is eligible, the original error
-      // goes back to the SDK with its retry policy and Retry-After intact.
-      if (
-        unavailable.success &&
-        (!error.isRetryable ||
-          unavailable.data.error.code === "all_fallbacks_failed")
-      ) {
-        return "upstream-overloaded";
-      }
-      if (
-        hostDeclinedRetryErrorSchema.safeParse(JSON.parse(error.responseBody))
-          .success
-      ) {
-        return "upstream-overloaded";
-      }
-    } catch {
-      return null;
-    }
-  }
-  if (
-    error.statusCode === 502 &&
-    error.responseHeaders?.[REPEATED_EMPTY_RESPONSE_HEADER] !== undefined
-  ) {
+  if (error.statusCode === 502) {
     try {
       return emptyResponseErrorSchema.safeParse(JSON.parse(error.responseBody))
         .success
@@ -844,8 +863,12 @@ export function withContentRefusalFailover(
    * Needs a caller that reads the replace marker, so only requests with
    * `includeRawChunks`. `sameHostAgain`: the host that broke off
    * is asked once more, after the next route or, if that is too dear, before.
+   * `beforeOutputOnly`: an answer that already showed something stays.
    */
-  continueBrokenAnswer?: { readonly sameHostAgain: boolean },
+  continueBrokenAnswer?: {
+    readonly sameHostAgain: boolean;
+    readonly beforeOutputOnly?: boolean;
+  },
 ): LanguageModelV4 {
   let serving: LanguageModelV4 = primary;
   let servingOutputLimit: number | undefined;
@@ -1275,6 +1298,7 @@ export function withContentRefusalFailover(
           if (
             broken !== null &&
             !final &&
+            !(continueBrokenAnswer?.beforeOutputOnly && outputChars > 0) &&
             options.abortSignal?.aborted !== true &&
             !isAbortError(broken) &&
             !isStreamAbort(broken)

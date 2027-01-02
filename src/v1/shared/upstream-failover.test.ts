@@ -1,5 +1,5 @@
 /**
- * /v1 calls move to the model's next route once when their route fails with
+ * /v1 calls move to the model's next route when their route fails with
  * an upstream availability failure before any output. Prod 2026-12-15 07:46:
  * OpenUncensored answered 503 upstream_unavailable ("The router is briefly
  * unavailable") on all three attempts of a venice-deepseek-v4.1-flash-
@@ -7,23 +7,31 @@
  * had five other routes.
  */
 
-import { afterEach, expect, it, mock } from "bun:test";
+import { afterEach, expect, it, mock, spyOn } from "bun:test";
 import { APICallError } from "ai";
 import {
   ChatModelId,
   type ChatModelOption,
   chatModelOptionsPool,
 } from "next-vibe/agent/ai-stream/models";
-import { clearRouteStalls } from "next-vibe/agent/ai-stream/providers/routing/route-stall-breaker";
+import {
+  clearRouteStalls,
+  recordProviderAccountHold,
+} from "next-vibe/agent/ai-stream/providers/routing/route-stall-breaker";
+import { registerPendingProviderReceipt } from "next-vibe/agent/ai-stream/providers/wire/provider-failure-receipt";
 import { ProviderRequestContextError } from "next-vibe/agent/ai-stream/repository/billing/provider-request-budget";
 import type { AgentEnvAvailability } from "next-vibe/agent/availability/env-availability";
 import { ApiProvider } from "next-vibe/agent/models/models";
+import { UncensoredConsentRepository } from "next-vibe/agent/models/uncensored-consent/repository";
 import { rootlessToolExecutionContext } from "next-vibe/core/execution-context";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
+import { success } from "next-vibe/core/route/response.schema";
 import type { JwtPrivatePayloadType } from "next-vibe/identity/auth/types";
 import { UserPermissionRole } from "next-vibe/identity/roles/enum";
 import { createEndpointLogger } from "next-vibe/logger/server";
 import type { EndpointLogger } from "next-vibe/logger/types";
+
+import { creditValidator } from "@/credits/validator";
 
 import { scopedTranslation } from "../i18n";
 import { extractUpstreamRateLimit, upstreamErrorClass, v1Error } from "./errors";
@@ -552,7 +560,7 @@ it("keeps the Stream failed error when the next route fails as well", async () =
       streamFailureEvidence: expect.objectContaining({
         apiProvider: ApiProvider.NANO_GPT,
         upstreamFailureClass: "upstream_http_503",
-        failoverBlockedBy: "already-failed-over",
+        failoverBlockedBy: "no-eligible-route",
       }),
     }),
   );
@@ -598,7 +606,12 @@ it("serves a non-streaming call on the next route after a 503", async () => {
   expect(run.ok && run.result.text).toBe("Served");
   expect(failing.bill).toHaveBeenCalledWith(undefined, 0, undefined);
   expect(serving.bill).toHaveBeenCalledTimes(1);
-  expect(error).not.toHaveBeenCalled();
+  // The caller got the answer; the failed host keeps its error row.
+  expect(error).toHaveBeenCalledTimes(1);
+  expect(error).toHaveBeenCalledWith(
+    "[v1/chat/completions] Provider failed before its answer, the next host takes the call",
+    expect.objectContaining({ apiProvider: ApiProvider.OPENUNCENSORED }),
+  );
   expect(info).toHaveBeenCalledWith(
     "[v1/chat/completions] Route failover after an upstream failure",
     expect.objectContaining({
@@ -610,19 +623,199 @@ it("serves a non-streaming call on the next route after a 503", async () => {
   );
 });
 
+it("moves on from a refused key, an empty account and a dead connection, host by host", async () => {
+  const { runV1Stream } = await import("./execution");
+  const { t } = scopedTranslation.scopedT(defaultLocale);
+  const { logger, error } = fixtureLogger();
+  const venice = chatModelOptionsPool.find(
+    (option) => option.apiProvider === ApiProvider.VENICE_AI,
+  );
+  const last = fixtureCall(
+    venice ?? expect.unreachable("a Venice route is required"),
+    logger,
+    undefined,
+  );
+  const second = fixtureCall(route(ApiProvider.NANO_GPT), logger, () =>
+    Promise.resolve(last),
+  );
+  const first = fixtureCall(route(ApiProvider.OPENUNCENSORED), logger, () =>
+    Promise.resolve(second),
+  );
+  const settled = mock<(settlement: { recovered: boolean }) => void>();
+  const pendingKey = registerPendingProviderReceipt(undefined, settled);
+  for (const opening of [
+    "upstream_http_401",
+    "upstream_http_402",
+    "upstream_http_408",
+    upstreamErrorClass(new TypeError("fetch failed")),
+  ]) {
+    error.mockClear();
+    const runner = streamRunner((apiProvider) =>
+      apiProvider === ApiProvider.OPENUNCENSORED
+        ? [
+            {
+              type: "error",
+              message: "down",
+              errorClass: opening,
+              upstreamReceipt: { logged: false, requestId: "fixture-1" },
+            },
+          ]
+        : apiProvider === ApiProvider.NANO_GPT
+          ? [
+              {
+                type: "error",
+                message: "down",
+                errorClass: "upstream_http_503",
+                upstreamReceipt: { logged: false, requestId: null, pendingKey },
+              },
+            ]
+          : answer,
+    );
+    const output = await runV1Stream(first, runner, encoder, {
+      renderError: openAiErrorResponse,
+      t,
+    });
+    expect(await output.response.text()).toBe("Served|done");
+    expect(runner.routes).toEqual([
+      ApiProvider.OPENUNCENSORED,
+      ApiProvider.NANO_GPT,
+      ApiProvider.VENICE_AI,
+    ]);
+    // NanoGPT's wrapper writes its own row from the receipt it holds.
+    expect(error).toHaveBeenCalledTimes(1);
+    expect(error).toHaveBeenCalledWith(
+      "[v1/chat/completions] Provider failed before its answer, the next host takes the call",
+      expect.objectContaining({ apiProvider: ApiProvider.OPENUNCENSORED }),
+    );
+  }
+  expect(last.bill).toHaveBeenCalledTimes(4);
+  expect(second.bill).not.toHaveBeenCalled();
+  expect(settled).toHaveBeenCalledTimes(1);
+  expect(settled).toHaveBeenCalledWith({ recovered: true });
+});
+
+it("prepares every further host once, and none below our margin after a host failure", async () => {
+  const { prepareV1Call } = await import("./execution");
+  const { t } = scopedTranslation.scopedT(defaultLocale);
+  const { logger } = fixtureLogger();
+  const gate = spyOn(UncensoredConsentRepository, "gate").mockResolvedValue(
+    success(undefined),
+  );
+  const validate = spyOn(
+    creditValidator,
+    "validateUserCredits",
+  ).mockResolvedValue(
+    success({
+      hasCredits: true,
+      cost: 1,
+      canUseModel: true,
+      balance: 1000,
+      spendable: 1000,
+    }),
+  );
+  const prepare = async (id: ChatModelId): Promise<V1Call> => {
+    const model = chatModelOptionsPool.find(
+      (option) =>
+        option.id === id && option.apiProvider === ApiProvider.OPENROUTER,
+    );
+    const prepared = model
+      ? await prepareV1Call({
+          payer,
+          model,
+          messages: [{ role: "user", content: "Hello" }],
+          tools: [],
+          toolChoice: undefined,
+          temperature: undefined,
+          topP: undefined,
+          maxOutputTokens: 32,
+          stopSequences: undefined,
+          request: undefined,
+          locale: defaultLocale,
+          logger,
+          t,
+          toolExecutionContext: rootlessToolExecutionContext(),
+          logTag: "v1/fixture",
+        })
+      : undefined;
+    return prepared?.ok
+      ? prepared.call
+      : expect.unreachable(`no OpenRouter call of ${id}`);
+  };
+  const after = async (call: V1Call): Promise<V1Call> => {
+    const next = await call.nextRoute?.(true);
+    return typeof next === "object" ? next : expect.unreachable("no next host");
+  };
+  try {
+    const first = await prepare(ChatModelId.MUSE_GLIMMER_1_5);
+    const second = await after(first);
+    const third = await after(second);
+    expect([first, second, third].map((call) => call.model.apiProvider)).toEqual([
+      ApiProvider.OPENROUTER,
+      ApiProvider.NANO_GPT,
+      ApiProvider.VENICE_AI,
+    ]);
+    // Only the last host is asked again by the SDK.
+    expect([first, second, third].map((call) => call.inference.maxRetries)).toEqual([
+      0,
+      0,
+      undefined,
+    ]);
+    expect(await third.nextRoute?.(true)).toBe("no-eligible-route");
+
+    const dear = await prepare(ChatModelId.DEEPSEEK_V4_1_FLASH_1214);
+    expect(dear.inference.maxRetries).toBeUndefined();
+    expect(await dear.nextRoute?.(true)).toBe("no-eligible-route");
+    expect(await dear.nextRoute?.(false)).toBeObject();
+  } finally {
+    gate.mockRestore();
+    validate.mockRestore();
+  }
+});
+
+it("asks the next host while our account at the first is known to be empty", async () => {
+  const { runV1Generate, runV1Stream } = await import("./execution");
+  const { t } = scopedTranslation.scopedT(defaultLocale);
+  const { logger } = fixtureLogger();
+  recordProviderAccountHold(ApiProvider.NANO_GPT, {
+    reason: "insufficient-balance",
+    until: Date.now() + 60_000,
+    refusal: { status: 402, statusText: "", body: "", contentType: null },
+  });
+  const serving = fixtureCall(route(ApiProvider.OPENUNCENSORED), logger, undefined);
+  const nextRoute = mock(() => Promise.resolve<V1Call | undefined>(serving));
+  const held = fixtureCall(route(ApiProvider.NANO_GPT), logger, nextRoute);
+  const runner = streamRunner(() => answer);
+  const output = await runV1Stream(held, runner, encoder, {
+    renderError: openAiErrorResponse,
+    t,
+  });
+  expect(await output.response.text()).toBe("Served|done");
+  expect(runner.routes).toEqual([ApiProvider.OPENUNCENSORED]);
+
+  nextRoute.mockResolvedValue(undefined);
+  expect(await runV1Generate(held, runner, t)).toMatchObject({
+    ok: false,
+    error: { status: 503, code: "model_overloaded" },
+  });
+});
+
 it.each([
   ["model_overloaded", true],
   ["upstream_rate_limited", true],
+  ["rate_limit_exceeded", true],
+  ["api_key_usd_limit", true],
   ["rate_limit_exceeded", false],
   ["api_key_usd_limit", false],
 ] satisfies [string, boolean][])(
-  "handles a non-streaming 429 with code %s",
+  "handles a non-streaming 429 with code %s (another host: %s)",
   async (code, shouldFailOver) => {
     const { runV1Generate } = await import("./execution");
     const { t } = scopedTranslation.scopedT(defaultLocale);
     const { logger } = fixtureLogger();
     const serving = fixtureCall(route(ApiProvider.OPENUNCENSORED), logger, undefined);
-    const nextRoute = mock(() => Promise.resolve(serving));
+    const nextRoute = mock(() =>
+      Promise.resolve(shouldFailOver ? serving : undefined),
+    );
     const failing = fixtureCall(route(ApiProvider.NANO_GPT), logger, nextRoute);
     const runner: InferenceRunner = {
       stream: () => expect.unreachable("unused"),
@@ -645,7 +838,7 @@ it.each([
 
     const run = await runV1Generate(failing, runner, t);
 
-    expect(nextRoute).toHaveBeenCalledTimes(shouldFailOver ? 1 : 0);
+    expect(nextRoute).toHaveBeenCalledTimes(1);
     expect(failing.bill).not.toHaveBeenCalled();
     expect(serving.bill).toHaveBeenCalledTimes(shouldFailOver ? 1 : 0);
     if (shouldFailOver) {

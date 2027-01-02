@@ -49,7 +49,11 @@ import {
 import { ApiProvider } from "../../models/models";
 import type { AbsorbedChargeRecorder } from "../provider-costs/recorder";
 import { parseJsonValue } from "./openrouter/routing";
-import type { RouteRefusalKind } from "./routing/content-refusal-failover";
+import {
+  classifyRouteRefusal,
+  hostFailureKind,
+  type RouteRefusalKind,
+} from "./routing/content-refusal-failover";
 import {
   activeProviderFamilyHold,
   PROVIDER_BALANCE_REPROBE_MS,
@@ -359,7 +363,7 @@ export function createAimlApi(
     ) {
       await aimlapiGuard.recordPolicyRefusal(safetyIdentifier, model);
     }
-    const kind = aimlApiUnavailableKind(response.status);
+    const kind = hostFailureKind(response.status);
     if (kind !== "insufficient-balance" && recordAbsorbedCharge) {
       // The rejected request (re-sent by the SDK on 5xx, or failed over)
       // charged no wallet. AI/ML API bills reported usage
@@ -555,27 +559,6 @@ function readRequestModel(body: string | undefined): string | null {
   }
 }
 
-/**
- * Which unavailability an AI/ML API HTTP status means, by status alone:
- * 402 = our balance, 429 = rate limit, 5xx = provider failure. Null for any
- * other status (a bad request stays the caller's error).
- */
-export function aimlApiUnavailableKind(
-  status: number,
-):
-  | "insufficient-balance"
-  | "upstream-overloaded"
-  | "provider-unreachable"
-  | null {
-  if (status === 402) {
-    return "insufficient-balance";
-  }
-  if (status === 429) {
-    return "upstream-overloaded";
-  }
-  return status >= 500 && status <= 599 ? "provider-unreachable" : null;
-}
-
 const contentPolicyCodeSchema = z.object({
   error: z.object({
     code: z.enum(["content_policy_violation", "moderation_blocked"]),
@@ -611,19 +594,14 @@ function isAimlApiChatPolicyRefusal(
 }
 
 /**
- * Route refusal of an AI/ML API request before any output: the HTTP status
- * (aimlApiUnavailableKind) or no answer at all (network failure). A user
- * abort is never a refusal.
+ * Route refusal of an AI/ML API request before any output: its own refusal
+ * codes, else the shared reading (classifyRouteRefusal).
  */
 export function classifyAimlApiRouteRefusal(
   error: Error | APICallError,
 ): RouteRefusalKind | null {
-  if (isAbort(error)) {
-    return null;
-  }
   if (!APICallError.isInstance(error)) {
-    // The fetch itself failed (connection refused / reset, DNS, TLS).
-    return error instanceof TypeError ? "provider-unreachable" : null;
+    return classifyRouteRefusal(error);
   }
   if (
     error.statusCode === 400 &&
@@ -639,9 +617,7 @@ export function classifyAimlApiRouteRefusal(
   ) {
     return "model-family-restricted";
   }
-  return error.statusCode === undefined
-    ? "provider-unreachable"
-    : aimlApiUnavailableKind(error.statusCode);
+  return classifyRouteRefusal(error);
 }
 
 /** A caller abort (user stop, closed client), never a provider failure. */

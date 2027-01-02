@@ -90,6 +90,8 @@ export interface InferenceRequest {
   maxOutputTokens: number | undefined;
   stopSequences: string[] | undefined;
   abortSignal: AbortSignal | undefined;
+  /** Further tries of the same host; the AI SDK's default if absent. */
+  maxRetries?: number;
   tools: InferenceTool[] | undefined;
   toolChoice: InferenceToolChoice | undefined;
   logger: EndpointLogger;
@@ -313,6 +315,7 @@ function buildCall(request: InferenceRequest): {
   providerOptions?: ProviderMetadata;
   experimental_download: ReturnType<typeof createFixtureDownload>;
   abortSignal: AbortSignal | undefined;
+  maxRetries?: number;
   tools?: ToolSet;
   toolChoice?: ToolChoice<ToolSet>;
   temperature?: number;
@@ -371,6 +374,9 @@ function buildCall(request: InferenceRequest): {
       request.logger,
     ),
     abortSignal: request.abortSignal,
+    ...(request.maxRetries === undefined
+      ? {}
+      : { maxRetries: request.maxRetries }),
     ...(request.tools && request.tools.length > 0
       ? {
           tools: buildToolSet(request.tools),

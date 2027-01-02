@@ -1088,7 +1088,7 @@ describe("NanoGPT upstream errors", () => {
       ).rejects.toMatchObject({
         statusCode: 429,
         responseHeaders: {
-          [PROVIDER_FAILURE_PENDING_HEADER]: "1",
+          [PROVIDER_FAILURE_PENDING_HEADER]: expect.any(String),
           "retry-after": "5",
         },
       });

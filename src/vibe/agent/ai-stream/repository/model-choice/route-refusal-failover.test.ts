@@ -757,7 +757,7 @@ describe("NanoGPT paused model family", () => {
     });
   });
 
-  it("routes repeated GPT-6.1 Terra empty responses to the alternate and retains the original error", async () => {
+  it("routes an empty GPT-6.1 Terra response to the alternate and retains the original error", async () => {
     const logger = createEndpointLogger(false, "en-US");
     const error = spyOn(logger, "error").mockImplementation(() => undefined);
     const info = spyOn(logger, "info").mockImplementation(() => undefined);
@@ -849,13 +849,10 @@ describe("NanoGPT paused model family", () => {
       ],
     });
     expect(await result.text).toBe("Answer from Gab after empty_response.");
-    // Stopped after 2 NanoGPT attempts (not 3 fast identical retries),
-    // with max_tokens capped to 16384 for image+tool payloads.
-    expect(emptyFetch).toHaveBeenCalledTimes(2);
-    expect(seenMaxTokens).toEqual([
-      NANO_GPT_TERRA_MULTIMODAL_TOOL_MAX_TOKENS,
-      NANO_GPT_TERRA_MULTIMODAL_TOOL_MAX_TOKENS,
-    ]);
+    // No identical retry while another host is there, and max_tokens is
+    // capped to 16384 for image+tool payloads.
+    expect(emptyFetch).toHaveBeenCalledTimes(1);
+    expect(seenMaxTokens).toEqual([NANO_GPT_TERRA_MULTIMODAL_TOOL_MAX_TOKENS]);
     expect(served).toEqual([ApiProvider.GAB_AI]);
     // This request failed over; the NanoGPT route stays open for every other
     // request (prod 2026-12-14 19:41: a route-wide hold blocked all users).
@@ -869,7 +866,7 @@ describe("NanoGPT paused model family", () => {
       expect.objectContaining({ upstreamErrorCode: "empty_response" }),
     );
     expect(info).toHaveBeenCalledWith(
-      "[Route failover] Recovered the recorded provider failure",
+      "[Route failover] Recovered a provider failure with a pending receipt",
       expect.objectContaining({
         kind: "upstream-empty-response",
         source: "chat",
@@ -960,7 +957,7 @@ describe("NanoGPT paused model family", () => {
       ).toHaveLength(1);
       expect(error).toHaveBeenCalledWith(
         "[NanoGPT] API Error",
-        expect.objectContaining({ recovered: false }),
+        expect.objectContaining({ recovered: pendingReceipt }),
       );
       expect(info).toHaveBeenCalledWith(
         pendingReceipt

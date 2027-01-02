@@ -493,6 +493,8 @@ function apiCallError(status: number | undefined): APICallError {
     requestBodyValues: {},
     statusCode: status,
     responseBody: "{}",
+    // The AI SDK marks a connection it could not open this way.
+    ...(status === undefined ? { isRetryable: true } : {}),
   });
 }
 
@@ -514,7 +516,9 @@ describe("AI/ML API unavailability by status", () => {
       "provider-unreachable",
     );
     expect(classifyAimlApiRouteRefusal(apiCallError(400))).toBe(null);
-    expect(classifyAimlApiRouteRefusal(apiCallError(401))).toBe(null);
+    expect(classifyAimlApiRouteRefusal(apiCallError(401))).toBe(
+      "provider-unreachable",
+    );
     expect(
       classifyAimlApiRouteRefusal(
         new APICallError({

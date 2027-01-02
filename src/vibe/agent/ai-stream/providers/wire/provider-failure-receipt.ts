@@ -23,7 +23,10 @@ const MAX_LOGGED_REQUEST_FAILURES = 512;
  * error part" for the same request). Never sent to a client.
  */
 export const PROVIDER_FAILURE_LOGGED_HEADER = "x-vibe-provider-failure-logged";
-/** The provider owns a deferred receipt that will flush when its retry ends. */
+/**
+ * The provider owns a deferred receipt that will flush when its retry ends.
+ * The value is the receipt's key (`registerPendingProviderReceipt`).
+ */
 export const PROVIDER_FAILURE_PENDING_HEADER =
   "x-vibe-provider-failure-pending";
 
@@ -168,21 +171,31 @@ const pendingReceipts = new Map<
   (settlement: ProviderReceiptSettlement) => void
 >();
 
+/** Returns the receipt's key: a failing proxy often names no request id. */
 export function registerPendingProviderReceipt(
   requestId: string | null | undefined,
   flush: (settlement: ProviderReceiptSettlement) => void,
-): void {
-  if (!requestId) {
-    return;
-  }
-  pendingReceipts.delete(requestId);
-  pendingReceipts.set(requestId, flush);
+): string {
+  const key = requestId ?? crypto.randomUUID();
+  pendingReceipts.delete(key);
+  pendingReceipts.set(key, flush);
   if (pendingReceipts.size > MAX_LOGGED_REQUEST_FAILURES) {
     const oldest = pendingReceipts.keys().next().value;
     if (oldest !== undefined) {
       pendingReceipts.delete(oldest);
     }
   }
+  return key;
+}
+
+/** The key of the receipt a failed answer left pending, if it did. */
+export function pendingProviderReceiptKey(
+  error: Error | null | undefined,
+): string | undefined {
+  const last = RetryError.isInstance(error) ? error.lastError : error;
+  return APICallError.isInstance(last)
+    ? last.responseHeaders?.[PROVIDER_FAILURE_PENDING_HEADER]
+    : undefined;
 }
 
 export function forgetPendingProviderReceipt(

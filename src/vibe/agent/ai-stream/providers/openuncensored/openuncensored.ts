@@ -1770,6 +1770,8 @@ function unrefOuTimer(handle: number | { unref?: () => void }): void {
 
 /** One failed OpenUncensored attempt: its full log row and the part kept per retry. */
 interface OuFailedAttempt {
+  /** Key of the receipt held for the SDK's retry. */
+  receiptKey?: string;
   metadata: { [key: string]: LoggerMetadata };
   summary: {
     status: number | null;
@@ -1965,7 +1967,7 @@ export function createOpenUncensored(
       recovered = false,
     ): void => {
       clearTimeout(retryArrivalTimer);
-      forgetPendingProviderReceipt(attempt.summary.providerRequestId);
+      forgetPendingProviderReceipt(attempt.receiptKey);
       logger.error("[OpenUncensored] API Error", {
         ...attempt.metadata,
         model: modelId,
@@ -2076,7 +2078,7 @@ export function createOpenUncensored(
       // The chat's route failover may take this request over before the SDK
       // retries it: it then settles the receipt with its real outcome (same
       // as the NanoGPT adapter, see provider-failure-receipt.ts).
-      registerPendingProviderReceipt(
+      attempt.receiptKey = registerPendingProviderReceipt(
         attempt.summary.providerRequestId,
         ({ recovered }) => {
           if (heldFailures.at(-1) === attempt) {
@@ -2396,7 +2398,6 @@ export function createOpenUncensored(
           kind === "sdk-request" &&
           retryableFailures === OU_SDK_ATTEMPTS &&
           !requestAborted;
-        let receiptHeld = false;
         if (!failoverDue) {
           if (!sdkRetryable || requestAborted) {
             logFailedRequest(
@@ -2407,7 +2408,6 @@ export function createOpenUncensored(
             logFailedRequest(failedAttempt, "retries-exhausted");
           } else {
             holdFailure(failedAttempt, init?.signal);
-            receiptHeld = true;
           }
         }
         if (failover && failoverDue) {
@@ -2426,8 +2426,11 @@ export function createOpenUncensored(
           }
         }
         const failureResponse = upstreamErrorResponse(response, upstreamError);
-        if (receiptHeld) {
-          failureResponse.headers.set(PROVIDER_FAILURE_PENDING_HEADER, "1");
+        if (failedAttempt.receiptKey) {
+          failureResponse.headers.set(
+            PROVIDER_FAILURE_PENDING_HEADER,
+            failedAttempt.receiptKey,
+          );
         }
         // A direct failover has no SDK retry pending. Its provider error was
         // recorded above, so the caller can attach the routing outcome to it.

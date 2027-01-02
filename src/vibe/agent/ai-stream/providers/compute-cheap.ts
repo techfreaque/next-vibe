@@ -38,7 +38,11 @@ import { z } from "zod";
 
 import { agentEnv } from "../../env";
 import { ApiProvider } from "../../models/models";
-import type { RouteRefusalKind } from "./routing/content-refusal-failover";
+import {
+  classifyRouteRefusal,
+  hostFailureKind,
+  type RouteRefusalKind,
+} from "./routing/content-refusal-failover";
 import type { RouteChatRequest } from "./routing/route-failover";
 import {
   PROVIDER_BALANCE_REPROBE_MS,
@@ -104,18 +108,12 @@ export function computeCheapUnavailableKind(
   status: number,
   body = "",
 ): ComputeCheapUnavailableKind | null {
-  if (status === 402) {
-    return "insufficient-balance";
-  }
   if (status === 401 || status === 403) {
     return BALANCE_BODY_PATTERN.test(body)
       ? "insufficient-balance"
       : "key-refused";
   }
-  if (status === 429) {
-    return "upstream-overloaded";
-  }
-  return status >= 500 && status <= 599 ? "provider-unreachable" : null;
+  return hostFailureKind(status);
 }
 
 /**
@@ -126,22 +124,17 @@ export function computeCheapUnavailableKind(
 export function classifyComputeCheapRouteRefusal(
   error: Error | APICallError,
 ): RouteRefusalKind | null {
-  if (isAbort(error)) {
-    return null;
-  }
-  if (!APICallError.isInstance(error)) {
-    // The fetch itself failed (connection refused / reset, DNS, TLS).
-    return error instanceof TypeError ? "provider-unreachable" : null;
-  }
-  if (error.statusCode === undefined) {
-    return "provider-unreachable";
+  if (!APICallError.isInstance(error) || error.statusCode === undefined) {
+    return classifyRouteRefusal(error);
   }
   const kind = computeCheapUnavailableKind(
     error.statusCode,
     error.responseBody ?? "",
   );
   // A refused key cannot serve anyone: the request moves like an outage.
-  return kind === "key-refused" ? "provider-unreachable" : kind;
+  return kind === "key-refused"
+    ? "provider-unreachable"
+    : (kind ?? classifyRouteRefusal(error));
 }
 
 /**
