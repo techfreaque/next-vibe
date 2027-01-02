@@ -6,8 +6,9 @@
  * generated no image, and the page could only report a 404: which model wrote
  * the link, and what its tools had returned before, was on no row.
  *
- * Only link targets are compared, never the wording of the answer. The answer
- * stays as it is; the chat shows a missing file as unavailable.
+ * Only link targets are compared, never the wording of the answer. A link that
+ * differs from a shown one by a copying slip is repaired; any other missing
+ * file stays as written, and the chat shows it as unavailable.
  */
 
 import "server-only";
@@ -21,14 +22,21 @@ import { z } from "zod";
 import { getStorageAdapter, type StorageAdapter } from "../../../chat/storage";
 import { isChatMediaName } from "../../../chat/storage/chat-media-names";
 import {
+  buildStorageFilePath,
   findStorageUrls,
   isStorageThreadUuid,
   parseStorageFileRef,
+  replaceStorageUrls,
 } from "../../../chat/storage/storage-url";
 import type { ChatModelOption } from "../../models";
 
 /** Longer strings in a prompt are inline media, never a link. */
 const LONGEST_LINK_TEXT = 200_000;
+/**
+ * Wrong, lost or doubled characters a copied id may have. Two random ids differ
+ * in about thirty places, so a link this close to a shown one is a copy of it.
+ */
+const COPY_SLIP_CHARS = 3;
 const wrappedTarget = z.object({
   toolName: z.string().regex(/^[A-Za-z0-9_-]{1,128}$/),
 });
@@ -107,6 +115,117 @@ function likenessToShownFile(name: string, shown: Iterable<string>): number {
   return Math.round(best * 100);
 }
 
+/** Characters to add, drop or change to turn one text into the other. */
+function editDistance(from: string, to: string): number {
+  let previous = [...Array.from({ length: to.length + 1 }).keys()];
+  for (let row = 1; row <= from.length; row++) {
+    const current = [row];
+    for (let at = 1; at <= to.length; at++) {
+      current[at] = Math.min(
+        (previous[at] ?? 0) + 1,
+        (current[at - 1] ?? 0) + 1,
+        (previous[at - 1] ?? 0) + (from[row - 1] === to[at - 1] ? 0 : 1),
+      );
+    }
+    previous = current;
+  }
+  return previous[to.length] ?? from.length;
+}
+
+/** The one shown link a missing one was copied from, null when none or two fit. */
+function copiedLink(
+  namespace: string,
+  name: string,
+  shown: ReadonlyMap<string, ReadonlySet<string>>,
+): string | null {
+  const extension = name.slice(name.lastIndexOf("."));
+  const fits: string[] = [];
+  for (const [shownName, namespaces] of shown) {
+    if (!shownName.endsWith(extension)) {
+      continue;
+    }
+    for (const shownNamespace of namespaces) {
+      if (
+        editDistance(namespace, shownNamespace) +
+          editDistance(name, shownName) <=
+        COPY_SLIP_CHARS
+      ) {
+        fits.push(buildStorageFilePath(shownNamespace, shownName));
+      }
+    }
+  }
+  return fits.length === 1 ? (fits[0] ?? null) : null;
+}
+
+/** A link from before a summary is real although the prompt lacks it. */
+async function isStored(
+  storage: Pick<StorageAdapter, "getFileMetadata">,
+  threadId: string,
+  name: string,
+): Promise<boolean> {
+  return (
+    isStorageThreadUuid(threadId) &&
+    Boolean(
+      await storage.getFileMetadata(name.split(".")[0] ?? "", threadId, {
+        strict: true,
+      }),
+    )
+  );
+}
+
+/**
+ * The answer with each miscopied file link written as the link the model was
+ * shown (prod don3ZQXTGJXCWW0p 2027-01-02: 95 and 97 percent of the characters
+ * of two links were right, and neither opened).
+ */
+export async function repairMiscopiedFileLinks(params: {
+  answer: string;
+  promptMessages: readonly ModelMessage[];
+  logger: EndpointLogger;
+  storage?: Pick<StorageAdapter, "getFileMetadata">;
+}): Promise<string> {
+  const links = findStorageUrls(params.answer);
+  if (links.length === 0) {
+    return params.answer;
+  }
+  try {
+    const shown = shownFileLinks(params.promptMessages);
+    const storage = params.storage ?? getStorageAdapter();
+    const repairs = new Map<string, string>();
+    for (const link of links) {
+      const file = parseStorageFileRef(link);
+      if (!file) {
+        continue;
+      }
+      const name = file.filename.toLowerCase();
+      const namespace = file.threadId.toLowerCase();
+      if (shown.get(name)?.has(namespace)) {
+        continue;
+      }
+      const original = copiedLink(namespace, name, shown);
+      if (original && !(await isStored(storage, file.threadId, name))) {
+        repairs.set(link, original);
+      }
+    }
+    if (repairs.size === 0) {
+      return params.answer;
+    }
+    params.logger.info("[AI Stream] Repaired miscopied file links", {
+      links: repairs.size,
+    });
+    return replaceStorageUrls(
+      params.answer,
+      (link) => repairs.get(link) ?? link,
+    );
+  } catch (error) {
+    params.logger.error(
+      "[AI Stream] File links of an answer could not be checked",
+      parseError(error),
+    );
+    return params.answer;
+  }
+}
+
 export async function reportMissingFileLinks(params: {
   answer: string;
   promptMessages: readonly ModelMessage[];
@@ -137,16 +256,10 @@ export async function reportMissingFileLinks(params: {
         continue;
       }
       checked.add(key);
-      const validNamespace = isStorageThreadUuid(file.threadId);
-      if (validNamespace) {
-        const fileId = name.split(".")[0] ?? "";
-        // A link from before a summary is real although this prompt lacks it.
-        if (
-          await storage.getFileMetadata(fileId, file.threadId, { strict: true })
-        ) {
-          continue;
-        }
+      if (await isStored(storage, file.threadId, name)) {
+        continue;
       }
+      const validNamespace = isStorageThreadUuid(file.threadId);
       const linkEvidence = {
         linkUsesThisThread: namespace === threadId.toLowerCase(),
         // A short name is a file the model read about, in this or another chat.

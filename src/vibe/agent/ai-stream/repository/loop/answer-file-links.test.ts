@@ -7,7 +7,10 @@ import { ApiProvider } from "../../../models/models";
 import type { FileMetadata } from "../../../chat/storage";
 import { buildStorageFilePath } from "../../../chat/storage/storage-url";
 import { ChatModelId } from "../../models";
-import { reportMissingFileLinks } from "./answer-file-links";
+import {
+  repairMiscopiedFileLinks,
+  reportMissingFileLinks,
+} from "./answer-file-links";
 
 const THREAD = "11111111-1111-4111-8111-111111111111";
 const SHOWN = buildStorageFilePath(
@@ -178,4 +181,36 @@ it("accepts a link the chat already showed and one that exists in storage", asyn
   expect(await report(`![image](${SHOWN})`, null)).not.toHaveBeenCalled();
   expect(await report(`![image](${OTHER})`, STORED)).not.toHaveBeenCalled();
   expect(await report("No link here.", null)).not.toHaveBeenCalled();
+});
+
+async function repair(
+  answer: string,
+  stored: FileMetadata | null = null,
+): Promise<string> {
+  return await repairMiscopiedFileLinks({
+    answer,
+    promptMessages: PROMPT,
+    logger: {
+      info: mock(),
+      warn: mock(),
+      debug: mock(),
+      vibe: mock(),
+      error: mock(),
+      isDebugEnabled: false,
+    },
+    storage: { getFileMetadata: async () => stored },
+  });
+}
+
+it("writes a miscopied link as the one the model was shown", async () => {
+  const changed = SHOWN.replace("22222222-2222-4222", "22222232-222-4222");
+  expect(await repair(`![image](${changed}) and ${SHOWN}`)).toBe(
+    `![image](${SHOWN}) and ${SHOWN}`,
+  );
+});
+
+it("leaves an invented link and an existing file as written", async () => {
+  expect(await repair(`![image](${OTHER})`)).toBe(`![image](${OTHER})`);
+  const near = SHOWN.replace("22222222-2222-4222", "22222232-2222-4222");
+  expect(await repair(`![image](${near})`, STORED)).toBe(`![image](${near})`);
 });

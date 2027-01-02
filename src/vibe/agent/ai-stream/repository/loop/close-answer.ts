@@ -2,6 +2,7 @@
 
 import "server-only";
 
+import type { ModelMessage } from "ai";
 import { coreEnv } from "next-vibe/core/env";
 
 import { chatMediaNames } from "../../../chat/storage/chat-media-names";
@@ -9,6 +10,7 @@ import {
   repairGarbledStorageThreadIdsInText,
   repairMangledStorageUrlsInText,
 } from "../../../chat/storage/storage-url";
+import { repairMiscopiedFileLinks } from "./answer-file-links";
 import type { StreamLoopState } from "./state";
 
 /**
@@ -29,6 +31,8 @@ export async function finalizeAssistant(
     totalTokens: number | null | undefined;
     promptTokens: number | null | undefined;
     completionTokens: number | null | undefined;
+    /** What the model was sent: the file links it could have copied. */
+    promptMessages: readonly ModelMessage[];
   },
 ): Promise<string> {
   const { logger } = state.p;
@@ -57,6 +61,12 @@ export async function finalizeAssistant(
     (await chatMediaNames(state.p.toolExecutionContext)?.answerText(
       currentAssistantContent,
     )) ?? currentAssistantContent;
+
+  currentAssistantContent = await repairMiscopiedFileLinks({
+    answer: currentAssistantContent,
+    promptMessages: params.promptMessages,
+    logger,
+  });
 
   // If reasoning block is still open, close it
   if (isInReasoningBlock) {
