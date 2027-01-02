@@ -16,6 +16,7 @@ import { useApiMutation } from "next-vibe/unified-ui/hooks/use-api-mutation";
 import { type JSX, useState } from "react";
 
 import scheduleDefinition from "../payment-plan/schedule/definition";
+import { refreshPaymentRun } from "./[batchId]/shared/refresh";
 import { scopedTranslation } from "./i18n";
 import {
   ACCEPTABLE_WARNINGS,
@@ -137,9 +138,10 @@ export function PaymentProblems({
   const interactive = useWidgetIsInteractive();
   const { t } = scopedTranslation.scopedT(locale);
   const solve = useSolveProblem(companyId, onPayOn);
+  const logger = useWidgetLogger();
   const accepting = useApiMutation(
     scheduleDefinition.POST,
-    useWidgetLogger(),
+    logger,
     useWidgetUser(),
   );
   // Gone at once, also on screens that show the answer of an earlier check.
@@ -150,6 +152,8 @@ export function PaymentProblems({
     });
     if (result.success) {
       setAccepted((before) => [...before, `${bill.billId}:${kind}`]);
+      // Then the server says who and when.
+      await refreshPaymentRun(logger);
     }
   };
   if (bill.problems.length === 0) {
@@ -173,7 +177,9 @@ export function PaymentProblems({
               className={settled ? "text-muted-foreground" : "text-warning"}
             >
               {paymentProblemText(problem, bill.currency, locale)}
-              {saidNow ? ` ${t("problems.acceptedNow")}` : ""}
+              {saidNow && !isSettled(problem)
+                ? ` ${t("problems.acceptedNow")}`
+                : ""}
               {problem.accepted && problem.confirmedOn
                 ? ` ${t("problems.accepted", {
                     name: problem.confirmedBy ?? "",
