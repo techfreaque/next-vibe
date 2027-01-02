@@ -10533,9 +10533,9 @@ export const chatModelDefinitions: Record<ChatModelId, ChatModelDefinition> = {
         providerModel: "deepseek/deepseek-v4.1-flash-1214",
         creditCost: calculateCreditCost,
         // Billing uses the cost OpenRouter reports for each request.
-        inputTokenCost: 0.028, // updated: 2026-12-31 from openrouter-api primalabs/mxfp4
-        outputTokenCost: 0.15, // updated: 2026-12-31 from openrouter-api primalabs/mxfp4
-        cacheReadTokenCost: 0.018, // updated: 2026-12-31 from openrouter-api primalabs/mxfp4
+        inputTokenCost: 0.03, // updated: 2027-01-02 from openrouter-api primalabs/mxfp4
+        outputTokenCost: 0.19, // updated: 2027-01-02 from openrouter-api primalabs/mxfp4
+        cacheReadTokenCost: 0.01, // updated: 2027-01-02 from openrouter-api primalabs/mxfp4
         maxOutputTokens: 393216, // updated: 2026-12-16 from openrouter-endpoints
       },
       {
