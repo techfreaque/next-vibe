@@ -74,11 +74,19 @@ export function TanstackPage({
   field,
   apps,
 }: IndustryPageData): JSX.Element {
+  const { t } = scopedTranslation.scopedT(locale);
   const { t: industriesT } = industriesTranslation.scopedT(locale);
   const name = industriesT(`items.${field}.name`);
   const facts = FIELD_FACTS[field];
   return (
-    <SiteFrame locale={locale} contact>
+    <SiteFrame
+      locale={locale}
+      contact
+      crumbs={[
+        { name: t("nav.industries"), path: `/${INDUSTRIES_PATH}` },
+        { name, path: `/${INDUSTRIES_PATH}/${facts.slug}` },
+      ]}
+    >
       <EnquiryDraftProvider
         key={field}
         first={industriesT("enquiry", { name: site.name, field: name })}

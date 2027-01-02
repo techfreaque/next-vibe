@@ -12,12 +12,13 @@ import { EnquiryDraftProvider } from "../_components/enquiry-draft";
 import { EnquirySection } from "../_components/enquiry-section";
 import { Facts } from "../_components/facts";
 import { SiteFrame } from "../_components/frame";
-import { formatPrice, PriceList } from "../_components/price-list";
+import { PriceList } from "../_components/price-list";
+import { ProductData } from "../_components/product-data";
 import { Band, Headline, Lead } from "../_components/section";
 import type { SiteApp } from "../_components/site-app";
 import { readSiteApps } from "../_components/site-apps.server";
 import { scopedTranslation } from "../i18n";
-import { prices, PRICES_PATH, TECHNOLOGY_PATH } from "../offer";
+import { formatPrice, prices, PRICES_PATH, TECHNOLOGY_PATH } from "../offer";
 import { site } from "../site";
 
 export const dynamic = "force-static";
@@ -59,7 +60,15 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 export function TanstackPage({ locale, apps }: PricesPageData): JSX.Element {
   const { t } = scopedTranslation.scopedT(locale);
   return (
-    <SiteFrame locale={locale} contact>
+    <SiteFrame
+      locale={locale}
+      contact
+      crumbs={[{ name: t("nav.prices"), path: `/${PRICES_PATH}` }]}
+    >
+      <ProductData
+        locale={locale}
+        description={t("prices.text", { count: apps.length })}
+      />
       <EnquiryDraftProvider>
         <Band className="md:pt-16 xl:pt-20">
           <Headline size="page" first>

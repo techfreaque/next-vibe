@@ -37,7 +37,10 @@ import { pool } from "../../../database/client";
 import { databaseFailureDiagnostics } from "../../../database/error-diagnostics";
 import { describePgPoolCheckouts } from "../../../database/pool";
 import { OperationalOutcome } from "../../../logger/operational-outcomes";
-import { sanitizeRoutePath } from "../../../logger/request-diagnostics";
+import {
+  sanitizeRoutePath,
+  userAgentFamily,
+} from "../../../logger/request-diagnostics";
 import { createEndpointLogger } from "../../../logger/server";
 import type { EndpointLogger } from "../../../logger/types";
 import { withLogContext } from "../../../logger/with-log-context";
@@ -590,6 +593,12 @@ export async function createLeadId(
     !/^\/api(?:\/|$)/.test(request.nextUrl.pathname) &&
     !request.headers.has("next-action")
   ) {
+    // curl, wget and scripts are no visitors: our own uptime probes made a
+    // lead per request (nextvibe.dev 2027-01-02: 770 from two servers in 2 h).
+    if (userAgentFamily(userAgent).startsWith("script")) {
+      return leadlessPublicDocument();
+    }
+
     const remainingMs = Math.max(0, deadlineMs - performance.now());
     const botFamily =
       declaredCrawler?.scope === "anonymous-document" &&

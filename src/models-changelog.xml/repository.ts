@@ -4,7 +4,7 @@ import type { ResponseType } from "next-vibe/core/route/response.schema";
 import { success } from "next-vibe/core/route/response.schema";
 
 import { configScopedTranslation } from "@/env/i18n";
-import { resolveLlmsLocale } from "@/seo/llms/build-llms";
+import { resolveLlmsLocale } from "@/seo/llms/locale";
 import { buildModelChangelogFeed } from "@/seo/models-changelog/build-feed";
 
 import type definition from "./definition";

@@ -1,6 +1,10 @@
 import { describe, expect, it } from "bun:test";
 
-import { userAgentProduct, userAgentShell } from "./request-diagnostics";
+import {
+  userAgentFamily,
+  userAgentProduct,
+  userAgentShell,
+} from "./request-diagnostics";
 
 it("names the leading product of a user agent without its version", () => {
   expect(userAgentProduct("Mozilla/5.0 (X11; Linux x86_64) Chrome/142.0")).toBe("Mozilla");
@@ -31,4 +35,13 @@ describe("userAgentShell", () => {
       ),
     ).toBe("browser");
   });
+});
+
+it("does not take an Ubuntu browser for a Bun script", () => {
+  expect(
+    userAgentFamily(
+      "Mozilla/5.0 (X11; Ubuntu; Linux x86_64; rv:140.0) Gecko/20100101 Firefox/140.0",
+    ),
+  ).toBe("firefox");
+  expect(userAgentFamily("Bun/1.4.4")).toBe("script");
 });

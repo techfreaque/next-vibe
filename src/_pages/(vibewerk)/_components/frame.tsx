@@ -3,12 +3,15 @@ import "@fontsource-variable/bricolage-grotesque";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import { Button } from "next-vibe/ui/components/button";
 import { Div } from "next-vibe/ui/components/div";
+import { JsonLd } from "next-vibe/ui/components/json-ld";
 import { Link } from "next-vibe/ui/components/link";
 import { Main } from "next-vibe/ui/components/main";
 import { Nav } from "next-vibe/ui/components/nav";
 import { cn } from "next-vibe/unified-ui/_shared/cn";
 import type { JSX, ReactNode } from "react";
 
+import type { BreadcrumbEntry } from "@/seo/breadcrumbs";
+import { buildBreadcrumbList } from "@/seo/page-structured-data";
 import { SHOW_WHEN_SIGNED_IN } from "@/user/signed-in-classes";
 
 import { scopedTranslation } from "../i18n";
@@ -55,11 +58,14 @@ const THEME = cn(
 export function SiteFrame({
   locale,
   contact = false,
+  crumbs,
   children,
 }: {
   locale: CountryLanguage;
   /** The page ends with the enquiry. Elsewhere its button leads home. */
   contact?: boolean;
+  /** The levels below the start page, this page last. */
+  crumbs?: readonly BreadcrumbEntry[];
   children: ReactNode;
 }): JSX.Element {
   const { t } = scopedTranslation.scopedT(locale);
@@ -115,6 +121,15 @@ export function SiteFrame({
       >
         <MenuLinks locale={locale} className="text-sm" />
       </Nav>
+      {crumbs ? (
+        <JsonLd
+          id="breadcrumb-structured-data"
+          data={{
+            "@context": "https://schema.org",
+            ...buildBreadcrumbList(locale, crumbs),
+          }}
+        />
+      ) : null}
       <Main id="content">{children}</Main>
       <Div className="border-t border-border">
         <Div

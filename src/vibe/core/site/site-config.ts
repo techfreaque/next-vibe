@@ -103,6 +103,11 @@ export function siteSitemapFile(): string | undefined {
   return existsSync(file) ? file : undefined;
 }
 
+export function siteLlmsFile(): string | undefined {
+  const file = join(getUiDir(), `(${getSiteId()})`, "llms.ts");
+  return existsSync(file) ? file : undefined;
+}
+
 /** Whether the build has this module. */
 export function siteHasModule(id: InstallationModuleId): boolean {
   return activeSiteConfig()?.api.includes(id) ?? false;

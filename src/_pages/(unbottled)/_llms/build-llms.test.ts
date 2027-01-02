@@ -53,13 +53,10 @@ import {
   buildSiteStructuredData,
   VERIFIED_PROFILE_URLS,
 } from "@/seo/page-structured-data";
+import { resolveLlmsLocale } from "@/seo/llms/locale";
 import { listSitemapUrls, sitemapLocales } from "@/seo/sitemap/build-sitemap";
 
-import {
-  buildLlmsTxt,
-  readLlmsDocument,
-  resolveLlmsLocale,
-} from "./build-llms";
+import { buildLlmsTxt, readLlmsDocument } from "./build-llms";
 
 const EM_DASH = "—";
 function isBlogPostSlug(value: string): value is BlogPostSlug {

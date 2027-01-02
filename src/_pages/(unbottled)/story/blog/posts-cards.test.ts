@@ -6,7 +6,7 @@ import { publicLink } from "next-vibe/core/i18n/core/public-link";
 import { SEO_DEFAULT_LOCALE } from "next-vibe/core/i18n/core/seo-locales";
 
 import { BLOG_POSTS, GUIDES_PENDING_PT_ID } from "@/seo/blog-posts";
-import { buildLlmsTxt } from "@/seo/llms/build-llms";
+import { buildLlmsTxt } from "@/_pages/(unbottled)/_llms/build-llms";
 import { pageUrl } from "@/seo/page-structured-data";
 
 import { guideCards, skillCards } from "./guide-cards";

@@ -30,6 +30,7 @@ import {
   siteConfigProblem,
   siteIds,
   siteImageFiles,
+  siteLlmsFile,
   siteSitemapFile,
   siteTextsFile,
 } from "./site-config";
@@ -38,6 +39,7 @@ const OUTPUT_DIR = `${getSiteGeneratedDir()}/site`;
 const OUTPUT_FILE = `${OUTPUT_DIR}/pages.ts`;
 const TEXTS_FILE = `${OUTPUT_DIR}/texts.ts`;
 const SITEMAP_FILE = `${OUTPUT_DIR}/sitemap-pages.ts`;
+const LLMS_FILE = `${OUTPUT_DIR}/llms.ts`;
 const EMAIL_LOGO_FILE = `${OUTPUT_DIR}/email-logo.ts`;
 
 /** Address patterns of the site's pages. Route groups are no part of them. */
@@ -107,6 +109,19 @@ function sitemapSource(): string[] {
       ];
 }
 
+/** Apart from the pages: only /llms.txt reads what a site says there. */
+function llmsSource(): string[] {
+  return siteLlmsFile() === undefined
+    ? [
+        'import type { SiteLlms } from "next-vibe/core/site/llms";',
+        "",
+        "export const SITE_LLMS: SiteLlms | null = null;",
+      ]
+    : [
+        `export { llmsDocument as SITE_LLMS } from "@/_pages/(${getSiteId()})/llms";`,
+      ];
+}
+
 /** In the code, so a mail can never miss its logo. Only the server reads it. */
 function emailLogoSource(): string[] {
   const config = activeSiteConfig();
@@ -136,14 +151,14 @@ export const generator: GeneratorDefinition = {
   needs: {},
   cacheKey: "site",
   perSite: true,
-  output: [OUTPUT_FILE, TEXTS_FILE, SITEMAP_FILE, EMAIL_LOGO_FILE],
+  output: [OUTPUT_FILE, TEXTS_FILE, SITEMAP_FILE, LLMS_FILE, EMAIL_LOGO_FILE],
   findInputs() {
     return [
       import.meta.path,
       activeConfigFile(),
       ...siteIds().map(siteDefinitionFile),
       ...siteImageFiles(),
-      ...[siteTextsFile(), siteSitemapFile()].filter(
+      ...[siteTextsFile(), siteSitemapFile(), siteLlmsFile()].filter(
         (file) => file !== undefined,
       ),
       ...siteRouteFiles("page.tsx").files.map(({ file }) => file),
@@ -189,6 +204,7 @@ export const generator: GeneratorDefinition = {
     for (const [file, title, source] of [
       [TEXTS_FILE, "Site Texts", textsSource()],
       [SITEMAP_FILE, "Site Sitemap Pages", sitemapSource()],
+      [LLMS_FILE, "Site llms.txt", llmsSource()],
       [EMAIL_LOGO_FILE, "Site Email Logo", emailLogoSource()],
     ] as const) {
       await writeGeneratedFile(

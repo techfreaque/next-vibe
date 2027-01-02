@@ -26,12 +26,10 @@ import {
   PRIORITY_SKILL_IDS,
 } from "next-vibe/agent/skills/[id]/landing/seo-titles";
 import { scopedTranslation as skillsScopedTranslation } from "next-vibe/agent/skills/i18n";
-import {
-  type CountryLanguage,
-  defaultLocale,
-} from "next-vibe/core/i18n/core/config";
+import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import { formatCurrency } from "next-vibe/core/i18n/core/localization-utils";
 import { publicLink } from "next-vibe/core/i18n/core/public-link";
+import type { LlmsVariant, SiteLlms } from "next-vibe/core/site/llms";
 import { createEndpointLogger } from "next-vibe/logger/server";
 
 import { scopedTranslation as keyFactsTranslation } from "@/_pages/(unbottled)/story/_shared/key-facts/i18n";
@@ -81,7 +79,7 @@ import {
   productsRepository,
 } from "@/products/platform-products";
 import { REFERRAL_CONFIG } from "@/referral/config";
-import { sitemapLocales } from "@/seo/sitemap/build-sitemap";
+import { defaultLlmsLocale, resolveLlmsLocale } from "@/seo/llms/locale";
 
 import { scopedTranslation } from "./i18n";
 
@@ -103,41 +101,6 @@ type SiteLanguageCode = (typeof SITE_LANGUAGE_CODES)[number];
 /** Newest diary days in the guide; the overview has the rest. */
 const DIARY_DAYS_LISTED = 10;
 
-export type LlmsTxtVariant = "short" | "full";
-
-/** Locale a bare /llms.txt is written in: the generic English site. */
-export function defaultLlmsLocale(): CountryLanguage {
-  return (
-    sitemapLocales().find((locale) => locale.endsWith("-GLOBAL")) ??
-    defaultLocale
-  );
-}
-
-/**
- * `?locale=de-DE` picks another site locale, `?locale=fr` (bare language,
- * any casing) the site locale of that language; anything else is ignored.
- */
-export function resolveLlmsLocale(requested: string | null): CountryLanguage {
-  const wanted = (requested ?? "").trim().replaceAll("_", "-").toLowerCase();
-  if (!wanted) {
-    return defaultLlmsLocale();
-  }
-  const locales = sitemapLocales();
-  const exact = locales.find((locale) => locale.toLowerCase() === wanted);
-  if (exact) {
-    return exact;
-  }
-  const language = wanted.split("-")[0];
-  const sameLanguage = locales.filter(
-    (locale) => locale.split("-")[0] === language,
-  );
-  return (
-    sameLanguage.find((locale) => locale.endsWith("-GLOBAL")) ??
-    sameLanguage[0] ??
-    defaultLlmsLocale()
-  );
-}
-
 /** "$5.00" -> "$5", "5,00 €" -> "5 €". */
 function wholePrice(formatted: string): string {
   return formatted.replace(/[.,]00(?=\D*$)/, "");
@@ -151,7 +114,7 @@ function link(label: string, url: string, description?: string): string {
 
 export async function buildLlmsTxt(
   locale: CountryLanguage,
-  variant: LlmsTxtVariant,
+  variant: LlmsVariant,
   averages: AnswerAverages | null = null,
 ): Promise<string> {
   const { t } = scopedTranslation.scopedT(locale);
@@ -578,13 +541,10 @@ export async function buildLlmsTxt(
 }
 
 /** Shared runtime input and rendering for both language-model guides. */
-export async function readLlmsDocument(
-  requestedLocale: string | undefined,
-  variant: LlmsTxtVariant,
-): Promise<string> {
+export const readLlmsDocument: SiteLlms = async (requestedLocale, variant) => {
   const locale = resolveLlmsLocale(requestedLocale ?? null);
   const averages = await readAnswerAverages(
     createEndpointLogger(false, locale),
   );
   return buildLlmsTxt(locale, variant, averages);
-}
+};

@@ -57,6 +57,8 @@ export const site = defineSite({
     "manifest",
     "sitemap.xml",
     "llms.txt",
+    "llms-full.txt",
+    "seo/indexnow",
     "vibe/help-tool/*",
     "vibe/execute-tool/*",
     "vibe/realtime/ws-ticket",

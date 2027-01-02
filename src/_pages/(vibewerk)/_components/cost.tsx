@@ -8,9 +8,8 @@ import { Ul } from "next-vibe/ui/components/ul";
 import type { JSX } from "react";
 
 import { scopedTranslation } from "../i18n";
-import { prices, PRICES_PATH } from "../offer";
+import { formatPrice, prices, PRICES_PATH } from "../offer";
 import { YellowActions } from "./page-head";
-import { formatPrice } from "./price-list";
 import { Headline } from "./section";
 
 /** From a small workshop to a whole company. */

@@ -109,7 +109,9 @@ export function userAgentFamily(userAgent: string | null): string {
   }
   const family = /bot|crawl|spider|slurp|preview|headless/i.test(userAgent)
     ? "bot"
-    : /curl|wget|python|node|bun|undici|axios|go-http|okhttp/i.test(userAgent)
+    : /curl|wget|python|node|\bbun\b|undici|axios|go-http|okhttp/i.test(
+          userAgent,
+        )
       ? "script"
       : userAgent.includes("Edg/")
         ? "edge"

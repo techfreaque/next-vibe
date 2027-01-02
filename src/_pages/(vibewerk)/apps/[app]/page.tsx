@@ -64,13 +64,21 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 }
 
 export function TanstackPage({ locale, app, apps }: AppPageData): JSX.Element {
+  const { t } = scopedTranslation.scopedT(locale);
   const { t: appsT } = appsTranslation.scopedT(locale);
   const facts = APP_FACTS[app.key];
   const duties: readonly Duty[] = "duties" in facts ? facts.duties : [];
   const partners: readonly string[] = facts.worksWith;
   const related = apps.filter(({ key }) => partners.includes(key));
   return (
-    <SiteFrame locale={locale} contact>
+    <SiteFrame
+      locale={locale}
+      contact
+      crumbs={[
+        { name: t("nav.apps"), path: `/${APPS_PATH}` },
+        { name: app.name, path: `/${APPS_PATH}/${app.slug}` },
+      ]}
+    >
       <EnquiryDraftProvider
         key={app.key}
         first={appsT("enquiry", { app: app.name })}

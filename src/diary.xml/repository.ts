@@ -9,7 +9,7 @@ import { DIARY_FEED_PATH, DIARY_PATH, diaryEntryPath } from "@/diary/paths";
 import { toParagraphs } from "@/diary/text";
 import { configScopedTranslation } from "@/env/i18n";
 import { buildRss } from "@/seo/documents/rss";
-import { defaultLlmsLocale, resolveLlmsLocale } from "@/seo/llms/build-llms";
+import { defaultLlmsLocale, resolveLlmsLocale } from "@/seo/llms/locale";
 import { pageUrl } from "@/seo/page-structured-data";
 
 import type definition from "./definition";

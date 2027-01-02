@@ -1,5 +1,4 @@
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
-import { toIntlLocale } from "next-vibe/core/i18n/core/language-utils";
 import { Div } from "next-vibe/ui/components/div";
 import { Span } from "next-vibe/ui/components/span";
 import { P } from "next-vibe/ui/components/typography";
@@ -7,22 +6,13 @@ import { cn } from "next-vibe/unified-ui/_shared/cn";
 import type { JSX, ReactNode } from "react";
 
 import { scopedTranslation } from "../i18n";
-import { prices } from "../offer";
+import { formatPrice, prices } from "../offer";
 import { site } from "../site";
 import { EnquiryButton } from "./enquiry-draft";
 import { Headline } from "./section";
 
 export const BUTTON =
   "h-auto min-h-14 w-full px-7 text-lg font-semibold sm:w-auto";
-
-export function formatPrice(locale: CountryLanguage, amount: number): string {
-  return new Intl.NumberFormat(toIntlLocale(locale), {
-    style: "currency",
-    currency: prices.currency,
-    // 190 € stays short, 9,50 € keeps its cents.
-    trailingZeroDisplay: "stripIfInteger",
-  }).format(amount);
-}
 
 function Offer({
   locale,

@@ -80,7 +80,11 @@ export function TanstackPage({ locale, apps }: AppsPageData): JSX.Element {
   const { t: appsT } = appsTranslation.scopedT(locale);
   const { t } = scopedTranslation.scopedT(locale);
   return (
-    <SiteFrame locale={locale} contact>
+    <SiteFrame
+      locale={locale}
+      contact
+      crumbs={[{ name: t("nav.apps"), path: `/${APPS_PATH}` }]}
+    >
       <EnquiryDraftProvider>
         <Band className="md:pt-16 xl:pt-20">
           <Headline size="page" first>

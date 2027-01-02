@@ -19,12 +19,12 @@ import type { JSX } from "react";
 
 import { scopedTranslation } from "../i18n";
 import { scopedTranslation as industriesTranslation } from "../industries/i18n";
-import { prices } from "../offer";
+import { formatPrice, prices } from "../offer";
 import { Window } from "./app-window";
 import { ENQUIRY_MESSAGE_ID } from "./enquiry-form";
 import { FIELDS } from "./fields";
 import { CONTACT_ID } from "./frame";
-import { BUTTON, formatPrice } from "./price-list";
+import { BUTTON } from "./price-list";
 import { SampleTool, sampleToolOf } from "./sample-tool";
 import { Headline } from "./section";
 

@@ -65,7 +65,11 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 export function TanstackPage({ locale }: TechnologyPageData): JSX.Element {
   const { t } = scopedTranslation.scopedT(locale);
   return (
-    <SiteFrame locale={locale} contact>
+    <SiteFrame
+      locale={locale}
+      contact
+      crumbs={[{ name: t("footer.technology"), path: `/${TECHNOLOGY_PATH}` }]}
+    >
       <EnquiryDraftProvider>
         <Band className="md:pt-16 xl:pt-20">
           <Headline size="page" first>

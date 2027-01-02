@@ -3892,3 +3892,17 @@ it("counts a preview bot opening a shared Cortex download link", async () => {
   );
   expect(warn).not.toHaveBeenCalled();
 });
+
+it("serves a page to curl or wget without creating a visitor", async () => {
+  const provision = spyOn(leadOps, "createAnonymousLead");
+  for (const userAgent of ["curl/8.14.1", "Wget/1.21.4"]) {
+    const request = new NextRequest(
+      `${coreEnv.NEXT_PUBLIC_APP_URL}/en-US/threads/public`,
+      { headers: { "user-agent": userAgent, accept: "*/*" } },
+    );
+    const response = await createLeadId(request, defaultLocale);
+    expect(response.cookies.get(LEAD_ID_COOKIE_NAME)).toBeUndefined();
+    expect(response.status).toBe(200);
+  }
+  expect(provision).not.toHaveBeenCalled();
+});
