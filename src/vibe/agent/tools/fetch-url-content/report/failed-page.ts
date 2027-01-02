@@ -853,6 +853,37 @@ export async function reportFailedPage({
     markHttpRefusalReported(failure);
     return failure;
   }
+  // The scraper names the site as the blocker (CODE-0002) and the site refused
+  // this host a moment ago. Our own fetch is skipped for such a host, so without
+  // this the caller reads a passing fault and asks for address after address
+  // (prod 2027-01-02 aBqiM7, 9 calls on one host). The error above stays.
+  const heldRefusal =
+    result.proxyErrorCode === "CODE-0002"
+      ? fetchService.memory.recentHostRefusal(url)
+      : undefined;
+  const heldMessage =
+    heldRefusal && targetRefusalMessage(heldRefusal.statusCode, url, t);
+  if (heldRefusal && heldMessage) {
+    return isHostedFetch()
+      ? fetchSelfHostGuidance({
+          url,
+          startedAt,
+          statusCode: heldRefusal.statusCode,
+          locale,
+          t,
+          detail: heldMessage,
+        })
+      : success(
+          {
+            message: heldMessage,
+            content: "",
+            fetchedUrl: url,
+            statusCode: heldRefusal.statusCode,
+            timeElapsed: Date.now() - startedAt,
+          },
+          { isErrorResponse: true },
+        );
+  }
   if (isHostedFetch() && supplierFailed) {
     return fetchSelfHostGuidance({
       url,

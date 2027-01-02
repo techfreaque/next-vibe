@@ -38,8 +38,8 @@ const directRefusal: DirectLaneEvidence = {
 async function report(
   result: Extract<FetchUrlOutcome, { ok: false }>,
   phases: ScrapeAttempt[],
+  fetchService = new FetchUrlService(),
 ) {
-  const fetchService = new FetchUrlService();
   const rememberChallenge = spyOn(
     fetchService.memory,
     "rememberChallengeWall",
@@ -280,3 +280,33 @@ it("presents a retrieved robots disallow and retains only an independent supplie
   );
   expect((await report(outcome, [cancelled])).error).not.toHaveBeenCalled();
 });
+
+it.each([
+  { remembered: true },
+  { remembered: false },
+])(
+  "answers a blocked scraper with the host's recent 403 and keeps the error (remembered: $remembered)",
+  async ({ remembered }) => {
+    const blocked: ScrapeAttempt = {
+      ...browser,
+      failureStage: "proxy-status",
+      upstreamStatus: 500,
+      proxyErrorCode: "CODE-0002",
+    };
+    const service = new FetchUrlService();
+    if (remembered) {
+      service.memory.rememberHostRefusal(url, 403);
+    }
+    const { response, error } = await report(
+      { ...blocked, ok: false, error: "Supplier error" },
+      [blocked],
+      service,
+    );
+    expect(error).toHaveBeenCalledWith(
+      "Fetch URL error",
+      cause("proxy-status", "http-500-CODE-0002"),
+    );
+    const denied = t("get.errors.target.accessDenied");
+    expect(JSON.stringify(response).includes(denied)).toBe(remembered);
+  },
+);
