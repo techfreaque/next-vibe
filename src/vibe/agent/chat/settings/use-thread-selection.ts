@@ -141,6 +141,12 @@ export function useThreadSelection(params: {
     : thread?.isLoadingFresh
       ? undefined
       : thread?.data;
+  const openRead = incognito ? undefined : details;
+  useEffect(() => {
+    if (threadId && openRead) {
+      useChatStore.getState().applyThreadRead(threadId, openRead);
+    }
+  }, [threadId, openRead]);
   const owned =
     details !== undefined &&
     (incognito || ownsComposerSelection(user, details));

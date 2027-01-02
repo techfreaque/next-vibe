@@ -6,11 +6,14 @@
  */
 
 import { DefaultFolderId } from "next-vibe/core/execution-context";
+import { filterUserPermissionRoles } from "next-vibe/identity/roles/enum";
 import { create } from "zustand";
 
 import type { EndpointLogger } from "../../../logger/types";
 import type { ChatFolder, ChatThread } from "../db";
+import { ThreadModerationStatus } from "../enum";
 import { saveThread as saveIncognitoThread } from "../incognito/storage";
+import type { ThreadGetResponseOutput } from "../threads/[threadId]/definition";
 
 export type { ChatFolder, ChatThread };
 
@@ -23,6 +26,53 @@ export interface EnabledTool {
   requiresConfirmation: boolean;
   /** true = tool is pinned to the AI context window (always loaded) */
   pinned: boolean;
+}
+
+type ReadThreadKey =
+  | "id"
+  | "rootFolderId"
+  | "folderId"
+  | "title"
+  | "status"
+  | "pinned"
+  | "archived"
+  | "description"
+  | "streamingState"
+  | "createdAt"
+  | "updatedAt";
+
+/** A store row from what a read told this viewer; the rest stays empty. */
+export function toStoreThread(
+  read: Pick<ChatThread, ReadThreadKey> & Partial<ChatThread>,
+): ChatThread {
+  return {
+    userId: null,
+    leadId: null,
+    titleSetByUser: false,
+    defaultModel: null,
+    defaultSkill: null,
+    defaultFavoriteId: null,
+    nativeOptions: null,
+    systemPrompt: null,
+    sortOrder: 0,
+    tags: [],
+    rolesView: null,
+    rolesEdit: null,
+    rolesPost: null,
+    rolesModerate: null,
+    rolesAdmin: null,
+    published: false,
+    moderationStatus: ThreadModerationStatus.VISIBLE,
+    reportCount: 0,
+    streamingRunId: null,
+    streamingHeartbeatAt: null,
+    originInstanceId: null,
+    loopInstanceId: null,
+    syncEligible: true,
+    parentThreadId: null,
+    searchVector: null,
+    ...read,
+  };
 }
 
 /**
@@ -54,6 +104,11 @@ interface ChatState {
     updates: Partial<ChatThread>,
     logger: EndpointLogger,
   ) => void;
+  /**
+   * Take over the server's read of the open chat. Without a sidebar list that
+   * names it, the composer knew only the root folder's rights after a load.
+   */
+  applyThreadRead: (threadId: string, read: ThreadGetResponseOutput) => void;
   deleteThread: (threadId: string, logger: EndpointLogger) => void;
   markThreadDeleted: (threadId: string) => void;
 
@@ -128,6 +183,35 @@ export const useChatStore = create<ChatState>((set, get) => ({
           [threadId]: updatedThread,
         },
       };
+    }),
+
+  applyThreadRead: (threadId: string, read: ThreadGetResponseOutput): void =>
+    set((state) => {
+      const known = state.threads[threadId];
+      if (
+        state.deletedThreadIds.has(threadId) ||
+        known?.canPost === read.canPost
+      ) {
+        return state;
+      }
+      const thread = known
+        ? { ...known, canPost: read.canPost }
+        : toStoreThread({
+            ...read,
+            id: threadId,
+            rolesView:
+              read.rolesView && filterUserPermissionRoles(read.rolesView),
+            rolesEdit:
+              read.rolesEdit && filterUserPermissionRoles(read.rolesEdit),
+            rolesPost:
+              read.rolesPost && filterUserPermissionRoles(read.rolesPost),
+            rolesModerate:
+              read.rolesModerate &&
+              filterUserPermissionRoles(read.rolesModerate),
+            rolesAdmin:
+              read.rolesAdmin && filterUserPermissionRoles(read.rolesAdmin),
+          });
+      return { threads: { ...state.threads, [threadId]: thread } };
     }),
 
   deleteThread: (threadId: string, logger: EndpointLogger): void =>

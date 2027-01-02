@@ -215,6 +215,12 @@ const { GET } = createEndpoint({
         schema: z.enum(ThreadStreamingStateDB),
         hidden: true,
       }),
+      // For this viewer, by the same check that sending a message passes.
+      canPost: responseField(scopedTranslation, {
+        type: WidgetType.TEXT,
+        schema: z.boolean(),
+        hidden: true,
+      }),
     },
   }),
 
@@ -297,6 +303,7 @@ const { GET } = createEndpoint({
         rolesAdmin: null,
         published: false,
         streamingState: ThreadStreamingState.IDLE,
+        canPost: true,
       },
     },
   },

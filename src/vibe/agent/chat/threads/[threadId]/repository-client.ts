@@ -83,6 +83,7 @@ export class ChatThreadByIdRepositoryClient {
         rolesAdmin: null,
         published: false,
         streamingState: ThreadStreamingState.IDLE,
+        canPost: true,
       });
     } catch (error) {
       logger.error("Failed to get incognito thread", parseError(error));

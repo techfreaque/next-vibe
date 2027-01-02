@@ -37,6 +37,7 @@ import { ThreadStatus, ThreadStreamingState } from "../../enum";
 import { createFolderContentsEmitter } from "../../folder-contents/[rootFolderId]/emitter";
 import {
   canDeleteThread,
+  canPostInThread,
   canRenameThread,
   canUpdateThread,
   canViewThread,
@@ -259,6 +260,7 @@ export class ThreadByIdRepository {
         rolesAdmin: thread.rolesAdmin,
         published: thread.published,
         streamingState: thread.streamingState ?? null,
+        canPost: await canPostInThread(user, thread, folder, logger, locale),
       });
     } catch (error) {
       logger.error("Error getting thread by ID", parseError(error));

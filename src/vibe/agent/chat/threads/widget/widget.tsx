@@ -72,11 +72,10 @@ import React, {
   useSyncExternalStore,
 } from "react";
 
-import type { ChatThread } from "../../db";
-import { ThreadModerationStatus, ThreadStreamingState } from "../../enum";
+import { ThreadStreamingState } from "../../enum";
 import type { FolderListResponseOutput } from "../../folders/[rootFolderId]/definition";
 import foldersDefinition from "../../folders/[rootFolderId]/definition";
-import { useChatStore } from "../../hooks/store";
+import { toStoreThread, useChatStore } from "../../hooks/store";
 import { useChatNavigationStore } from "../../hooks/use-chat-navigation-store";
 import {
   type ChatT,
@@ -726,24 +725,14 @@ export function ThreadsList({
   const addThread = useChatStore((s) => s.addThread);
   useEffect(() => {
     for (const thread of threads) {
-      const chatThread: ChatThread = {
+      const chatThread = toStoreThread({
         id: thread.id,
-        userId: null,
-        leadId: null,
         title: thread.title,
-        titleSetByUser: false,
         rootFolderId: thread.rootFolderId,
         folderId: thread.folderId,
         status: thread.status,
-        defaultModel: null,
-        defaultSkill: null,
-        defaultFavoriteId: null,
-        nativeOptions: null,
-        systemPrompt: null,
-        sortOrder: 0,
         pinned: thread.pinned,
         archived: thread.archived,
-        tags: [],
         description: thread.description,
         rolesView: thread.rolesView
           ? filterUserPermissionRoles(thread.rolesView)
@@ -760,17 +749,7 @@ export function ThreadsList({
         rolesAdmin: thread.rolesAdmin
           ? filterUserPermissionRoles(thread.rolesAdmin)
           : null,
-        published: false,
-        moderationStatus: ThreadModerationStatus.VISIBLE,
-        reportCount: 0,
         streamingState: thread.streamingState,
-        streamingRunId: null,
-        streamingHeartbeatAt: null,
-        originInstanceId: null,
-        loopInstanceId: null,
-        syncEligible: true,
-        parentThreadId: null,
-        searchVector: null,
         canEdit: thread.canEdit,
         canPost: thread.canPost,
         canModerate: thread.canModerate,
@@ -778,7 +757,7 @@ export function ThreadsList({
         canManagePermissions: thread.canManagePermissions,
         createdAt: new Date(thread.createdAt),
         updatedAt: new Date(thread.updatedAt),
-      };
+      });
       addThread(chatThread, logger);
     }
   }, [threads, addThread, logger]);
