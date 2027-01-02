@@ -155,6 +155,28 @@ describe("retrieveMediaJob", () => {
     });
   });
 
+  test("Venice: a content refusal on retrieve ends the job at once", async () => {
+    const refusal = "The provider rejected this request due to its policies.";
+    const { fetchImpl } = scriptedFetch([
+      json({ error: refusal }, 422),
+      json({ error: refusal }, 422),
+    ]);
+    for (const kind of ["video", "music"] as const) {
+      expect(
+        await retrieveMediaJob({
+          kind,
+          route: venice,
+          providerJobId: "fixture-refused-job",
+          fetchImpl,
+        }),
+      ).toEqual({
+        state: "failed",
+        detail: `HTTP 422: ${refusal}`,
+        terminal: true,
+      });
+    }
+  });
+
   test("AI/ML keeps processing jobs active and retrieves completed video arrays", async () => {
     const videoUrl = "https://example.test/fixture.mp4";
     const { fetchImpl, calls } = scriptedFetch([

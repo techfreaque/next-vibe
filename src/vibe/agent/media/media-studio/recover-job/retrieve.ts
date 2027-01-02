@@ -164,15 +164,18 @@ async function retrieveVenice(
       })
       .safeParse(safeJson(payload)).data;
     if (
-      kind === "video" &&
-      (state?.credits_refunded !== undefined ||
-        state?.status === "FAILED" ||
-        // Venice documents a 404 for expired/deleted media. A bare 404
-        // can also come from the edge or from probing a different route.
-        (response.status === 404 &&
-          /\b(?:media|video|output|file|generation|job) (?:has (?:been )?|is |was )?(?:expired|deleted)\b/i.test(
-            detail,
-          )))
+      // Venice's final content verdict: asking again repeats it until the
+      // safety bound, while the person waits.
+      response.status === 422 ||
+      (kind === "video" &&
+        (state?.credits_refunded !== undefined ||
+          state?.status === "FAILED" ||
+          // Venice documents a 404 for expired/deleted media. A bare 404
+          // can also come from the edge or from probing a different route.
+          (response.status === 404 &&
+            /\b(?:media|video|output|file|generation|job) (?:has (?:been )?|is |was )?(?:expired|deleted)\b/i.test(
+              detail,
+            ))))
     ) {
       return {
         state: "failed",
