@@ -144,7 +144,7 @@ beforeAll(async () => {
     create table company_members(company_id uuid, user_id uuid, role text, is_active boolean);
     ${looseTable(paymentInvoices)}
     ${looseTable(messengerAccounts)}
-    create table payment_invoice_lines(id uuid primary key default gen_random_uuid(), invoice_id uuid, description text, product_id uuid, revenue_account_id uuid, dimension_id uuid, quantity numeric, unit_price numeric, tax_rate numeric, tax_amount numeric, line_total numeric, sort_order integer default 0, created_at timestamp default now(), updated_at timestamp default now());
+    create table payment_invoice_lines(unit text, position_number text, section text, id uuid primary key default gen_random_uuid(), invoice_id uuid, description text, product_id uuid, revenue_account_id uuid, dimension_id uuid, quantity numeric, unit_price numeric, tax_rate numeric, tax_amount numeric, line_total numeric, sort_order integer default 0, created_at timestamp default now(), updated_at timestamp default now());
     ${looseTable(companyPaymentSettings)}
   `);
   await pg.query(

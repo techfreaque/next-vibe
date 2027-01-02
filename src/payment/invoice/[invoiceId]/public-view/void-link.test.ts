@@ -23,7 +23,7 @@ beforeAll(async () => {
  ${looseTable(companies)}
  ${looseTable(companyPaymentSettings)}
  ${looseTable(paymentInvoices)}
- create table payment_invoice_lines(id uuid default gen_random_uuid(),invoice_id uuid,description text,product_id uuid,revenue_account_id uuid,dimension_id uuid,quantity numeric(12,4),unit_price numeric(12,4),tax_rate numeric(12,4),tax_amount numeric(12,4),line_total numeric(12,4),sort_order int,created_at timestamp,updated_at timestamp);
+ create table payment_invoice_lines(unit text, position_number text, section text, id uuid default gen_random_uuid(),invoice_id uuid,description text,product_id uuid,revenue_account_id uuid,dimension_id uuid,quantity numeric(12,4),unit_price numeric(12,4),tax_rate numeric(12,4),tax_amount numeric(12,4),line_total numeric(12,4),sort_order int,created_at timestamp,updated_at timestamp);
  insert into companies(id,name,email,country) values ('${company}','Seller GmbH','billing@seller.example.com','DE');
  insert into company_payment_settings values ('${company}','Seller GmbH','DE89370400440532013000','COBADEFFXXX');
  insert into payment_invoices(id,company_id,provider_invoice_id,invoice_number,amount,currency,status,notes,invoice_url) values
