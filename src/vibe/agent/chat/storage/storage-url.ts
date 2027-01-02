@@ -152,6 +152,20 @@ export function isDamagedStorageUrl(url: string): boolean {
   return ref !== null && !isStorageThreadUuid(ref.threadId);
 }
 
+/** Asks the file route for a small rendition of a stored picture. */
+export const THUMBNAIL_PARAM = "thumbnail";
+
+/**
+ * A stored picture's address for a small preview. A list that draws the
+ * original downloads megabytes for a thumbnail; other addresses stay as they are.
+ */
+export function thumbnailSrc(src: string): string {
+  if (!parseStorageFileRef(src)) {
+    return src;
+  }
+  return `${src}${src.includes("?") ? "&" : "?"}${THUMBNAIL_PARAM}=1`;
+}
+
 /** Root-relative, host-free storage path: the form to persist. */
 export function buildStorageFilePath(
   threadId: string,

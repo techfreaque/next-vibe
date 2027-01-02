@@ -11,6 +11,7 @@ import {
   mediaDownloadName,
 } from "next-vibe/agent/chat/storage/download-name";
 import { resolveMediaSrc } from "next-vibe/agent/chat/storage/media-src";
+import { thumbnailSrc } from "next-vibe/agent/chat/storage/storage-url";
 import {
   StoredAudio,
   StoredFileLink,
@@ -285,7 +286,7 @@ function Preview({
         className="block w-full overflow-hidden rounded-none bg-muted @max-xl:absolute @max-xl:inset-0"
       >
         <Image
-          src={src}
+          src={thumbnailSrc(src)}
           alt={item.title}
           width={640}
           height={640}

@@ -8,9 +8,11 @@ import {
   imageBodyLengthTimingHeader,
   readEdgeRequestId,
 } from "../../../realtime/core/proxy-timing";
+import { openImage } from "../../media/shared/image-ops";
 import { fileDisposition, savedFileName } from "./download-name";
 import type { ByteRange, StoredFileContent, StoredFileStat } from "./index";
 import { getStorageAdapter } from "./index";
+import { THUMBNAIL_PARAM } from "./storage-url";
 
 export interface StoredFileSource {
   threadId: string;
@@ -131,6 +133,42 @@ function resolveByteRange(
     : { start, end: Math.min(end, size - 1) };
 }
 
+/** Short edge of a thumbnail: twice the widest card that draws one. */
+const THUMBNAIL_EDGE = 640;
+
+/** Null when the bytes cannot be read or decoded; the original answers then. */
+async function renderThumbnail(
+  threadId: string,
+  filename: string,
+  inlineBytes: Uint8Array<ArrayBuffer> | undefined,
+): Promise<Buffer | null> {
+  try {
+    let bytes = inlineBytes;
+    if (!bytes) {
+      const file = await getStorageAdapter().readFileContent(
+        threadId,
+        filename,
+      );
+      if (!file) {
+        return null;
+      }
+      bytes = new Uint8Array(await new Response(file.body).arrayBuffer());
+    }
+    const image = await openImage(Buffer.from(bytes));
+    return await image
+      .resize({
+        width: THUMBNAIL_EDGE,
+        height: THUMBNAIL_EDGE,
+        fit: "outside",
+        withoutEnlargement: true,
+      })
+      .webp()
+      .toBuffer();
+  } catch {
+    return null;
+  }
+}
+
 /** `W/"x"` and `"x"` name the same entity for If-None-Match. */
 function weakEtag(tag: string): string {
   return tag.trim().replace(/^W\//, "");
@@ -154,8 +192,9 @@ function validatorsFor(
   stat: StoredFileStat | null,
   inlineBytes: Uint8Array<ArrayBuffer> | undefined,
   pcmPreview: boolean,
+  thumbnail: boolean,
 ): { etag: string; lastModified: Date | null; size: number } | null {
-  const suffix = pcmPreview ? "-wav" : "";
+  const suffix = pcmPreview ? "-wav" : thumbnail ? "-thumb" : "";
   if (inlineBytes) {
     const digest = createHash("sha1").update(inlineBytes).digest("hex");
     return {
@@ -169,7 +208,7 @@ function validatorsFor(
   }
   const base = stat.etag.replace(/^W\//, "");
   return {
-    etag: pcmPreview ? `${base.slice(0, -1)}${suffix}"` : base,
+    etag: suffix ? `${base.slice(0, -1)}${suffix}"` : base,
     lastModified: stat.lastModified,
     size: stat.size,
   };
@@ -210,7 +249,13 @@ export async function serveStoredFile(
   if (!stat && !inlineBytes) {
     return null;
   }
-  const validators = validatorsFor(stat, inlineBytes, pcmPreview);
+  // Only raster stills: an animation or vector would lose what it is.
+  const thumbnail =
+    !pcmPreview &&
+    /^image\/(?:png|jpeg|webp)$/.test(contentType) &&
+    request !== undefined &&
+    new URL(request.url).searchParams.has(THUMBNAIL_PARAM);
+  const validators = validatorsFor(stat, inlineBytes, pcmPreview, thumbnail);
   if (validators) {
     headers.set("ETag", validators.etag);
     if (validators.lastModified) {
@@ -233,6 +278,22 @@ export async function serveStoredFile(
       headers.delete("Accept-Ranges");
       return new Response(null, { status: 304, headers });
     }
+  }
+  if (thumbnail) {
+    const small = await renderThumbnail(threadId, filename, inlineBytes);
+    if (small) {
+      headers.delete("Content-Disposition");
+      headers.delete("Accept-Ranges");
+      headers.set("Content-Type", "image/webp");
+      headers.set("Content-Length", String(small.byteLength));
+      headers.append(
+        "Server-Timing",
+        imageBodyLengthTimingHeader(small.byteLength),
+      );
+      return new Response(head ? null : new Uint8Array(small), { headers });
+    }
+    // The original is another entity than the one the validators name.
+    headers.delete("ETag");
   }
   // If-Range keeps the range only while the stored bytes are the ones the
   // client already holds; anything else answers the whole file.

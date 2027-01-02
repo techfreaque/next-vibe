@@ -1,4 +1,5 @@
 import { afterAll, beforeAll, expect, it, spyOn } from "bun:test";
+import sharp from "sharp";
 
 import { serveStoredFile } from "./file-response";
 import * as storage from "./index";
@@ -48,6 +49,45 @@ it("keeps the sandbox on a revalidated answer", async () => {
     new Request("http://localhost/file", { headers: { "If-None-Match": "*" } }),
   );
   expect(headers?.get("Content-Security-Policy")).toBe("sandbox");
+});
+
+it("answers a thumbnail with a small webp and its own validator", async () => {
+  const png = await sharp({
+    create: { width: 1200, height: 1600, channels: 3, background: "#336699" },
+  })
+    .png()
+    .toBuffer();
+  const source = {
+    threadId: "thread",
+    filename: "file.png",
+    contentType: "image/png",
+    inlineBytes: new Uint8Array(png),
+  };
+  const url = "http://localhost/file?thumbnail=1";
+  const small = await serveStoredFile(source, new Request(url), {});
+  expect(small?.headers.get("Content-Type")).toBe("image/webp");
+  const body = Buffer.from((await small?.arrayBuffer()) ?? new ArrayBuffer(0));
+  expect(await sharp(body).metadata()).toMatchObject({
+    width: 640,
+    height: 853,
+  });
+  const etag = small?.headers.get("ETag") ?? "";
+  expect(etag).toEndWith('-thumb"');
+  const again = await serveStoredFile(
+    source,
+    new Request(url, { headers: { "If-None-Match": etag } }),
+    {},
+  );
+  expect(again?.status).toBe(304);
+  const full = await serveStoredFile(
+    source,
+    new Request("http://localhost/file", {
+      headers: { "If-None-Match": etag },
+    }),
+    {},
+  );
+  expect(full?.status).toBe(200);
+  expect(full?.headers.get("Content-Type")).toBe("image/png");
 });
 
 it("leaves pictures unrestricted but never sniffed", async () => {
