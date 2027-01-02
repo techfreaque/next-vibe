@@ -157,6 +157,7 @@ const { POST } = createEndpoint({
           }),
           dueDate: responseField(scopedTranslation, {
             type: WidgetType.TEXT,
+            fieldType: FieldDataType.DATE,
             label: "post.response.invoice.dueDate" as const,
             schema: dateSchema.nullable(),
           }),

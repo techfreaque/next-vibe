@@ -256,6 +256,7 @@ const fields = customWidgetObject({
           }),
           validUntil: responseField(scopedTranslation, {
             type: WidgetType.TEXT,
+            fieldType: FieldDataType.DATE,
             label: "get.response.validUntil" as const,
             schema: dateSchema.nullable(),
           }),

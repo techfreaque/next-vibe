@@ -159,6 +159,7 @@ const { GET } = createEndpoint({
       }),
       issueDate: responseField(scopedTranslation, {
         type: WidgetType.TEXT,
+        fieldType: FieldDataType.DATE,
         label: "response.issueDate" as const,
         schema: dateSchema,
       }),

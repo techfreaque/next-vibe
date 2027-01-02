@@ -251,11 +251,13 @@ const { GET } = createEndpoint({
       }),
       invoiceDate: responseField(scopedTranslation, {
         type: WidgetType.TEXT,
+        fieldType: FieldDataType.DATE,
         label: "get.response.invoiceDate" as const,
         schema: dateSchema,
       }),
       dueDate: responseField(scopedTranslation, {
         type: WidgetType.TEXT,
+        fieldType: FieldDataType.DATE,
         label: "get.response.dueDate" as const,
         schema: dateSchema.nullable(),
       }),
@@ -358,6 +360,7 @@ const { GET } = createEndpoint({
             }),
             reversalDate: responseField(scopedTranslation, {
               type: WidgetType.TEXT,
+              fieldType: FieldDataType.DATE,
               label: "widget.reversalDate",
               schema: dateSchema.nullable(),
             }),

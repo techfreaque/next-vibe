@@ -115,6 +115,7 @@ const { GET } = createEndpoint({
       }),
       validUntil: responseField(scopedTranslation, {
         type: WidgetType.TEXT,
+        fieldType: FieldDataType.DATE,
         label: "get.response.validUntil" as const,
         schema: dateSchema.nullable(),
       }),

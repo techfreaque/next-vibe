@@ -73,6 +73,7 @@ const agingItems = responseArrayField(scopedTranslation, {
       }),
       dueDate: responseField(scopedTranslation, {
         type: WidgetType.TEXT,
+        fieldType: FieldDataType.DATE,
         label: "receivablesAging.response.dueDate" as const,
         schema: dateSchema.nullable(),
       }),

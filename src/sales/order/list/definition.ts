@@ -238,6 +238,7 @@ const fields = customWidgetObject({
           }),
           commitmentDate: responseField(scopedTranslation, {
             type: WidgetType.TEXT,
+            fieldType: FieldDataType.DATE,
             label: "response.commitmentDate" as const,
             schema: dateSchema.nullable(),
           }),

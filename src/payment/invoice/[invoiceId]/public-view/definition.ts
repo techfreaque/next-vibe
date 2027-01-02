@@ -106,6 +106,7 @@ const { GET } = createEndpoint({
 
       dueDate: responseField(scopedTranslation, {
         type: WidgetType.TEXT,
+        fieldType: FieldDataType.DATE,
         label: "get.response.dueDate" as const,
         schema: dateSchema.nullable(),
       }),
