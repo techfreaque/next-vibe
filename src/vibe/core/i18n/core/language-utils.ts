@@ -1,3 +1,5 @@
+import { SITE } from "@/generated/site/pages";
+
 import { objectEntries } from "../../utils/object";
 import { languageDefaults, languageNames } from "..";
 import type {
@@ -276,7 +278,7 @@ export function languageForCountry(
  * language, while Chrome ships them (en-FR: "12 345,67"), so SSR and
  * hydration rendered different numbers and dates (React #418, prod
  * Dq8rChOlQ17sETPL). Countries without countryInfo and GLOBAL format as the
- * bare language too. Hindi pins Western digits.
+ * bare language too, English as the site wants it. Hindi pins Western digits.
  */
 export function toIntlLocale(locale: CountryLanguage): string {
   const { language, country } = getLanguageAndCountryFromLocale(locale);
@@ -285,7 +287,9 @@ export function toIntlLocale(locale: CountryLanguage): string {
     country !== "GLOBAL" &&
     countryInfoLanguages(country).includes(language)
       ? locale
-      : language;
+      : language === "en"
+        ? (SITE.internationalEnglish ?? language)
+        : language;
   return language === "hi" ? `${tag}-u-nu-latn` : tag;
 }
 

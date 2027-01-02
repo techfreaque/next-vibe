@@ -16,6 +16,14 @@ import { CONTACT_ID } from "./frame";
 
 const FIELD_ID = "note-yours-text";
 
+/** A longer wish is written smaller, and the note grows with it. */
+function sizeOf(words: string): string {
+  if (words.length > 120) {
+    return "text-sm md:text-sm";
+  }
+  return words.length > 50 ? "text-base md:text-base" : "text-lg md:text-lg";
+}
+
 /**
  * The note of the visitor. What they write on it is the sentence of the
  * enquiry at the end of the page: one text, two places to write it.
@@ -51,9 +59,12 @@ export function YoursNote({
           onChangeText={write}
           rows={1}
           minRows={1}
-          maxRows={6}
+          maxRows={Number.POSITIVE_INFINITY}
           placeholder={t("desk.write")}
-          className="mt-1 rounded-none border-0 border-b-2 border-[#191b1c]/45 bg-transparent px-0 py-2 text-lg leading-snug font-medium text-[#191b1c] shadow-none placeholder:text-[#191b1c]/70 focus-visible:border-[#191b1c] focus-visible:ring-0 sm:mt-auto md:text-lg dark:bg-transparent"
+          className={cn(
+            "mt-1 rounded-none border-0 border-b-2 border-[#191b1c]/45 bg-transparent px-0 py-2 leading-snug font-medium text-[#191b1c] shadow-none placeholder:text-[#191b1c]/70 focus-visible:border-[#191b1c] focus-visible:ring-0 sm:mt-auto sm:pt-4 dark:bg-transparent",
+            sizeOf(own),
+          )}
         />
         <Button
           asChild

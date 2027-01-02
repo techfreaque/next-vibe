@@ -1,9 +1,12 @@
 "use client";
 
+import { Methods } from "next-vibe/core/definition/enums";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import { Platform } from "next-vibe/platforms/platforms";
 import { useLogger } from "next-vibe/ui/hooks/use-logger";
 import { toast } from "next-vibe/ui/hooks/use-toast";
+import { querySelector } from "next-vibe/ui/lib/dom";
+import { getScreenWidth } from "next-vibe/ui/lib/screen";
 import { AddressStateContext } from "next-vibe/unified-ui/_shared/address-state-context";
 import { AdminRecordContext } from "next-vibe/unified-ui/_shared/admin-record-context";
 import { useWidgetNavigation } from "next-vibe/unified-ui/_shared/use-widget-context";
@@ -34,6 +37,7 @@ import { ToolCompanyContext } from "@/companies/_shared/workspace-company-contex
 import { APP_FACTS } from "../app-facts";
 import { ReminderSample } from "../sample-chat";
 import { scopedTranslation as samplesTranslation } from "../samples/i18n";
+import { FLOATS_FROM } from "../window-size";
 import { createSampleCompany, type SampleCompany } from "./company";
 import type { SampleJob } from "./jobs";
 import { openCompany } from "./open-companies";
@@ -44,6 +48,13 @@ import { JOB_STARTS } from "./starts";
 
 /** How long a finished screen is seen before the page hears of it. */
 const SEEN_MS = 300;
+
+/** The pages below the form are still there, only not to be seen. */
+const FIRST_FIELD =
+  "[data-sample-stage] form:not(.hidden *) :is(input:not([type=hidden]), textarea, [role=combobox]):not(:disabled)";
+/** The form is loaded with its page. */
+const FIELD_EVERY_MS = 100;
+const FIELD_TRIES = 20;
 
 /** Opens the record that waits. The list comes after it, for the way back. */
 function Opener({
@@ -228,6 +239,31 @@ function useTrail(
   }, [locale, onPageTitle, pages, pop, titles]);
 }
 
+/** A form is ready to type in. On a phone its keyboard would cover the form. */
+function useFirstField({ stack }: UseNavigationStackReturn): void {
+  const logger = useLogger();
+  const page = stack.at(-1);
+  useEffect(() => {
+    if (
+      !page ||
+      page.endpoint.method === Methods.GET ||
+      getScreenWidth(logger) < FLOATS_FROM
+    ) {
+      return undefined;
+    }
+    let tries = 0;
+    const timer = setInterval(() => {
+      tries += 1;
+      const field = querySelector<HTMLElement>(FIRST_FIELD);
+      field?.focus({ preventScroll: true });
+      if (field || tries === FIELD_TRIES) {
+        clearInterval(timer);
+      }
+    }, FIELD_EVERY_MS);
+    return (): void => clearInterval(timer);
+  }, [logger, page]);
+}
+
 function StartScreen({
   company,
   start,
@@ -240,6 +276,7 @@ function StartScreen({
   const list = listOf(start);
   const navigation = useSampleNavigation(company);
   const trail = useTrail(navigation, list, locale);
+  useFirstField(navigation);
   const openRecord = "job" in start ? JOB_STARTS[start.job]?.open : undefined;
   const open = useCallback(
     (stack: UseNavigationStackReturn): void => openRecord?.(stack, company),

@@ -72,6 +72,7 @@ export function siteIdentity(): SiteIdentity | undefined {
       color: config.color,
       theme: config.theme,
       languages: config.languages,
+      internationalEnglish: config.internationalEnglish,
       ...(config.logo && {
         logo: {
           light: logoImage(config.logo.light),

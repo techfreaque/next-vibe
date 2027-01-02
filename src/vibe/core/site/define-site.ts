@@ -56,6 +56,11 @@ export interface SiteConfig {
    */
   languages?: readonly Languages[];
   /**
+   * How dates read in English outside the countries with an English of their
+   * own: `en-GB` is 31 Dec 2026. Without it: Dec 31, 2026.
+   */
+  internationalEnglish?: "en-GB";
+  /**
    * Folders in `src/_pages` whose pages get an address. The folder named after
    * the site wins where a module folder has the same address.
    */
@@ -90,6 +95,7 @@ export interface SiteIdentity extends Pick<
   | "color"
   | "theme"
   | "languages"
+  | "internationalEnglish"
 > {
   id: string;
   /** `inline` keeps the mark visible when the browser loses its connection. */

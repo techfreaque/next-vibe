@@ -81,7 +81,7 @@ export function StageTabs({
       <TabsList
         aria-label={label}
         className={cn(
-          "grid h-auto w-full rounded-none border-0 bg-transparent p-0",
+          "grid h-auto w-full overflow-visible rounded-none border-0 bg-transparent p-0",
           told
             ? "gap-1 md:grid-cols-3 md:items-stretch md:gap-4"
             : "mx-auto max-w-[64rem] grid-cols-4 gap-2 sm:gap-4",

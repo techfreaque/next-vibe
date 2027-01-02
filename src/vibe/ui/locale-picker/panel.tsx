@@ -40,11 +40,11 @@ export interface PanelProps {
   locale: CountryLanguage;
   user: JwtPayloadType;
   /**
-   * Host close hook. Picks apply in place (no reload) and the picker stays
-   * open, so the panel itself never calls it; hosts keep it for their own
-   * close buttons.
+   * Host close hook, called with `closeOnChoice` only. Without it picks apply in
+   * place (no reload) and the picker stays open for the next one.
    */
   onDone?: () => void;
+  closeOnChoice?: boolean;
   /**
    * Host id from `usePickerReopen`. Set when the host can reopen the picker
    * after a remount (Next.js `[locale]` layout); omit for hosts that cannot.
@@ -71,6 +71,8 @@ export function LocalePickerPanel({
   hostId,
   restore,
   showCurrency = true,
+  onDone,
+  closeOnChoice = false,
 }: PanelProps): JSX.Element {
   const { t } = scopedTranslation.scopedT(locale);
   const logger = useLogger();
@@ -99,7 +101,11 @@ export function LocalePickerPanel({
   const apply = useCallback((): void => {
     timer.current = undefined;
     const { language, country } = latest.current;
-    if (hostId && routeLocaleFor(language, country) !== locale) {
+    if (
+      hostId &&
+      !closeOnChoice &&
+      routeLocaleFor(language, country) !== locale
+    ) {
       // The Next.js build remounts the layout on a route locale change: let
       // the host reopen the picker in place (see reopen.ts).
       rememberPickerSnapshot(
@@ -113,7 +119,7 @@ export function LocalePickerPanel({
       );
     }
     choose(language, country);
-  }, [choose, hostId, locale, logger]);
+  }, [choose, closeOnChoice, hostId, locale, logger]);
   const applyRef = useRef(apply);
   useEffect(() => {
     applyRef.current = apply;
@@ -158,6 +164,10 @@ export function LocalePickerPanel({
     timer.current = setTimeout(() => {
       applyRef.current();
     }, APPLY_DEBOUNCE_MS);
+    if (closeOnChoice) {
+      // Closing applies the pick at once, see the unmount above.
+      onDone?.();
+    }
   };
   const [query, setQueryState] = useState(restore?.query ?? "");
   const setQuery = (value: string): void => {

@@ -7,13 +7,14 @@ import {
   getCurrentSearch,
   getHistoryNavState,
 } from "next-vibe/ui/lib/location";
-import { useMemo, useState } from "react";
+import { useContext, useMemo, useState } from "react";
 import { z } from "zod";
 
 import type { CreateApiEndpointAny } from "../../../core/definition/endpoint-base";
 import type { ResourceView } from "../../../core/definition/resource-view";
 import { type WidgetData, WidgetDataSchema } from "../../../core/utils/json";
 import type { SenseView } from "../../../dataflow/views/saved/schema";
+import { AddressStateContext } from "../../_shared/address-state-context";
 import type { EndpointReturn } from "../../hooks/endpoint-types";
 import {
   navigationField,
@@ -313,6 +314,7 @@ export function useResourceRead(
   read: ResourceRead | undefined,
 ): ResourceReadController {
   const { replaceState } = useSilentHistory();
+  const keepsAddress = useContext(AddressStateContext) === false;
   const form = view && endpoint ? read?.form : undefined;
   const initial = useMemo((): ResourceRecord => {
     if (!form || !endpoint) {
@@ -353,7 +355,7 @@ export function useResourceRead(
         return;
       }
       setSubmitted({ form, request: next, local: staged });
-      if (getCurrentPathname() === pathname) {
+      if (!keepsAddress && getCurrentPathname() === pathname) {
         const previous = getCurrentSearch();
         const search = collectionSearchParams(
           new URLSearchParams(previous),

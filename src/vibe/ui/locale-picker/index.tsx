@@ -39,6 +39,8 @@ interface NavbarPickerProps extends LocalePickerProps {
   surfaceClassName?: string;
   /** False where the country does not change the currency of the prices. */
   showCurrency?: boolean;
+  /** One choice is enough: the picker closes with it. */
+  closeOnChoice?: boolean;
 }
 
 /**
@@ -50,6 +52,7 @@ export function LocalePicker({
   user,
   surfaceClassName,
   showCurrency,
+  closeOnChoice = false,
 }: NavbarPickerProps): JSX.Element {
   const { t } = scopedTranslation.scopedT(locale);
   const { country: contextCountry, locale: contextLocale } = useTranslation();
@@ -93,6 +96,7 @@ export function LocalePicker({
         hostId={hostId}
         restore={restore}
         showCurrency={showCurrency}
+        closeOnChoice={closeOnChoice}
         onDone={() => setOpen(false)}
       />
     </PickerSurface>

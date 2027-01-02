@@ -16,6 +16,7 @@ import { Span } from "next-vibe/ui/components/span";
 import { P } from "next-vibe/ui/components/typography";
 import { useLogger } from "next-vibe/ui/hooks/use-logger";
 import { useReducedMotion } from "next-vibe/ui/hooks/use-reduced-motion";
+import { useToast } from "next-vibe/ui/hooks/use-toast";
 import { getDocumentBody, getElementById } from "next-vibe/ui/lib/dom";
 import { getScreenHeight, getScreenWidth } from "next-vibe/ui/lib/screen";
 import { cn } from "next-vibe/unified-ui/_shared/cn";
@@ -29,6 +30,7 @@ import type { Field } from "./fields";
 import { THEME } from "./frame";
 import { SampleStage, type SampleStart } from "./sample-company/stage";
 import type { SiteApp } from "./site-app";
+import { FLOATS_FROM } from "./window-size";
 
 /** The middle of a note on the screen, and how wide it is. */
 export interface Place {
@@ -62,8 +64,9 @@ const SIZES = {
       "md:h-[min(47rem,calc(100dvh-4rem))] md:w-[min(70rem,calc(100vw-4rem))]",
   },
 } as const;
-/** From here up the window floats, below it fills the screen. */
-const FLOATS_FROM = 768;
+/** What the app says stands at the foot of the window, not in a far corner. */
+const MESSAGES_AT_THE_FOOT =
+  "[&_ol.fixed]:top-auto [&_ol.fixed]:bottom-4 [&_ol.fixed]:left-1/2 [&_ol.fixed]:right-auto [&_ol.fixed]:-translate-x-1/2";
 
 /** The button that ends a finished job takes the focus. */
 const AWAY_ID = "desk-window-away";
@@ -110,6 +113,7 @@ export function DeskWindow({
   const { t } = scopedTranslation.scopedT(locale);
   const logger = useLogger();
   const still = useReducedMotion();
+  const { dismiss } = useToast();
   const [finished, setFinished] = useState(false);
   const [leaving, setLeaving] = useState(false);
   const [landing, setLanding] = useState<Place>();
@@ -144,13 +148,16 @@ export function DeskWindow({
 
   useEffect(() => {
     if (finished) {
+      // The line below says what came of it. No second message on top of it.
+      dismiss();
       getElementById(AWAY_ID)?.focus({ preventScroll: true });
     }
+    // oxlint-disable-next-line react-hooks/exhaustive-deps -- a new function with every message
   }, [finished]);
 
   // What the app opens by itself lies beside this window, not inside it.
   useEffect(() => {
-    const classes = THEME.split(" ");
+    const classes = [...THEME.split(" "), ...MESSAGES_AT_THE_FOOT.split(" ")];
     const page = getDocumentBody();
     page?.classList.add(...classes);
     return (): void => page?.classList.remove(...classes);

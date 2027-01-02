@@ -98,11 +98,11 @@ export function SiteFrame({
             ariaLabel={t("nav.home")}
             className="inline-flex min-h-11 items-center"
           >
-            <Wordmark />
+            <Wordmark nameClassName="max-sm:hidden" />
           </Link>
           <Nav
             aria-label={t("nav.label")}
-            className="hidden items-center gap-8 md:flex"
+            className="flex items-center gap-5 md:gap-8"
           >
             <MenuLinks locale={locale} className="text-base font-medium" />
           </Nav>
@@ -112,6 +112,7 @@ export function SiteFrame({
               user={STORY_DEMO_VISITOR}
               surfaceClassName={THEME}
               showCurrency={false}
+              closeOnChoice
             />
             <Link
               href={`/${locale}/user/settings`}
@@ -119,18 +120,12 @@ export function SiteFrame({
             >
               {t("nav.account")}
             </Link>
-            <Button asChild className="h-11 px-5">
+            <Button asChild className="h-11 px-4 sm:px-5">
               <Link href={`${start}#${CONTACT_ID}`}>{t("nav.contact")}</Link>
             </Button>
           </Div>
         </Div>
       </Div>
-      <Nav
-        aria-label={t("nav.label")}
-        className="flex justify-center gap-10 border-b border-border px-5 md:hidden"
-      >
-        <MenuLinks locale={locale} className="text-sm" />
-      </Nav>
       {crumbs ? (
         <JsonLd
           id="breadcrumb-structured-data"

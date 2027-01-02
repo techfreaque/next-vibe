@@ -309,7 +309,7 @@ function Done({
   children: ReactNode;
 }): JSX.Element {
   return (
-    <Div className="flex min-h-24 items-center gap-4 p-3 text-white sm:flex-col sm:justify-center sm:gap-5 sm:p-2 sm:text-center">
+    <Div className="flex min-h-24 items-center gap-4 p-3 text-white sm:flex-col sm:justify-start sm:gap-5 sm:p-2 sm:text-center lg:pt-16 2xl:pt-20">
       <Div id={id} className="shrink-0">
         <AppTile app={app} size="large" />
       </Div>

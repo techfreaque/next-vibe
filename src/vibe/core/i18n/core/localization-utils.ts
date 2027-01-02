@@ -7,6 +7,7 @@
 import type { Locale } from "date-fns";
 import { format } from "date-fns/format";
 import { de } from "date-fns/locale/de";
+import { enGB } from "date-fns/locale/en-GB";
 import { enUS } from "date-fns/locale/en-US";
 import { es } from "date-fns/locale/es";
 import { fr } from "date-fns/locale/fr";
@@ -18,6 +19,8 @@ import { pt } from "date-fns/locale/pt";
 import { ptBR } from "date-fns/locale/pt-BR";
 import { sk } from "date-fns/locale/sk";
 import type z from "zod";
+
+import { SITE } from "@/generated/site/pages";
 
 import { dateSchema } from "../../definition/common.schema";
 import {
@@ -63,8 +66,12 @@ const dateLocales = {
 };
 
 export function getDateFnsLocale(countryLanguage: CountryLanguage): Locale {
-  return countryLanguage === "pt-PT"
-    ? pt
+  if (countryLanguage === "pt-PT") {
+    return pt;
+  }
+  return SITE.internationalEnglish !== undefined &&
+    toIntlLocale(countryLanguage) === SITE.internationalEnglish
+    ? enGB
     : dateLocales[getLanguageFromLocale(countryLanguage)];
 }
 

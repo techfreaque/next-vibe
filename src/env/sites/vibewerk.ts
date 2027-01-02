@@ -19,6 +19,7 @@ export const site = defineSite({
   color: "#0b4350",
   theme: "device",
   languages: ["de", "en"],
+  internationalEnglish: "en-GB",
   pages: ["(vibewerk)", "(account)", "(tools)"],
   // No customer works here, each one gets an own server. So this site runs a
   // few doors and jobs for enquiries and one administrator, and no more.

@@ -41,6 +41,7 @@ export function SampleStage({
 }: SampleStageProps): JSX.Element {
   return (
     <Div
+      data-sample-stage=""
       className={cn(
         "min-h-0 overflow-y-auto overscroll-contain bg-background text-foreground",
         // Letters for the keyboard puzzle somebody who tries it for a minute.
