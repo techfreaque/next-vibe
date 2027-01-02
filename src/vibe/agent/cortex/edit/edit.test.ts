@@ -221,7 +221,9 @@ describe("Cortex Edit E2E", () => {
       ErrorResponseTypes.NOT_FOUND.errorCode,
     );
     // No file of that name anywhere: name creating it and listing.
-    expect(res.message).toContain("no file named ghost-never-written.md");
+    expect(res.message).toContain(
+      "no file in /documents is named ghost-never-written.md",
+    );
     expect(res.message).toContain("cortex-write");
   });
 

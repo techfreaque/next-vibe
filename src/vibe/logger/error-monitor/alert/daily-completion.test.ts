@@ -5,7 +5,7 @@ import { drizzle } from "drizzle-orm/pglite";
 import { defaultLocale } from "../../../core/i18n/core/config";
 import { shouldRecordSuccessfulExecution } from "../../../tasks/cron/create-execution";
 import { NOTHING_NEW, STANDBY_TRIGGER } from "../../../tasks/cron/history/constants";
-import { dailyCronExpression } from "../../../tasks/cron-formatter";
+import { isDailySchedule } from "../../../tasks/cron-formatter";
 import { CronTaskStatus } from "../../../tasks/enum";
 import { createLogger } from "../../create-logger";
 import type { EndpointLogger } from "../../types";
@@ -28,7 +28,7 @@ beforeAll(async () => {
     CREATE TABLE cron_tasks (
       id text PRIMARY KEY, schedule text NOT NULL, route_id text DEFAULT 'test-task',
       timezone text DEFAULT 'UTC', enabled boolean DEFAULT true, run_once boolean DEFAULT false,
-      schedule_valid_from timestamp DEFAULT '2026-12-01', target_instance text
+      repeat_rule text, schedule_valid_from timestamp DEFAULT '2026-12-01', target_instance text
     );
     CREATE TABLE cron_task_executions (
       task_id text NOT NULL, status text DEFAULT 'status.completed',
@@ -141,6 +141,7 @@ it("starts after the first receipt and reports only proven gaps across a restart
 
 it("retains a daily completion when history throttling would hide it", () => {
   const recentlyLogged = {
+    repeatRule: null,
     consecutiveFailures: 0,
     lastExecutionStatus: CronTaskStatus.COMPLETED,
     lastHistoryLoggedAt: new Date(),
@@ -151,10 +152,10 @@ it("retains a daily completion when history throttling would hide it", () => {
 });
 
 it("recognizes daily expressions without treating weekdays or monthly jobs as daily", () => {
-  expect(dailyCronExpression("42 6 */1 */1 */1")).not.toBeNull();
-  expect(dailyCronExpression("42 6 1 * 1-7")).not.toBeNull();
-  expect(dailyCronExpression("42 6 * * 1-5")).toBeNull();
-  expect(dailyCronExpression("42 6 L * *")).toBeNull();
+  expect(isDailySchedule("42 6 */1 */1 */1")).toBe(true);
+  expect(isDailySchedule("42 6 1 * 1-7")).toBe(true);
+  expect(isDailySchedule("42 6 * * 1-5")).toBe(false);
+  expect(isDailySchedule("42 6 L * *")).toBe(false);
 });
 
 it("keeps a separate error fingerprint for each task and missed day", () => {

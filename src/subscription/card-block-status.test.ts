@@ -3,11 +3,13 @@ import { afterAll, beforeAll, expect, mock, test } from "bun:test";
 import { drizzle } from "drizzle-orm/pglite";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import { createEndpointLogger } from "next-vibe/logger/server";
+import { looseTable } from "next-vibe/tooling/testing/testing-suite/loose-table";
 
 import { PaymentProvider, type PaymentProviderValue } from "@/payment/enum";
 import { paymentEnv } from "@/payment/env";
 import type * as CardBlock from "@/payment/risk/card-block/state";
 
+import { subscriptions } from "./db";
 import type { SubscriptionRepository as SubscriptionRepo } from "./repository";
 
 const pg = new PGlite();
@@ -58,39 +60,7 @@ beforeAll(async () => {
       id uuid PRIMARY KEY,
       stripe_customer_id text
     );
-    CREATE TABLE subscriptions (
-      id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-      user_id uuid REFERENCES users(id),
-      deleted_user_ref text,
-      status text NOT NULL,
-      plan_id text NOT NULL,
-      billing_interval text NOT NULL,
-      current_period_start timestamp,
-      current_period_end timestamp,
-      cancel_at_period_end boolean DEFAULT false,
-      cancel_at timestamp,
-      canceled_at timestamp,
-      ended_at timestamp,
-      cancellation_reason text,
-      cancellation_feedback text,
-      cancellation_comment text,
-      cancellation_trigger text,
-      cancellation_source text,
-      cancellation_alerted_at timestamp,
-      payment_failed_at timestamp,
-      grace_period_ends_at timestamp,
-      trial_start timestamp,
-      trial_end timestamp,
-      product_id text,
-      interval text,
-      provider text NOT NULL,
-      provider_subscription_id text,
-      provider_price_id text,
-      provider_product_id text,
-      catalog_product_id text,
-      created_at timestamp NOT NULL DEFAULT now(),
-      updated_at timestamp NOT NULL DEFAULT now()
-    );
+    ${looseTable(subscriptions)}
     CREATE TABLE card_payment_block_decisions (
       id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
       user_id uuid REFERENCES users(id) ON DELETE SET NULL,

@@ -12,6 +12,7 @@ import { looseTable } from "next-vibe/tooling/testing/testing-suite/loose-table"
 import { CreditRevokeReason } from "@/credits/admin-revoke/enum";
 import { creditTransactions } from "@/credits/db";
 import { CreditTransactionType } from "@/credits/enum";
+import { subscriptions } from "@/subscription/db";
 import { SubscriptionStatus } from "@/subscription/enum";
 
 import { paymentTransactions } from "../../db";
@@ -79,16 +80,7 @@ beforeAll(async () => {
       level text, signals jsonb, attempt_activity jsonb, action text, rules_version integer,
       assessed_at timestamp DEFAULT now()
     );
-    CREATE TABLE subscriptions (
-      id uuid PRIMARY KEY DEFAULT gen_random_uuid(), user_id uuid REFERENCES users(id), deleted_user_ref text,
-      status text, plan_id text, billing_interval text, current_period_start timestamptz, current_period_end timestamptz,
-      cancel_at_period_end boolean, cancel_at timestamptz, canceled_at timestamptz, ended_at timestamptz,
-      cancellation_reason text, cancellation_feedback text, cancellation_comment text, cancellation_trigger text,
-      cancellation_source text, cancellation_alerted_at timestamptz, payment_failed_at timestamptz,
-      grace_period_ends_at timestamptz, trial_start timestamptz, trial_end timestamptz, product_id text,
-      interval text, provider text, provider_subscription_id text, provider_price_id text,
-      provider_product_id text, catalog_product_id uuid, created_at timestamptz, updated_at timestamptz
-    );
+    ${looseTable(subscriptions)}
     CREATE TABLE credit_wallets (
       id uuid PRIMARY KEY DEFAULT gen_random_uuid(), user_id uuid REFERENCES users(id), lead_id uuid,
       deleted_user_ref text, balance numeric, free_credits_remaining numeric, free_period_start timestamp,
