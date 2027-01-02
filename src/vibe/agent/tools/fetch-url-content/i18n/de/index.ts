@@ -110,7 +110,7 @@ export const translations: typeof enTranslations = {
       ownApiUrl:
         "Diese URL führt zu einem API-Endpunkt dieser App. Suche mit {{tool}} nach dem Werkzeug für die gewünschte Aktion und rufe es mit den angegebenen Parametern auf.",
       ownInstanceUrl:
-        "Diese Seite gehört zur App und zeigt Kontodaten. Sie lässt sich nicht wie eine Webseite abrufen. Nimm das passende Tool (cortex-read für Dateien). Öffentliche Seiten der App wie Hilfe, Doku, Preise und Blog lassen sich über ihre URL ohne Parameter abrufen.",
+        "Diese Seite gehört zur App und zeigt Kontodaten. Sie lässt sich nicht wie eine Webseite abrufen. Finde das passende Tool mit {{tool}} (cortex-read für Dateien). Öffentliche Seiten der App wie Hilfe, Doku, Preise und Blog lassen sich über ihre URL ohne Parameter abrufen.",
       privateCortexFile:
         "Dieser Link öffnet eine private Cortex-Datei. Lies sie mit {{tool}} und dem Pfad {{path}}.",
       privateStorageFile:

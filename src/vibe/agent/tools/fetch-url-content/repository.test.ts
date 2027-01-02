@@ -219,7 +219,7 @@ it("reads an own Cortex download link in-process for its owner and never calls t
 
     read.mockResolvedValueOnce(
       fail({
-        message: t("get.errors.ownInstanceUrl"),
+        message: t("get.errors.ownInstanceUrl", { tool: TOOL_HELP_ALIAS }),
         errorType: ErrorResponseTypes.FORBIDDEN }),
     );
     const other = await FetchUrlContentRepository.fetchUrl(
@@ -359,7 +359,7 @@ it("keeps unrecognized own-instance routes out of the external fetch lane", asyn
     expect(result).toMatchObject({
       success: false,
       errorType: ErrorResponseTypes.FORBIDDEN,
-      message: t("get.errors.ownInstanceUrl"),
+      message: t("get.errors.ownInstanceUrl", { tool: TOOL_HELP_ALIAS }),
     });
     expect(result.success ? null : httpFailureSource(result)).toMatchObject({
       denialCode: "fetch-target-own-instance-url",

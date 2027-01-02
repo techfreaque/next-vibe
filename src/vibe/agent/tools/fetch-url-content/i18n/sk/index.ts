@@ -110,7 +110,7 @@ export const translations: typeof enTranslations = {
       ownApiUrl:
         "Táto adresa URL vedie na koncový bod API tejto aplikácie. Pomocou {{tool}} nájdite nástroj na požadovanú akciu a zavolajte ho s uvedenými parametrami.",
       ownInstanceUrl:
-        "Táto stránka patrí aplikácii a zobrazuje údaje účtu, preto sa nedá načítať ako webová stránka. Použi vhodný nástroj (cortex-read pre súbory). Verejné stránky aplikácie, ako pomoc, dokumentácia, cenník a blog, sa dajú načítať cez ich URL bez parametrov.",
+        "Táto stránka patrí aplikácii a zobrazuje údaje účtu, preto sa nedá načítať ako webová stránka. Nájdi vhodný nástroj cez {{tool}} (cortex-read pre súbory). Verejné stránky aplikácie, ako pomoc, dokumentácia, cenník a blog, sa dajú načítať cez ich URL bez parametrov.",
       privateCortexFile:
         "Tento odkaz vedie na súkromný súbor v Cortexe. Na jeho prečítanie použi {{tool}} s cestou {{path}}.",
       privateStorageFile:

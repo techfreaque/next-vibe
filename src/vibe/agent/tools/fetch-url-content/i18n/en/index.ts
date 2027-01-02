@@ -108,7 +108,7 @@ export const translations = {
       ownApiUrl:
         "This URL is an API endpoint of this app. Use {{tool}} to find the tool for the action you want and call it with its listed parameters.",
       ownInstanceUrl:
-        "This page belongs to this app and shows account data, so it cannot be fetched like a web page. Use the matching tool instead (cortex-read for files). Public pages of this app, such as help, docs, pricing and blog, can be fetched by their URL without parameters.",
+        "This page belongs to this app and shows account data, so it cannot be fetched like a web page. Find the matching tool with {{tool}} instead (cortex-read for files). Public pages of this app, such as help, docs, pricing and blog, can be fetched by their URL without parameters.",
       privateCortexFile:
         "This link opens a private Cortex file. Use {{tool}} with path {{path}} to read it.",
       privateStorageFile:

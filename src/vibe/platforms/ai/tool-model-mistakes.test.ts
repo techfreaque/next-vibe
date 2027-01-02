@@ -13,8 +13,13 @@ import {
   normalizeExecuteToolArgs,
   unwrapSelfToolEnvelope,
 } from "../../agent/ai-stream/repository/tools/execute-tool-args";
-import { CORTEX_EDIT_ALIAS } from "../../agent/cortex/constants";
+import {
+  CORTEX_EDIT_ALIAS,
+  CORTEX_LIST_ALIAS,
+  CORTEX_SEARCH_ALIAS,
+} from "../../agent/cortex/constants";
 import { MUSIC_GEN_ALIAS } from "../../agent/media/music-generation/constants";
+import { THREAD_RENAME_ALIAS } from "../../agent/chat/threads/rename/constants";
 import { FETCH_URL_ALIAS } from "../../agent/tools/fetch-url-content/constants";
 import { WEB_SEARCH_ALIAS } from "../../agent/tools/web-search/constants";
 import { rootlessToolExecutionContext } from "next-vibe/core/execution-context";
@@ -64,6 +69,52 @@ describe("refused model calls", () => {
         `set the outer toolName to ${WEB_SEARCH_ALIAS}`,
       );
     }
+  });
+
+  it("searches the files when cortex-list is sent search words", async () => {
+    for (const input of [{ q: "invoice" }, { query: "invoice" }]) {
+      expect(
+        await refusal(
+          [CORTEX_LIST_ALIAS, CORTEX_SEARCH_ALIAS],
+          "execute-tool",
+          { toolName: CORTEX_LIST_ALIAS, input },
+        ),
+      ).toBe("");
+    }
+  });
+
+  it("takes a favorite written with a skill's fields", () => {
+    expect(
+      normalizeExecuteToolArgs({
+        toolName: "favorite-create",
+        input: {
+          skillId: "thea",
+          name: "Thea",
+          customVariantName: "Mine",
+          modelId: "some-model",
+          description: "A helper",
+        },
+      })["input"],
+    ).toEqual({
+      skillId: "thea",
+      customVariantName: "Mine",
+      modelSelection: {
+        selectionType: "enums.selectionType.manual",
+        manualModelId: "some-model",
+      },
+    });
+  });
+
+  it("drops an invented tool name beside a wrapped rename", async () => {
+    expect(
+      await refusal([THREAD_RENAME_ALIAS], "execute-tool", {
+        input: {
+          toolName: THREAD_RENAME_ALIAS,
+          input: { title: "Trip", description: "Planning a trip" },
+        },
+        toolName2: THREAD_RENAME_ALIAS,
+      }),
+    ).toBe("");
   });
 
   it("runs a tool named with the dispatcher's name glued before it", () => {

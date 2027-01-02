@@ -108,9 +108,11 @@ import {
 } from "next-vibe/agent/skills/constants";
 import {
   ContentLevel,
+  ModelSelectionType,
   ModelSelectionTypeDB,
 } from "next-vibe/agent/skills/enum";
 import {
+  FAVORITE_CREATE_ALIAS,
   FAVORITE_DELETE_ALIAS,
   FAVORITE_GET_ALIAS,
   FAVORITE_UPDATE_ALIAS,
@@ -2153,6 +2155,40 @@ function withoutRenameExtras(
   return result;
 }
 
+/** Flat model ids a favorite call sends, and the selection field each means. */
+const FAVORITE_MODEL_FIELDS = [
+  ["modelId", "modelSelection"],
+  ["voiceId", "voiceModelSelection"],
+] as const;
+
+/**
+ * Models write a favorite with the fields of a skill (prod yqqWJMn8): a flat
+ * model or voice id is a manual selection of exactly that model, `name` is the
+ * favorite's own name, and a favorite has no description to change.
+ */
+function withFavoriteFields(input: ArgsRecord): ArgsRecord {
+  let result = input;
+  for (const [flat, field] of FAVORITE_MODEL_FIELDS) {
+    const id = result[flat];
+    if (typeof id === "string" && id.trim() && result[field] === undefined) {
+      result = {
+        ...without(result, flat),
+        [field]: {
+          selectionType: ModelSelectionType.MANUAL,
+          manualModelId: id.trim(),
+        },
+      };
+    }
+  }
+  if (typeof result["name"] === "string") {
+    const { name, ...fields } = result;
+    result = { customVariantName: name, ...fields };
+  }
+  return Object.hasOwn(result, "description")
+    ? without(result, "description")
+    : result;
+}
+
 /**
  * ai-run's name for a run and the skill that runs it. A picture, clip or song
  * has neither, and both say nothing about what it shows (prod efLshwn8).
@@ -2579,6 +2615,12 @@ export function renameToolFieldAliases(
   }
   if (toolName === THREAD_RENAME_ALIAS && typeof result["title"] === "string") {
     result = withoutRenameExtras(result, schemaFields);
+  }
+  if (
+    toolName === FAVORITE_CREATE_ALIAS ||
+    toolName === FAVORITE_UPDATE_ALIAS
+  ) {
+    result = withFavoriteFields(result);
   }
   if (
     toolName === CORTEX_EDIT_ALIAS &&

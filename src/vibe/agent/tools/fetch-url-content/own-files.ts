@@ -90,7 +90,7 @@ export function refuseOwnAppRoute(
       message:
         pathCategory === "api"
           ? t("get.errors.ownApiUrl", { tool: TOOL_HELP_ALIAS })
-          : t("get.errors.ownInstanceUrl"),
+          : t("get.errors.ownInstanceUrl", { tool: TOOL_HELP_ALIAS }),
       errorType: ErrorResponseTypes.FORBIDDEN,
     }),
     "handler-result",

@@ -110,7 +110,7 @@ export const translations: typeof enTranslations = {
       ownApiUrl:
         "URL ini adalah endpoint API aplikasi ini. Gunakan {{tool}} untuk mencari alat yang sesuai dengan tindakan yang diinginkan, lalu panggil alat itu dengan parameter yang tercantum.",
       ownInstanceUrl:
-        "Halaman ini milik aplikasi dan menampilkan data akun, jadi tidak bisa diambil seperti halaman web. Pakai alat yang sesuai (cortex-read untuk file). Halaman publik aplikasi, seperti bantuan, dokumentasi, harga, dan blog, bisa dibaca lewat URL-nya tanpa parameter.",
+        "Halaman ini milik aplikasi dan menampilkan data akun, jadi tidak bisa diambil seperti halaman web. Cari alat yang sesuai dengan {{tool}} (cortex-read untuk file). Halaman publik aplikasi, seperti bantuan, dokumentasi, harga, dan blog, bisa dibaca lewat URL-nya tanpa parameter.",
       privateCortexFile:
         "Tautan ini membuka berkas pribadi di Cortex. Untuk membacanya, gunakan {{tool}} dengan jalur {{path}}.",
       privateStorageFile:

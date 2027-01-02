@@ -420,6 +420,30 @@ function targetInNameField(
     : { toolName: wanted, input: fields };
 }
 
+/** The cortex-search fields of a cortex-list call that holds search words. */
+function fileSearchByList(
+  toolName: WidgetData | undefined,
+  input: WidgetData | undefined,
+): Record<string, WidgetData> | undefined {
+  if (
+    typeof toolName !== "string" ||
+    getPreferredName(toolName) !== CORTEX_LIST_ALIAS ||
+    !input ||
+    typeof input !== "object" ||
+    Array.isArray(input) ||
+    input instanceof Date
+  ) {
+    return undefined;
+  }
+  const { q, query = q, path, ...rest } = input;
+  return typeof query === "string" &&
+    query.trim() !== "" &&
+    (q === undefined || q === query) &&
+    Object.keys(rest).every((key) => key === "maxResults")
+    ? { query, ...(path !== undefined && path !== "" && { path }), ...rest }
+    : undefined;
+}
+
 /**
  * A dispatch that names no tool, or the dispatcher itself, while its input
  * holds a tool's fields. When exactly one tool offered in this turn takes
@@ -429,9 +453,10 @@ function targetInNameField(
  * { text, voiceId }, { url }), or fields the model had to choose for
  * ({ query, maxResults }).
  *
- * One named tool is rerouted: fetch-url with search words and no address can
- * only be a web search. Both read only, and models kept sending it after the
- * description and the refusal said so (prod Zlvoe8ma).
+ * Two named tools are rerouted, all read only: fetch-url with search words and
+ * no address can only be a web search, and models kept sending it after the
+ * description and the refusal said so (prod Zlvoe8ma). cortex-list with search
+ * words can only be a file search (prod hJAGGkdq).
  */
 function resolveOfferedTarget(
   args: Record<string, WidgetData>,
@@ -458,6 +483,23 @@ function resolveOfferedTarget(
   ) {
     return {
       args: { ...normalized, toolName: WEB_SEARCH_ALIAS },
+      candidates: [],
+    };
+  }
+  const fileSearch =
+    instanceId === undefined && Object.keys(outerFields).length === 0
+      ? fileSearchByList(toolName, input)
+      : undefined;
+  if (
+    fileSearch &&
+    toolsTakingFields(offered, fileSearch, user).includes(CORTEX_SEARCH_ALIAS)
+  ) {
+    return {
+      args: {
+        ...normalized,
+        toolName: CORTEX_SEARCH_ALIAS,
+        input: fileSearch,
+      },
       candidates: [],
     };
   }
