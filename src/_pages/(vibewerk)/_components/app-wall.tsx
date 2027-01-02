@@ -118,7 +118,7 @@ function WallNote({
     <Link
       href={href}
       className={cn(
-        "flex min-h-32 min-w-0 flex-col justify-between gap-4 rounded-sm p-4 outline-offset-4 transition-transform duration-200 hover:-translate-y-1 focus-visible:outline-3 focus-visible:outline-primary motion-reduce:transition-none motion-reduce:hover:translate-y-0 sm:min-h-40 sm:p-5 2xl:min-h-48 2xl:p-6",
+        "flex min-h-32 min-w-0 flex-col justify-between gap-4 rounded-sm p-4 max-[389px]:px-2.5 outline-offset-4 transition-transform duration-200 hover:-translate-y-1 focus-visible:outline-3 focus-visible:outline-primary motion-reduce:transition-none motion-reduce:hover:translate-y-0 sm:min-h-40 sm:p-5 2xl:min-h-48 2xl:p-6",
         tone,
         className,
       )}

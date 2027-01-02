@@ -380,7 +380,7 @@ export const translations: typeof enTranslations = {
       },
     },
     hr: {
-      question: "Kto jest w poniedziałek?",
+      question: "Kto jest w poniedziałek?",
       answer: "Urlopy, szkoła, nowe wnioski: widać, kogo nie będzie.",
       things: {
         first: {
