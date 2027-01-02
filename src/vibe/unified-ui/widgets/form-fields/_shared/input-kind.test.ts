@@ -1,6 +1,7 @@
 import { describe, expect, it } from "bun:test";
 
-import { checkInput, inputKindOf } from "./input-kind";
+import { COUNTRY_EXAMPLES } from "./country-examples";
+import { checkInput, inputKindOf, inputWords } from "./input-kind";
 
 describe("input kinds", () => {
   it("reads the kind and the country field from the field name", () => {
@@ -41,5 +42,27 @@ describe("input kinds", () => {
     expect(checkInput("vatId", "123456789", "US")).toBe(undefined);
     expect(checkInput("vatId", "DE 123 456 789", "DE")).toBe(undefined);
     expect(checkInput("phone", "(030) 12-34/56", "DE")).toBe(undefined);
+  });
+
+  it("shows an example from the country, or none at all", () => {
+    expect(inputWords("street", "US").placeholder).toBe("12 Main Street");
+    expect(inputWords("vatId", "US").placeholder).toBe("");
+    expect(inputWords("vatId", "AT").placeholder).toBe("ATU12345678");
+    expect(inputWords("registration", "US").placeholder).toBe("");
+    // Nobody listed this country: the form keeps its words.
+    expect(inputWords("street", "KE")).toEqual({});
+    expect(inputKindOf("invoiceCity")?.countryField).toBe("invoiceCountry");
+    expect(inputKindOf("capacity")).toBeUndefined();
+  });
+
+  it("shows examples that pass its own checks", () => {
+    for (const [country, { phone }] of Object.entries(COUNTRY_EXAMPLES)) {
+      const postcode = inputWords("postcode", country).placeholder ?? "";
+      const vatId = inputWords("vatId", country).placeholder ?? "";
+      expect(postcode).not.toBe("");
+      expect(checkInput("postcode", postcode, country)).toBeUndefined();
+      expect(checkInput("vatId", vatId, country)).toBeUndefined();
+      expect(checkInput("phone", phone, country)).toBeUndefined();
+    }
   });
 });
