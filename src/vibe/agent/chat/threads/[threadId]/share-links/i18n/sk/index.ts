@@ -106,6 +106,7 @@ export const translations: typeof enTranslations = {
       notFound: {
         title: "Nenájdené",
         description: "Vlákno alebo odkaz na zdieľanie sa nenašiel",
+        detail: "Vlákno sa nenašlo: {{threadId}}",
       },
       server: {
         title: "Chyba servera",
@@ -177,10 +178,14 @@ export const translations: typeof enTranslations = {
       forbidden: {
         title: "Prístup zamietnutý",
         description: "Cez odkaz možno zdieľať iba vlákna v zdieľanom priečinku",
+        sharedFolderOnly:
+          "Odkaz na zdieľanie funguje len pre chaty v zdieľanom priečinku. Tento chat tam nie je.",
+        ownerOnly: "Odkaz na zdieľanie môže vytvoriť len vlastník tohto chatu.",
       },
       notFound: {
         title: "Nenájdené",
         description: "Vlákno sa nenašlo",
+        detail: "Vlákno sa nenašlo: {{threadId}}",
       },
       server: {
         title: "Chyba servera",

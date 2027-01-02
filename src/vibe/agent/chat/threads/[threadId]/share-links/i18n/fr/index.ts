@@ -108,6 +108,7 @@ export const translations: typeof enTranslations = {
       notFound: {
         title: "Introuvable",
         description: "Fil ou lien de partage introuvable",
+        detail: "Fil introuvable : {{threadId}}",
       },
       server: {
         title: "Erreur serveur",
@@ -182,10 +183,15 @@ export const translations: typeof enTranslations = {
         title: "Accès refusé",
         description:
           "Seuls les fils du dossier Partagé peuvent être partagés par lien",
+        sharedFolderOnly:
+          "Un lien de partage n’existe que pour les discussions du dossier partagé. Celle-ci n’y est pas.",
+        ownerOnly:
+          "Seul le propriétaire de cette discussion peut créer un lien de partage.",
       },
       notFound: {
         title: "Introuvable",
         description: "Fil introuvable",
+        detail: "Fil introuvable : {{threadId}}",
       },
       server: {
         title: "Erreur serveur",

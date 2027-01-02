@@ -526,6 +526,20 @@ export const folderContextFragment: SystemPromptFragment = {
   },
 };
 
+// Without it "share this chat" got the Sub-folder id as threadId (prod
+// hhezza0J). Trailing, so the cached leading prefix stays the same across chats.
+export const currentChatFragment: SystemPromptFragment = {
+  id: "current-chat",
+  placement: "trailing",
+  priority: 5,
+  build: async (params) =>
+    params.threadId && !params.toolsDisabled
+      ? `## This Chat
+
+threadId: ${params.threadId}. Use it when a tool asks for the id of this chat. The Sub-folder id is a folder, not a chat.`
+      : null,
+};
+
 export const messageMetadataFragment: SystemPromptFragment = {
   id: "message-metadata",
   placement: "leading",

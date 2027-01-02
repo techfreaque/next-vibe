@@ -109,6 +109,7 @@ export const translations: typeof enTranslations = {
       notFound: {
         title: "Não encontrado",
         description: "Conversa ou link de compartilhamento não encontrado",
+        detail: "Conversa não encontrada: {{threadId}}",
       },
       server: {
         title: "Erro no servidor",
@@ -182,10 +183,14 @@ export const translations: typeof enTranslations = {
         title: "Acesso negado",
         description:
           "Apenas conversas na pasta Compartilhadas podem ser compartilhadas por link",
+        sharedFolderOnly:
+          "O link de partilha só existe para conversas na pasta partilhada. Esta conversa não está lá.",
+        ownerOnly: "Só o dono desta conversa pode criar um link de partilha.",
       },
       notFound: {
         title: "Não encontrado",
         description: "Conversa não encontrada",
+        detail: "Conversa não encontrada: {{threadId}}",
       },
       server: {
         title: "Erro no servidor",

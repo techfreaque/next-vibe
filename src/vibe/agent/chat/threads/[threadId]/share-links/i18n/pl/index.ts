@@ -109,6 +109,7 @@ export const translations: typeof enTranslations = {
       notFound: {
         title: "Nie znaleziono",
         description: "Wątek lub link udostępniania nie został znaleziony",
+        detail: "Nie znaleziono wątku: {{threadId}}",
       },
       server: {
         title: "Błąd serwera",
@@ -182,10 +183,15 @@ export const translations: typeof enTranslations = {
         title: "Zabronione",
         description:
           "Tylko wątki w folderze Udostępnione mogą być udostępniane przez linki",
+        sharedFolderOnly:
+          "Link udostępniania działa tylko dla czatów w folderze udostępnionych. Ten czat tam nie jest.",
+        ownerOnly:
+          "Link udostępniania może utworzyć tylko właściciel tego czatu.",
       },
       notFound: {
         title: "Nie znaleziono",
         description: "Wątek nie został znaleziony",
+        detail: "Nie znaleziono wątku: {{threadId}}",
       },
       server: {
         title: "Błąd serwera",

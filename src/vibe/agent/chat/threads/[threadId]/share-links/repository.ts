@@ -63,7 +63,9 @@ export class ShareLinksRepository {
 
       if (!thread) {
         return fail({
-          message: t("get.errors.notFound.title"),
+          message: t("get.errors.notFound.detail", {
+            threadId: urlPathParams.threadId,
+          }),
           errorType: ErrorResponseTypes.NOT_FOUND,
         });
       }
@@ -137,7 +139,9 @@ export class ShareLinksRepository {
 
       if (!thread) {
         return fail({
-          message: t("post.errors.notFound.title"),
+          message: t("post.errors.notFound.detail", {
+            threadId: urlPathParams.threadId,
+          }),
           errorType: ErrorResponseTypes.NOT_FOUND,
         });
       }
@@ -145,7 +149,7 @@ export class ShareLinksRepository {
       // Only allow sharing for SHARED folder threads
       if (thread.rootFolderId !== DefaultFolderId.SHARED) {
         return fail({
-          message: t("post.errors.forbidden.title"),
+          message: t("post.errors.forbidden.sharedFolderOnly"),
           errorType: ErrorResponseTypes.FORBIDDEN,
         });
       }
@@ -153,7 +157,7 @@ export class ShareLinksRepository {
       // Check if user owns the thread
       if (thread.userId !== user.id) {
         return fail({
-          message: t("post.errors.forbidden.title"),
+          message: t("post.errors.forbidden.ownerOnly"),
           errorType: ErrorResponseTypes.FORBIDDEN,
         });
       }

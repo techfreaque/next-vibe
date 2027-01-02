@@ -109,6 +109,7 @@ export const translations: typeof enTranslations = {
       notFound: {
         title: "Nicht gefunden",
         description: "Thread oder Teilen-Link nicht gefunden",
+        detail: "Thread nicht gefunden: {{threadId}}",
       },
       server: {
         title: "Serverfehler",
@@ -183,10 +184,15 @@ export const translations: typeof enTranslations = {
         title: "Verboten",
         description:
           "Nur Threads im Ordner 'Geteilt' können über Links geteilt werden",
+        sharedFolderOnly:
+          "Teilen-Links gibt es nur für Chats im Ordner „Geteilt“. Dieser Chat liegt nicht dort.",
+        ownerOnly:
+          "Nur wem dieser Chat gehört, kann einen Teilen-Link erstellen.",
       },
       notFound: {
         title: "Nicht gefunden",
         description: "Thread nicht gefunden",
+        detail: "Thread nicht gefunden: {{threadId}}",
       },
       server: {
         title: "Serverfehler",

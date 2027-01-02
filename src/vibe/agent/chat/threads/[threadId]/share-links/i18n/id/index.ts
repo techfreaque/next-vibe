@@ -108,6 +108,7 @@ export const translations: typeof enTranslations = {
       notFound: {
         title: "Tidak ditemukan",
         description: "Utas atau tautan berbagi tidak ditemukan",
+        detail: "Utas tidak ditemukan: {{threadId}}",
       },
       server: {
         title: "Kesalahan server",
@@ -180,10 +181,15 @@ export const translations: typeof enTranslations = {
         title: "Akses ditolak",
         description:
           "Hanya utas di folder Bersama yang dapat dibagikan lewat tautan",
+        sharedFolderOnly:
+          "Tautan berbagi hanya untuk obrolan di folder bersama. Obrolan ini tidak ada di sana.",
+        ownerOnly:
+          "Hanya pemilik obrolan ini yang bisa membuat tautan berbagi.",
       },
       notFound: {
         title: "Tidak ditemukan",
         description: "Utas tidak ditemukan",
+        detail: "Utas tidak ditemukan: {{threadId}}",
       },
       server: {
         title: "Kesalahan server",

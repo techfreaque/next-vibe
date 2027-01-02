@@ -105,6 +105,7 @@ export const translations: typeof enTranslations = {
       notFound: {
         title: "नहीं मिला",
         description: "थ्रेड या शेयर लिंक नहीं मिला",
+        detail: "थ्रेड नहीं मिला: {{threadId}}",
       },
       server: {
         title: "सर्वर एरर",
@@ -176,10 +177,14 @@ export const translations: typeof enTranslations = {
       forbidden: {
         title: "एक्सेस नहीं है",
         description: "सिर्फ़ Shared फ़ोल्डर के थ्रेड लिंक से शेयर हो सकते हैं",
+        sharedFolderOnly:
+          "शेयर लिंक केवल साझा फ़ोल्डर की चैट के लिए बनता है। यह चैट वहाँ नहीं है।",
+        ownerOnly: "शेयर लिंक केवल इस चैट का मालिक बना सकता है।",
       },
       notFound: {
         title: "नहीं मिला",
         description: "थ्रेड नहीं मिला",
+        detail: "थ्रेड नहीं मिला: {{threadId}}",
       },
       server: {
         title: "सर्वर एरर",

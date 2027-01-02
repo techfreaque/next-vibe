@@ -109,6 +109,7 @@ export const translations: typeof enTranslations = {
       notFound: {
         title: "Non trovato",
         description: "Filettatura o condivisione link non trovato",
+        detail: "Conversazione non trovata: {{threadId}}",
       },
       server: {
         title: "Errore del server",
@@ -182,10 +183,15 @@ export const translations: typeof enTranslations = {
         title: "Accesso negato",
         description:
           "Solo i thread nella cartella Condivisa possono essere condivisi tramite link",
+        sharedFolderOnly:
+          "Il link di condivisione esiste solo per le chat nella cartella condivisa. Questa chat non è lì.",
+        ownerOnly:
+          "Solo il proprietario di questa chat può creare un link di condivisione.",
       },
       notFound: {
         title: "Non trovato",
         description: "Conversazione non trovata",
+        detail: "Conversazione non trovata: {{threadId}}",
       },
       server: {
         title: "Errore del server",

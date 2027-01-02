@@ -107,6 +107,7 @@ export const translations: typeof enTranslations = {
       notFound: {
         title: "No encontrado",
         description: "Enlace de lectura o compartir no encontrado",
+        detail: "Hilo no encontrado: {{threadId}}",
       },
       server: {
         title: "Error del servidor",
@@ -181,10 +182,15 @@ export const translations: typeof enTranslations = {
         title: "Acceso denegado",
         description:
           "Sólo los hilos en la carpeta compartida se pueden compartir a través de enlaces",
+        sharedFolderOnly:
+          "Los enlaces para compartir solo existen para chats de la carpeta compartida. Este chat no está allí.",
+        ownerOnly:
+          "Solo el propietario de este chat puede crear un enlace para compartir.",
       },
       notFound: {
         title: "No encontrado",
         description: "No se encontró la conversación",
+        detail: "Hilo no encontrado: {{threadId}}",
       },
       server: {
         title: "Error del servidor",

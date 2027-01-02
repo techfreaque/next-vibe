@@ -104,6 +104,7 @@ export const translations = {
       notFound: {
         title: "Not Found",
         description: "Thread or share link not found",
+        detail: "Thread not found: {{threadId}}",
       },
       server: {
         title: "Server Error",
@@ -176,10 +177,14 @@ export const translations = {
         title: "Forbidden",
         description:
           "Only threads in the Shared folder can be shared via links",
+        sharedFolderOnly:
+          "A share link works only for chats in the Shared folder. This chat is not there.",
+        ownerOnly: "Only the owner of this chat can create a share link.",
       },
       notFound: {
         title: "Not Found",
         description: "Thread not found",
+        detail: "Thread not found: {{threadId}}",
       },
       server: {
         title: "Server Error",
