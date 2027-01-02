@@ -2945,10 +2945,10 @@ export function renameToolFieldAliases(
     // query is described as a regex filter, so models name a second field
     // after it (glm-5.3, prod 2027-01-02 LMnxsNR_). A switch such as "true"
     // only says query is a pattern; another pattern widens the filter.
-    const query = typeof result["query"] === "string" ? result["query"] : "";
+    const given = typeof result["query"] === "string" ? result["query"] : "";
     const added = /^(?:true|false|)$/i.test(pattern.trim()) ? "" : pattern;
     result = without(without(result, "regexp"), "regex");
-    const merged = [...new Set([query, added].filter(Boolean))].join("|");
+    const merged = [...new Set([given, added].filter(Boolean))].join("|");
     if (merged) {
       result = { ...result, query: merged };
     }
