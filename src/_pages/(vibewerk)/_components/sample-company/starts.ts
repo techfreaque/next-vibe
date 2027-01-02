@@ -8,6 +8,9 @@ import approve from "@/hr/time-off/request/[requestId]/approve/definition";
 import timeOff from "@/hr/time-off/request/list/definition";
 import replenishment from "@/inventory/replenishment/definition";
 import order from "@/inventory/replenishment/order/definition";
+import { SalesInvoiceStatus } from "@/sales/enum";
+import salesOrder from "@/sales/order/[orderId]/get/definition";
+import salesOrders from "@/sales/order/list/definition";
 
 import { GOODS } from "../samples/app-samples";
 import type { SampleCompany } from "./company";
@@ -39,6 +42,19 @@ export const JOB_STARTS: Partial<Record<SampleJob, SampleStartScreen>> = {
       );
       if (row) {
         push(order.POST, { data: { companyId, stockLevelIds: [row.id] } });
+      }
+    },
+  },
+  quoteToInvoice: {
+    list: salesOrders,
+    open: ({ records }, { push }) => {
+      const sale =
+        records.salesOrders.orders.find(
+          ({ invoiceStatus }) =>
+            invoiceStatus === SalesInvoiceStatus.TO_INVOICE,
+        ) ?? records.salesOrders.orders[0];
+      if (sale) {
+        push(salesOrder.GET, { urlPathParams: { orderId: sale.id } });
       }
     },
   },

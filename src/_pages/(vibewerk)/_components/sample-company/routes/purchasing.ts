@@ -9,73 +9,25 @@ import list, {
   type OrderListResponseOutput,
 } from "@/purchasing/order/list/definition";
 
-import {
-  GOODS,
-  PURCHASES,
-  vatRate,
-  WAREHOUSES,
-} from "../../samples/app-samples";
+import { GOODS, PURCHASES, WAREHOUSES } from "../../samples/app-samples";
 import { sampleCalendar } from "../../samples/calendar";
 import { samplePlace } from "../../samples/place";
 import type { SampleCompany } from "../company";
 import { found, sampleAnswer, toLookAt } from "./answer";
+import { cents, fromCatalogue, type Position, priced } from "./pricing";
 
 type Proposal = ReplenishmentResponseOutput["rows"][number];
 type Order = OrderListResponseOutput["result"][number];
-type OrderDetail = (typeof get.GET.types.ResponseOutput)["result"];
-type Line = Pick<
-  OrderDetail["lines"][number],
-  "productId" | "description" | "quantity" | "unitPrice"
->;
-
 /** What the visitor ordered and for which place, by order. */
 const drafts = new WeakMap<
   SampleCompany,
-  Map<string, { lines: Line[]; warehouseId: string }>
+  Map<string, { lines: Position[]; warehouseId: string }>
 >();
 
-function cents(value: number): number {
-  return Math.round(value * 100) / 100;
-}
-
-/** The lines of an order with their VAT. */
-function priced(
-  company: SampleCompany,
-  lines: readonly Line[],
-): Pick<OrderDetail, "lines" | "subtotal" | "taxAmount" | "total"> {
-  const taxRate = vatRate(samplePlace(company.locale));
-  const sums = lines.map(({ quantity, unitPrice }) => {
-    const net = cents(quantity * unitPrice);
-    return { net, taxAmount: cents(net * taxRate) };
-  });
-  const subtotal = cents(sums.reduce((sum, { net }) => sum + net, 0));
-  const taxAmount = cents(sums.reduce((sum, row) => sum + row.taxAmount, 0));
-  return {
-    subtotal,
-    taxAmount,
-    total: cents(subtotal + taxAmount),
-    lines: lines.map((line, index) => ({
-      ...line,
-      id: `00000000-0000-4000-8003-${String(index).padStart(12, "0")}`,
-      taxRate,
-      taxAmount: sums[index]?.taxAmount ?? 0,
-      lineTotal: cents((sums[index]?.net ?? 0) + (sums[index]?.taxAmount ?? 0)),
-      quantityReceived: 0,
-      quantityBilled: 0,
-      sortOrder: index,
-    })),
-  };
-}
-
-function linesOf(company: SampleCompany, { id, poNumber }: Order): Line[] {
+function linesOf(company: SampleCompany, { id, poNumber }: Order): Position[] {
   return (
     drafts.get(company)?.get(id)?.lines ??
-    (PURCHASES[Number(poNumber.slice(2))] ?? []).map(([good, quantity]) => ({
-      productId: GOODS[good].id,
-      description: company.t(`products.${good}`),
-      quantity,
-      unitPrice: GOODS[good].cost,
-    }))
+    fromCatalogue(company, PURCHASES[Number(poNumber.slice(2))] ?? [], "cost")
   );
 }
 
@@ -251,8 +203,10 @@ export const purchasingAnswers = [
       return {
         result: {
           ...sums,
-          lines: sums.lines.map((line) => ({
+          lines: sums.lines.map(({ net, ...line }, index) => ({
             ...line,
+            id: `00000000-0000-4000-8003-${String(index).padStart(12, "0")}`,
+            lineTotal: cents(net + line.taxAmount),
             quantityReceived: billed ? line.quantity : 0,
             quantityBilled: billed ? line.quantity : 0,
           })),

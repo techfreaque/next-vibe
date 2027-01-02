@@ -14,6 +14,17 @@ import replenishment from "@/inventory/replenishment/definition";
 import order from "@/inventory/replenishment/order/definition";
 import { InvoiceStatus } from "@/payment/enum";
 import invoice from "@/payment/invoice/[invoiceId]/get/definition";
+import send from "@/payment/invoice/[invoiceId]/send/definition";
+import quote from "@/payment/estimate/[estimateId]/get/definition";
+import {
+  SaleStepKind,
+  SalesInvoiceMode,
+  SalesInvoiceStatus,
+} from "@/sales/enum";
+import salesOrder from "@/sales/order/[orderId]/get/definition";
+import orderInvoice from "@/sales/order/[orderId]/invoice/definition";
+import salesOrders from "@/sales/order/list/definition";
+import trail from "@/sales/trail/definition";
 import { PurchaseOrderStatus } from "@/purchasing/enum";
 import purchaseOrder from "@/purchasing/order/[poId]/get/definition";
 
@@ -159,4 +170,47 @@ test("what was ordered costs what its bill says", async () => {
     expect(result.total).toBe(row?.total ?? 0);
     expect(result.total).toBe(Number(bill?.billTotal));
   }
+});
+
+test("a delivered order becomes an invoice with its lines, and goes out", async () => {
+  const company = createSampleCompany("trade", "de-DE");
+  const waiting = await ask(company, salesOrders.GET, {
+    page: 1,
+    invoiceStatus: SalesInvoiceStatus.TO_INVOICE,
+  });
+  const orderId = waiting.orders[0]?.id ?? "";
+  const order = await ask(company, salesOrder.GET, {}, { orderId });
+  const accepted = await ask(company, quote.GET, {}, {
+    estimateId: order.estimateId ?? "",
+  });
+  const draft = await ask(
+    company,
+    orderInvoice.POST,
+    { mode: SalesInvoiceMode.DELIVERED },
+    { orderId },
+  );
+  const { invoiceId } = draft.invoice;
+  const ready = await ask(company, invoice.GET, {}, { invoiceId });
+  expect(ready).toMatchObject({
+    status: InvoiceStatus.DRAFT,
+    canManage: true,
+    amount: accepted.total.toFixed(2),
+  });
+  expect(order.total).toBe(accepted.total);
+  expect(waiting.orders[0]?.total).toBe(order.total);
+  expect(ready.lines.map(({ lineTotal }) => lineTotal)).toEqual(
+    order.lines.map(({ lineTotal }) => lineTotal),
+  );
+  await ask(company, send.POST, {}, { invoiceId });
+  expect(company.isDone("quoteToInvoice")).toBe(true);
+  const { steps } = await ask(company, trail.GET, {
+    recordType: SaleStepKind.INVOICE,
+    recordId: invoiceId,
+  });
+  expect(steps.map(({ name }) => name)).toEqual([
+    "AN-329",
+    "AB-218",
+    "LS-218",
+    "RE-1049",
+  ]);
 });

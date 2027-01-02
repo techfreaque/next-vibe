@@ -3,16 +3,21 @@ import type { CreateApiEndpointAny } from "next-vibe/core/definition/endpoint-ba
 import type { GetBrowserRoute } from "next-vibe/unified-ui/hooks/browser-routes";
 
 import type { SampleCompany } from "../company";
+import type { RecordParams } from "./answer";
 import { bankAnswers } from "./bank";
+import { documentAnswers } from "./documents";
 import { invoiceAnswers } from "./invoices";
 import { purchasingAnswers } from "./purchasing";
+import { salesAnswers } from "./sales";
 import { timeOffAnswers } from "./time-off";
 
 const answers = new Map(
   [
     ...bankAnswers,
+    ...documentAnswers,
     ...invoiceAnswers,
     ...purchasingAnswers,
+    ...salesAnswers,
     ...timeOffAnswers,
   ].map((answer) => [endpointToToolName(answer.endpoint), answer]),
 );
@@ -23,8 +28,15 @@ export function isAnswered(endpoint: CreateApiEndpointAny): boolean {
 }
 
 /** Whether its buttons lead nowhere, because the sample only shows it. */
-export function isToLookAt(endpoint: CreateApiEndpointAny): boolean {
-  return answers.get(endpointToToolName(endpoint))?.toLookAt === true;
+export function isToLookAt(
+  endpoint: CreateApiEndpointAny,
+  company: SampleCompany,
+  params: RecordParams = {},
+): boolean {
+  return (
+    answers.get(endpointToToolName(endpoint))?.toLookAt?.(company, params) ===
+    true
+  );
 }
 
 /** Every endpoint the sample answers, to forget its answers afterwards. */

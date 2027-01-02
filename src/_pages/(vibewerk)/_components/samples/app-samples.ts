@@ -67,24 +67,26 @@ const PARTNERS = {
   kraemer: id(1118),
 } as const;
 
-/** What is bought and sold: its article number, and what it costs the company. */
+/** What is bought and sold: its article number, its cost and its price without VAT. */
 export const GOODS = {
-  wallbox: { id: id(1410), sku: "WB-11", cost: 610 },
-  cable: { id: id(1411), sku: CABLE, cost: 0.64 },
-  socket: { id: id(1412), sku: "SD-W1", cost: 3.1 },
-  lamp: { id: id(1413), sku: "LED-120", cost: 31 },
-  drill: { id: id(1416), sku: "SDS-7", cost: 92 },
+  wallbox: { id: id(1410), sku: "WB-11", cost: 610, price: 890 },
+  cable: { id: id(1411), sku: CABLE, cost: 0.64, price: 1.2 },
+  socket: { id: id(1412), sku: "SD-W1", cost: 3.1, price: 6.9 },
+  lamp: { id: id(1413), sku: "LED-120", cost: 31, price: 54 },
+  hour: { id: id(1414), sku: "STD-M", cost: 0, price: 68 },
+  visit: { id: id(1415), sku: "ANF-20", cost: 0, price: 35 },
+  drill: { id: id(1416), sku: "SDS-7", cost: 92, price: 128 },
+  charger: { id: id(1417), sku: "LS-22", cost: 1680, price: 2450 },
 } as const;
 type Good = keyof typeof GOODS;
+/** So much of something. */
+export type Amount = readonly [good: Good, quantity: number];
 
 /** Where the goods lie. */
 export const WAREHOUSES = { store: id(151), van: id(152) } as const;
 
 /** What was ordered from a supplier, by the number of the order. */
-export const PURCHASES: Record<
-  number,
-  readonly (readonly [good: Good, quantity: number])[]
-> = {
+export const PURCHASES: Record<number, readonly Amount[]> = {
   64: [
     ["cable", 500],
     ["socket", 40],
@@ -97,8 +99,20 @@ export const PURCHASES: Record<
   ],
 };
 
-/** The price for connecting a wall charger, without VAT: what is in the catalogue. */
-const WALLBOX_JOB = 890 + 6 * 68 + 25 * 1.2 + 35;
+/** What customers ordered at a fixed price, by the number of the order. */
+export const SALES: Record<number, readonly Amount[]> = {
+  218: [
+    ["charger", 4],
+    ["hour", 24],
+    ["visit", 1],
+  ],
+  217: [
+    ["wallbox", 1],
+    ["hour", 6],
+    ["cable", 25],
+    ["visit", 1],
+  ],
+};
 
 /**
  * One invented electrician's business, the same on every screen of the site:
@@ -160,11 +174,15 @@ function withVat(place: SamplePlace, net: number): number {
   return cents(net * (1 + vatRate(place)));
 }
 
-function purchaseTotal(place: SamplePlace, order: number): number {
+function amountTotal(
+  place: SamplePlace,
+  amounts: readonly Amount[] | undefined,
+  by: "cost" | "price",
+): number {
   return withVat(
     place,
-    (PURCHASES[order] ?? []).reduce(
-      (total, [good, quantity]) => total + GOODS[good].cost * quantity,
+    (amounts ?? []).reduce(
+      (total, [good, quantity]) => total + GOODS[good][by] * quantity,
       0,
     ),
   );
@@ -234,8 +252,8 @@ function bills(
   count?: number,
 ): AppSamples["bills"] {
   const { APPROVED, PAID } = BillStatus;
-  const cableTotal = purchaseTotal(place, 61);
-  const toolTotal = purchaseTotal(place, 62);
+  const cableTotal = amountTotal(place, PURCHASES[61], "cost");
+  const toolTotal = amountTotal(place, PURCHASES[62], "cost");
   const rows = (
     [
       ["KN-5521", t("names.kabel"), cableTotal, cableTotal, APPROVED, -4, 10],
@@ -290,6 +308,7 @@ function bank(
       [-13, 1290, t("names.sommer"), "RE-1045", true],
       [-15, 1740, t("names.berger"), "RE-1044", true],
       [-19, -388, t("names.licht"), "LL-0297", true],
+      [-24, 380, t("names.lindner"), "RE-1043", true],
     ] as const
   ).slice(0, count);
   return {
@@ -510,7 +529,7 @@ function projects(
       ["wallbox", t("names.berger"), "weber", 2, 2, 6, IN_PROGRESS, HIGH],
       ["hall", t("names.lindner"), "aydin", 4, 15, 32, IN_PROGRESS, HIGH],
       ["cabinet", t("names.sommer"), "vogt", 4, 0, 8, TODO, NORMAL],
-      ["order", t("names.lindner"), "lang", 5, 0, 1, TODO, NORMAL],
+      ["view", t("names.maier"), "aydin", 5, 0, 1, TODO, NORMAL],
       ["check", t("names.sommer"), "moser", 8, 0, 4, TODO, NORMAL],
       ["lights", t("names.huber"), "novak", 11, 0, 12, TODO, NORMAL],
     ] as const
@@ -661,20 +680,14 @@ function quotes(
   count?: number,
 ): AppSamples["quotes"] {
   const { SENT, ACCEPTED } = EstimateStatus;
+  const chargers = amountTotal(place, SALES[218], "price");
+  const wallbox = amountTotal(place, SALES[217], "price");
   const rows = (
     [
-      [331, t("names.vogel"), 7400, SENT, -4, 10, 6],
-      [330, t("names.huber"), 4100, SENT, -9, 5, 4],
-      [329, t("names.lindner"), 12_600, ACCEPTED, -12, 18, 9],
-      [
-        328,
-        t("names.berger"),
-        withVat(place, WALLBOX_JOB),
-        ACCEPTED,
-        -15,
-        15,
-        4,
-      ],
+      [331, "vogel", 7400, SENT, -4, 10, 2],
+      [330, "huber", 4100, SENT, -9, 5, 2],
+      [329, "lindner", chargers, ACCEPTED, -19, 11, 3],
+      [328, "berger", wallbox, ACCEPTED, -15, 15, 4],
     ] as const
   ).slice(0, count);
   return {
@@ -683,13 +696,13 @@ function quotes(
     ...selected,
     total: rows.length,
     estimates: rows.map(
-      ([number, customerName, total, status, from, until, lineCount]) => ({
+      ([number, customer, total, status, from, until, lineCount]) => ({
         ...company,
         id: id(2000 + number),
         estimateNumber: `AN-${number}`,
         status,
         customerId: null,
-        customerName,
+        customerName: t(`names.${customer}`),
         currency,
         total,
         validUntil: noon(day(until)),
@@ -706,19 +719,13 @@ function salesOrders(
   count?: number,
 ): AppSamples["salesOrders"] {
   const { CONFIRMED, DELIVERED } = SalesOrderStatus;
-  const { TO_INVOICE, INVOICED } = SalesInvoiceStatus;
+  const { NOTHING, TO_INVOICE, INVOICED } = SalesInvoiceStatus;
+  const chargers = amountTotal(place, SALES[218], "price");
+  const wallbox = amountTotal(place, SALES[217], "price");
   const rows = (
     [
-      [218, "lindner", 12_600, CONFIRMED, TO_INVOICE, -3, 18],
-      [
-        217,
-        "berger",
-        withVat(place, WALLBOX_JOB),
-        CONFIRMED,
-        TO_INVOICE,
-        -6,
-        2,
-      ],
+      [218, "lindner", chargers, DELIVERED, TO_INVOICE, -14, -1],
+      [217, "berger", wallbox, CONFIRMED, NOTHING, -6, 2],
       [216, "lindner", 4860, DELIVERED, INVOICED, -28, -3],
       [215, "huber", 2380, DELIVERED, INVOICED, -32, -7],
       [214, "sommer", 1290, DELIVERED, INVOICED, -40, -28],
@@ -823,7 +830,12 @@ function purchasing(
     .slice(0, count)
     .map(
       ([number, vendor, ...rest]) =>
-        [number, vendor, purchaseTotal(place, number), ...rest] as const,
+        [
+          number,
+          vendor,
+          amountTotal(place, PURCHASES[number], "cost"),
+          ...rest,
+        ] as const,
     );
   return {
     selectedCompanyId: company.companyId,
@@ -984,18 +996,19 @@ function products(
   const { PHYSICAL, SERVICE } = ProductType;
   const rows = (
     [
-      ["wallbox", PHYSICAL, "WB-11", 890, "piece"],
-      ["cable", PHYSICAL, CABLE, 1.2, "metre"],
-      ["socket", PHYSICAL, "SD-W1", 6.9, "piece"],
-      ["lamp", PHYSICAL, "LED-120", 54, "piece"],
-      ["hour", SERVICE, "STD-M", 68, "hour"],
-      ["visit", SERVICE, "ANF-20", 35, "piece"],
-      ["drill", PHYSICAL, GOODS.drill.sku, 128, "piece"],
+      ["wallbox", PHYSICAL, "piece"],
+      ["cable", PHYSICAL, "metre"],
+      ["socket", PHYSICAL, "piece"],
+      ["lamp", PHYSICAL, "piece"],
+      ["hour", SERVICE, "hour"],
+      ["visit", SERVICE, "piece"],
+      ["drill", PHYSICAL, "piece"],
+      ["charger", PHYSICAL, "piece"],
     ] as const
   ).slice(0, count);
   return {
     total: rows.length,
-    products: rows.map(([key, type, sku, basePrice, unit], index) => ({
+    products: rows.map(([key, type, unit]) => ({
       currency,
       isActive: true,
       isSubscription: false,
@@ -1003,11 +1016,11 @@ function products(
       categoryId: null,
       createdAt: noon(day(-330)),
       custom: {},
-      id: id(1410 + index),
+      id: GOODS[key].id,
       name: t(`products.${key}`),
       type,
-      sku,
-      basePrice,
+      sku: GOODS[key].sku,
+      basePrice: GOODS[key].price,
       unit: t(`units.${unit}`),
     })),
   };
@@ -1080,10 +1093,10 @@ function documents(
   const { SALES_ORDER, BILL } = AttachmentRecordType;
   const rows = (
     [
-      ["AB-218.pdf", SALES_ORDER, "AB-218", "signed", "lang", 182_400, -3],
-      ["KN-5521.pdf", BILL, "KN-5521", "delivery", "aydin", 96_800, -4],
-      ["AB-217.pdf", SALES_ORDER, "AB-217", "signed", "lang", 174_200, -6],
-      ["LL-0318.pdf", BILL, "LL-0318", "delivery", "vogt", 88_100, -6],
+      ["AB-218.pdf", SALES_ORDER, "AB-218", "signed", "lang", 182_400, -1, 218],
+      ["KN-5521.pdf", BILL, "KN-5521", "delivery", "aydin", 96_800, -4, 2100],
+      ["AB-217.pdf", SALES_ORDER, "AB-217", "signed", "lang", 174_200, -6, 217],
+      ["LL-0318.pdf", BILL, "LL-0318", "delivery", "vogt", 88_100, -6, 2101],
     ] as const
   ).slice(0, count);
   return {
@@ -1096,7 +1109,7 @@ function documents(
     countsByType: countBy(rows.map((row) => row[1])),
     attachments: rows.map(
       (
-        [filename, recordType, recordLabel, note, person, length, date],
+        [filename, recordType, recordLabel, note, person, length, date, record],
         index,
       ) => ({
         mimeType: "application/pdf",
@@ -1110,7 +1123,7 @@ function documents(
         filename,
         length,
         recordType,
-        recordId: id(1620 + index),
+        recordId: id(record),
         recordLabel,
         note: t(`documents.${note}`),
         uploadedBy: t(`names.${person}`),

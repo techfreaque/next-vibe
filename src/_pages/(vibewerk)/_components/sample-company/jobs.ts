@@ -22,7 +22,7 @@ export const JOB_APPS: Record<SampleJob, AppKey> = {
 
 /** The jobs each company has the records for. */
 export const COMPANY_JOBS: Record<Field, readonly SampleJob[]> = {
-  trade: ["reminder", "payment", "cable", "leave"],
+  trade: ["reminder", "payment", "cable", "leave", "quoteToInvoice"],
   townHall: [],
   office: [],
   security: [],

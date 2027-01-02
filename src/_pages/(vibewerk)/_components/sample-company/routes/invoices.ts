@@ -1,68 +1,106 @@
 import { InvoiceStatus } from "@/payment/enum";
+import deliver from "@/payment/invoice/[invoiceId]/deliver/definition";
 import get from "@/payment/invoice/[invoiceId]/get/definition";
+import send from "@/payment/invoice/[invoiceId]/send/definition";
 import list, {
   type InvoiceListResponseOutput,
 } from "@/payment/invoice/list/definition";
 import { OVERDUE_INVOICE_FILTER } from "@/payment/invoice/list/filters";
 
-import { vatRate } from "../../samples/app-samples";
 import { samplePlace } from "../../samples/place";
 import type { SampleCompany } from "../company";
 import { found, sampleAnswer, toLookAt } from "./answer";
+import { cents, invoiced, type Position, type Priced, priced } from "./pricing";
 
 type Invoice = InvoiceListResponseOutput["invoices"][number];
 type InvoiceDetail = typeof get.GET.types.ResponseOutput;
 
-/** What getting there costs, on every invoice. */
-const VISIT = 35;
+/** What stands on the invoices the visitor made. */
+const own = new WeakMap<SampleCompany, Map<string, Position[]>>();
 
-/** What was done, by the number of the invoice. */
-const WORK: Record<
-  number,
-  "lifts" | "rooms" | "intercom" | "oven" | "garden" | "gate"
-> = {
-  1048: "lifts",
-  1047: "rooms",
-  1046: "intercom",
-  1045: "oven",
-  1044: "garden",
-  1043: "gate",
-};
+const PAYMENT_TERM = 14;
 
-function cents(value: number): number {
-  return Math.round(value * 100) / 100;
+/** A draft for a customer, as the program writes it out of an order. */
+export function draftInvoice(
+  company: SampleCompany,
+  customerName: string,
+  positions: Position[],
+  dueDate: Date | undefined,
+): { id: string; sums: Priced } {
+  const { invoices } = company.records;
+  const number =
+    Math.max(
+      ...invoices.invoices.map(
+        ({ invoiceSequenceNumber }) => invoiceSequenceNumber ?? 0,
+      ),
+    ) + 1;
+  const id = `00000000-0000-4000-8000-${String(number).padStart(12, "0")}`;
+  const sums = priced(company, positions);
+  const drafts = own.get(company) ?? new Map<string, Position[]>();
+  own.set(company, drafts.set(id, positions));
+  const now = new Date();
+  company.change({
+    invoices: {
+      ...invoices,
+      total: invoices.total + 1,
+      invoices: [
+        {
+          companyId: company.companyId,
+          companyName: company.records.settings.name,
+          id,
+          invoiceNumber: null,
+          invoiceSequenceNumber: number,
+          customerId: null,
+          customerName,
+          currency: samplePlace(company.locale).currency,
+          status: InvoiceStatus.DRAFT,
+          amount: sums.total.toFixed(2),
+          invoiceDate: now,
+          dueDate: dueDate ?? daysFrom(now, PAYMENT_TERM),
+          notes: null,
+          lineCount: positions.length,
+          amountPaid: 0,
+          amountDue: sums.total,
+          isOverdue: false,
+          createdAt: now,
+          updatedAt: now,
+        },
+        ...invoices.invoices,
+      ],
+    },
+  });
+  return { id, sums };
 }
 
-/** What was done for the customer of an invoice, and the way there. */
+function daysFrom(date: Date, days: number): Date {
+  return new Date(date.getTime() + days * 24 * 60 * 60 * 1000);
+}
+
 function linesOf(
-  { t, locale }: SampleCompany,
+  company: SampleCompany,
   { id, amount, invoiceSequenceNumber, createdAt }: Invoice,
 ): InvoiceDetail["lines"] {
-  const work = WORK[invoiceSequenceNumber ?? 0] ?? "check";
-  const rate = vatRate(samplePlace(locale));
-  const net = cents(Number(amount) / (1 + rate));
-  const tax = cents(Number(amount) - net);
-  const visitTax = cents(VISIT * rate);
-  return [
-    {
-      description: t(`tasks.${work}`),
-      lineTotal: cents(net - VISIT),
-      taxAmount: cents(tax - visitTax),
-    },
-    { description: t("products.visit"), lineTotal: VISIT, taxAmount: visitTax },
-  ].map(({ description, lineTotal, taxAmount }, index) => ({
+  const positions =
+    own.get(company)?.get(id) ??
+    invoiced(company, invoiceSequenceNumber ?? 0, Number(amount));
+  return priced(company, positions).lines.map(({ net, ...line }, index) => ({
+    ...line,
     id: `${id.slice(0, -2)}8${String(index)}`,
-    description,
-    productId: null,
-    quantity: 1,
-    unitPrice: lineTotal,
-    taxRate: rate,
-    taxAmount,
-    lineTotal,
-    sortOrder: index,
+    lineTotal: net,
     createdAt,
     updatedAt: createdAt,
   }));
+}
+
+/** Where the mail with the invoice goes. */
+function addressOf(
+  { records }: SampleCompany,
+  customer: string | null,
+): string | null {
+  return (
+    records.contacts.partners.find(({ name }) => name === customer)?.email ??
+    null
+  );
 }
 
 /** When money came in for an invoice, and how much of it. */
@@ -162,7 +200,7 @@ export const invoiceAnswers = [
         id: invoice.id,
         companyId: invoice.companyId,
         companyName: invoice.companyName,
-        canManage: false,
+        canManage: invoice.status === InvoiceStatus.DRAFT,
         canCreateCreditNote: false,
         invoiceNumber: invoice.invoiceNumber ?? null,
         invoiceSequenceNumber: invoice.invoiceSequenceNumber,
@@ -187,5 +225,70 @@ export const invoiceAnswers = [
         lines: linesOf(company, invoice),
       };
     }),
+    // The visitor still has to send a draft.
+    ({ records }, { invoiceId }) =>
+      records.invoices.invoices.find(({ id }) => id === invoiceId)?.status !==
+      InvoiceStatus.DRAFT,
   ),
+
+  sampleAnswer(deliver.GET, (company, { urlPathParams }) => {
+    const invoice = company.records.invoices.invoices.find(
+      ({ id }) => id === urlPathParams.invoiceId,
+    );
+    return (
+      invoice && {
+        documentNumber: invoice.invoiceNumber ?? "",
+        defaultRecipientEmail: addressOf(company, invoice.customerName),
+        defaultRecipientName: invoice.customerName,
+        deliveries: [],
+      }
+    );
+  }),
+
+  sampleAnswer(send.GET, ({ records }, { urlPathParams }) => {
+    const invoice = records.invoices.invoices.find(
+      ({ id }) => id === urlPathParams.invoiceId,
+    );
+    return (
+      invoice && {
+        id: invoice.id,
+        number: invoice.invoiceNumber ?? "",
+        viewUrl: `${records.settings.website ?? ""}/${invoice.invoiceNumber ?? ""}`,
+        recipient: null,
+        deliveryStatus: "ready" as const,
+      }
+    );
+  }),
+
+  sampleAnswer(send.POST, (company, { data, urlPathParams }) => {
+    const { invoices } = company.records;
+    const draft = invoices.invoices.find(
+      ({ id, status }) =>
+        id === urlPathParams.invoiceId && status === InvoiceStatus.DRAFT,
+    );
+    if (!draft) {
+      return undefined;
+    }
+    company.change({
+      invoices: {
+        ...invoices,
+        invoices: invoices.invoices.map((invoice) =>
+          invoice === draft
+            ? {
+                ...draft,
+                status: InvoiceStatus.OPEN,
+                invoiceNumber: `RE-${String(draft.invoiceSequenceNumber)}`,
+              }
+            : invoice,
+        ),
+      },
+    });
+    company.finish("quoteToInvoice");
+    return {
+      success: true,
+      message: null,
+      viewUrl: null,
+      emailedTo: data.emailTo ?? null,
+    };
+  }),
 ];

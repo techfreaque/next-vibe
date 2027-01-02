@@ -95,7 +95,7 @@ export default function SampleStageContent({
           // A record the sample cannot change is there to look at.
           nativePush?.(endpoint, {
             ...options,
-            responseOnly: isToLookAt(endpoint),
+            responseOnly: isToLookAt(endpoint, company, options?.urlPathParams),
           });
           return;
         }
@@ -104,7 +104,7 @@ export default function SampleStageContent({
         });
       },
     }),
-    [locale],
+    [company, locale],
   );
 
   return (

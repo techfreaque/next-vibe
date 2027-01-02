@@ -10,12 +10,15 @@ import type { BrowserRoute } from "next-vibe/unified-ui/hooks/browser-routes";
 
 import type { SampleCompany } from "../company";
 
+/** Names the record in the address of a call. */
+export type RecordParams = Readonly<Record<string, string | undefined>>;
+
 /** What the server would do with one call, on the records of a company. */
 export interface SampleAnswer {
   endpoint: CreateApiEndpointAny;
   routeFor: (company: SampleCompany) => BrowserRoute;
   /** A record whose buttons the sample does not answer. */
-  toLookAt?: boolean;
+  toLookAt?: (company: SampleCompany, params: RecordParams) => boolean;
 }
 
 interface Call<T extends CreateApiEndpointAny> {
@@ -23,13 +26,16 @@ interface Call<T extends CreateApiEndpointAny> {
   urlPathParams: T["types"]["UrlVariablesOutput"];
 }
 
+/** For a choice of the real program the sample does not go into. */
+export const ONLY_IN_PROGRAM = Symbol("only in the program");
+
 /** `answer` returns undefined for a record the company does not have. */
 export function sampleAnswer<T extends CreateApiEndpointAny>(
   endpoint: T,
   answer: (
     company: SampleCompany,
     call: Call<T>,
-  ) => T["types"]["ResponseOutput"] | undefined,
+  ) => T["types"]["ResponseOutput"] | typeof ONLY_IN_PROGRAM | undefined,
 ): SampleAnswer {
   return {
     endpoint,
@@ -41,10 +47,13 @@ export function sampleAnswer<T extends CreateApiEndpointAny>(
       }: Call<T> & { locale: CountryLanguage }): ResponseType<
         T["types"]["ResponseOutput"]
       > => {
-        const response: T["types"]["ResponseOutput"] | undefined = answer(
-          company,
-          { data, urlPathParams },
-        );
+        const response = answer(company, { data, urlPathParams });
+        if (response === ONLY_IN_PROGRAM) {
+          return fail({
+            message: company.t("onlyInProgram"),
+            errorType: ErrorResponseTypes.NOT_FOUND,
+          });
+        }
         return response === undefined
           ? fail({
               message: endpoint.scopedTranslation
@@ -58,9 +67,12 @@ export function sampleAnswer<T extends CreateApiEndpointAny>(
   };
 }
 
-/** A record somebody can open and read, but not change. */
-export function toLookAt(answer: SampleAnswer): SampleAnswer {
-  return { ...answer, toLookAt: true };
+/** A record somebody can open and read, but not change, unless `when` says no. */
+export function toLookAt(
+  answer: SampleAnswer,
+  when: SampleAnswer["toLookAt"] = () => true,
+): SampleAnswer {
+  return { ...answer, toLookAt: when };
 }
 
 /** Whether one of these texts contains what somebody searches for. */

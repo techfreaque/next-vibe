@@ -674,6 +674,45 @@ export const translations = {
       success: { description: "Prüfen und versenden Sie sie im Einkauf." },
     },
   },
+  "payment/invoice/[invoiceId]/get": {
+    get: {
+      response: {
+        remainingCredit: "Betrag, den Sie noch gutschreiben können",
+      },
+    },
+    widget: {
+      cancelledSummary: "Ihr Kunde muss diese Rechnung nicht mehr bezahlen.",
+      draftNext:
+        "Das ist noch ein Entwurf. Stellen Sie die Rechnung aus und schicken Sie sie auf Wunsch gleich an den Kunden.",
+      customerStillOwes:
+        "Dieser Kunde schuldet Ihnen noch {{amount}} aus anderen Rechnungen.",
+    },
+  },
+  sales: {
+    fields: {
+      dueDate: {
+        description:
+          "Lassen Sie das Feld frei, wenn das Zahlungsziel des Auftrags gelten soll.",
+      },
+    },
+    orderInvoice: {
+      success: {
+        description:
+          "Öffnen Sie die Rechnung, um den Entwurf zu prüfen und zu versenden.",
+      },
+      widget: {
+        downPaymentHint:
+          "Geben Sie einen Prozentsatz oder einen festen Nettobetrag ein. Die Steuer kommt nach den Steuersätzen des Auftrags hinzu.",
+      },
+    },
+    orderGet: {
+      widget: {
+        nextInvoice:
+          "Die Ware ist beim Kunden. Dafür können Sie jetzt eine Rechnung schreiben.",
+        nextPayment: "Der Kunde schuldet Ihnen noch {{amount}}.",
+      },
+    },
+  },
   purchasing: {
     deliveryProgress: {
       draftSaved:
