@@ -149,3 +149,62 @@ it("counts an expected client-route outcome instead of reporting a rejection", a
     error.mockRestore();
   }
 });
+
+it("answers every call of a user the page brought routes for in the browser", async () => {
+  const { callApi } = await import("./call-api");
+  const { answerInBrowser } = await import("./browser-routes");
+  const originalFetch = globalThis.fetch;
+  const fetchCalls = mock(() =>
+    Promise.resolve(Response.json({ success: false }, { status: 404 })),
+  );
+  globalThis.fetch = Object.assign(fetchCalls, {
+    preconnect: originalFetch.preconnect,
+  });
+  const logger = createEndpointLogger(false, defaultLocale);
+  const error = spyOn(logger, "error").mockImplementation(() => undefined);
+  const pageUser = {
+    isPublic: false as const,
+    id: "00000000-0000-4000-8000-000000000011",
+    leadId: "00000000-0000-4000-8000-000000000012",
+    roles: [],
+  };
+  const read = (user: typeof pageUser): ReturnType<typeof callApi> =>
+    callApi(
+      messages.GET,
+      logger,
+      user,
+      defaultLocale,
+      // Saved on the server for everybody else.
+      { rootFolderId: DefaultFolderId.PRIVATE },
+      { threadId: "00000000-0000-4000-8000-000000000003" },
+    );
+  const answer = { success: true as const, data: { messages: [] } };
+  const release = answerInBrowser(pageUser, (toolName) =>
+    Promise.resolve(
+      toolName === "vibe_agent_chat_threads_threadId_messages_GET"
+        ? { handler: () => answer }
+        : null,
+    ),
+  );
+  getClientRouteHandler.mockClear();
+  try {
+    expect(await read(pageUser)).toEqual(answer);
+    expect(fetchCalls).not.toHaveBeenCalled();
+
+    const without = answerInBrowser(pageUser, () => Promise.resolve(null));
+    expect(await read(pageUser)).toMatchObject({
+      success: false,
+      errorType: ErrorResponseTypes.INTERNAL_ERROR,
+    });
+    expect(fetchCalls).not.toHaveBeenCalled();
+    expect(getClientRouteHandler).not.toHaveBeenCalled();
+
+    without();
+    await read({ ...pageUser, leadId: "00000000-0000-4000-8000-000000000013" });
+    expect(fetchCalls).toHaveBeenCalled();
+  } finally {
+    release();
+    error.mockRestore();
+    globalThis.fetch = originalFetch;
+  }
+});

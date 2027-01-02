@@ -1,5 +1,6 @@
 /** What stands in the sample records of the invented company. */
 export const translations = {
+  onlyInProgram: "Only the real program does this.",
   names: {
     company: "Whitfield Electric",
     huber: "Harbour Guest House",

@@ -68,11 +68,15 @@ describe("the sample data", () => {
     expect(wrong).toEqual([]);
   });
 
-  it("has nothing on a weekend that an office does on a working day", () => {
+  it("has nothing on a weekend or on New Year that an office does on a working day", () => {
     const weekend = DAYS.flatMap((today) => {
       const { day } = sampleCalendar(today);
-      return [-3, -1, 1, 3].map((offset) => new Date(day(offset)).getUTCDay());
-    }).filter((weekday) => weekday === 0 || weekday === 6);
+      return [-3, -1, 1, 3].map((offset) => new Date(day(offset)));
+    }).filter(
+      (date) =>
+        [0, 6].includes(date.getUTCDay()) ||
+        date.toISOString().slice(5, 10) === "01-01",
+    );
     expect(weekend).toEqual([]);
   });
 });

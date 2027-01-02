@@ -87,6 +87,7 @@ import type { EndpointEventEnvelope } from "../../realtime/core/structured-event
 import { eventDeclarationHasFields } from "../../realtime/core/structured-events";
 import type { WsChannelDescriptor } from "../../realtime/core/types";
 import { createWsTicketProvider } from "../../realtime/ws-ticket/client-provider";
+import { browserRoutesOf } from "./browser-routes";
 import {
   appendDeltaToCache,
   applyPartialToCache,
@@ -398,7 +399,7 @@ export function useEndpointSubscription(
   // The socket asks this provider for an upgrade ticket when the browser's
   // upgrade requests reach the server without cookies.
   useEffect((): (() => void) | undefined => {
-    if (!user || isLeadlessGuest) {
+    if (!user || isLeadlessGuest || browserRoutesOf(user)) {
       return undefined;
     }
     return registerWsTicketProvider(
@@ -422,6 +423,10 @@ export function useEndpointSubscription(
   useEffect(() => forgetRecordDeleted(openedRecord), [openedRecord]);
 
   useEffect((): (() => void) | undefined => {
+    // Nobody sends events about records that exist only in this page.
+    if (browserRoutesOf(userRef.current)) {
+      return undefined;
+    }
     const parsedEvents = runtimeEventsMapSchema.safeParse(endpoint?.events);
     const streamEvents = enabled && parsedEvents.success;
     const collectionChannels: string[] = [];

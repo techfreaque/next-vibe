@@ -6,6 +6,7 @@ import type { translations as tickets } from "@/contact/tickets/i18n/en";
 import type { translations as contacts } from "@/contacts/i18n/en";
 import type { translations as env } from "@/env/i18n/en";
 import type { translations as expenses } from "@/expenses/i18n/en";
+import type { translations as bank } from "@/finance/bank/i18n/en";
 import type { translations as payroll } from "@/finance/payroll-import/i18n/en";
 import type { translations as hr } from "@/hr/i18n/en";
 import type { translations as inventory } from "@/inventory/i18n/en";
@@ -39,6 +40,7 @@ export interface SharedScopes {
   "contact/tickets": typeof tickets;
   contacts: typeof contacts;
   expenses: typeof expenses;
+  "finance/bank": typeof bank;
   "finance/payroll-import": typeof payroll;
   hr: typeof hr;
   inventory: typeof inventory;

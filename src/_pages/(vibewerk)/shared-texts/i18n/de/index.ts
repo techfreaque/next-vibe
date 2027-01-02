@@ -557,6 +557,12 @@ export const translations = {
         "Belege einreichen, Auslagen freigeben und sehen, wem die Firma noch Geld schuldet.",
     },
   },
+  "finance/bank": {
+    ui: {
+      allMatchedHint:
+        "Alle importierten Umsätze dieses Bankkontos sind abgestimmt. Unter „Alle“ stehen die Zuordnungen.",
+    },
+  },
   "finance/payroll-import": {
     list: {
       description:

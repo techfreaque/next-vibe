@@ -135,6 +135,7 @@ import {
   readProxyTimingHeader,
 } from "../../realtime/core/proxy-timing";
 import { containsFile, objectToFormData } from "./api-utils-shared";
+import { browserRoutesOf } from "./browser-routes";
 import {
   callApiReportsFailure,
   extensionFetchWrapperFailure,
@@ -3465,9 +3466,10 @@ async function callApiInner<TEndpoint extends CreateApiEndpointAny>(
     });
   }
 
-  let requiresClientRoute = false;
+  const browserRoutes = browserRoutesOf(user);
+  let requiresClientRoute = browserRoutes !== undefined;
 
-  if (endpoint.useClientRoute) {
+  if (!requiresClientRoute && endpoint.useClientRoute) {
     requiresClientRoute = await endpoint.useClientRoute({
       data: requestData,
       urlPathParams: pathParams,
@@ -3498,7 +3500,9 @@ async function callApiInner<TEndpoint extends CreateApiEndpointAny>(
 
   if (shouldUseClientRoute) {
     const { endpointToToolName } = await import("../../core/core-utils/path");
-    const { getClientRouteHandler } = await import("@/generated/routes/client");
+    const getClientRouteHandler =
+      browserRoutes ??
+      (await import("@/generated/routes/client")).getClientRouteHandler;
     const pathKey = endpointToToolName(endpoint);
     const clientHandler = resolveClientRouteHandler<TEndpoint>(
       await getClientRouteHandler(pathKey),

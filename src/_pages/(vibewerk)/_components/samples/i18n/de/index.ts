@@ -2,6 +2,7 @@ import type { translations as enTranslations } from "../en";
 
 /** What stands in the sample records of the invented company. */
 export const translations: typeof enTranslations = {
+  onlyInProgram: "Das gibt es nur im echten Programm.",
   names: {
     company: "Elektro Weidner",
     huber: "Pension Huber",

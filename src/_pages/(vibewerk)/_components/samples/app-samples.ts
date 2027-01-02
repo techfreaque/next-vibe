@@ -160,7 +160,7 @@ function bills(
   const { APPROVED, PAID } = BillStatus;
   const rows = (
     [
-      ["KN-5521", t("names.kabel"), 1184, 1184, APPROVED, -4, 7],
+      ["KN-5521", t("names.kabel"), 1184, 1184, APPROVED, -4, 10],
       [LAMP_BILL_NUMBER, t("names.licht"), 742, 742, APPROVED, -6, 14],
       ["WK-2290", t("names.kraemer"), 219, 219, APPROVED, -7, 21],
       ["KN-5480", t("names.kabel"), 960, 0, PAID, -26, 14],
@@ -205,8 +205,9 @@ function bank(
   const accountId = id(31);
   const rows = (
     [
-      [-1, 1000, t("names.huber"), "RE-1047", true],
-      [-3, -96.4, t("fuel"), t("fuelNote"), false],
+      [-1, 1380, t("names.huber"), "RE-1047", false],
+      [-3, -96.4, t("fuel"), t("fuelNote"), true],
+      [-5, 1000, t("names.huber"), "RE-1047", true],
       [-12, -960, t("names.kabel"), "KN-5480", true],
       [-13, 1290, t("names.sommer"), "RE-1045", true],
       [-15, 1740, t("names.berger"), "RE-1044", true],

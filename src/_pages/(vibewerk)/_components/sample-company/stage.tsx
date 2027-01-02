@@ -10,6 +10,8 @@ import type { AppKey } from "../app-facts";
 import type { Field } from "../fields";
 import type { SampleJob } from "./jobs";
 
+export { resetSampleCompany } from "./open-companies";
+
 export type SampleStart = { job: SampleJob } | { app: AppKey };
 
 export interface SampleStageProps {

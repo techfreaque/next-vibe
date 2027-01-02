@@ -7,12 +7,24 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 const SUNDAY = 0;
 const SATURDAY = 6;
 
+/** Off in every country of the site: New Year, Labour Day, Christmas. */
+const HOLIDAYS = ["01-01", "05-01", "12-25", "12-26"];
+
+function isDayOff(time: number): boolean {
+  const weekday = new Date(time).getUTCDay();
+  return (
+    weekday === SATURDAY ||
+    weekday === SUNDAY ||
+    HOLIDAYS.includes(iso(time).slice(5))
+  );
+}
+
 function iso(time: number): string {
   return new Date(time).toISOString().slice(0, 10);
 }
 
 export interface SampleCalendar {
-  /** A working day so many days from today. Saturday and Sunday move away from today. */
+  /** A working day so many days from today. Weekends and holidays move away from today. */
   day: (offset: number) => string;
   /** The last day of a month: 0 is the running one. */
   monthEnd: (months: number) => string;
@@ -27,20 +39,11 @@ export function sampleCalendar(today: Date = new Date()): SampleCalendar {
   const start = Date.UTC(year, month, today.getUTCDate());
   return {
     day: (offset) => {
-      const time = start + offset * DAY_MS;
-      const weekday = new Date(time).getUTCDay();
-      const ahead = offset > 0;
-      const moved =
-        weekday === SATURDAY
-          ? ahead
-            ? 2
-            : -1
-          : weekday === SUNDAY
-            ? ahead
-              ? 1
-              : -2
-            : 0;
-      return iso(time + moved * DAY_MS);
+      let time = start + offset * DAY_MS;
+      while (isDayOff(time)) {
+        time += offset > 0 ? DAY_MS : -DAY_MS;
+      }
+      return iso(time);
     },
     monthEnd: (months) => iso(Date.UTC(year, month + months + 1, 0)),
     yearsAgo: (years, monthAndDay) => `${String(year - years)}-${monthAndDay}`,
