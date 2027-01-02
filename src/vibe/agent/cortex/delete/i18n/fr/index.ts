@@ -58,6 +58,8 @@ export const translations: typeof enTranslations = {
         title: "Accès refusé",
         description: "Impossible de supprimer ceci",
       },
+      notFoundAt:
+        "Il n'y a rien à {{path}}. Listez son dossier avec cortex-list et reprenez un chemin du résultat.",
       notFoundSimilar:
         "Il n'y a rien à l'emplacement {{path}}. Chemins similaires : {{paths}}",
       notFound: { title: "Introuvable", description: "Rien à ce chemin" },

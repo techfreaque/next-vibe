@@ -58,6 +58,8 @@ export const translations: typeof enTranslations = {
         title: "Akses ditolak",
         description: "Item ini tidak dapat dihapus",
       },
+      notFoundAt:
+        "Tidak ada apa pun di {{path}}. Tampilkan foldernya dengan cortex-list dan pakai path dari hasilnya.",
       notFoundSimilar:
         "Tidak ada apa pun di {{path}}. Path yang mirip: {{paths}}",
       notFound: {

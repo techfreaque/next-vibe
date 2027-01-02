@@ -307,6 +307,8 @@ export class ThreadByIdRepository {
           }),
           "handler-result",
           "chat-thread-not-found",
+          // Tells a deleted thread from an id that never existed.
+          { ...(await lookupThreadDeletion(threadId)) },
         );
       }
 
