@@ -18,7 +18,7 @@ export const translations: typeof enTranslations = {
         },
         second: {
           title: "La facture électronique devient obligatoire",
-          text: "Depuis le 1er janvier 2027, les entreprises allemandes dont le chiffre d’affaires de l’année précédente dépasse 800 000 € doivent envoyer des factures électroniques à leurs clients professionnels. Les autres suivent en 2028. {{name}} crée des fichiers ZUGFeRD et XRechnung.",
+          text: "Depuis le 1er janvier 2027, les entreprises allemandes dont le chiffre d’affaires de l’année précédente dépasse 800 000 € doivent envoyer des factures électroniques à leurs clients professionnels. Les autres suivent en 2028. {{name}} crée des fichiers ZUGFeRD et XRechnung.",
         },
         missing: {
           title: "Ce qu’il ne fait pas encore",

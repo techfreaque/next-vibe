@@ -18,7 +18,7 @@ export const translations: typeof enTranslations = {
         },
         second: {
           title: "E-faktúra začína byť povinná",
-          text: "Od 1. januára 2027 musia nemecké firmy s obratom nad 800 000 € za predošlý rok posielať firemným zákazníkom e-faktúry. Ostatné od roku 2028. {{name}} vytvára ZUGFeRD a XRechnung.",
+          text: "Od 1. januára 2027 musia nemecké firmy s obratom nad 800 000 € za predošlý rok posielať firemným zákazníkom e-faktúry. Ostatné od roku 2028. {{name}} vytvára ZUGFeRD a XRechnung.",
         },
         missing: {
           title: "Čo ešte nevie",

@@ -18,7 +18,7 @@ export const translations: typeof enTranslations = {
         },
         second: {
           title: "E-faktury stają się obowiązkowe",
-          text: "Od 1 stycznia 2027 r. niemieckie firmy, które w poprzednim roku miały ponad 800 000 € obrotu, muszą wysyłać klientom biznesowym e-faktury. Pozostałe od 2028 r. {{name}} tworzy ZUGFeRD i XRechnung.",
+          text: "Od 1 stycznia 2027 r. niemieckie firmy, które w poprzednim roku miały ponad 800 000 € obrotu, muszą wysyłać klientom biznesowym e-faktury. Pozostałe od 2028 r. {{name}} tworzy ZUGFeRD i XRechnung.",
         },
         missing: {
           title: "Czego jeszcze nie umie",
