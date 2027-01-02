@@ -23,6 +23,7 @@ import type { JwtPrivatePayloadType } from "next-vibe/identity/auth/types";
 import { UserRole } from "next-vibe/identity/roles/enum";
 import { createEndpointLogger } from "next-vibe/logger/server";
 import { Platform } from "next-vibe/platforms/platforms";
+import { looseTable } from "next-vibe/tooling/testing/testing-suite/loose-table";
 import Stripe from "stripe";
 
 import {
@@ -44,6 +45,7 @@ import { getPaymentProvider } from "@/payment/providers";
 import { StripeProvider } from "@/payment/providers/stripe/repository";
 import * as whopApi from "@/payment/providers/whop/api";
 import { hasLivePlan } from "@/subscription/active-plan";
+import { subscriptionCancellations } from "@/subscription/cancel/answer/db";
 import * as cancellation from "@/subscription/cancellation";
 import { subscriptions } from "@/subscription/db";
 import {
@@ -92,7 +94,7 @@ beforeAll(async () => {
       cancel_at timestamptz, canceled_at timestamptz, ended_at timestamptz,
       cancellation_reason text, cancellation_feedback text, cancellation_comment text,
       cancellation_trigger text, cancellation_source text, cancellation_alerted_at timestamptz,
-      payment_failed_at timestamptz, grace_period_ends_at timestamptz,
+      payment_failed_at timestamptz, grace_period_ends_at timestamptz, refused_renewal jsonb,
       trial_start timestamptz, trial_end timestamptz, product_id text, interval text,
       provider text, provider_subscription_id text unique, provider_price_id text,
       provider_product_id text, catalog_product_id uuid, created_at timestamptz default now(),
@@ -133,6 +135,7 @@ beforeAll(async () => {
       source text, company_id uuid
     );
   `);
+  await pg.exec(looseTable(subscriptionCancellations));
 });
 beforeEach(() =>
   pg.exec(
