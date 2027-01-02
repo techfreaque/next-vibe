@@ -140,6 +140,8 @@ export const translations = {
         "This site's robots.txt blocks automated retrieval of this URL. Use a public source that allows automated access, or attach a copy you’re allowed to share.",
       robotsUnavailable:
         "The site's robots.txt could not be read, so the page was not requested. Try again later or choose another public source.",
+      robotsConnectionReset:
+        "The site reset our connection before its robots.txt could be read, so the page was not requested. Sites that turn automated readers away do this, and repeating the request is unlikely to help. Use another public source.",
       directUnsupportedContent:
         "This URL returns a file the page reader cannot extract. Use saveTo with a Cortex path to download it.",
       scraperUnavailable:

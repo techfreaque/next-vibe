@@ -101,7 +101,7 @@ describe("E2E: fetch URL content", () => {
       await form.fill({ url });
       await form.submitButton.click();
       await page
-        .getByText(t("get.errors.target.network.reset"))
+        .getByText(t("get.errors.robotsConnectionReset"))
         .waitFor({ state: "visible", timeout: 8000 });
     },
   );

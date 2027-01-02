@@ -145,6 +145,8 @@ export const translations: typeof enTranslations = {
         "Il file robots.txt del sito blocca l’accesso automatizzato a questo URL. Usa una fonte pubblica che consenta l’accesso automatizzato oppure allega una copia che puoi condividere.",
       robotsUnavailable:
         "Non è stato possibile leggere il file robots.txt del sito, quindi la pagina non è stata richiesta. Riprova più tardi o scegli un’altra fonte pubblica.",
+      robotsConnectionReset:
+        "Il sito ha interrotto la connessione prima che si potesse leggere il suo robots.txt, quindi la pagina non è stata richiesta. È così che alcuni siti respingono i lettori automatici, e riprovare difficilmente aiuta. Usa un’altra fonte pubblica.",
       directUnsupportedContent:
         "Questo URL restituisce un file che il lettore di pagine non può elaborare. Indica un percorso Cortex in saveTo per scaricarlo.",
       scraperUnavailable:

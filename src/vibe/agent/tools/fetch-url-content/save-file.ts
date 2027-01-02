@@ -482,7 +482,7 @@ export class FetchUrlSaveRepository {
       recordLanes();
       return withRouteFailureSource(
         fail({
-          message: t("get.errors.target.network.reset"),
+          message: t("get.errors.robotsConnectionReset"),
           errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
         }),
         "handler-result",

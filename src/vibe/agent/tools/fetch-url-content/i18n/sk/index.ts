@@ -142,6 +142,8 @@ export const translations: typeof enTranslations = {
         "Súbor robots.txt tejto stránky blokuje automatické načítanie tejto adresy URL. Použi verejný zdroj, ktorý povoľuje automatický prístup, alebo prilož kópiu, ktorú smieš zdieľať.",
       robotsUnavailable:
         "Súbor robots.txt tejto stránky sa nepodarilo prečítať, preto sa stránka nevyžiadala. Skús to neskôr alebo si vyber iný verejný zdroj.",
+      robotsConnectionReset:
+        "Stránka prerušila spojenie skôr, než sa dal prečítať jej súbor robots.txt, preto sa stránka nevyžiadala. Takto weby odmietajú automatické čítačky a ďalší pokus asi nepomôže. Použi iný verejný zdroj.",
       directUnsupportedContent:
         "Táto adresa URL vracia súbor, ktorý čítačka stránok nevie spracovať. Ak ho chcete stiahnuť, zadajte cestu v Cortexe do poľa saveTo.",
       scraperUnavailable:

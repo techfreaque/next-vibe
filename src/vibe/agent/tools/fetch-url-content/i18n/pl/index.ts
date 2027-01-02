@@ -140,6 +140,8 @@ export const translations: typeof enTranslations = {
         "Plik robots.txt tej witryny blokuje automatyczne pobieranie tego adresu URL. Wybierz publiczne źródło, które zezwala na automatyczny dostęp, albo załącz kopię, którą możesz udostępnić.",
       robotsUnavailable:
         "Nie udało się odczytać pliku robots.txt tej witryny, więc nie wysłano żądania pobrania strony. Spróbuj ponownie później lub wybierz inne publiczne źródło.",
+      robotsConnectionReset:
+        "Witryna zerwała połączenie, zanim udało się odczytać jej plik robots.txt, więc strony nie pobrano. Tak serwisy odprawiają automaty i ponowna próba raczej nic nie da. Skorzystaj z innego publicznego źródła.",
       directUnsupportedContent:
         "Ten URL zwraca plik, którego czytnik stron nie może przetworzyć. Aby go pobrać, podaj ścieżkę Cortexu w saveTo.",
       scraperUnavailable:

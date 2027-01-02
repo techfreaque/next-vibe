@@ -142,6 +142,8 @@ export const translations: typeof enTranslations = {
         "File robots.txt situs ini memblokir pengambilan otomatis URL ini. Gunakan sumber publik yang mengizinkan akses otomatis, atau lampirkan salinan yang boleh Anda bagikan.",
       robotsUnavailable:
         "File robots.txt situs tidak dapat dibaca, jadi halaman tidak diminta. Coba lagi nanti atau pilih sumber publik lain.",
+      robotsConnectionReset:
+        "Situs memutus koneksi sebelum file robots.txt-nya bisa dibaca, jadi halaman tidak diminta. Begitulah situs menolak pembaca otomatis, dan mengulang permintaan kemungkinan tidak membantu. Pakai sumber publik lain.",
       directUnsupportedContent:
         "URL ini mengembalikan file yang tidak dapat dibaca oleh pembaca halaman. Gunakan saveTo dengan jalur Cortex untuk mengunduhnya.",
       scraperUnavailable:

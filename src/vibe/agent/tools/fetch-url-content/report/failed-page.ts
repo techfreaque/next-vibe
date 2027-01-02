@@ -472,7 +472,7 @@ export async function reportFailedPage({
     );
     return success(
       {
-        message: t("get.errors.target.network.reset"),
+        message: t("get.errors.robotsConnectionReset"),
         content: "",
         fetchedUrl: url,
         timeElapsed: Date.now() - startedAt,

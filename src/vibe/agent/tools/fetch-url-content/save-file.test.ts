@@ -344,7 +344,7 @@ it("keeps a robots reset distinct from a policy denial and never starts a downlo
   expect(lanes?.winningLane).toBeUndefined();
   expect(result.success).toBe(false);
   if (!result.success) {
-    expect(result.message).toBe(t("get.errors.target.network.reset"));
+    expect(result.message).toBe(t("get.errors.robotsConnectionReset"));
     expect(httpFailureSource(result)).toMatchObject({
       denialCode: "fetch-robots-connection-reset",
       evidence: { phase: "robots-request" },

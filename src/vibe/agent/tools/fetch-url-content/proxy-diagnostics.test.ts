@@ -986,7 +986,7 @@ it.each([
           data: {
             message: t(
               reset
-                ? "get.errors.target.network.reset"
+                ? "get.errors.robotsConnectionReset"
                 : "get.errors.target.network.timeout",
             ),
           },
