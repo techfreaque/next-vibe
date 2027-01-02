@@ -7,6 +7,8 @@ import { type Context, createContext, useContext } from "react";
 export interface ToolTrailItem {
   id: string;
   label: string;
+  /** What it is, shown when its name is also the name of the open page. */
+  kind?: string;
   onClick?: () => void;
 }
 

@@ -3671,6 +3671,11 @@ export function HelpToolsWidget(): JSX.Element {
       urlPathParams = selectedToolInputs.urlPathParams,
     ): string =>
       `${endpointToUrlSegment(endpoint)} ${JSON.stringify(urlPathParams ?? {})}`;
+    const previousKind =
+      previousEndpoint &&
+      previousEndpoint.scopedTranslation
+        .scopedT(locale)
+        .t(previousEndpoint.titleShort ?? previousEndpoint.title);
     const previousTitle =
       previousEndpoint &&
       ((resolveUiMeta(previousEndpoint).kind === "record"
@@ -3681,9 +3686,7 @@ export function HelpToolsWidget(): JSX.Element {
         formPageTitle(previousEndpoint, locale) ??
         libraryCatalog?.entries.find(({ route }) => route === previousRoute)
           ?.title ??
-        previousEndpoint.scopedTranslation
-          .scopedT(locale)
-          .t(previousEndpoint.titleShort ?? previousEndpoint.title));
+        previousKind);
     const { t: roleT } = roleTranslation.scopedT(locale);
     const { t: companyT } = companyTranslation.scopedT(locale);
     const workspaceRole = shellUser.isPublic
@@ -3775,6 +3778,7 @@ export function HelpToolsWidget(): JSX.Element {
               {
                 id: previousRoute ?? "base",
                 label: previousTitle,
+                kind: previousKind,
                 onClick: (): void => urlNavStack?.pop(),
               },
             ]

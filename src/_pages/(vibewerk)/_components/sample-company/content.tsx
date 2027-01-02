@@ -190,21 +190,22 @@ function useTrail(
   }, []);
   return useMemo(() => {
     const before = pages.at(-2);
+    const kind = before?.endpoint?.scopedTranslation
+      .scopedT(locale)
+      .t(before.endpoint.titleShort ?? before.endpoint.title);
     return {
       onPageTitle,
-      items: before?.endpoint
-        ? [
-            {
-              id: before.id,
-              label:
-                titles[before.id] ??
-                before.endpoint.scopedTranslation
-                  .scopedT(locale)
-                  .t(before.endpoint.titleShort ?? before.endpoint.title),
-              onClick: () => pop(),
-            },
-          ]
-        : [],
+      items:
+        before && kind
+          ? [
+              {
+                id: before.id,
+                label: titles[before.id] ?? kind,
+                kind,
+                onClick: () => pop(),
+              },
+            ]
+          : [],
     };
   }, [locale, onPageTitle, pages, pop, titles]);
 }

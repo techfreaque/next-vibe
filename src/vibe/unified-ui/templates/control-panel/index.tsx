@@ -74,7 +74,10 @@ export function ControlPanelBreadcrumbs({
 }): JSX.Element {
   const { t } = scopedTranslation.scopedT(locale);
   const trail = useToolTrail();
-  const items = trail?.items ?? [];
+  // An order and its invoice both carry the name of the customer.
+  const items = (trail?.items ?? []).map((item) =>
+    item.kind && item.label === current ? { ...item, label: item.kind } : item,
+  );
   const Title = titleBelow ? Div : H1;
   return (
     <Nav
