@@ -10,12 +10,13 @@ import { endpointsHandler } from "next-vibe/core/route/multi";
 
 import definitions from "./definition";
 import { PublicCapRepository } from "./repository";
+import { PublicCapDashboardRepository } from "./repository/dashboard";
 
 export const { GET, POST, tools } = endpointsHandler({
   endpoint: definitions,
   [Methods.GET]: {
     handler: ({ data, user, logger, locale, t }) =>
-      PublicCapRepository.openDashboard(data, user, logger, locale, t),
+      PublicCapDashboardRepository.open(data, user, logger, locale, t),
   },
   [Methods.POST]: {
     handler: async ({ data: { capAmount, ...settings }, logger, t }) =>

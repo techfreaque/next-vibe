@@ -30,8 +30,6 @@ import {
 import { parseError } from "next-vibe/core/utils/parse-error";
 import { db } from "next-vibe/database";
 import { databaseFailureDiagnostics } from "next-vibe/database/error-diagnostics";
-import { SenseDashboardRepository } from "next-vibe/dataflow/dashboard/repository";
-import type { JwtPrivatePayloadType } from "next-vibe/identity/auth/types";
 import { ipPoolKey } from "next-vibe/identity/lead/ip-key";
 import { OperationalOutcome } from "next-vibe/logger/operational-outcomes";
 import type { EndpointLogger } from "next-vibe/logger/types";
@@ -60,8 +58,7 @@ import type {
   PublicCapPostResponseOutput,
 } from "./definition";
 import { GUARANTEED_EVENT_KINDS, STAGE_EVENT_KINDS } from "./event-kinds";
-import { publicCapFigures } from "./figures";
-import { FUNNEL_EVENT_PREFIX, FUNNEL_STATS_DAYS } from "./funnel/constants";
+import { FUNNEL_EVENT_PREFIX } from "./funnel/constants";
 import { FunnelStatsRepository } from "./funnel/stats";
 import { decideByHours } from "./gate/hour-rule";
 import { decideByPlan, newPeopleAnswers } from "./gate/plan-rule";
@@ -77,7 +74,6 @@ import {
 } from "./gate/situation";
 import type { PublicCapT } from "./i18n";
 import { scopedTranslation } from "./i18n";
-import { publicCapDashboard } from "./layout";
 import {
   type FreeTierLimitTier,
   type FreeTierStage,
@@ -362,69 +358,8 @@ export class PublicCapRepository {
     }
   }
 
-  static async openDashboard(
-    data: PublicCapGetRequestOutput,
-    user: JwtPrivatePayloadType,
-    logger: EndpointLogger,
-    locale: CountryLanguage,
-    t: PublicCapT,
-  ): Promise<ResponseType<PublicCapGetResponseOutput>> {
-    const now = new Date();
-    const defaultRange = {
-      from: new Date(now.getTime() - FUNNEL_STATS_DAYS * 86_400_000),
-      to: now,
-    };
-    const sourceRead = Boolean(data.figures?.length);
-    const cap = await this.getStatus(
-      logger,
-      t,
-      now,
-      sourceRead ? data.range : undefined,
-    );
-    if (!cap.success) {
-      return cap;
-    }
-    if (sourceRead) {
-      return success({
-        ...cap.data,
-        ...publicCapFigures(
-          cap.data,
-          locale,
-          data.figures,
-          data.range ?? defaultRange,
-        ),
-      });
-    }
-    const dashboard = await SenseDashboardRepository.open({
-      actor: { user, locale },
-      shipped: publicCapDashboard,
-      title: t("get.container.title"),
-      companyId: null,
-      canShare: true,
-      range: data.range,
-      defaultRange,
-      period: data.period,
-      editing: data.editing,
-      actions: [
-        {
-          tool: "credits_public-cap_POST",
-          label: t("get.changeCap"),
-          data: {
-            capAmount: cap.data.capAmount,
-            perLeadCap: cap.data.perLeadCap,
-            perIpCap: cap.data.perIpCap,
-          },
-        },
-      ],
-      logger,
-    });
-    return dashboard.success
-      ? success({ ...cap.data, ...dashboard.data })
-      : dashboard;
-  }
-
   /**
-   * GET handler - returns current status for admin view.
+   * What the limit and the day look like now, for the admin screen.
    */
   static async getStatus(
     logger: EndpointLogger,
