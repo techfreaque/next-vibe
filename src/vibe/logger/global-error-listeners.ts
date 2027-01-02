@@ -63,6 +63,7 @@ import {
   isSettledResizeObserverDelivery,
   isStableResizeObserverRepeat,
   observeResizeObserverDelivery,
+  trackResizeObserverDeliveries,
 } from "./browser-resize-observer";
 import { handleResourceLoadError } from "./browser-resource-failure";
 import { recordApplicationScriptElementLoad } from "./browser-script-load";
@@ -3635,6 +3636,7 @@ export function installGlobalErrorListeners(logger: EndpointLogger): void {
   observeRecentResourceTimings();
   watchRejectedServerDom();
   installReactReentryEvidence();
+  trackResizeObserverDeliveries();
   observeMediaPlays();
   // Every audio/video player and microphone from the first moment, so a
   // stale tab never reloads under one (stale-build.ts / page-busy.ts).

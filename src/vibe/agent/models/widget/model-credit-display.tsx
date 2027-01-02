@@ -389,7 +389,10 @@ export function ModelPriceHint({
   return (
     <Popover hint openDelay={250} closeDelay={150}>
       <PopoverTrigger asChild>
-        <Span className="inline-block max-w-full cursor-help rounded-sm outline-none focus-visible:ring-2 focus-visible:ring-ring">
+        <Span
+          data-testid="model-price-hint"
+          className="inline-block max-w-full cursor-help rounded-sm outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        >
           {children}
         </Span>
       </PopoverTrigger>

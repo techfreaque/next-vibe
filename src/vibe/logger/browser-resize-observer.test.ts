@@ -11,6 +11,7 @@ import {
   isPopperFollowingItsTrigger,
   isStableResizeObserverRepeat,
   observeResizeObserverDelivery,
+  trackResizeObserverDeliveries,
 } from "./browser-resize-observer";
 import {
   isClientOperationalOutcome,
@@ -745,5 +746,44 @@ describe("ResizeObserver delivery diagnostics", () => {
     expect(
       reports[1] ? isSettledResizeObserverDelivery(reports[1]) : false,
     ).toBe(true);
+  });
+
+  it("names the elements the last observer callbacks were called for", () => {
+    const { document } = dom.window;
+    let deliver: ResizeObserverCallback | undefined;
+    class FakeResizeObserver {
+      constructor(callback: ResizeObserverCallback) {
+        deliver = callback;
+      }
+      observe(): void {}
+      unobserve(): void {}
+      disconnect(): void {}
+    }
+    Object.assign(globalThis, { ResizeObserver: FakeResizeObserver });
+    trackResizeObserverDeliveries();
+    let calls = 0;
+    const observer = new ResizeObserver(() => {
+      calls++;
+    });
+    document.body.insertAdjacentHTML(
+      "beforeend",
+      '<div data-testid="model-filters" class="w-80 p-3">Private text</div>',
+    );
+    const target = document.querySelector("[data-testid]");
+    if (target) {
+      deliver?.([{ target } as ResizeObserverEntry], observer);
+    }
+    const reports: Delivery[] = [];
+    observeResizeObserverDelivery(true, (sample) => {
+      reports.push(sample);
+    });
+    renderFrame();
+    renderFrame();
+    expect(calls).toBe(1);
+    expect(reports[0]?.recentDeliveries?.[0]?.targets).toEqual([
+      'div[model-filters] "w-80 p-3" 0x0',
+    ]);
+    expect(JSON.stringify(reports)).not.toContain("Private text");
+    Reflect.deleteProperty(globalThis, "ResizeObserver");
   });
 });

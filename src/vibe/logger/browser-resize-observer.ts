@@ -86,7 +86,77 @@ export type ResizeObserverDeliveryEvidence = {
     after: TooltipLayout | null;
     control: string | null;
   };
+  /**
+   * The observer callbacks that ran last, newest first: what they were told had
+   * resized. The browser's notice names no element, and a loop can run with
+   * every sampled surface stable (prod WTreYFPI5x0tz0hC, Filters popover).
+   */
+  recentDeliveries?: { ageMs: number; targets: string[] }[];
 };
+
+const DELIVERY_HISTORY_LIMIT = 6;
+const DELIVERY_TARGET_LIMIT = 4;
+const recentDeliveries: { at: number; targets: WeakRef<Element>[] }[] = [];
+
+declare global {
+  var __vibeResizeObserverTracked: boolean | undefined;
+}
+
+/** Remember which elements each ResizeObserver callback was last called for. */
+export function trackResizeObserverDeliveries(): void {
+  if (
+    globalThis.__vibeResizeObserverTracked ||
+    typeof ResizeObserver === "undefined" ||
+    typeof WeakRef === "undefined"
+  ) {
+    return;
+  }
+  globalThis.__vibeResizeObserverTracked = true;
+  const Native = ResizeObserver;
+  globalThis.ResizeObserver = class extends Native {
+    constructor(callback: ResizeObserverCallback) {
+      super((entries, observer) => {
+        recentDeliveries.unshift({
+          at: performance.now(),
+          targets: entries
+            .slice(0, DELIVERY_TARGET_LIMIT)
+            .map((entry) => new WeakRef(entry.target)),
+        });
+        recentDeliveries.length = Math.min(
+          recentDeliveries.length,
+          DELIVERY_HISTORY_LIMIT,
+        );
+        callback(entries, observer);
+      });
+    }
+  };
+}
+
+/** Tag, static markers and size of an observed element, never its content. */
+function describeTarget(element: Element): string {
+  const marker =
+    safeStaticSlug(element.getAttribute("data-testid")) ??
+    safeStaticSlug(element.getAttribute("role"));
+  const classes = (element.getAttribute("class") ?? "")
+    .split(/\s+/)
+    .slice(0, 3)
+    .join(" ")
+    .slice(0, 60);
+  const { width, height } = element.getBoundingClientRect();
+  return `${element.localName}${marker ? `[${marker}]` : ""} "${classes}" ${Math.round(width * 10) / 10}x${Math.round(height * 10) / 10}`;
+}
+
+function describeRecentDeliveries(
+  now: number,
+): NonNullable<ResizeObserverDeliveryEvidence["recentDeliveries"]> {
+  return recentDeliveries.map(({ at, targets }) => ({
+    ageMs: Math.round(now - at),
+    targets: targets.flatMap((target) => {
+      const element = target.deref();
+      return element ? [describeTarget(element)] : [];
+    }),
+  }));
+}
 
 let finishPending: ((end: ObservationEnd) => void) | null = null;
 let episodeStartMs: number | null = null;
@@ -525,6 +595,9 @@ export function observeResizeObserverDelivery(
       animationFrames,
       episodeFrames: measuredFrames,
       surfaceChanges,
+      ...(recentDeliveries.length > 0
+        ? { recentDeliveries: describeRecentDeliveries(now) }
+        : {}),
       ...(Object.keys(resizedBoxes).length > 0 ? { resizedBoxes } : {}),
       ...(modelPickerBefore
         ? {

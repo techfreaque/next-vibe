@@ -2492,6 +2492,7 @@ export function ModelSelector({
                   <PopoverTrigger asChild>
                     <Button
                       type="button"
+                      data-testid="model-filters-trigger"
                       variant={
                         activeFilterChips.some(
                           (c) => c.key !== "sort" && c.key !== "sort2",
