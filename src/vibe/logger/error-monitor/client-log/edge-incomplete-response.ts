@@ -183,8 +183,15 @@ export async function resourceResponseReceiptEvidence(
       late !== null
         ? lateTransfer?.["responseStatus"]
         : entry["responseStatus"];
+    // Safari reports no status, so only a reported success rules a refusal out.
     const lookupId =
-      tag !== "script" && (status === 404 || status === 403) ? id : null;
+      tag !== "script" &&
+      (typeof status !== "number" ||
+        status === 0 ||
+        status === 403 ||
+        status === 404)
+        ? id
+        : null;
     const [originalReceipt, retryReceipt, lookupReceipt] = await Promise.all([
       id ? appResponseReceipt(id, store) : null,
       retryId && retryId !== original && retryId !== late

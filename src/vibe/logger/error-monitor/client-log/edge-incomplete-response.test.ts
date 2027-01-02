@@ -228,6 +228,40 @@ describe("image response receipt", () => {
     }
   });
 
+  it("reads the refusal when the browser reports no status", async () => {
+    const store = memoryStore();
+    await recordRequestReceipt(
+      ID,
+      {
+        outcome: "attachment-lookup-refused",
+        attachmentLookupDenial: "attachment-thread-deleted",
+        receivedBytes: null,
+        contentLength: null,
+        elapsedMs: 42,
+        at: Date.now(),
+      },
+      store,
+      "attachment-lookup",
+    );
+    expect(
+      await resourceResponseReceiptEvidence(
+        [
+          {
+            ...image,
+            resourceLoadContext: {
+              failedTransferAtRecheck: {
+                ...failedTransferAtRecheck,
+                responseStatus: null,
+              },
+            },
+          },
+        ],
+        "img",
+        store,
+      ),
+    ).toMatchObject({ attachmentLookupDenial: "attachment-thread-deleted" });
+  });
+
   it("uses the failure-window timing when the edge ID arrived after the image error", async () => {
     const store = memoryStore();
     await recordRequestReceipt(ID, {

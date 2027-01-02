@@ -232,6 +232,11 @@ export class ClientLogRepository {
     const attachmentLookupDenial =
       imageReceipt?.["attachmentLookupDenial"] ??
       videoReceipt?.["attachmentLookupDenial"];
+    // The file route already counted this same request as its expected answer
+    // (DELETED_THREAD_MEDIA_LOAD_REFUSED): the chat and its files are gone.
+    if (attachmentLookupDenial === "attachment-thread-deleted") {
+      return success({ ok: true });
+    }
     // A WebSocket outage, however it ended, is the visitor's network
     // only with proof from both the browser and our edge
     // (visitor-network-outage.ts); otherwise the row stays the error and says
