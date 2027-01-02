@@ -526,7 +526,7 @@ export const translations: typeof enTranslations = {
     added: "C’est ajouté.",
     left: "Très bien, on s’en passe.",
     sample: "Exemple tout prêt",
-    own: "Écrire le vôtre",
+    own: "Écrire votre phrase",
     how: "Votre mise en route comprend {{hours}} heures pour ça. Ensuite, c’est {{price}} de l’heure, et seulement si vous le demandez.",
   },
   job: {

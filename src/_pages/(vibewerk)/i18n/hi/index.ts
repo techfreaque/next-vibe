@@ -535,7 +535,7 @@ export const translations: typeof enTranslations = {
     },
     /** Where the sale stands, above each of the four screens. */
     state: {
-      accepted: "मंज़ूर",
+      accepted: "स्वीकृत",
       invoiced: "सामान पहुँचा, बिल बन गया",
       sent: "{{number}} चला गया",
       arrived: "पैसा आ गया। बिल से मिलाएँ?",

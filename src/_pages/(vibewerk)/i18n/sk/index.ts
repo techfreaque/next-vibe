@@ -4,8 +4,8 @@ export const translations: typeof enTranslations = {
   meta: {
     title: "{{name}}: jeden program pre celú firmu. Čo chýba, dorobí AI.",
     description:
-      "{{count}} aplikácií na faktúry, nákup, sklad, projekty a zamestnancov. Chýba vám ďalšia? Opíšte ju jednou vetou a AI ju postaví. Jedna cena za celý tím.",
-    category: "Program pre firmy a úrady",
+      "{{count}} aplikácií na faktúry, nákup, sklad, projekty a zamestnancov. Chýba vám ďalšia? Opíšte ju jednou vetou a AI ju postaví. Jedna cena za celý tím.",
+    category: "Program pre firmy a úrady",
   },
   nav: {
     label: "Hlavné menu",
@@ -35,7 +35,7 @@ export const translations: typeof enTranslations = {
     back: "Vrátiť lístok",
     /** The button that ends a finished job, and the note with it. */
     away: "Odložiť lístok",
-    yours: "A čo leží u vás?",
+    yours: "A čo leží u vás?",
     write: "Napíšte to sem.",
     send: "Chcem na to ponuku",
     /** What lies on the desk of each company, the easiest first. */
@@ -50,7 +50,7 @@ export const translations: typeof enTranslations = {
           },
           payment: {
             text: "Penzión Limbová Šiška zaplatil. Len ktorú faktúru?",
-            done: "Platba priradená k faktúre.",
+            done: "Platba priradená k faktúre.",
           },
           cable: {
             text: "Kábel dochádza.",
@@ -78,7 +78,7 @@ export const translations: typeof enTranslations = {
             done: "Návrh faktúry je pripravený.",
           },
           quoteToInvoice: {
-            text: "Nabíjačky v Auto Lindava fungujú. Faktúra chýba.",
+            text: "Nabíjačky v Auto Lindava fungujú. Faktúra chýba.",
             done: "Faktúra odoslaná.",
           },
         },
@@ -92,7 +92,7 @@ export const translations: typeof enTranslations = {
           },
           payment: {
             text: "Penzión Limbová Šiška poslal peniaze. Len za čo?",
-            done: "Platba priradená k faktúre.",
+            done: "Platba priradená k faktúre.",
           },
           cable: {
             text: "Posypová soľ dochádza.",
@@ -106,7 +106,7 @@ export const translations: typeof enTranslations = {
       },
       office: {
         sample:
-          "Večer v Projektovej kancelárii Sokolík, 12 ľudí. Ukážkové údaje.",
+          "Večer v Projektovej kancelárii Sokolík, 12 ľudí. Ukážkové údaje.",
         notes: {
           reminder: {
             text: "Ambulancia MUDr. Sýkorkovej stále nezaplatila.",
@@ -130,12 +130,12 @@ export const translations: typeof enTranslations = {
         sample: "Večer vo firme Vĺčok IT bezpečnosť, 12 ľudí. Ukážkové údaje.",
         notes: {
           quoteToInvoice: {
-            text: "Test v Auto Lindava je hotový. Faktúra chýba.",
+            text: "Test v Auto Lindava je hotový. Faktúra chýba.",
             done: "Faktúra odoslaná.",
           },
           payment: {
             text: "Penzión Limbová Šiška zaplatil. Len ktorú faktúru?",
-            done: "Platba priradená k faktúre.",
+            done: "Platba priradená k faktúre.",
           },
           cable: {
             text: "Sieťový kábel dochádza.",
@@ -151,7 +151,7 @@ export const translations: typeof enTranslations = {
   },
   wall: {
     title: "{{count}} aplikácií je hotových.\nĎalšia bude vaša.",
-    text: "Všetky sú v cene. Čo nepotrebujete, vypnete.",
+    text: "Všetky sú v cene. Čo nepotrebujete, vypnete.",
     yours: { name: "Vaša aplikácia", question: "Čo vám ešte chýba?" },
   },
   day: {
@@ -163,9 +163,9 @@ export const translations: typeof enTranslations = {
     names: {
       money: "Peniaze",
       customers: "Zákazníci",
-      stock: "Sklad a nákup",
+      stock: "Sklad a nákup",
       people: "Ľudia",
-      projects: "Projekty a kancelária",
+      projects: "Projekty a kancelária",
     },
     all: "Všetkých {{count}} aplikácií",
   },
@@ -173,7 +173,7 @@ export const translations: typeof enTranslations = {
     note: "Ukážkové údaje",
     scheduleQuestion: "Čo robíš každý deň bez toho, aby sa niekto pýtal?",
     scheduleAnswer:
-      "Každé ráno o 7:00 prejdem vaše otvorené úlohy. Dnešná ranná kontrola prebehla v poriadku.",
+      "Každé ráno o 7:00 prejdem vaše otvorené úlohy. Dnešná ranná kontrola prebehla v poriadku.",
     schedule: "Ranný prehľad otvorených úloh",
     contractQuestion: "Dokedy môžeme vypovedať telefón?",
     contractAnswer: "Do {{date}}. Potom sa zmluva predĺži.",
@@ -186,15 +186,15 @@ export const translations: typeof enTranslations = {
   },
   talk: {
     message: "{{customer}} ešte nezaplatil. Pošli priateľskú upomienku.",
-    confirmed: "Upomienka pre {{customer}} je odoslaná, aj s faktúrou.",
+    confirmed: "Upomienka pre {{customer}} je odoslaná, aj s faktúrou.",
     again: "Skúsiť znova",
     reminder:
-      "Dobrý deň,\n\nnaša faktúra {{invoice}} na sumu {{amount}} bola splatná {{due}}. Predpokladáme, že vám len unikla. Prosíme o úhradu do {{until}}.\n\nS pozdravom\n{{company}}",
+      "Dobrý deň,\n\nnaša faktúra {{invoice}} na sumu {{amount}} bola splatná {{due}}. Predpokladáme, že vám len unikla. Prosíme o úhradu do {{until}}.\n\nS pozdravom\n{{company}}",
     denied: "Dobre, nič neposielam.",
     finding: {
       message: "Pripomeň administrátorské účty. Komu: {{name}}.",
       letter:
-        "Dobrý deň, {{name}},\n\nzo správy z auditu je ešte otvorená jedna vec: {{task}}. Termín je {{due}}. Stihnete to dovtedy?",
+        "Dobrý deň, {{name}},\n\nzo správy z auditu je ešte otvorená jedna vec: {{task}}. Termín je {{due}}. Stihnete to dovtedy?",
       confirmed: "Upomienka odoslaná: {{name}}.",
     },
   },
@@ -202,7 +202,7 @@ export const translations: typeof enTranslations = {
     tag: "Príklad",
     save: "Uložiť",
     note: "Vyskúšajte si to. Po obnovení stránky váš zápis zmizne.",
-    added: "Uložené. Zápis je už v zozname.",
+    added: "Uložené. Zápis je už v zozname.",
     pickDay: "Vyberte deň",
     saved: "Uložené.",
     failed: "Nepodarilo sa.",
@@ -222,8 +222,8 @@ export const translations: typeof enTranslations = {
       sample: { key: "Telocvičňa", holder: "Športový klub" },
     },
     siteReport: {
-      list: "Hlásenia z tohto týždňa",
-      worked: "hodiny: {{hours}}",
+      list: "Hlásenia z tohto týždňa",
+      worked: "{{hours}} hod.",
       missing: "ešte chýba: {{what}}",
       entries: {
         first: {
@@ -253,7 +253,7 @@ export const translations: typeof enTranslations = {
       returns: "späť volá {{name}}",
       until: "do {{date}}",
       entries: {
-        first: { about: "Otázka k faktúre" },
+        first: { about: "Otázka k faktúre" },
         second: { about: "Chce presunúť stretnutie" },
       },
       title: "Zapísať hovor",
@@ -268,7 +268,7 @@ export const translations: typeof enTranslations = {
       until: "do {{date}}",
       entries: {
         first: { room: "Kuchyňa", what: "Rámik na vypínači" },
-        second: { room: "Pivnica", what: "Popisy v rozvádzači" },
+        second: { room: "Pivnica", what: "Popisy v rozvádzači" },
       },
       title: "Zapísať nedorobok",
       room: "Miestnosť",
@@ -300,14 +300,14 @@ export const translations: typeof enTranslations = {
   technology: {
     metaTitle: "Technika, na ktorej beží {{name}}",
     title: "Pre vášho informatika.",
-    text: "Čo kde beží, čo odchádza z firmy a ako od nás môžete odísť.",
+    text: "Čo kde beží, čo odchádza z firmy a ako od nás môžete odísť.",
     source: "Zdrojový kód na GitHube",
     drawing: {
       server: "Váš server",
       stays: {
-        database: "Databáza: každý zápis a každý zákazník",
-        files: "Všetky súbory a doklady",
-        access: "Prihlásenia, práva a schválenia",
+        database: "Databáza: každý zápis a každý zákazník",
+        files: "Všetky súbory a doklady",
+        access: "Prihlásenia, práva a schválenia",
       },
       asks: "Len keď používate AI",
       provider: "Poskytovateľ AI",
@@ -320,11 +320,11 @@ export const translations: typeof enTranslations = {
     items: {
       server: {
         title: "Server",
-        text: "Každá firma dostane vlastný server s vlastnou databázou. Program tam beží v Dockeri s PostgreSQL. Server zabezpečíme v Nemecku, alebo použijete svoj.",
+        text: "Každá firma dostane vlastný server s vlastnou databázou. Program tam beží v Dockeri s PostgreSQL. Server zabezpečíme v Nemecku, alebo použijete svoj.",
       },
       models: {
         title: "Čo ide do AI",
-        text: "Modely bežia u svojich poskytovateľov. Poskytovateľ vidí otázku a to, čo si AI kvôli odpovedi pozrie. Ktoré modely sú povolené, určujete vy.",
+        text: "Modely bežia u svojich poskytovateľov. Poskytovateľ vidí otázku a to, čo si AI kvôli odpovedi pozrie. Ktoré modely sú povolené, určujete vy.",
       },
       rights: {
         title: "Práva",
@@ -340,21 +340,21 @@ export const translations: typeof enTranslations = {
       },
       export: {
         title: "Iné programy",
-        text: "Čo sa dá urobiť v programe, vie cez API urobiť aj iný softvér. Váš e-shop môže napríklad zadávať objednávky. Prepojenie postavíme v rámci hodín na zavedenie.",
+        text: "Čo sa dá urobiť v programe, vie cez API urobiť aj iný softvér. Váš e-shop môže napríklad zadávať objednávky. Prepojenie postavíme v rámci hodín na zavedenie.",
       },
       exit: {
         title: "Odchod",
-        text: "Dostanete databázu a všetky súbory. Zdrojový kód je otvorený (jadro pod GPL-3.0, zvyšok pod MIT) a volá sa next-vibe. S tým oboma môžete systém prevádzkovať bez nás.",
+        text: "Dostanete databázu a všetky súbory. Zdrojový kód je otvorený (jadro pod GPL-3.0, zvyšok pod MIT) a volá sa next-vibe. S tým oboma môžete systém prevádzkovať bez nás.",
       },
       contract: {
         title: "Spracúvanie údajov",
-        text: "Skôr než od vás dostaneme akékoľvek údaje, uzavrieme s vami zmluvu o ich spracúvaní.",
+        text: "Skôr než od vás dostaneme akékoľvek údaje, uzavrieme s vami zmluvu o ich spracúvaní.",
       },
     },
   },
   duties: {
-    title: "{{country}}: čo funguje a čo ešte nie.",
-    general: "Dane, e-faktúra\na prechod k nám.",
+    title: "{{country}}: čo funguje a čo ešte nie.",
+    general: "Dane, e-faktúra\na prechod k nám.",
     states: { full: "Funguje", partly: "Čiastočne" },
     /** Under the title: which country the answers are for. */
     country: {
@@ -363,18 +363,18 @@ export const translations: typeof enTranslations = {
         "Daňové pravidlá vašej krajiny ešte nemáme zabudované. Toto funguje už dnes.",
       other:
         "{{country}}: daňové pravidlá tejto krajiny ešte nemáme. Nižšie je stav pre: {{shown}}.",
-      open: "Vyberte hore svoju krajinu a uvidíte, čo tam funguje.",
+      open: "Vyberte hore svoju krajinu a uvidíte, čo tam funguje.",
       list: "Zatiaľ zabudované pre: {{countries}}.",
     },
     items: {
       eInvoice: {
         DE: {
           title: "E-faktúra",
-          text: "Program vystavuje a načíta ZUGFeRD aj XRechnung. Chýba už len doručovanie cez Peppol.",
+          text: "Program vystavuje a načíta ZUGFeRD aj XRechnung. Chýba už len doručovanie cez Peppol.",
         },
         AT: {
           title: "E-faktúra",
-          text: "Program vytvára a načíta súbory ZUGFeRD a Peppol. Ďalej ich zatiaľ posielate sami.",
+          text: "Program vytvára a načíta súbory ZUGFeRD a Peppol. Ďalej ich zatiaľ posielate sami.",
         },
         SK: {
           title: "eFaktúra",
@@ -382,65 +382,65 @@ export const translations: typeof enTranslations = {
         },
         XX: {
           title: "E-faktúra",
-          text: "Program vytvára a načíta súbory Factur-X a Peppol. Ak má vaša krajina vlastnú platformu, faktúru tam nahlásite sami.",
+          text: "Program vytvára a načíta súbory Factur-X a Peppol. Ak má vaša krajina vlastnú platformu, faktúru tam nahlásite sami.",
         },
         PL: {
           title: "E-faktúra",
-          text: "Program vytvára a načíta súbory Factur-X a Peppol. Do KSeF {{name}} zatiaľ nič neposiela.",
+          text: "Program vytvára a načíta súbory Factur-X a Peppol. Do KSeF {{name}} zatiaľ nič neposiela.",
         },
         IT: {
           title: "E-faktúra",
-          text: "Program vytvára a načíta súbory Factur-X a Peppol. Do SdI {{name}} zatiaľ nič neposiela.",
+          text: "Program vytvára a načíta súbory Factur-X a Peppol. Do SdI {{name}} zatiaľ nič neposiela.",
         },
         GLOBAL: {
           title: "E-faktúra",
-          text: "Program vytvára a načíta súbory Factur-X a Peppol. Ďalej ich zatiaľ posielate sami.",
+          text: "Program vytvára a načíta súbory Factur-X a Peppol. Ďalej ich zatiaľ posielate sami.",
         },
       },
       books: {
         DE_HGB: {
           title: "DATEV",
-          text: "Váš účtovník dostane zápisy a doklady vo formáte DATEV, pre SKR03 alebo SKR04. Jeho uzávierkové zápisy načítate späť zo súboru.",
+          text: "Váš účtovník dostane zápisy a doklady vo formáte DATEV, pre SKR03 alebo SKR04. Jeho uzávierkové zápisy načítate späť zo súboru.",
         },
         AT_UGB: {
           title: "Účtovníctvo",
-          text: "Účtový rozvrh, súvaha a výkaz ziskov a strát sa riadia rakúskym UGB. Daňový poradca dostane zápisy ako súbor CSV, nie vo formáte BMD.",
+          text: "Účtový rozvrh, súvaha a výkaz ziskov a strát sa riadia rakúskym UGB. Daňový poradca dostane zápisy ako súbor CSV, nie vo formáte BMD.",
         },
         SK_MUJ: {
           title: "Účtovníctvo",
-          text: "Slovenská účtová osnova a ročná závierka pre malé firmy sú zabudované. Prvú závierku si prejdite s účtovníkom.",
+          text: "Slovenská účtová osnova a ročná závierka pre malé firmy sú zabudované. Prvú závierku si prejdite s účtovníkom.",
         },
         IFRS: {
           title: "Účtovníctvo",
-          text: "Začnete so všeobecnou účtovou osnovou a upravíte si ju. Úradná osnova vašej krajiny tu ešte nie je.",
+          text: "Začnete so všeobecnou účtovou osnovou a upravíte si ju. Úradná osnova vašej krajiny tu ešte nie je.",
         },
         GLOBAL: {
           title: "Účtovníctvo",
-          text: "Začnete so všeobecnou účtovou osnovou a upravíte si ju. Národné osnovy sú zabudované pre: {{countries}}.",
+          text: "Začnete so všeobecnou účtovou osnovou a upravíte si ju. Národné osnovy sú zabudované pre: {{countries}}.",
         },
       },
       vat: {
         DE_USTVA: {
           title: "ELSTER",
-          text: "{{name}} vypočíta nemecké priznanie k DPH a pripraví súbor pre Mein ELSTER. Tam ho odošlete sami.",
+          text: "{{name}} vypočíta nemecké priznanie k DPH a pripraví súbor pre Mein ELSTER. Tam ho odošlete sami.",
         },
         AT_UVA: {
-          title: "Priznanie k DPH (UVA)",
+          title: "Priznanie k DPH (UVA)",
           text: "{{name}} vypočíta každý riadok formulára U30. Čísla prepíšete do FinanzOnline sami.",
         },
         SK_DPH: {
-          title: "Priznanie k DPH",
-          text: "{{name}} vypočíta priznanie k DPH riadok po riadku. Kontrolný výkaz dostanete ako súbor. Oboje podávate sami.",
+          title: "Priznanie k DPH",
+          text: "{{name}} vypočíta priznanie k DPH riadok po riadku. Kontrolný výkaz dostanete ako súbor. Oboje podávate sami.",
         },
         GENERIC: {
-          title: "Priznanie k DPH",
-          text: "Zadáte svoje sadzby a {{name}} spočíta daň. Čísla do priznania prepíšete sami.",
+          title: "Priznanie k DPH",
+          text: "Zadáte svoje sadzby a {{name}} spočíta daň. Čísla do priznania prepíšete sami.",
         },
       },
       audit: {
         GDPDU: {
           title: "GoBD",
-          text: "Vystavenú faktúru už nikto nezmení. Na daňovú kontrolu vyexportujete celý rok. Certifikát o audite nemáme.",
+          text: "Vystavenú faktúru už nikto nezmení. Na daňovú kontrolu vyexportujete celý rok. Certifikát o audite nemáme.",
         },
         NONE: {
           title: "Daňová kontrola",
@@ -449,36 +449,36 @@ export const translations: typeof enTranslations = {
       },
       people: {
         RATES: {
-          title: "Mzdy a pracovné cesty",
-          text: "Mzdy spočíta vaša mzdová účtovníčka a vy ich načítate. {{name}} pozná stravné a náhradu za kilometer vo vašej krajine.",
+          title: "Mzdy a pracovné cesty",
+          text: "Mzdy spočíta vaša mzdová účtovníčka a vy ich načítate. {{name}} pozná stravné a náhradu za kilometer vo vašej krajine.",
         },
         NO_RATES: {
-          title: "Mzdy a pracovné cesty",
-          text: "Mzdy spočíta vaša mzdová účtovníčka a vy ich načítate. Na cestách zadávate, čo ste naozaj zaplatili.",
+          title: "Mzdy a pracovné cesty",
+          text: "Mzdy spočíta vaša mzdová účtovníčka a vy ich načítate. Na cestách zadávate, čo ste naozaj zaplatili.",
         },
       },
       move: {
         DE: {
           title: "Prenos údajov",
-          text: "Zákazníkov, dodávateľov a tovar prenesiete z lexoffice, sevdesk alebo Excelu. Pred uložením vidíte každý riadok.",
+          text: "Zákazníkov, dodávateľov a tovar prenesiete z lexoffice, sevdesk alebo Excelu. Pred uložením vidíte každý riadok.",
         },
         AT: {
           title: "Prenos údajov",
-          text: "Zákazníkov, dodávateľov a tovar prenesiete zo sevdesk alebo Excelu. Pred uložením vidíte každý riadok.",
+          text: "Zákazníkov, dodávateľov a tovar prenesiete zo sevdesk alebo Excelu. Pred uložením vidíte každý riadok.",
         },
         SK: {
           title: "Prenos údajov",
-          text: "Zákazníkov a tovar prenesiete z Excelu, dodávateľské faktúry z POHODY. Pred uložením vidíte každý riadok.",
+          text: "Zákazníkov a tovar prenesiete z Excelu, dodávateľské faktúry z POHODY. Pred uložením vidíte každý riadok.",
         },
         XX: {
           title: "Prenos údajov",
-          text: "Zákazníkov, dodávateľov a tovar prenesiete zo zoznamu v Exceli alebo CSV. Pred uložením vidíte každý riadok.",
+          text: "Zákazníkov, dodávateľov a tovar prenesiete zo zoznamu v Exceli alebo CSV. Pred uložením vidíte každý riadok.",
         },
       },
     },
     /** Goes on behind the text about wages and travel. */
     holidays: {
-      KNOWN: "Štátne sviatky sú už v programe.",
+      KNOWN: "Štátne sviatky sú už v programe.",
       NONE: "Štátne sviatky si zadáte sami.",
     },
   },
@@ -512,7 +512,7 @@ export const translations: typeof enTranslations = {
       },
     },
     title: "Jedna veta.\nĎalšia aplikácia.",
-    text: "Napíšte, čo vám chýba. AI to postaví a vy to vyskúšate.",
+    text: "Napíšte, čo vám chýba. AI to postaví a vy to vyskúšate.",
     asks: "AI sa pýta",
     yes: "Áno",
     no: "Nie",
@@ -520,11 +520,11 @@ export const translations: typeof enTranslations = {
     left: "Dobre, bez toho.",
     sample: "Hotový príklad",
     own: "Napíšte vlastnú vetu",
-    how: "V zavedení máte na to hodiny našej práce: {{hours}}. Potom stojí hodina {{price}}, a to len vtedy, keď si ju objednáte.",
+    how: "V cene zavedenia je na to {{hours}} hod. našej práce. Potom stojí hodina {{price}}, a to len vtedy, keď si ju objednáte.",
   },
   job: {
     title: "Stačí to napísať raz.",
-    text: "Auto Lindava prijme ponuku. Z ponuky je objednávka, z objednávky faktúra. Keď prídu peniaze, nahráte súbor z banky a program vie, za čo platba je.",
+    text: "Auto Lindava prijme ponuku. Z ponuky je objednávka, z objednávky faktúra. Keď prídu peniaze, nahráte súbor z banky a program vie, za čo platba je.",
     label: "Jedna zákazka od ponuky po peniaze",
     steps: {
       quote: "Ponuka",
@@ -535,10 +535,10 @@ export const translations: typeof enTranslations = {
     /** Where the sale stands, above each of the four screens. */
     state: {
       accepted: "Prijatá",
-      invoiced: "Dodané a vyfakturované",
+      invoiced: "Dodané a vyfakturované",
       sent: "{{number}} je odoslaná",
       arrived: "Peniaze prišli. Priradiť?",
-      matched: "Uhradené a priradené",
+      matched: "Uhradené a priradené",
     },
     open: "Vystaviť faktúru sám",
     openBank: "Priradiť platbu sám",
@@ -548,17 +548,17 @@ export const translations: typeof enTranslations = {
   },
   cost: {
     amount: "mesačne.\nZa všetkých spolu.",
-    text: "K tomu jednorazovo {{setup}} za zavedenie. AI platíte podľa spotreby: tím, kde je ľudí {{people}}, minie napríklad {{low}} až {{high}} mesačne, nikdy viac než váš limit. Ceny sú bez DPH. Zrušiť môžete kedykoľvek, ku koncu mesiaca.",
-    ai: "K tomu AI podľa spotreby, nikdy nad váš limit. Tím, kde je ľudí {{people}}, minie napríklad {{low}} až {{high}} mesačne.",
+    text: "K tomu jednorazovo {{setup}} za zavedenie. AI platíte podľa spotreby: {{people}}-členný tím minie napríklad {{low}} až {{high}} mesačne, nikdy viac než váš limit. Ceny sú bez DPH. Zrušiť môžete kedykoľvek, ku koncu mesiaca.",
+    ai: "K tomu AI podľa spotreby, nikdy nad váš limit. {{people}}-členný tím minie napríklad {{low}} až {{high}} mesačne.",
     term: "Zrušíte kedykoľvek, ku koncu mesiaca",
     exit: {
       server: {
         title: "Vlastný server",
-        text: "Vaša firma dostane vlastný server a vlastnú databázu. Údaje sú vaše.",
+        text: "Vaša firma dostane vlastný server a vlastnú databázu. Údaje sú vaše.",
       },
       word: {
         title: "Posledné slovo máte vy",
-        text: "Vy určíte, na čo sa AI musí najprv opýtať. A nikomu neukáže to, čo vidieť nesmie.",
+        text: "Vy určíte, na čo sa AI musí najprv opýtať. A nikomu neukáže to, čo vidieť nesmie.",
       },
       source: {
         title: "Zdrojový kód je otvorený",
@@ -568,15 +568,15 @@ export const translations: typeof enTranslations = {
     includes: {
       install: {
         title: "Vlastný systém",
-        text: "Nastavený a pripravený, na našom serveri alebo na vašom.",
+        text: "Nastavený a pripravený, na našom serveri alebo na vašom.",
       },
       access: {
         title: "Prístupy pre váš tím",
-        text: "Každý má vlastné prihlásenie a vidí len to, čo má.",
+        text: "Každý má vlastné prihlásenie a vidí len to, čo má.",
       },
       hours: {
-        title: "Naša práca v cene, hodiny: {{hours}}",
-        text: "Napríklad na prenos údajov alebo na prvú vlastnú aplikáciu. Potom stojí hodina {{price}} bez DPH, a to len vtedy, keď si ju objednáte.",
+        title: "{{hours}} hod. našej práce v cene",
+        text: "Napríklad na prenos údajov alebo na prvú vlastnú aplikáciu. Potom stojí hodina {{price}} bez DPH, a to len vtedy, keď si ju objednáte.",
       },
     },
     all: "Celý cenník",
@@ -589,17 +589,17 @@ export const translations: typeof enTranslations = {
     perMonthNet: "mesačne bez DPH",
     cloud: {
       name: "Na našom serveri",
-      text: "Server len pre vašu firmu. Zavedieme ho s vami osobne. Hosting, aktualizácie a údržba sú v cene.",
+      text: "Server len pre vašu firmu. Zavedieme ho s vami osobne. Hosting, aktualizácie a údržba sú v cene.",
     },
     server: {
       name: "Na vašom serveri",
-      text: "Všetko beží u vás vo firme. My to nastavíme a udržiavame. K poskytovateľovi modelu ide len to, čo AI potrebuje na odpoveď.",
+      text: "Všetko beží u vás vo firme. My to nastavíme a udržiavame. K poskytovateľovi modelu ide len to, čo AI potrebuje na odpoveď.",
       cta: "Vyžiadať ponuku",
       enquiry: "Chceli by sme {{name}} používať na vlastnom serveri.",
     },
     self: {
-      text: "Máte vlastných informatikov? Softvér, na ktorom stojí {{name}}, je otvorený, takže si ho môžete zadarmo nasadiť a prevádzkovať sami.",
-      cta: "Viac o technike",
+      text: "Máte vlastných informatikov? Softvér, na ktorom stojí {{name}}, je otvorený, takže si ho môžete zadarmo nasadiť a prevádzkovať sami.",
+      cta: "Viac o technike",
     },
     setup: "Zavedenie, jednorazovo",
     safety: {
@@ -607,27 +607,27 @@ export const translations: typeof enTranslations = {
       items: {
         backup: {
           title: "spadne server?",
-          text: "Ak je náš, rozbehneme ho bez príplatku. Údaje obnovíme zo zálohy. V ponuke je napísané, ako často zálohujeme a kde zálohu držíme. Skôr než začnete, skúšobne jednu obnovíme, aby bolo vidno, že funguje.",
+          text: "Ak je náš, rozbehneme ho bez príplatku. Údaje obnovíme zo zálohy. V ponuke je napísané, ako často zálohujeme a kde zálohu držíme. Skôr než začnete, skúšobne jednu obnovíme, aby bolo vidno, že funguje.",
         },
         help: {
           title: "niečo nefunguje?",
-          text: "Pošlite nám e-mail a vyriešime to. Telefonickú linku nemáme.",
+          text: "Pošlite nám e-mail a vyriešime to. Telefonickú linku nemáme.",
         },
         leave: {
           title: "budete chcieť skončiť?",
-          text: "Stačí nám napísať e-mail a zmluva sa skončí s koncom mesiaca. Na želanie dostanete všetko: databázu aj každý súbor. Kópiu držíme ešte 90 dní, potom ju zmažeme.",
+          text: "Stačí nám napísať e-mail a zmluva sa skončí s koncom mesiaca. Na želanie dostanete všetko: databázu aj každý súbor. Kópiu držíme ešte 90 dní, potom ju zmažeme.",
         },
         gone: {
           title: "{{name}} skončí?",
-          text: "Zdrojový kód je otvorený a údaje sú vaše. Program vám môže ďalej prevádzkovať hociktorá IT firma.",
+          text: "Zdrojový kód je otvorený a údaje sú vaše. Program vám môže ďalej prevádzkovať hociktorá IT firma.",
         },
       },
     },
-    detailsTitle: "Ešte niečo k cene?",
+    detailsTitle: "Ešte niečo k cene?",
     details: {
       usage: {
         title: "Koľko stojí AI?",
-        text: "Príklad: počet ľudí {{people}}, každý sa jej spýta takýto počet otázok denne: {{questions}}, pracovné dni v mesiaci: {{days}}. S modelom {{small}} je to asi {{low}} mesačne, s modelom {{large}} asi {{high}}. Obe sumy sú bez DPH a nikdy nie viac než váš limit.",
+        text: "Príklad: {{people}} ľudí, každý sa jej spýta {{questions}} otázok denne, {{days}} pracovných dní v mesiaci. S modelom {{small}} je to asi {{low}} mesačne, s modelom {{large}} asi {{high}}. Obe sumy sú bez DPH a nikdy nie viac než váš limit.",
       },
       pay: {
         title: "Ako sa platí?",
@@ -635,7 +635,7 @@ export const translations: typeof enTranslations = {
       },
       who: {
         title: "Kto môže byť zákazníkom?",
-        text: "Firmy a úrady. Súkromným osobám nepredávame.",
+        text: "Firmy a úrady. Súkromným osobám nepredávame.",
       },
     },
   },
@@ -644,20 +644,20 @@ export const translations: typeof enTranslations = {
     about: {
       desk: {
         title: "Čo vám ešte leží na stole?",
-        text: "Stačí jedna veta. Odpíšeme najneskôr v nasledujúci pracovný deň.",
+        text: "Stačí jedna veta. Odpíšeme najneskôr v nasledujúci pracovný deň.",
       },
       prices: {
         title: "Čo potrebujete?",
-        text: "Stačí jedna veta. Odpíšeme najneskôr v nasledujúci pracovný deň.",
+        text: "Stačí jedna veta. Odpíšeme najneskôr v nasledujúci pracovný deň.",
       },
       technology: {
         title: "Ostala ešte otázka?",
-        text: "Opýtajte sa nás, alebo stránku najprv ukážte svojmu informatikovi. Odpíšeme najneskôr v nasledujúci pracovný deň.",
+        text: "Opýtajte sa nás, alebo stránku najprv ukážte svojmu informatikovi. Odpíšeme najneskôr v nasledujúci pracovný deň.",
       },
     },
     direct: "Radšej e-mailom?",
-    reads: "Váš dopyt číta majiteľ a Thea, naša AI asistentka.",
-    plain: "Máme záujem o {{name}}. Ozvite sa nám, prosím.",
+    reads: "Váš dopyt číta majiteľ a Thea, naša AI asistentka.",
+    plain: "Máme záujem o {{name}}. Ozvite sa nám, prosím.",
     fields: {
       message: "Vaša veta (nepovinné)",
       name: "Vaše meno",
@@ -670,10 +670,10 @@ export const translations: typeof enTranslations = {
     },
     send: "Odoslať dopyt",
     failed:
-      "Váš dopyt neprešiel. Skúste to znova, alebo napíšte na adresu v právnych informáciách.",
+      "Váš dopyt neprešiel. Skúste to znova, alebo napíšte na adresu v právnych informáciách.",
     sent: {
       title: "Ďakujeme, dopyt máme.",
-      text: "Odpíšeme e-mailom najneskôr v nasledujúci pracovný deň.",
+      text: "Odpíšeme e-mailom najneskôr v nasledujúci pracovný deň.",
     },
   },
   footer: {
@@ -684,48 +684,48 @@ export const translations: typeof enTranslations = {
   missing: {
     metaTitle: "Stránka sa nenašla",
     title: "Takáto stránka\nneexistuje.",
-    text: "Možno sa presťahovala. Všetky aplikácie a cenník nájdete tu:",
+    text: "Možno sa presťahovala. Všetky aplikácie a cenník nájdete tu:",
   },
   imprint: {
     title: "Právne informácie",
-    description: "Kto prevádzkuje {{name}} a ako nás zastihnete.",
+    description: "Kto prevádzkuje {{name}} a ako nás zastihnete.",
     provider: "Poskytovateľ",
     contact: "Kontakt",
     responsible: "Zodpovedný za obsah",
   },
   privacy: {
     title: "Ochrana údajov",
-    description: "Aké údaje táto stránka spracúva a prečo.",
+    description: "Aké údaje táto stránka spracúva a prečo.",
     controller: {
       title: "Prevádzkovateľ",
     },
     visit: {
       title: "Keď stránku navštívite",
-      text: "Pri prvej návšteve si náš server vytvorí záznam: náhodný identifikátor prehliadača, vašu IP adresu a krajinu, ku ktorej patrí, prehliadač, zariadenie a jazyk a stránku, z ktorej ste prišli. Slúži na ochranu webu pred útokmi a formulára pred zneužitím a na to, aby sme videli, ako nás návštevníci nachádzajú. Je to náš oprávnený záujem (čl. 6 ods. 1 písm. f GDPR). Analytické nástroje tretích strán nepoužívame.",
+      text: "Pri prvej návšteve si náš server vytvorí záznam: náhodný identifikátor prehliadača, vašu IP adresu a krajinu, ku ktorej patrí, prehliadač, zariadenie a jazyk a stránku, z ktorej ste prišli. Slúži na ochranu webu pred útokmi a formulára pred zneužitím a na to, aby sme videli, ako nás návštevníci nachádzajú. Je to náš oprávnený záujem (čl. 6 ods. 1 písm. f GDPR). Analytické nástroje tretích strán nepoužívame.",
     },
     cookies: {
       title: "Cookies",
-      text: "Dve cookies uchovávajú identifikátor prehliadača a zostávajú najviac desať rokov. Jedna chráni formuláre pred falošnými požiadavkami a po dni vyprší. Ďalšie si pamätajú jazyk a krajinu. Reklamné cookies tu nie sú.",
+      text: "Dve cookies uchovávajú identifikátor prehliadača a zostávajú najviac desať rokov. Jedna chráni formuláre pred falošnými požiadavkami a po dni vyprší. Ďalšie si pamätajú jazyk a krajinu. Reklamné cookies tu nie sú.",
     },
     form: {
       title: "Keď nám napíšete",
-      text: "Uložíme vaše meno, e-mailovú adresu, správu, čas a stránku, z ktorej ste formulár odoslali. Potrebujeme to, aby sme vám odpovedali a pripravili ponuku (čl. 6 ods. 1 písm. b GDPR).",
+      text: "Uložíme vaše meno, e-mailovú adresu, správu, čas a stránku, z ktorej ste formulár odoslali. Potrebujeme to, aby sme vám odpovedali a pripravili ponuku (čl. 6 ods. 1 písm. b GDPR).",
     },
     readers: {
       title: "Kto váš dopyt číta",
-      text: "Váš dopyt sa uloží v našej databáze a e-mailom príde do dvoch schránok na našom poštovom serveri. Jedna patrí prevádzkovateľovi, druhá našej AI asistentke Thea. Keď ho Thea číta, obsah ide poskytovateľovi jej jazykového modelu v USA, spoločnosti Anthropic alebo OpenAI.",
+      text: "Váš dopyt sa uloží v našej databáze a e-mailom príde do dvoch schránok na našom poštovom serveri. Jedna patrí prevádzkovateľovi, druhá našej AI asistentke Thea. Keď ho Thea číta, obsah ide poskytovateľovi jej jazykového modelu v USA, spoločnosti Anthropic alebo OpenAI.",
     },
     hosting: {
       title: "Kde sú údaje uložené",
-      text: "Servery si prenajímame od spoločnosti Hostinger v dátových centrách v Nemecku. Náš poštový server je u hosttech vo Švajčiarsku, na ktoré sa vzťahuje rozhodnutie EÚ o primeranosti. E-maily na adresy u Microsoft a Deutsche Telekom odosielame cez Amazon SES vo Švédsku.",
+      text: "Servery si prenajímame od spoločnosti Hostinger v dátových centrách v Nemecku. Náš poštový server je u hosttech vo Švajčiarsku, na ktoré sa vzťahuje rozhodnutie EÚ o primeranosti. E-maily na adresy u Microsoft a Deutsche Telekom odosielame cez Amazon SES vo Švédsku.",
     },
     storage: {
       title: "Ako dlho údaje držíme",
-      text: "Záznamy o chybách mažeme po 180 dňoch. Záznam o návštevníkovi zmažeme, ak nám nikdy nenapísal a dvanásť mesiacov tu nebol. Váš dopyt sa nemaže automaticky, ale hneď ako nás o to požiadate.",
+      text: "Záznamy o chybách mažeme po 180 dňoch. Záznam o návštevníkovi zmažeme, ak nám nikdy nenapísal a dvanásť mesiacov tu nebol. Váš dopyt sa nemaže automaticky, ale hneď ako nás o to požiadate.",
     },
     rights: {
       title: "Vaše práva",
-      text: "Môžete žiadať o prístup k údajom, ich opravu, vymazanie, obmedzenie spracúvania a prenos a namietať proti spracúvaniu. Sťažnosť môžete podať na bavorskom úrade na ochranu údajov (BayLDA) v Ansbachu.",
+      text: "Môžete žiadať o prístup k údajom, ich opravu, vymazanie, obmedzenie spracúvania a prenos a namietať proti spracúvaniu. Sťažnosť môžete podať na bavorskom úrade na ochranu údajov (BayLDA) v Ansbachu.",
     },
   },
 };

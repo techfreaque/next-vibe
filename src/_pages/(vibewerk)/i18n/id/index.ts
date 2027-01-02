@@ -383,7 +383,7 @@ export const translations: typeof enTranslations = {
         },
         SK: {
           title: "eFaktúra",
-          text: "Di Slowakia ini wajib mulai {{from}}. {{name}} membuat dan membaca file-nya. Pengirimannya harus lewat layanan bersertifikat.",
+          text: "Di Slovakia ini wajib mulai {{from}}. {{name}} membuat dan membaca file-nya. Pengirimannya harus lewat layanan bersertifikat.",
         },
         XX: {
           title: "E-faktur",
@@ -413,7 +413,7 @@ export const translations: typeof enTranslations = {
         },
         SK_MUJ: {
           title: "Pembukuan",
-          text: "Bagan akun Slowakia dan tutup buku untuk usaha kecil sudah tersedia. Periksa tutup buku pertama bersama akuntan Anda.",
+          text: "Bagan akun Slovakia dan tutup buku untuk usaha kecil sudah tersedia. Periksa tutup buku pertama bersama akuntan Anda.",
         },
         IFRS: {
           title: "Pembukuan",
@@ -539,7 +539,7 @@ export const translations: typeof enTranslations = {
     },
     /** Where the sale stands, above each of the four screens. */
     state: {
-      accepted: "Disetujui",
+      accepted: "Diterima",
       invoiced: "Sudah dikirim dan ditagih",
       sent: "{{number}} sudah terkirim",
       arrived: "Uang sudah masuk. Cocokkan?",

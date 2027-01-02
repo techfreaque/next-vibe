@@ -13,7 +13,7 @@ export const translations: typeof enTranslations = {
     apps: "App",
     industries: "Settori",
     prices: "Prezzi",
-    contact: "Chiedi un preventivo",
+    contact: "Chieda un preventivo",
     /** The same on a phone, where the whole menu shares one line: 9 letters at most. */
     contactShort: "Richiesta",
     home: "Pagina iniziale",
@@ -23,7 +23,7 @@ export const translations: typeof enTranslations = {
   hero: {
     title: "Si va a casa\ncon la scrivania libera.",
     text: "Vibewerk è un solo programma per tutta l’azienda: fatture, ore, magazzino, personale. Prenda pure un foglietto.",
-    action: "Chiedi un preventivo",
+    action: "Chieda un preventivo",
     price: "Un prezzo unico per tutti, non a persona",
   },
   /** An evening at the sample company. Each note opens the real app. */
@@ -170,7 +170,7 @@ export const translations: typeof enTranslations = {
       people: "Persone",
       projects: "Commesse e ufficio",
     },
-    all: "Vedi tutte le {{count}} app",
+    all: "Veda tutte le {{count}} app",
   },
   sample: {
     note: "Dati di esempio",
@@ -523,7 +523,7 @@ export const translations: typeof enTranslations = {
     added: "Aggiunto.",
     left: "Va bene, senza.",
     sample: "Esempio già pronto",
-    own: "Scriva il Suo",
+    own: "Scriva la Sua frase",
     how: "Nell’avvio sono comprese {{hours}} ore per questo. Dopo, l’ora costa {{price}}, e solo se la richiede.",
   },
   job: {
@@ -546,9 +546,9 @@ export const translations: typeof enTranslations = {
     },
     open: "Mandi Lei la fattura",
     openBank: "Abbini Lei l’incasso",
-    see: "Apri la fattura",
+    see: "Apra la fattura",
     sent: "Fattura inviata.",
-    next: "Vedi nella pagina",
+    next: "Veda nella pagina",
   },
   cost: {
     amount: "al mese.\nPer tutti insieme.",
@@ -599,7 +599,7 @@ export const translations: typeof enTranslations = {
     server: {
       name: "Sul Suo server",
       text: "Tutto gira in casa Sua. Installiamo e manteniamo noi. Al fornitore del modello va solo quello che serve all’IA per rispondere.",
-      cta: "Chiedi un preventivo",
+      cta: "Chieda un preventivo",
       enquiry: "Vorremmo far girare {{name}} sul nostro server.",
     },
     self: {

@@ -50,7 +50,7 @@ export const translations: typeof enTranslations = {
       trade: {
         second: {
           title: "E-faktur akan wajib",
-          text: "Pengusaha kena PPN di Slowakia wajib saling mengirim e-faktur mulai {{from}}. {{name}} membuat file-nya. Untuk mengirimnya tetap perlu layanan bersertifikat.",
+          text: "Pengusaha kena PPN di Slovakia wajib saling mengirim e-faktur mulai {{from}}. {{name}} membuat file-nya. Untuk mengirimnya tetap perlu layanan bersertifikat.",
         },
       },
     },

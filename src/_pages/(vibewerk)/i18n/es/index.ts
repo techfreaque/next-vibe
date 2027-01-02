@@ -529,7 +529,7 @@ export const translations: typeof enTranslations = {
     added: "Añadido.",
     left: "Vale, se queda fuera.",
     sample: "Ejemplo ya preparado",
-    own: "Escriba el suyo",
+    own: "Escriba su frase",
     how: "La puesta en marcha incluye {{hours}} horas para esto. Después son {{price}} por hora, y solo si usted las pide.",
   },
   job: {

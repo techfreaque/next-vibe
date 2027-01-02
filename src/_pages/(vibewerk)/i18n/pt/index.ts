@@ -524,7 +524,7 @@ export const translations: typeof enTranslations = {
     added: "Adicionado.",
     left: "Beleza, fica de fora.",
     sample: "Exemplo pronto",
-    own: "Escreva o seu",
+    own: "Escreva sua frase",
     how: "Sua implantação inclui {{hours}} horas para isso. Depois, a hora custa {{price}}, e só se você pedir.",
   },
   job: {
@@ -539,7 +539,7 @@ export const translations: typeof enTranslations = {
     },
     /** Where the sale stands, above each of the four screens. */
     state: {
-      accepted: "Aprovado",
+      accepted: "Aceito",
       invoiced: "Entregue e faturado",
       sent: "{{number}} foi enviada",
       arrived: "O dinheiro caiu. Conciliar?",

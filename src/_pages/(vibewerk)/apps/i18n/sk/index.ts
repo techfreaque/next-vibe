@@ -6,7 +6,7 @@ export const translations: typeof enTranslations = {
   text: "Všetky máte od prvého dňa bez príplatku. Čo nepotrebujete, vypnete.",
   metaTitle: "Všetky aplikácie {{name}}",
   metaDescription:
-    "{{count}} aplikácií na faktúry, účtovníctvo, nákup, sklad, projekty a zamestnancov. Všetky v cene, nech vás je koľkokoľvek.",
+    "{{count}} aplikácií na faktúry, účtovníctvo, nákup, sklad, projekty a zamestnancov. Všetky v cene, nech vás je koľkokoľvek.",
   pageTitle: "{{app}}: {{question}}",
   /** On the note or button that opens the app to use it. */
   open: "Vyskúšajte si to",
@@ -24,19 +24,19 @@ export const translations: typeof enTranslations = {
     },
     tax: {
       DE_USTVA: {
-        answer: "DPH priamo z vášho účtovníctva, hneď vedľa termínov.",
-        title: "Pripravte priznanie k DPH",
-        text: "Daň na výstupe, daň na vstupe a rozdiel. K tomu súbor, ktorý nahráte do nemeckého daňového portálu.",
+        answer: "DPH priamo z vášho účtovníctva, hneď vedľa termínov.",
+        title: "Pripravte priznanie k DPH",
+        text: "Daň na výstupe, daň na vstupe a rozdiel. K tomu súbor, ktorý nahráte do nemeckého daňového portálu.",
       },
       AT_UVA: {
-        answer: "DPH priamo z vášho účtovníctva, hneď vedľa termínov.",
+        answer: "DPH priamo z vášho účtovníctva, hneď vedľa termínov.",
         title: "Pripravte priznanie UVA",
-        text: "Daň na výstupe, daň na vstupe a rozdiel, každá suma s číslom riadku pre FinanzOnline.",
+        text: "Daň na výstupe, daň na vstupe a rozdiel, každá suma s číslom riadku pre FinanzOnline.",
       },
       SK_DPH: {
-        answer: "DPH priamo z vášho účtovníctva, hneď vedľa termínov.",
-        title: "Pripravte priznanie k DPH",
-        text: "Daň na výstupe, daň na vstupe a rozdiel, riadok po riadku ako v tlačive. K tomu kontrolný výkaz ako súbor.",
+        answer: "DPH priamo z vášho účtovníctva, hneď vedľa termínov.",
+        title: "Pripravte priznanie k DPH",
+        text: "Daň na výstupe, daň na vstupe a rozdiel, riadok po riadku ako v tlačive. K tomu kontrolný výkaz ako súbor.",
       },
     },
   },
@@ -47,7 +47,7 @@ export const translations: typeof enTranslations = {
       done: "Výpoveď zaznamenaná. List treba ešte poslať.",
     },
     cash: {
-      text: "Pekáreň Rascový Peceň zaplatila v hotovosti.",
+      text: "Pekáreň Rascový Peceň zaplatila v hotovosti.",
       done: "Platba zapísaná.",
     },
     delivery: {
@@ -63,7 +63,7 @@ export const translations: typeof enTranslations = {
       done: "Súbor pre účtovníčku je hotový.",
     },
     logHours: {
-      text: "Jakub bol 3 hodiny u pani Jabloňovej. Nikde to nie je.",
+      text: "Jakub bol 3 hodiny u pani Jabloňovej. Nikde to nie je.",
       done: "3 hodiny zapísané.",
     },
     newNumber: {
@@ -71,11 +71,11 @@ export const translations: typeof enTranslations = {
       done: "Nové číslo uložené.",
     },
     nextCall: {
-      text: "Volali z Farmárskeho dvora Medunica. Kým nezabudnete…",
+      text: "Volali z Farmárskeho dvora Medunica. Kým nezabudnete…",
       done: "Hovor zapísaný.",
     },
     payBill: {
-      text: "Kablík Sever je zaplatený. Vie o tom len banka.",
+      text: "Kablík Sever je zaplatený. Vie o tom len banka.",
       done: "Označené ako uhradené.",
     },
     price: {
@@ -87,19 +87,19 @@ export const translations: typeof enTranslations = {
     businessDocuments: {
       question: "Kto vám ešte dlhuje?",
       answer:
-        "Vystavujte faktúry, sledujte, kto nezaplatil, a slušne pripomeňte.",
+        "Vystavujte faktúry, sledujte, kto nezaplatil, a slušne pripomeňte.",
       things: {
         first: {
           title: "Vidíte, čo nie je uhradené",
-          text: "Každá faktúra so sumou, splatnosťou a tým, čo ešte chýba. Meškajúce hneď udrú do očí.",
+          text: "Každá faktúra so sumou, splatnosťou a tým, čo ešte chýba. Meškajúce hneď udrú do očí.",
         },
         second: {
           title: "Priateľská upomienka",
-          text: "AI ju napíše. Vy ju prečítate a poviete áno.",
+          text: "AI ju napíše. Vy ju prečítate a poviete áno.",
         },
         third: {
           title: "Viete, čo už prišlo",
-          text: "Keď prídu peniaze, priradíte ich k faktúre. Čiastočná platba? Zvyšok ostáva otvorený.",
+          text: "Keď prídu peniaze, priradíte ich k faktúre. Čiastočná platba? Zvyšok ostáva otvorený.",
         },
       },
     },
@@ -112,12 +112,12 @@ export const translations: typeof enTranslations = {
           text: "Každý dodávateľ, každá suma, každý termín. Čo je najbližšie splatné, máte pred očami.",
         },
         second: {
-          title: "Rovno z objednávky",
+          title: "Rovno z objednávky",
           text: "Z objednávky urobíte prijatú faktúru bez prepisovania. Ak niečo nesedí, uvidíte to.",
         },
         third: {
           title: "Priraďte platby",
-          text: "Každá platba patrí k nejakej faktúre. Tu vidíte, ku ktorej.",
+          text: "Každá platba patrí k nejakej faktúre. Tu vidíte, ku ktorej.",
         },
       },
     },
@@ -128,7 +128,7 @@ export const translations: typeof enTranslations = {
       things: {
         first: {
           title: "Načítajte výpis",
-          text: "Nahráte súbor z banky a prejdete ho riadok po riadku. Čo nemá doklad, to vidno.",
+          text: "Nahráte súbor z banky a prejdete ho riadok po riadku. Čo nemá doklad, to vidno.",
         },
         second: {
           title: "Priraďte prijaté platby",
@@ -136,21 +136,21 @@ export const translations: typeof enTranslations = {
         },
         third: {
           title: "Vysvetlite výdavky",
-          text: "Faktúra z veľkoobchodu a platba za ňu. Tu vidíte oboje.",
+          text: "Faktúra z veľkoobchodu a platba za ňu. Tu vidíte oboje.",
         },
       },
     },
     accounting: {
       question: "Čo vám na konci zostane?",
-      answer: "Výnosy, náklady a zisk z vašich účtovných zápisov.",
+      answer: "Výnosy, náklady a zisk z vašich účtovných zápisov.",
       things: {
         first: {
-          title: "Zisky a straty",
+          title: "Zisky a straty",
           text: "Za ľubovoľné obdobie. Nákladové strediská ukážu, kam idú peniaze.",
         },
         second: {
           title: "Priraďte pohyby na účte",
-          text: "Prejdete účet a poviete, čo k čomu patrí. Z toho je účtovníctvo.",
+          text: "Prejdete účet a poviete, čo k čomu patrí. Z toho je účtovníctvo.",
         },
         third: {
           title: "Všetko pre účtovníka",
@@ -160,29 +160,29 @@ export const translations: typeof enTranslations = {
     },
     tax: {
       question: "Čo chce daňový úrad tentoraz?",
-      answer: "DPH priamo z vášho účtovníctva, spočítaná podľa sadzieb.",
+      answer: "DPH priamo z vášho účtovníctva, spočítaná podľa sadzieb.",
       things: {
         first: {
           title: "Spočítajte DPH",
-          text: "Daň na výstupe, daň na vstupe a rozdiel. Čísla prepíšete do priznania.",
+          text: "Daň na výstupe, daň na vstupe a rozdiel. Čísla prepíšete do priznania.",
         },
         second: {
-          title: "DPH z vašich faktúr",
+          title: "DPH z vašich faktúr",
           text: "Čo účtujete zákazníkom, je už započítané.",
         },
         third: {
-          title: "DPH z prijatých faktúr",
+          title: "DPH z prijatých faktúr",
           text: "Aj to, čo vám účtujú dodávatelia.",
         },
       },
     },
     expenses: {
       question: "Kto platil naftu?",
-      answer: "Výdavky, pracovné cesty a kniha jázd na jednom mieste.",
+      answer: "Výdavky, pracovné cesty a kniha jázd na jednom mieste.",
       things: {
         first: {
           title: "Peniaze späť",
-          text: "Nafta, vrtáky, parkovné: odovzdáte bloček, schvália vám ho a dostanete peniaze.",
+          text: "Nafta, vrtáky, parkovné: odovzdáte bloček, schvália vám ho a dostanete peniaze.",
         },
         second: {
           title: "Dohľadajte platby kartou",
@@ -190,31 +190,31 @@ export const translations: typeof enTranslations = {
         },
         third: {
           title: "Čo koľko stojí",
-          text: "Autá, materiál, mzdy: v účtovníctve sú oddelene.",
+          text: "Autá, materiál, mzdy: v účtovníctve sú oddelene.",
         },
       },
     },
     sales: {
-      question: "Kto sa ešte neozval k ponuke?",
-      answer: "Ponuka, objednávka, dodanie, faktúra: jedno vedie k druhému.",
+      question: "Kto sa ešte neozval k ponuke?",
+      answer: "Ponuka, objednávka, dodanie, faktúra: jedno vedie k druhému.",
       things: {
         first: {
           title: "Sledujte ponuky",
-          text: "Vidíte, kto súhlasil a ktorej ponuke končí platnosť. Zákazník ju môže prijať rovno z e-mailu.",
+          text: "Vidíte, kto súhlasil a ktorej ponuke končí platnosť. Zákazník ju môže prijať rovno z e-mailu.",
         },
         second: {
           title: "Fakturujte, čo ste dodali",
-          text: "Z objednávky je faktúra. Zálohy sa odpočítajú z konečnej.",
+          text: "Z objednávky je faktúra. Zálohy sa odpočítajú z konečnej.",
         },
         third: {
           title: "Pozrite sklad, kým sľúbite",
-          text: "Vidíte, čo je voľné a čo je už odložené pre iné objednávky.",
+          text: "Vidíte, čo je voľné a čo je už odložené pre iné objednávky.",
         },
       },
     },
     crm: {
       question: "Komu dnes zavolať?",
-      answer: "Každý dopyt so stavom, hodnotou a ďalším termínom.",
+      answer: "Každý dopyt so stavom, hodnotou a ďalším termínom.",
       things: {
         first: {
           title: "Žiadny dopyt sa nestratí",
@@ -222,43 +222,43 @@ export const translations: typeof enTranslations = {
         },
         second: {
           title: "Zákazníka už poznáte",
-          text: "Adresa a platobné podmienky sú pri kontakte, do ponuky ich nepíšete znova.",
+          text: "Adresa a platobné podmienky sú pri kontakte, do ponuky ich nepíšete znova.",
         },
         third: {
           title: "Zapíšte ďalší krok",
-          text: "Kto sa ozve a dokedy? Z toho je úloha s menom a termínom.",
+          text: "Kto sa ozve a dokedy? Z toho je úloha s menom a termínom.",
         },
       },
     },
     contacts: {
-      question: "Ako sa volal ten z veľkoobchodu?",
-      answer: "Zákazníci a dodávatelia. Zapísaní raz, po ruke všade.",
+      question: "Ako sa volal ten z veľkoobchodu?",
+      answer: "Zákazníci a dodávatelia. Zapísaní raz, po ruke všade.",
       things: {
         first: {
           title: "Zapíšte raz",
-          text: "Adresa, IČO, DIČ a číslo účtu na jednom mieste. Zákazníci a dodávatelia majú vlastné zoznamy.",
+          text: "Adresa, IČO, DIČ a číslo účtu na jednom mieste. Zákazníci a dodávatelia majú vlastné zoznamy.",
         },
         second: {
-          title: "Vyberte v objednávke",
+          title: "Vyberte v objednávke",
           text: "Ponuky aj objednávky berú ten istý kontakt, nič nepíšete dvakrát.",
         },
         third: {
           title: "Je aj na faktúre",
-          text: "Názov a adresa sa tam doplnia.",
+          text: "Názov a adresa sa tam doplnia.",
         },
       },
     },
     messenger: {
       question: "Čo je dnes nové?",
-      answer: "Správy zo všetkých aplikácií v jednom zozname.",
+      answer: "Správy zo všetkých aplikácií v jednom zozname.",
       things: {
         first: {
           title: "Dozviete sa včas",
           text: "Keď sa má zmluva predĺžiť, prečítate si to tu skôr, než uplynie lehota.",
         },
         second: {
-          title: "Rovno k zmluve",
-          text: "Jedným ťuknutím ste tam, o čo ide.",
+          title: "Rovno k zmluve",
+          text: "Jedným ťuknutím ste tam, o čo ide.",
         },
         third: {
           title: "Schvaľujte platby",
@@ -273,11 +273,11 @@ export const translations: typeof enTranslations = {
       things: {
         first: {
           title: "Majte objednávky pod dohľadom",
-          text: "Každá objednávka s dodávateľom, sumou a termínom dodania.",
+          text: "Každá objednávka s dodávateľom, sumou a termínom dodania.",
         },
         second: {
           title: "Objednajte skôr, než dôjde",
-          text: "Keď zásoba klesne pod minimum, ukáže sa tu s množstvom, dodávateľom a cenou.",
+          text: "Keď zásoba klesne pod minimum, ukáže sa tu s množstvom, dodávateľom a cenou.",
         },
         third: {
           title: "Z objednávky faktúra",
@@ -287,7 +287,7 @@ export const translations: typeof enTranslations = {
     },
     contracts: {
       question: "Dokedy sa dá vypovedať?",
-      answer: "Každá zmluva s dobou trvania, lehotou a mesačnou cenou.",
+      answer: "Každá zmluva s dobou trvania, lehotou a mesačnou cenou.",
       things: {
         first: {
           title: "Lehoty na očiach",
@@ -305,15 +305,15 @@ export const translations: typeof enTranslations = {
     },
     inventory: {
       question: "Máme ešte dosť kábla?",
-      answer: "Čo je, čo je odložené a čo je na ceste.",
+      answer: "Čo je, čo je odložené a čo je na ceste.",
       things: {
         first: {
           title: "Viete, čo máte",
-          text: "V sklade aj v dodávke. Čo je odložené pre zákazku, sa už neráta ako voľné.",
+          text: "V sklade aj v dodávke. Čo je odložené pre zákazku, sa už neráta ako voľné.",
         },
         second: {
           title: "Doobjednajte včas",
-          text: "Keď niečo dochádza, ukáže sa tu s množstvom, dodávateľom a cenou. Ostáva len objednať.",
+          text: "Keď niečo dochádza, ukáže sa tu s množstvom, dodávateľom a cenou. Ostáva len objednať.",
         },
         third: {
           title: "Viete, čo je na ceste",
@@ -323,7 +323,7 @@ export const translations: typeof enTranslations = {
     },
     products: {
       question: "Koľko to vlastne stojí?",
-      answer: "Tovar, služby a ceny, pre všetkých rovnaké.",
+      answer: "Tovar, služby a ceny, pre všetkých rovnaké.",
       things: {
         first: {
           title: "Ceny nastavíte raz",
@@ -340,20 +340,20 @@ export const translations: typeof enTranslations = {
       },
     },
     projects: {
-      question: "Kto čo robí a dokedy?",
-      answer: "Úlohy s menom, termínom a odpracovanými hodinami.",
+      question: "Kto čo robí a dokedy?",
+      answer: "Úlohy s menom, termínom a odpracovanými hodinami.",
       things: {
         first: {
           title: "Rozdeľte prácu",
-          text: "Každá úloha má meno a termín. Plánované a odpracované hodiny stoja vedľa seba.",
+          text: "Každá úloha má meno a termín. Plánované a odpracované hodiny stoja vedľa seba.",
         },
         second: {
           title: "Zapisujte hodiny",
-          text: "Ľudia si ich zapisujú sami, pokojne v mobile. V kancelárii nikto neprepisuje lístky.",
+          text: "Ľudia si ich zapisujú sami, pokojne v mobile. V kancelárii nikto neprepisuje lístky.",
         },
         third: {
           title: "Vyfakturujte hodiny",
-          text: "Z nevyfakturovaných hodín vznikne návrh faktúry. Skontrolujete ho a odíde.",
+          text: "Z nevyfakturovaných hodín vznikne návrh faktúry. Skontrolujete ho a odíde.",
         },
       },
     },
@@ -363,11 +363,11 @@ export const translations: typeof enTranslations = {
       things: {
         first: {
           title: "Nájdite súbor",
-          text: "Napíšete názov a je tu, aj so záznamom, ku ktorému patrí.",
+          text: "Napíšete názov a je tu, aj so záznamom, ku ktorému patrí.",
         },
         second: {
           title: "Doklady pri faktúre",
-          text: "Dodací list je pripnutý k svojej faktúre.",
+          text: "Dodací list je pripnutý k svojej faktúre.",
         },
         third: {
           title: "Podpísané odložte na miesto",
@@ -376,7 +376,7 @@ export const translations: typeof enTranslations = {
       },
     },
     hr: {
-      question: "Kto bude v pondelok v práci?",
+      question: "Kto bude v pondelok v práci?",
       answer: "Dovolenky, škola, nové žiadosti: vidíte, kto bude chýbať.",
       things: {
         first: {
@@ -384,18 +384,18 @@ export const translations: typeof enTranslations = {
           text: "Niekto požiada, vy schválite. Skôr než rozplánujete deň, vidíte, kto chýba.",
         },
         second: {
-          title: "Ľudia v jednom zozname",
-          text: "Pozícia, oddelenie a dátum nástupu. Kto sa smie prihlásiť, určujete vy.",
+          title: "Ľudia v jednom zozname",
+          text: "Pozícia, oddelenie a dátum nástupu. Kto sa smie prihlásiť, určujete vy.",
         },
         third: {
           title: "Vidíte aj mzdy",
-          text: "Načítate mzdy od mzdovej účtovníčky. Hrubá, čistá a čo ešte treba zaplatiť, mesiac po mesiaci.",
+          text: "Načítate mzdy od mzdovej účtovníčky. Hrubá, čistá a čo ešte treba zaplatiť, mesiac po mesiaci.",
         },
       },
     },
     payroll: {
       question: "Koľko vás mesačne stojí tím?",
-      answer: "Mzdy od mzdovej účtovníčky a to, čo ešte treba vyplatiť.",
+      answer: "Mzdy od mzdovej účtovníčky a to, čo ešte treba vyplatiť.",
       things: {
         first: {
           title: "Načítajte mzdy",
@@ -403,22 +403,22 @@ export const translations: typeof enTranslations = {
         },
         second: {
           title: "Mzdy vedľa ostatných nákladov",
-          text: "Vo výkaze ziskov a strát sú hneď pod materiálom.",
+          text: "Vo výkaze ziskov a strát sú hneď pod materiálom.",
         },
         third: {
-          title: "Viete, kto je v tíme",
-          text: "Kto nastupuje a kto odchádza, vidno v zozname zamestnancov.",
+          title: "Viete, kto je v tíme",
+          text: "Kto nastupuje a kto odchádza, vidno v zozname zamestnancov.",
         },
       },
     },
     aiChat: {
       question: "Kde to len bolo?",
       answer:
-        "Opýtajte sa. AI sa pozrie do aplikácií, odpovie a urobí, čo jej schválite.",
+        "Opýtajte sa. AI sa pozrie do aplikácií, odpovie a urobí, čo jej schválite.",
       things: {
         first: {
           title: "Jednoducho sa opýtajte",
-          text: "Píšete, ako hovoríte. AI si to dohľadá a ukáže, odkiaľ odpoveď má.",
+          text: "Píšete, ako hovoríte. AI si to dohľadá a ukáže, odkiaľ odpoveď má.",
         },
         second: {
           title: "Posledné slovo máte vy",
