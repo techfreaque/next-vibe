@@ -276,6 +276,7 @@ export const emailCampaigns = pgTable(
     // Engagement tracking
     openedAt: timestamp("opened_at"),
     clickedAt: timestamp("clicked_at"),
+    // Never written: read them with campaigns/emails/delivery-outcomes.
     unsubscribedAt: timestamp("unsubscribed_at"),
     bouncedAt: timestamp("bounced_at"),
 

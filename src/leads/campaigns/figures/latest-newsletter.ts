@@ -21,6 +21,7 @@ import { AnalyticsRange } from "next-vibe/unified-ui/analytics/enum";
 import { CampaignType } from "@/messenger/accounts/enum";
 import { MessageStatus } from "@/messenger/messages/enum";
 
+import { campaignBouncedAt } from "../emails/delivery-outcomes";
 import { NEWSLETTER_BLAST_VARIANTS } from "../emails/services/scheduler";
 import { journeyVariantFromFilter } from "../filter-map";
 import { CAMPAIGN_QUEUE_ALIAS } from "../queue/constants";
@@ -58,7 +59,7 @@ export async function readLatestNewsletter(
       sent: sql<number>`count(*)::int`,
       opened: sql<number>`count(${emailCampaigns.openedAt})::int`,
       clicked: sql<number>`count(${emailCampaigns.clickedAt})::int`,
-      bounced: sql<number>`count(${emailCampaigns.bouncedAt})::int`,
+      bounced: sql<number>`count(${campaignBouncedAt()})::int`,
     })
     .from(emailCampaigns)
     .where(eligible)

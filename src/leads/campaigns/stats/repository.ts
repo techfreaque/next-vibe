@@ -60,7 +60,12 @@ import type { QueryResultRow } from "pg";
 
 import { CampaignType } from "@/messenger/accounts/enum";
 import { MessageStatus } from "@/messenger/messages/enum";
+import { SIGNUP_BOUNCE_SYNC_TASK_ID } from "@/user/public/signup/bounces/constants";
 
+import {
+  campaignBouncedAt,
+  campaignUnsubscribedAt,
+} from "../emails/delivery-outcomes";
 import {
   LIFECYCLE_OWNED_CAMPAIGN_TYPES,
   NEWSLETTER_BLAST_VARIANTS,
@@ -81,7 +86,7 @@ export const CAMPAIGN_DISPATCHER_TASK_ID = "email-campaigns";
 const CAMPAIGN_TASK_IDS = [
   CAMPAIGN_DISPATCHER_TASK_ID,
   "campaign-starter",
-  "bounce-processor",
+  SIGNUP_BOUNCE_SYNC_TASK_ID,
 ] as const;
 
 const BREAKDOWN_LIMIT = 20;
@@ -168,8 +173,9 @@ export function campaignRowsCte(filters: {
   return sql`ec AS (
     SELECT r.* FROM (
       SELECT e.id, e.lead_id, e.status, e.stage, e.journey_variant, e.error,
-        e.scheduled_at, e.sent_at, e.opened_at, e.clicked_at, e.unsubscribed_at,
-        e.bounced_at, e.updated_at,
+        e.scheduled_at, e.sent_at, e.opened_at, e.clicked_at, e.updated_at,
+        ${campaignUnsubscribedAt("e")} AS unsubscribed_at,
+        ${campaignBouncedAt("e")} AS bounced_at,
         coalesce(
           (SELECT s.locale FROM email_send_log s WHERE s.campaign_id = e.id LIMIT 1),
           l.language || '-' || l.country

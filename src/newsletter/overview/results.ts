@@ -6,10 +6,12 @@ import { formatDate } from "next-vibe/core/i18n/core/localization-utils";
 import { db } from "next-vibe/database";
 import { numberColumn, textColumn } from "next-vibe/dataflow/dashboard/figures";
 import type { SenseResult } from "next-vibe/dataflow/views/contracts/schema";
+import { emailCampaigns } from "next-vibe/identity/lead/db";
 
+import { campaignBouncedAt } from "@/leads/campaigns/emails/delivery-outcomes";
 import { scopedTranslation } from "@/leads/campaigns/stats/i18n";
 
-import { newsletterCampaigns, newsletterEvents } from "../db";
+import { newsletterCampaigns } from "../db";
 
 export async function readCompanyNewsletter(
   companyId: string,
@@ -22,14 +24,6 @@ export async function readCompanyNewsletter(
       subject: newsletterCampaigns.subject,
       sentAt: newsletterCampaigns.sentAt,
       sent: newsletterCampaigns.recipientCount,
-      opened: newsletterCampaigns.openCount,
-      clicked: newsletterCampaigns.clickCount,
-      bounced: sql<number>`(
-      select count(distinct ${newsletterEvents.subscriptionId})::int
-      from ${newsletterEvents}
-      where ${newsletterEvents.campaignId} = ${newsletterCampaigns.id}
-        and ${newsletterEvents.eventType} = 'bounce'
-    )`,
     })
     .from(newsletterCampaigns)
     .where(
@@ -41,6 +35,19 @@ export async function readCompanyNewsletter(
     .orderBy(desc(newsletterCampaigns.sentAt), desc(newsletterCampaigns.id))
     .limit(1);
 
+  const [outcomes] = issue
+    ? await db
+        .select({
+          opened: sql<number>`count(${emailCampaigns.openedAt})::int`,
+          clicked: sql<number>`count(${emailCampaigns.clickedAt})::int`,
+          bounced: sql<number>`count(${campaignBouncedAt()})::int`,
+        })
+        .from(emailCampaigns)
+        .where(
+          sql`${emailCampaigns.metadata}->>'newsletterEditionId' = ${issue.id}`,
+        )
+    : [];
+
   const rows = issue?.sentAt
     ? [
         {
@@ -49,9 +56,9 @@ export async function readCompanyNewsletter(
             issue: issue.subject,
             date: formatDate(issue.sentAt, locale),
             sent: Number(issue.sent ?? 0),
-            opened: Number(issue.opened ?? 0),
-            clicked: Number(issue.clicked ?? 0),
-            bounced: issue.bounced,
+            opened: outcomes?.opened ?? 0,
+            clicked: outcomes?.clicked ?? 0,
+            bounced: outcomes?.bounced ?? 0,
           },
         },
       ]

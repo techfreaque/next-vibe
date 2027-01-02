@@ -26,6 +26,7 @@ import {
 } from "@/leads/analytics/bot-sql";
 import { LeadDimension } from "@/leads/analytics/enum";
 import { dimensionColumn, leadFactsSql } from "@/leads/analytics/segment-sql";
+import { campaignBouncedAt } from "@/leads/campaigns/emails/delivery-outcomes";
 import { growthJourneys } from "@/leads/growth/db";
 import { MessageStatus } from "@/messenger/messages/enum";
 import { newsletterSubscriptions } from "@/newsletter/db";
@@ -145,7 +146,7 @@ async function getReview(lead: LeadDetail): Promise<Review> {
         id: emailCampaigns.id,
         subject: emailCampaigns.subject,
         sentAt: emailCampaigns.sentAt,
-        bouncedAt: emailCampaigns.bouncedAt,
+        bouncedAt: campaignBouncedAt().mapWith(emailCampaigns.sentAt),
       })
       .from(emailCampaigns)
       .where(eq(emailCampaigns.leadId, leadId))

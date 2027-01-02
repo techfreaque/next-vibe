@@ -177,8 +177,6 @@ export const translations: typeof enTranslations = {
       scheduledHint: "अगले 24 घंटे में {{count}}, अगला {{when}}",
     },
     kpi: {
-      bouncedOff:
-        "bounce-processor बंद है, इसलिए बाउंस कम गिने जा सकते हैं। भेजे का {{rate}}",
       ofSentRate: "भेजे का {{rate}}",
       skippedHint: "डुप्लिकेट और स्टेटस के कारण छोड़े गए गिने नहीं गए: {{count}}",
       sent: "भेजे गए",

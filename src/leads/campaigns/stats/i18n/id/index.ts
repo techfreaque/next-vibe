@@ -187,8 +187,6 @@ export const translations: typeof enTranslations = {
       scheduledHint: "{{count}} dalam 24 jam ke depan. Berikutnya {{when}}.",
     },
     kpi: {
-      bouncedOff:
-        "Tugas bounce-processor nonaktif, sehingga jumlah email terpental mungkin kurang dari yang sebenarnya. {{rate}} dari email terkirim.",
       ofSentRate: "{{rate}} dari email terkirim",
       skippedHint:
         "{{count}} email yang dilewati karena duplikat atau status tidak dihitung",

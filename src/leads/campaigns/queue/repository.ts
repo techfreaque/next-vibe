@@ -34,6 +34,10 @@ import { utcSql } from "next-vibe/unified-ui/analytics/window-sql";
 import { mapCampaignTypeFilter } from "@/messenger/accounts/enum";
 import { MessageStatus } from "@/messenger/messages/enum";
 
+import {
+  campaignBouncedAt,
+  campaignUnsubscribedAt,
+} from "../emails/delivery-outcomes";
 import { journeyVariantFromFilter, stageFromFilter } from "../filter-map";
 import type {
   CampaignQueueGetRequestOutput,
@@ -151,14 +155,14 @@ function drillConditions(data: CampaignQueueGetRequestOutput): SQL[] {
       break;
     case QueueDelivery.UNSUBSCRIBED:
       out.push(
-        isNotNull(emailCampaigns.unsubscribedAt),
-        ...inEventWindow(sql`${emailCampaigns.unsubscribedAt}`, data),
+        sql`${campaignUnsubscribedAt()} IS NOT NULL`,
+        ...inEventWindow(campaignUnsubscribedAt(), data),
       );
       break;
     case QueueDelivery.BOUNCED:
       out.push(
-        isNotNull(emailCampaigns.bouncedAt),
-        ...inEventWindow(sql`${emailCampaigns.bouncedAt}`, data),
+        sql`${campaignBouncedAt()} IS NOT NULL`,
+        ...inEventWindow(campaignBouncedAt(), data),
       );
       break;
     case undefined:
@@ -179,9 +183,9 @@ function matchedEvent(
     case QueueDelivery.CLICKED:
       return sql`${emailCampaigns.clickedAt}`;
     case QueueDelivery.UNSUBSCRIBED:
-      return sql`${emailCampaigns.unsubscribedAt}`;
+      return campaignUnsubscribedAt();
     case QueueDelivery.BOUNCED:
-      return sql`${emailCampaigns.bouncedAt}`;
+      return campaignBouncedAt();
     case QueueDelivery.FAILED:
       return sql`${emailCampaigns.updatedAt}`;
     case QueueDelivery.STUCK:

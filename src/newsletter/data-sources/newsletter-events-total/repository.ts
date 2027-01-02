@@ -19,12 +19,13 @@ import type {
 } from "next-vibe/dataflow/shared/fields";
 import { resolutionBucketExpr } from "next-vibe/dataflow/shared/query-utils";
 import { fillGaps } from "next-vibe/dataflow/shared/range";
+import { emailCampaigns } from "next-vibe/identity/lead/db";
 
 import {
-  newsletterEvents,
-  newsletterSubscriptions,
-  platformNewsletterSubscription,
-} from "../../db";
+  campaignBouncedAt,
+  campaignUnsubscribedAt,
+} from "@/leads/campaigns/emails/delivery-outcomes";
+import { CampaignType } from "@/messenger/accounts/enum";
 
 export class QueryNewsletterEventsTotalRepository {
   static async queryNewsletterEventsTotal(data: {
@@ -38,25 +39,25 @@ export class QueryNewsletterEventsTotalRepository {
     }>
   > {
     const { resolution, range, lookback } = data;
+    const events = db
+      .select({
+        at: sql<Date>`unnest(array[
+          ${emailCampaigns.openedAt}, ${emailCampaigns.clickedAt},
+          ${campaignBouncedAt()}, ${campaignUnsubscribedAt()}
+        ])`
+          .mapWith(emailCampaigns.sentAt)
+          .as("at"),
+      })
+      .from(emailCampaigns)
+      .where(eq(emailCampaigns.campaignType, CampaignType.NEWSLETTER))
+      .as("events");
     const rows = await db
       .select({
-        bucket: resolutionBucketExpr(resolution, newsletterEvents.createdAt).as(
-          "bucket",
-        ),
+        bucket: resolutionBucketExpr(resolution, events.at).as("bucket"),
         cnt: count(),
       })
-      .from(newsletterEvents)
-      .innerJoin(
-        newsletterSubscriptions,
-        eq(newsletterSubscriptions.id, newsletterEvents.subscriptionId),
-      )
-      .where(
-        and(
-          platformNewsletterSubscription,
-          gte(newsletterEvents.createdAt, range.from),
-          lte(newsletterEvents.createdAt, range.to),
-        ),
-      )
+      .from(events)
+      .where(and(gte(events.at, range.from), lte(events.at, range.to)))
       .groupBy(sql`1`)
       .orderBy(sql`1`);
 

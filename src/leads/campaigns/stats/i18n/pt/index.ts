@@ -186,8 +186,6 @@ export const translations: typeof enTranslations = {
       scheduledHint: "{{count}} nas próximas 24 h. Próximo em {{when}}.",
     },
     kpi: {
-      bouncedOff:
-        "A tarefa bounce-processor está desativada e o total de devoluções pode estar abaixo do real. {{rate}} dos envios",
       ofSentRate: "{{rate}} dos envios",
       skippedHint: "{{count}} ignorados por duplicidade ou pelo status",
       sent: "Enviados",

@@ -180,8 +180,6 @@ export const translations = {
       scheduledHint: "{{count}} in the next 24h, next {{when}}",
     },
     kpi: {
-      bouncedOff:
-        "bounce-processor is off, so bounces may be undercounted. {{rate}} of sent",
       ofSentRate: "{{rate}} of sent",
       skippedHint: "Dedupe and status skips not counted: {{count}}",
       sent: "Sent",

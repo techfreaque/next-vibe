@@ -182,8 +182,6 @@ export const translations: typeof enTranslations = {
       scheduledHint: "{{count}} in den nächsten 24 h, nächste {{when}}",
     },
     kpi: {
-      bouncedOff:
-        "{{rate}} der verschickten E-Mails kamen zurück. Weitere Rückläufer können fehlen, weil die Erfassung aus ist.",
       ofSentRate: "{{rate}} der gesendeten",
       skippedHint:
         "{{count}} übersprungen, weil die Adresse doppelt war oder sich der Kontaktstatus geändert hat.",

@@ -7,13 +7,14 @@ import {
   type Task,
 } from "next-vibe/tasks/unified-runner/types";
 
+import { SIGNUP_BOUNCE_SYNC_TASK_ID } from "./constants";
 import definitions from "./definition";
 import { isSignupBounceProductionInstance } from "./repository";
 import { tools } from "./route";
 
 export const tasks: Task[] = [
   createCronTask(definitions.POST, tools.POST, {
-    id: "signup-bounce-sync",
+    id: SIGNUP_BOUNCE_SYNC_TASK_ID,
     name: "bounceSync.title",
     description: "bounceSync.description",
     // Run every 5 minutes off :00/5-min boundaries instead of every minute.

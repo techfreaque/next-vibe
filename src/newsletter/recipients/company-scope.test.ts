@@ -71,11 +71,11 @@ it("keeps a company sender, readers, opt-outs and results separate from other co
 
     const sentAt = new Date();
     await db.insert(newsletterCampaigns).values([
-      { companyId: shop.id, name: "Books", subject: "Books", content: "Opening hours", recipientCount: "4", openCount: "2", sentAt },
+      { companyId: shop.id, name: "Books", subject: "Books", content: "Opening hours", recipientCount: "4", sentAt },
       { companyId: cafe.id, name: "Coffee", subject: "Coffee", content: "New beans", recipientCount: "10", sentAt },
     ]);
     expect((await readCompanyNewsletter(shop.id, defaultLocale)).rows).toMatchObject([
-      { cells: { issue: "Books", sent: 4, opened: 2 } },
+      { cells: { issue: "Books", sent: 4, opened: 0, bounced: 0 } },
     ]);
     const editionId = crypto.randomUUID();
     const result = await NewsletterWriteRepository.write({

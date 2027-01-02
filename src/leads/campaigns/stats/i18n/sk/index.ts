@@ -185,8 +185,6 @@ export const translations: typeof enTranslations = {
       scheduledHint: "Najbližších 24 h: {{count}}, najbližší termín {{when}}",
     },
     kpi: {
-      bouncedOff:
-        "Úloha bounce-processor je vypnutá, takže počet vrátených e-mailov môže byť podhodnotený. Podiel z odoslaných: {{rate}}.",
       ofSentRate: "{{rate}} z odoslaných",
       skippedHint:
         "Nezapočítané duplicitné alebo stavom preskočené správy: {{count}}",

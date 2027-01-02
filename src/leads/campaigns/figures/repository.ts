@@ -34,6 +34,7 @@ import type { EndpointLogger } from "next-vibe/logger/types";
 import { readCompanyNewsletter } from "@/newsletter/overview/results";
 import { readSignupNewsletterShare } from "@/newsletter/overview/signup-share";
 import { readNewsletterScope } from "@/newsletter/scope";
+import { SIGNUP_BOUNCE_SYNC_TASK_ID } from "@/user/public/signup/bounces/constants";
 
 import { CAMPAIGN_QUEUE_ALIAS } from "../queue/constants";
 import { QueueDelivery, type QueueDeliveryValue } from "../queue/enum";
@@ -329,7 +330,7 @@ export class CampaignFiguresRepository {
         "lower",
         engine.tasks.some(
           (task) =>
-            task.id === "bounce-processor" &&
+            task.id === SIGNUP_BOUNCE_SYNC_TASK_ID &&
             (task.state === "missing" || task.state === "disabled"),
         )
           ? t("widget.bounceProcessingOff")

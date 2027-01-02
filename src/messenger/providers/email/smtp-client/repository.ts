@@ -1888,7 +1888,8 @@ export class SmtpRepository {
               eq(emails.status, MessageStatus.PENDING),
             ),
           );
-      } else if (!params.campaignId || onceId) {
+      } else {
+        // Campaign mail too: a delivery report finds its mail only here.
         await this.recordEmailInDatabase(
           {
             ...record,
