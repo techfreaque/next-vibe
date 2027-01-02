@@ -2,8 +2,6 @@ import stock from "@/inventory/stock/list/definition";
 import get from "@/products/catalog/[productId]/get/definition";
 import catalog from "@/products/catalog/list/definition";
 
-import { vatRate } from "../../samples/app-samples";
-import { samplePlace } from "../../samples/place";
 import { found, sampleAnswer, toLookAt } from "./answer";
 
 export const goodsAnswers = [
@@ -20,7 +18,7 @@ export const goodsAnswers = [
   }),
 
   toLookAt(
-    sampleAnswer(get.GET, ({ records, locale, companyId }, call) => {
+    sampleAnswer(get.GET, ({ records, shop, companyId }, call) => {
       const product = records.products.products.find(
         ({ id }) => id === call.urlPathParams.productId,
       );
@@ -47,7 +45,7 @@ export const goodsAnswers = [
           unit: product.unit,
           basePrice: product.basePrice,
           currency: product.currency,
-          defaultTaxRate: vatRate(samplePlace(locale)),
+          defaultTaxRate: shop.rate,
           categoryId: null,
           imageUrl: null,
           isActive: true,

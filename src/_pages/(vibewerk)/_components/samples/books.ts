@@ -1,6 +1,7 @@
 import { ContractKind } from "@/contracts/enum";
 
 import type { Field } from "../fields";
+import type { Supplier } from "./ledger";
 
 /**
  * What the sample companies trade in. All four have the same twelve roles,
@@ -29,28 +30,30 @@ interface GoodFacts {
 
 export const LAMP_BILL_NUMBER = "LL-0318";
 
-interface CompanyBooks {
+/** What usually comes from each supplier. */
+export type Supplies = Record<Supplier, readonly Amount[]>;
+
+export interface CompanyBooks {
   goods: Record<Good, GoodFacts>;
   /** The running stock of `cable`, in so many parts of what the trade has. */
   cableShare: number;
   /** What was ordered from a supplier, by the number of the order. */
   purchases: Record<number, readonly Amount[]>;
-  /** What a supplier sent a bill for, by the number of the bill. */
+  /** The bills other apps show too, by their number. */
   billLines: Record<string, readonly Amount[]>;
   /** What customers ordered at a fixed price, by the number of the order. */
   sales: Record<number, readonly Amount[]>;
-  /** What is on an invoice, with VAT, by its number. */
-  invoices: Record<1043 | 1044 | 1045 | 1046 | 1047 | 1048, number>;
+  /** Three pieces of work other apps show too: what they cost with VAT. */
+  works: Record<"oven" | "rooms" | "intercom", number>;
+  /** What its other invoices are made of, in turn. */
+  usual: Record<"jobs" | "service" | "parts", readonly (readonly Amount[])[]>;
+  supplies: Supplies;
   /** The first payment of the guest house for its invoice. */
   paidFirst: number;
   /** What the four requests may bring, with VAT. */
   requests: Record<"first" | "second" | "third" | "fourth", number>;
-  /** Jobs, service, parts in the last month. */
-  revenue: readonly [number, number, number];
-  /** Taxes and grants carry no VAT: the first line of a town hall. */
-  firstRevenueWithoutVat?: true;
-  /** Material, wages, vans, office. Material alone comes off the gross profit. */
-  costs: readonly [number, number, number, number];
+  /** What a town gets from taxes each month. They carry no VAT. */
+  taxes?: number;
   contracts: Record<"care" | "check" | "van" | "phone", number>;
   /** A company that buys what others sell on subscription. */
   check: {
@@ -88,11 +91,6 @@ function bought(
       "KN-5521": last,
       [LAMP_BILL_NUMBER]: [["lamp", 20 * lamp]],
       "WK-2290": [["drill", 2]],
-      "KN-5480": [
-        ["cable", 1000 * cable],
-        ["socket", 50 * socket],
-      ],
-      "LL-0297": [["lamp", 10 * lamp]],
     },
   };
 }
@@ -125,18 +123,68 @@ const TRADE: CompanyBooks = {
       ["visit", 1],
     ],
   },
-  invoices: {
-    1048: 4860,
-    1047: 2380,
-    1046: 615,
-    1045: 1290,
-    1044: 1740,
-    1043: 380,
+  works: { oven: 4860, rooms: 2380, intercom: 615 },
+  usual: {
+    jobs: [
+      [
+        ["charger", 5],
+        ["hour", 56],
+        ["visit", 1],
+      ],
+      [
+        ["wallbox", 9],
+        ["hour", 76],
+        ["cable", 320],
+        ["visit", 1],
+      ],
+      [
+        ["hour", 150],
+        ["cable", 2400],
+        ["socket", 300],
+        ["visit", 1],
+      ],
+      [
+        ["charger", 5],
+        ["cable", 200],
+        ["hour", 48],
+      ],
+      [
+        ["lamp", 160],
+        ["hour", 96],
+        ["visit", 1],
+      ],
+    ],
+    service: [
+      [
+        ["hour", 6],
+        ["visit", 1],
+      ],
+      [
+        ["hour", 14],
+        ["visit", 1],
+      ],
+    ],
+    parts: [
+      [
+        ["socket", 60],
+        ["cable", 400],
+      ],
+      [["lamp", 24]],
+    ],
+  },
+  supplies: {
+    kabel: [
+      ["cable", 1500],
+      ["socket", 150],
+    ],
+    licht: [
+      ["charger", 3],
+      ["lamp", 40],
+    ],
+    kraemer: [["wallbox", 6]],
   },
   paidFirst: 1000,
   requests: { first: 3200, second: 7400, third: 5200, fourth: 4100 },
-  revenue: [64_200, 14_800, 6300],
-  costs: [24_600, 41_900, 3900, 1450],
   contracts: { care: 240, check: 85, van: 389, phone: 64 },
   check: { partner: "sommer", kind: CUSTOMER },
   expenses: { diesel: 58.2, drill: 148.9, course: 212, parking: 14.5 },
@@ -170,19 +218,60 @@ export const BOOKS: Record<Field, CompanyBooks> = {
         ["visit", 1],
       ],
     },
-    invoices: {
-      1048: 1350,
-      1047: 840,
-      1046: 185,
-      1045: 640,
-      1044: 210,
-      1043: 160,
+    works: { oven: 640, rooms: 840, intercom: 185 },
+    usual: {
+      jobs: [
+        [
+          ["charger", 2],
+          ["hour", 4],
+          ["visit", 1],
+        ],
+        [
+          ["charger", 1],
+          ["visit", 1],
+        ],
+        [
+          ["charger", 3],
+          ["hour", 8],
+          ["visit", 1],
+        ],
+        [
+          ["hour", 12],
+          ["visit", 1],
+        ],
+      ],
+      service: [
+        [
+          ["hour", 3],
+          ["visit", 1],
+        ],
+        [
+          ["hour", 5],
+          ["visit", 1],
+        ],
+      ],
+      parts: [
+        [
+          ["cable", 30],
+          ["hour", 4],
+        ],
+        [["cable", 12]],
+      ],
+    },
+    supplies: {
+      kabel: [
+        ["cable", 150],
+        ["socket", 40],
+      ],
+      licht: [
+        ["wallbox", 4],
+        ["lamp", 30],
+      ],
+      kraemer: [["drill", 6]],
     },
     paidFirst: 400,
     requests: { first: 320, second: 1850, third: 640, fourth: 1380 },
-    revenue: [71_400, 6900, 3200],
-    firstRevenueWithoutVat: true,
-    costs: [18_300, 41_900, 4200, 1450],
+    taxes: 71_400,
     contracts: { care: 120, check: 85, van: 640, phone: 118 },
     check: { partner: "sommer", kind: CUSTOMER },
     expenses: { diesel: 58.2, drill: 47.6, course: 265, parking: 14.5 },
@@ -195,16 +284,16 @@ export const BOOKS: Record<Field, CompanyBooks> = {
       cable: { sku: "A4-80", cost: 3.9, price: 5.2, unit: "metre" },
       socket: { sku: "ORD-8", cost: 1.9, price: 3.2, unit: "piece" },
       lamp: { sku: "TN-BK", cost: 58, price: 76, unit: "piece" },
-      hour: { sku: "STD-R", cost: 0, price: 190, unit: "hour" },
+      hour: { sku: "STD-P", cost: 0, price: 95, unit: "hour" },
       visit: { sku: "AUSL", cost: 0, price: 20, unit: "piece" },
-      drill: { sku: "KOM-M", cost: 119, price: 139, unit: "piece" },
+      drill: { sku: "VERM", cost: 850, price: 980, unit: "day" },
       charger: { sku: "WS-1", cost: 0, price: 1400, unit: "day" },
     },
     cableShare: 0.25,
     ...bought(0.25, 0.5, 0.3),
     sales: {
       218: [
-        ["charger", 2],
+        ["drill", 2],
         ["hour", 6],
         ["visit", 1],
       ],
@@ -213,18 +302,47 @@ export const BOOKS: Record<Field, CompanyBooks> = {
         ["visit", 1],
       ],
     },
-    invoices: {
-      1048: 3920,
-      1047: 1860,
-      1046: 540,
-      1045: 1150,
-      1044: 980,
-      1043: 290,
+    works: { oven: 3920, rooms: 1860, intercom: 540 },
+    usual: {
+      jobs: [
+        [
+          ["hour", 128],
+          ["visit", 1],
+        ],
+        [["hour", 140]],
+        [
+          ["charger", 4],
+          ["hour", 76],
+          ["visit", 1],
+        ],
+        [
+          ["hour", 112],
+          ["drill", 2],
+        ],
+        [
+          ["hour", 136],
+          ["visit", 1],
+        ],
+      ],
+      service: [
+        [["hour", 6]],
+        [
+          ["hour", 12],
+          ["visit", 1],
+        ],
+      ],
+      parts: [[["drill", 1]], [["visit", 3]]],
+    },
+    supplies: {
+      kabel: [
+        ["cable", 20],
+        ["socket", 20],
+      ],
+      licht: [["lamp", 5]],
+      kraemer: [["drill", 3]],
     },
     paidFirst: 800,
     requests: { first: 1900, second: 3900, third: 2600, fourth: 2100 },
-    revenue: [58_400, 12_600, 2300],
-    costs: [4200, 41_900, 6800, 1450],
     contracts: { care: 450, check: 185, van: 129, phone: 64 },
     check: { partner: "kraemer", kind: VENDOR },
     expenses: { diesel: 58.2, drill: 148.9, course: 212, parking: 14.5 },
@@ -255,18 +373,62 @@ export const BOOKS: Record<Field, CompanyBooks> = {
         ["visit", 1],
       ],
     },
-    invoices: {
-      1048: 5950,
-      1047: 2140,
-      1046: 690,
-      1045: 1420,
-      1044: 860,
-      1043: 330,
+    works: { oven: 5950, rooms: 2140, intercom: 690 },
+    usual: {
+      jobs: [
+        [
+          ["charger", 9],
+          ["hour", 16],
+        ],
+        [
+          ["charger", 8],
+          ["hour", 30],
+          ["visit", 1],
+        ],
+        [
+          ["wallbox", 8],
+          ["hour", 52],
+          ["cable", 300],
+          ["socket", 24],
+        ],
+        [
+          ["hour", 124],
+          ["visit", 1],
+        ],
+        [
+          ["charger", 9],
+          ["lamp", 30],
+          ["hour", 12],
+        ],
+      ],
+      service: [
+        [["hour", 8]],
+        [
+          ["hour", 14],
+          ["visit", 1],
+        ],
+      ],
+      parts: [
+        [["lamp", 20]],
+        [
+          ["wallbox", 1],
+          ["cable", 50],
+        ],
+      ],
+    },
+    supplies: {
+      kabel: [
+        ["cable", 1500],
+        ["socket", 120],
+      ],
+      licht: [
+        ["wallbox", 7],
+        ["lamp", 40],
+      ],
+      kraemer: [["drill", 3]],
     },
     paidFirst: 900,
     requests: { first: 1800, second: 7400, third: 5200, fourth: 4100 },
-    revenue: [61_500, 19_800, 5200],
-    costs: [16_900, 41_900, 2100, 2350],
     contracts: { care: 390, check: 85, van: 389, phone: 64 },
     check: { partner: "sommer", kind: CUSTOMER },
     expenses: { diesel: 58.2, drill: 39.9, course: 480, parking: 14.5 },

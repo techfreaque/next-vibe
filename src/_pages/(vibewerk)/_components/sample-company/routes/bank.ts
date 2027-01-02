@@ -4,10 +4,10 @@ import candidates from "@/finance/bank/candidates/definition";
 import followup from "@/finance/bank/followup/definition";
 import list, { type BankListResponse } from "@/finance/bank/list/definition";
 import split from "@/finance/bank/split/definition";
-import { InvoiceStatus } from "@/payment/enum";
 
+import { invoicesFor } from "../../samples/settled";
 import type { SampleCompany } from "../company";
-import { found, sampleAnswer } from "./answer";
+import { found, pageOf, sampleAnswer } from "./answer";
 import { settleInvoice } from "./invoices";
 
 type BankLine = BankListResponse["lines"][number];
@@ -25,59 +25,6 @@ function linksOf(company: SampleCompany): Map<string, Allocation[]> {
   const known = links.get(company) ?? new Map<string, Allocation[]>();
   links.set(company, known);
   return known;
-}
-
-/** The open invoices a payment could belong to, the named one first. */
-function invoicesFor(
-  { records }: SampleCompany,
-  line: BankLine,
-): NonNullable<typeof candidates.GET.types.ResponseOutput.documentCandidates> {
-  const amount = Number(line.amount);
-  return records.invoices.invoices
-    .filter(({ status }) => amount > 0 && status === InvoiceStatus.OPEN)
-    .map((invoice) => ({
-      id: invoice.id,
-      documentType: "invoice" as const,
-      documentNumber: invoice.invoiceNumber ?? "",
-      counterpartyName: invoice.customerName ?? "",
-      openAmount: invoice.amountDue.toFixed(2),
-      currency: invoice.currency,
-      reasons: [
-        ...(invoice.amountDue === amount ? (["amount"] as const) : []),
-        ...(invoice.customerName === line.counterparty
-          ? (["counterparty"] as const)
-          : []),
-        ...(line.description === invoice.invoiceNumber
-          ? (["reference"] as const)
-          : []),
-      ],
-    }))
-    .toSorted((a, b) => b.reasons.length - a.reasons.length);
-}
-
-function withSuggestion(company: SampleCompany, line: BankLine): BankLine {
-  const [best] = line.isMatched ? [] : invoicesFor(company, line);
-  return best?.reasons?.includes("reference")
-    ? {
-        ...line,
-        suggestion: {
-          lineId: line.id,
-          transactionId: line.transactionId,
-          bookedDate: line.bookedDate,
-          amount: line.amount,
-          currency: line.currency,
-          targetType: "invoice",
-          targetId: best.id,
-          targetLabel: best.documentNumber,
-          matchKind: "exact",
-          basis: "reference",
-          fee: 0,
-          fx: 0,
-          applied: false,
-          canAccept: false,
-        },
-      }
-    : line;
 }
 
 function total(lines: readonly BankLine[]): string {
@@ -105,11 +52,12 @@ export const bankAnswers = [
     const { bank } = company.records;
     const matched = bank.lines.filter(({ isMatched }) => isMatched);
     const open = bank.lines.filter(({ isMatched }) => !isMatched);
-    const lines = { open, matched, all: bank.lines }[data.status ?? "open"]
-      .filter((line) =>
-        found(data.search, line.counterparty, line.description, line.amount),
-      )
-      .map((line) => withSuggestion(company, line));
+    const lines = { open, matched, all: bank.lines }[
+      data.status ?? "open"
+    ].filter((line) =>
+      found(data.search, line.counterparty, line.description, line.amount),
+    );
+    const { rows, at } = pageOf(lines, data);
     const status = {
       accountId: bank.selectedAccountId ?? "",
       accountCode: "",
@@ -150,8 +98,9 @@ export const bankAnswers = [
             }
           : undefined,
       appliedSearch: data.search,
+      ...at,
       total: lines.length,
-      lines,
+      lines: rows,
       reconciliationStatus: status,
       accountStatuses: [status],
     };
@@ -165,7 +114,7 @@ export const bankAnswers = [
       line && {
         statementLine: line,
         matches: [],
-        documentCandidates: invoicesFor(company, line),
+        documentCandidates: invoicesFor(company.records, line),
         splits: linksOf(company).get(line.id),
         selectedCompanyId: company.companyId,
         matchedJournalLineId: null,

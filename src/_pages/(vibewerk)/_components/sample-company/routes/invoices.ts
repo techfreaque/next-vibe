@@ -8,18 +8,23 @@ import list, {
 } from "@/payment/invoice/list/definition";
 import { OVERDUE_INVOICE_FILTER } from "@/payment/invoice/list/filters";
 
+import { productOf } from "../../samples/app-samples";
+import { PAYMENT_TERM } from "../../samples/ledger";
 import { samplePlace } from "../../samples/place";
+import {
+  cents,
+  type Position,
+  type Priced,
+  priced,
+} from "../../samples/pricing";
 import type { SampleCompany } from "../company";
-import { found, sampleAnswer, toLookAt } from "./answer";
-import { cents, invoiced, type Position, type Priced, priced } from "./pricing";
+import { found, pageOf, sampleAnswer, toLookAt } from "./answer";
 
 type Invoice = InvoiceListResponseOutput["invoices"][number];
 type InvoiceDetail = typeof get.GET.types.ResponseOutput;
 
 /** What stands on the invoices the visitor made. */
 const own = new WeakMap<SampleCompany, Map<string, Position[]>>();
-
-const PAYMENT_TERM = 14;
 
 /** A draft for a customer, as the program writes it out of an order. */
 export function draftInvoice(
@@ -36,7 +41,7 @@ export function draftInvoice(
       ),
     ) + 1;
   const id = `00000000-0000-4000-8000-${String(number).padStart(12, "0")}`;
-  const sums = priced(company, positions);
+  const sums = priced(company.shop, positions);
   const drafts = own.get(company) ?? new Map<string, Position[]>();
   own.set(company, drafts.set(id, positions));
   const now = new Date();
@@ -101,7 +106,7 @@ function withoutLine(
     .filter(([index]) => lineId(draft.id, index) !== line)
     .map(([, entry]) => entry);
   own.get(company)?.set(draft.id, left);
-  const { total } = priced(company, left);
+  const { total } = priced(company.shop, left);
   const next = {
     ...draft,
     amount: total.toFixed(2),
@@ -119,18 +124,23 @@ function withoutLine(
 
 function linesOf(
   company: SampleCompany,
-  { id, amount, invoiceSequenceNumber, createdAt }: Invoice,
+  { id, invoiceSequenceNumber, createdAt }: Invoice,
 ): InvoiceDetail["lines"] {
   const positions =
     own.get(company)?.get(id) ??
-    invoiced(company, invoiceSequenceNumber ?? 0, Number(amount));
-  return priced(company, positions).lines.map(({ net, ...line }, index) => ({
-    ...line,
-    id: lineId(id, index),
-    lineTotal: net,
-    createdAt,
-    updatedAt: createdAt,
-  }));
+    company.ledger.sold.find(({ number }) => number === invoiceSequenceNumber)
+      ?.positions ??
+    [];
+  return priced(company.shop, positions).lines.map(
+    ({ net, good, ...line }, index) => ({
+      ...line,
+      productId: productOf(good),
+      id: lineId(id, index),
+      lineTotal: net,
+      createdAt,
+      updatedAt: createdAt,
+    }),
+  );
 }
 
 /** Where the mail with the invoice goes. */
@@ -190,18 +200,13 @@ function receiptsOf(
   invoice: Invoice,
 ): InvoiceDetail["receipts"] {
   const received = receipts.get(company)?.get(invoice.id);
-  // The bank line that paid it, for what came in before the visitor did.
-  const earlier = company.records.bank.lines.find(
-    ({ isMatched, description, amount }) =>
-      isMatched &&
-      description === invoice.invoiceNumber &&
-      Number(amount) !== received?.amount,
-  );
+  const earlier =
+    company.ledger.sold.find(
+      ({ number }) => number === invoice.invoiceSequenceNumber,
+    )?.payments ?? [];
   return [
     ...(received ? [received] : []),
-    ...(earlier
-      ? [{ amount: Number(earlier.amount), date: earlier.bookedDate }]
-      : []),
+    ...earlier.map(({ amount, day }) => ({ amount, date: day })),
   ].map(({ amount, date }, index) => ({
     entryId: `${invoice.id.slice(0, -2)}7${String(index)}`,
     entryNumber: `B-${String(invoice.invoiceSequenceNumber)}-${String(index + 1)}`,
@@ -215,6 +220,39 @@ function receiptsOf(
   }));
 }
 
+/**
+ * The customer pays at once, without naming the invoice. So the last step of
+ * the sale waits in the bank for the visitor.
+ */
+function payLater(
+  company: SampleCompany,
+  { amount, currency, customerName }: Invoice,
+): void {
+  const { bank } = company.records;
+  const number = bank.lines.length;
+  company.change({
+    bank: {
+      ...bank,
+      total: bank.total + 1,
+      lines: [
+        {
+          accountId: bank.selectedAccountId ?? "",
+          accountName: bank.selectedAccountName ?? "",
+          id: `00000000-0000-4000-8000-${String(3100 + number).padStart(12, "0")}`,
+          transactionId: `sample-${String(number)}`,
+          bookedDate: new Date().toISOString().slice(0, 10),
+          currency,
+          amount,
+          counterparty: customerName ?? "",
+          description: company.t("thanks"),
+          isMatched: false,
+        },
+        ...bank.lines,
+      ],
+    },
+  });
+}
+
 export const invoiceAnswers = [
   sampleAnswer(list.GET, ({ records }, { data }) => {
     const invoices = records.invoices.invoices.filter(
@@ -225,7 +263,13 @@ export const invoiceAnswers = [
             ? invoice.isOverdue
             : invoice.status === data.status)),
     );
-    return { ...records.invoices, total: invoices.length, invoices };
+    const { rows, at } = pageOf(invoices, data);
+    return {
+      ...records.invoices,
+      ...at,
+      total: invoices.length,
+      invoices: rows,
+    };
   }),
 
   toLookAt(
@@ -329,6 +373,7 @@ export const invoiceAnswers = [
         ),
       },
     });
+    payLater(company, draft);
     company.finish("quoteToInvoice");
     return {
       success: true,

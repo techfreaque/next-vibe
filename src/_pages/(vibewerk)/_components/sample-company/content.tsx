@@ -81,10 +81,7 @@ export default function SampleStageContent({
 }: Omit<SampleStageProps, "className">): JSX.Element {
   const logger = useLogger();
   const company = useMemo(
-    () =>
-      openCompany(`${field}/${locale}`, () =>
-        createSampleCompany(field, locale),
-      ),
+    () => openCompany(field, locale, () => createSampleCompany(field, locale)),
     [field, locale],
   );
 

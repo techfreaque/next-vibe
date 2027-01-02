@@ -1,3 +1,5 @@
+import { objectEntries } from "next-vibe/core/utils/object";
+
 import replenishment, {
   type ReplenishmentResponseOutput,
 } from "@/inventory/replenishment/definition";
@@ -9,12 +11,17 @@ import list, {
   type OrderListResponseOutput,
 } from "@/purchasing/order/list/definition";
 
-import { GOODS, WAREHOUSES } from "../../samples/app-samples";
+import { GOODS, productOf, WAREHOUSES } from "../../samples/app-samples";
 import { sampleCalendar } from "../../samples/calendar";
 import { samplePlace } from "../../samples/place";
+import {
+  cents,
+  fromCatalogue,
+  type Position,
+  priced,
+} from "../../samples/pricing";
 import type { SampleCompany } from "../company";
 import { found, sampleAnswer, toLookAt } from "./answer";
-import { cents, fromCatalogue, type Position, priced } from "./pricing";
 
 type Proposal = ReplenishmentResponseOutput["rows"][number];
 type Order = OrderListResponseOutput["result"][number];
@@ -28,7 +35,7 @@ function linesOf(company: SampleCompany, { id, poNumber }: Order): Position[] {
   return (
     drafts.get(company)?.get(id)?.lines ??
     fromCatalogue(
-      company,
+      company.shop,
       company.books.purchases[Number(poNumber.slice(2))] ?? [],
       "cost",
     )
@@ -56,14 +63,15 @@ function draftOrder(
     Math.max(...orders.map(({ poNumber }) => Number(poNumber.slice(2)))) + 1;
   const poId = `00000000-0000-4000-8000-${String(1200 + number).padStart(12, "0")}`;
   const lines = rows.map((row) => ({
-    productId: row.productId,
+    good:
+      objectEntries(GOODS).find(([, id]) => id === row.productId)?.[0] ?? null,
     description: row.productName,
     quantity: row.suggestedQuantity,
     unitPrice: row.unitPrice ?? 0,
   }));
   const own = drafts.get(company) ?? new Map();
   drafts.set(company, own.set(poId, { lines, warehouseId }));
-  const { total } = priced(company, lines);
+  const { total } = priced(company.shop, lines);
   const poNumber = `B-${String(number).padStart(4, "0")}`;
   company.change({
     purchasing: {
@@ -202,13 +210,14 @@ export const purchasingAnswers = [
       if (!row) {
         return undefined;
       }
-      const sums = priced(company, linesOf(company, row));
+      const sums = priced(company.shop, linesOf(company, row));
       const billed = row.status === PurchaseOrderStatus.BILLED;
       return {
         result: {
           ...sums,
-          lines: sums.lines.map(({ net, ...line }, index) => ({
+          lines: sums.lines.map(({ net, good, ...line }, index) => ({
             ...line,
+            productId: productOf(good),
             id: `00000000-0000-4000-8003-${String(index).padStart(12, "0")}`,
             lineTotal: cents(net + line.taxAmount),
             quantityReceived: billed ? line.quantity : 0,

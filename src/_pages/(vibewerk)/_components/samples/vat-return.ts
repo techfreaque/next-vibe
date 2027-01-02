@@ -1,6 +1,5 @@
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 
-import { EU_STANDARD_VAT_BPS } from "@/tax/international/shared/country-rules";
 import { buildAtUva } from "@/tax/vat-return/at-uva";
 import { buildElsterXml } from "@/tax/vat-return/de-elster";
 import type { VatReturnResponseOutput } from "@/tax/vat-return/definition";
@@ -17,6 +16,7 @@ import {
 } from "@/tax/vat-return/sk-dph";
 
 import type { SamplePlace } from "./place";
+import { cents } from "./pricing";
 
 /** The number the German tax offices publish for trials. */
 const SAMPLE_TAX_NUMBER = "9198011310010";
@@ -29,22 +29,14 @@ const ONLY_TAXED_SALES: SalesWithoutVat = {
   taxableAbroad: 0,
 };
 
-function cents(value: number): number {
-  return Math.round(value * 100) / 100;
-}
-
 /** The return of one month, worked out by the builders of the product. */
 export function sampleVatReturn(
   locale: CountryLanguage,
-  { country, profile, currency }: SamplePlace,
+  { country, profile, currency, rate }: SamplePlace,
   { companyId, companyName }: { companyId: string; companyName: string },
   { from, to }: { from: string; to: string },
   { sales, purchases }: { sales: number; purchases: number },
 ): VatReturnResponseOutput {
-  const ownRate =
-    profile.vatRates.find(({ isDefault }) => isDefault)?.rate ?? 0;
-  const euRate = country ? EU_STANDARD_VAT_BPS[country] : undefined;
-  const rate = euRate === undefined ? ownRate : euRate / 10_000;
   const rows: VatReportRow[] = [
     {
       direction: "sales",

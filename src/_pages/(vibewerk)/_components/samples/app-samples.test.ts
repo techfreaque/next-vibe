@@ -19,7 +19,7 @@ const DAYS = Array.from(
 describe("the sample data", () => {
   it.each(FIELDS)("of %s fits every day it is looked at", (field) => {
     const wrong = DAYS.flatMap((today) => {
-      const samples = companySamples(field, "de-DE", undefined, today);
+      const samples = companySamples(field, "de-DE", today);
       const { daysUntil } = sampleCalendar(today);
       const until = (date: Date | string | null): number =>
         daysUntil((date ? new Date(date) : today).toISOString().slice(0, 10));

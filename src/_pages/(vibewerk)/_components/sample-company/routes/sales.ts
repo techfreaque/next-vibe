@@ -20,41 +20,43 @@ import list, {
 } from "@/sales/order/list/definition";
 import trail from "@/sales/trail/definition";
 
+import {
+  ORDER_INVOICES,
+  orderPositions,
+  productOf,
+} from "../../samples/app-samples";
+import { type Position, priced, sumOf, work } from "../../samples/pricing";
 import type { SampleCompany } from "../company";
 import { found, ONLY_IN_PROGRAM, sampleAnswer, toLookAt } from "./answer";
 import { draftInvoice } from "./invoices";
-import {
-  fromCatalogue,
-  invoiced,
-  type Position,
-  priced,
-  work,
-} from "./pricing";
 
 type Order = SalesOrderListResponseOutput["orders"][number];
 type Quote = EstimateListResponseOutput["estimates"][number];
 type Invoice = SampleCompany["records"]["invoices"]["invoices"][number];
 type Step = (typeof trail.GET.types.ResponseOutput)["steps"][number];
 
-/** Which order came from which quote, and became which invoice. */
-const CHAIN: Record<string, { quote?: string; invoice?: string }> = {
-  "AB-218": { quote: "AN-329" },
-  "AB-217": { quote: "AN-328" },
-  "AB-216": { invoice: "RE-1048" },
-  "AB-215": { invoice: "RE-1047" },
-  "AB-214": { invoice: "RE-1045" },
+/** Which order came from which quote. */
+const ORDER_QUOTES: Readonly<Record<string, string>> = {
+  "AB-218": "AN-331",
+  "AB-217": "AN-328",
+  "AB-216": "AN-327",
+  "AB-215": "AN-326",
+  "AB-214": "AN-325",
 };
+
+function numberOf({ orderNumber }: Order): number {
+  return Number(orderNumber.slice(3));
+}
 
 /** The invoices the visitor made, by order. */
 const made = new WeakMap<SampleCompany, Map<string, string>>();
 
-function invoiceOf(
-  company: SampleCompany,
-  { id, orderNumber }: Order,
-): Invoice | undefined {
-  const own = made.get(company)?.get(id);
+function invoiceOf(company: SampleCompany, order: Order): Invoice | undefined {
+  const own = made.get(company)?.get(order.id);
   return company.records.invoices.invoices.find((row) =>
-    own ? row.id === own : row.invoiceNumber === CHAIN[orderNumber]?.invoice,
+    own
+      ? row.id === own
+      : row.invoiceSequenceNumber === ORDER_INVOICES[numberOf(order)],
   );
 }
 
@@ -62,7 +64,7 @@ function quoteOf(
   { records }: SampleCompany,
   { orderNumber }: Order,
 ): Quote | undefined {
-  const number = CHAIN[orderNumber]?.quote;
+  const number = ORDER_QUOTES[orderNumber];
   return records.quotes?.estimates.find(
     ({ estimateNumber }) => estimateNumber === number,
   );
@@ -73,19 +75,15 @@ function orderOf(
   { estimateNumber }: Quote,
 ): Order | undefined {
   return records.salesOrders.orders.find(
-    ({ orderNumber }) => CHAIN[orderNumber]?.quote === estimateNumber,
+    ({ orderNumber }) => ORDER_QUOTES[orderNumber] === estimateNumber,
   );
 }
 
-function positionsOf(company: SampleCompany, order: Order): Position[] {
-  const amounts = company.books.sales[Number(order.orderNumber.slice(3))];
-  return amounts
-    ? fromCatalogue(company, amounts, "price")
-    : invoiced(
-        company,
-        Number(CHAIN[order.orderNumber]?.invoice?.slice(3)),
-        order.total,
-      );
+function positionsOf(
+  { shop, books, ledger }: SampleCompany,
+  order: Order,
+): Position[] {
+  return orderPositions(shop, books, ledger, numberOf(order));
 }
 
 /** An order has its quote's lines. A quote nobody took yet has its own work. */
@@ -94,7 +92,7 @@ function quotedPositions(company: SampleCompany, row: Quote): Position[] {
   return order
     ? positionsOf(company, order)
     : work(
-        company,
+        company.shop,
         company.t(
           row.customerName === company.t("names.vogel")
             ? "requests.second"
@@ -207,7 +205,10 @@ export const salesAnswers = [
       if (!row) {
         return undefined;
       }
-      const { lines, ...sums } = priced(company, quotedPositions(company, row));
+      const { lines, ...sums } = priced(
+        company.shop,
+        quotedPositions(company, row),
+      );
       const order = orderOf(company, row);
       const accepted = row.status === EstimateStatus.ACCEPTED;
       return {
@@ -235,8 +236,9 @@ export const salesAnswers = [
         portalDeclineReason: null,
         portalDeclinedAt: null,
         customerLink: null,
-        lines: lines.map(({ net, ...line }, index) => ({
+        lines: lines.map(({ net, good, ...line }, index) => ({
           ...line,
+          productId: productOf(good),
           id: `${row.id.slice(0, -2)}8${String(index)}`,
           lineTotal: net,
         })),
@@ -262,7 +264,10 @@ export const salesAnswers = [
       if (!order) {
         return undefined;
       }
-      const { lines, ...sums } = priced(company, positionsOf(company, order));
+      const { lines, ...sums } = priced(
+        company.shop,
+        positionsOf(company, order),
+      );
       const delivered = order.status === SalesOrderStatus.DELIVERED;
       const bill = invoiceOf(company, order);
       const { partners } = company.records.contacts;
@@ -292,8 +297,9 @@ export const salesAnswers = [
         notes: null,
         canWrite: false,
         canInvoice: order.invoiceStatus === SalesInvoiceStatus.TO_INVOICE,
-        lines: lines.map(({ net, sortOrder, ...line }) => ({
+        lines: lines.map(({ net, good, sortOrder, ...line }) => ({
           ...line,
+          productId: productOf(good),
           id: lineId(sortOrder),
           discountPercent: 0,
           lineTotal: net,
@@ -302,7 +308,7 @@ export const salesAnswers = [
           quantityReturned: 0,
           stocked: company.records.products.products.some(
             ({ id, type }) =>
-              id === line.productId && type === ProductType.PHYSICAL,
+              id === productOf(good) && type === ProductType.PHYSICAL,
           ),
         })),
         deliveries: delivered
@@ -315,12 +321,10 @@ export const salesAnswers = [
                 warehouseName: company.t("places.store"),
                 journalEntryId: null,
                 notes: null,
-                totalCogs: (
-                  company.books.sales[Number(order.orderNumber.slice(3))] ?? []
-                ).reduce(
-                  (sum, [good, quantity]) =>
-                    sum + company.books.goods[good].cost * quantity,
-                  0,
+                totalCogs: sumOf(
+                  lines.map(({ good, quantity }) =>
+                    good ? company.books.goods[good].cost * quantity : 0,
+                  ),
                 ),
                 lines: lines.map(({ quantity, sortOrder }) => ({
                   orderLineId: lineId(sortOrder),

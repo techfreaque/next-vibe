@@ -6,10 +6,8 @@ import { answerInBrowser } from "next-vibe/unified-ui/hooks/browser-routes";
 import type { AppSamples } from "@/_pages/_components/samples/app-samples";
 
 import type { Field } from "../fields";
-import { companySamples } from "../samples/app-samples";
-import { BOOKS } from "../samples/books";
-import { companyTexts } from "../samples/company-texts";
-import type { SamplesT } from "../samples/i18n";
+import { type Business, business, samplesOf } from "../samples/app-samples";
+import { settled } from "../samples/settled";
 import type { SampleJob } from "./jobs";
 import { routesOf } from "./routes";
 
@@ -20,12 +18,15 @@ export interface SampleCompany {
   readonly user: JwtPrivatePayloadType;
   readonly companyId: string;
   /** Names and titles in the sample records. */
-  readonly t: SamplesT;
-  /** What it buys and sells, and for how much. */
-  readonly books: (typeof BOOKS)[Field];
+  readonly t: Business["t"];
+  /** What its records are made of: prices, VAT, and all that was billed. */
+  readonly books: Business["books"];
+  readonly shop: Business["shop"];
+  readonly ledger: Business["ledger"];
   /** Always new objects: a screen redraws only what is not the same any more. */
   readonly records: AppSamples;
   change: (next: Partial<AppSamples>) => void;
+  onChange: (listener: () => void) => () => void;
   isDone: (job: SampleJob) => boolean;
   /** Says once that a job is done. */
   finish: (job: SampleJob) => void;
@@ -53,7 +54,9 @@ export function createSampleCompany(
   field: Field,
   locale: CountryLanguage,
 ): SampleCompany {
-  let records = companySamples(field, locale);
+  const own = business(field, locale);
+  let records = samplesOf(own);
+  const readers = new Set<() => void>();
   const done = new Set<SampleJob>();
   const listeners = new Set<(job: SampleJob) => void>();
   const user = hire();
@@ -62,13 +65,22 @@ export function createSampleCompany(
     locale,
     user,
     companyId: records.settings.id,
-    t: companyTexts(field, locale),
-    books: BOOKS[field],
+    t: own.t,
+    books: own.books,
+    shop: own.shop,
+    ledger: own.ledger,
     get records() {
       return records;
     },
     change: (next) => {
-      records = { ...records, ...next };
+      records = settled({ ...records, ...next }, locale);
+      for (const reader of readers) {
+        reader();
+      }
+    },
+    onChange: (reader) => {
+      readers.add(reader);
+      return () => readers.delete(reader);
     },
     isDone: (job) => done.has(job),
     finish: (job) => {

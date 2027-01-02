@@ -4,9 +4,8 @@ import list, {
 } from "@/payment/bill/list/definition";
 import { BillStatus, BillStatusDB } from "@/payment/enum";
 
-import type { SampleCompany } from "../company";
-import { found, sampleAnswer, toLookAt } from "./answer";
-import { fromCatalogue, type Priced, priced } from "./pricing";
+import { noon } from "../../samples/app-samples";
+import { found, pageOf, sampleAnswer, toLookAt } from "./answer";
 
 type Bill = BillListResponseOutput["bills"][number];
 
@@ -20,17 +19,6 @@ function isOpen({ openAmount }: Bill): boolean {
 }
 
 const WEEK_MS = 7 * 24 * 60 * 60 * 1000;
-
-function sumsOf(company: SampleCompany, { billNumber }: Bill): Priced {
-  return priced(
-    company,
-    fromCatalogue(
-      company,
-      company.books.billLines[billNumber ?? ""] ?? [],
-      "cost",
-    ),
-  );
-}
 
 export const billAnswers = [
   sampleAnswer(list.GET, ({ records }, { data }) => {
@@ -47,7 +35,13 @@ export const billAnswers = [
         !data.needsReview &&
         !data.duplicateReview,
     );
-    return { ...records.bills, totalCount: bills.length, bills };
+    const { rows, at } = pageOf(bills, data);
+    return {
+      ...records.bills,
+      ...at,
+      totalCount: bills.length,
+      bills: rows,
+    };
   }),
 
   toLookAt(
@@ -57,7 +51,13 @@ export const billAnswers = [
       if (!bill) {
         return undefined;
       }
-      const { lines, subtotal, taxAmount } = sumsOf(company, bill);
+      const source = company.ledger.bought.find(
+        ({ number }) => number === bill.billNumber,
+      );
+      if (!source) {
+        return undefined;
+      }
+      const { lines, subtotal, taxAmount } = source.sums;
       const order = purchasing.result.find(
         ({ vendorName, total }) =>
           vendorName === bill.supplierName && total === bill.billTotal,
@@ -83,7 +83,7 @@ export const billAnswers = [
         status: statusOf(bill),
         notes: null,
         journalEntryId: null,
-        paidAt: paid ? paidOn(company, bill) : null,
+        paidAt: source.paidOn ? noon(source.paidOn) : null,
         amountPaid: paid ? bill.billTotal : 0,
         openAmount: bill.openAmount,
         amountCredited: 0,
@@ -104,11 +104,3 @@ export const billAnswers = [
     }),
   ),
 ];
-
-/** The day the money left the account. */
-function paidOn({ records }: SampleCompany, { billNumber }: Bill): Date | null {
-  const line = records.bank.lines.find(
-    ({ description }) => description === billNumber,
-  );
-  return line ? new Date(line.bookedDate) : null;
-}

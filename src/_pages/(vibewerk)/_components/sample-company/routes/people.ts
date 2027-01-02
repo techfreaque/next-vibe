@@ -9,19 +9,19 @@ import employees, {
 } from "@/hr/employee/list/definition";
 import { EmploymentType, HrStatusFilter } from "@/hr/enum";
 
-import { noon, PEOPLE, vatRate } from "../../samples/app-samples";
+import { EMPLOYER_SHARE, noon, PEOPLE } from "../../samples/app-samples";
 import { sampleCalendar } from "../../samples/calendar";
 import { samplePlace } from "../../samples/place";
+import { cents } from "../../samples/pricing";
 import { found, sampleAnswer, toLookAt } from "./answer";
-import { cents } from "./pricing";
 
 type Employee = EmployeeListResponseOutput["employees"][number];
 
 const FULL_WEEK = 40;
 const HALF_WEEK = 24;
 
-/** What goes on top of a wage and what comes off it, as a share of the gross. */
-const SHARES = { employer: 0.209, employee: 0.2 } as const;
+/** What comes off a wage for insurance, as a share of the gross. */
+const EMPLOYEE_SHARE = 0.2;
 
 function weeklyHours({ employmentType }: Employee): number {
   return employmentType === EmploymentType.PART_TIME ? HALF_WEEK : FULL_WEEK;
@@ -120,7 +120,7 @@ export const peopleAnswers = [
       if (!row) {
         return undefined;
       }
-      const rate = vatRate(samplePlace(company.locale));
+      const { rate } = company.shop;
       const netAmount = cents(row.total / (1 + rate));
       const taxAmount = cents(row.total - netAmount);
       const spent = row.firstExpenseDate ?? sampleCalendar().day(-1);
@@ -201,11 +201,11 @@ export const peopleAnswers = [
       const net = Math.round(Number(row.totalNetPayable) * 100);
       const open = Math.round(Number(row.totalOpen) * 100);
       const [employerSocial = 0, employerHealth = 0] = split(
-        Math.round(gross * SHARES.employer),
+        Math.round(gross * EMPLOYER_SHARE),
         [1, 1],
       );
       const [employeeSocial = 0, employeeHealth = 0] = split(
-        Math.round(gross * SHARES.employee),
+        Math.round(gross * EMPLOYEE_SHARE),
         [1, 1],
       );
       // The owner has no wage.

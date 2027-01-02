@@ -5,17 +5,13 @@ import list, {
 } from "@/contacts/partner/list/definition";
 
 import { samplePlace } from "../../samples/place";
+import { sumOf } from "../../samples/pricing";
 import type { SampleCompany } from "../company";
 import { found, sampleAnswer, toLookAt } from "./answer";
 import { statusOf } from "./bills";
-import { cents } from "./pricing";
 
 type Partner = PartnerListResponseOutput["partners"][number];
 type Workspace = NonNullable<typeof get.GET.types.ResponseOutput.workspace>;
-
-function total(amounts: readonly number[]): number {
-  return cents(amounts.reduce((sum, amount) => sum + amount, 0));
-}
 
 /** All that was sold to or bought from one partner. */
 function workspaceOf(
@@ -35,12 +31,12 @@ function workspaceOf(
   return {
     orderCount: orders.length,
     openByCurrency: [
-      { currency, amount: total(invoices.map(({ amountDue }) => amountDue)) },
+      { currency, amount: sumOf(invoices.map(({ amountDue }) => amountDue)) },
     ],
     owedByCurrency: [
       {
         currency,
-        amount: total(bills.map(({ openAmount }) => openAmount ?? 0)),
+        amount: sumOf(bills.map(({ openAmount }) => openAmount ?? 0)),
       },
     ],
     orders: orders.map((order) => ({
@@ -121,8 +117,8 @@ export const contactAnswers = [
         salutation: null,
         firstName: null,
         lastName: null,
-        parentId: null,
-        parentName: null,
+        parentId: partner.parentId,
+        parentName: partner.parentName,
         code: partner.code,
         jobTitle: null,
         email: partner.email,
@@ -167,7 +163,23 @@ export const contactAnswers = [
         billCount: workspace.bills.length,
         vendorId: null,
         canEdit: false,
-        children: [],
+        children: records.contacts.partners
+          .filter(({ parentId }) => parentId === partner.id)
+          .map((child) => ({
+            id: child.id,
+            name: child.name ?? "",
+            jobTitle: null,
+            addressLine1: null,
+            addressLine2: null,
+            postalCode: null,
+            country: child.country,
+            kind: child.kind,
+            addressType: child.addressType,
+            email: child.email,
+            phone: child.phone,
+            city: child.city,
+            isActive: child.isActive,
+          })),
       };
       return record;
     }),

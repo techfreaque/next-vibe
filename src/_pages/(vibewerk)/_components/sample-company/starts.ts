@@ -27,7 +27,7 @@ export const JOB_STARTS: Partial<Record<SampleJob, SampleStartScreen>> = {
     list: bank,
     open: ({ companyId, records }, { push }) => {
       const line = records.bank.lines.find(
-        ({ description }) => description === "RE-1047",
+        ({ isMatched, suggestion }) => !isMatched && suggestion,
       );
       if (line) {
         push(candidates.GET, { data: { companyId, lineId: line.id } });

@@ -76,6 +76,22 @@ export function toLookAt(
   return { ...answer, toLookAt: when };
 }
 
+/** One page of a list, and where it is. */
+export function pageOf<T>(
+  rows: readonly T[],
+  { page, pageSize = 20 }: { page?: number; pageSize?: number },
+): {
+  rows: T[];
+  at: { currentPage: number; pageSizeApplied: number; pageCount: number };
+} {
+  const pageCount = Math.max(1, Math.ceil(rows.length / pageSize));
+  const currentPage = Math.min(page ?? 1, pageCount);
+  return {
+    rows: rows.slice((currentPage - 1) * pageSize, currentPage * pageSize),
+    at: { currentPage, pageSizeApplied: pageSize, pageCount },
+  };
+}
+
 /** Whether one of these texts contains what somebody searches for. */
 export function found(
   search: string | undefined,

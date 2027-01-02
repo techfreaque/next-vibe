@@ -99,7 +99,7 @@ test.each(FIELDS)("%s: the money of a customer pays its invoice, and undoing ope
     lineId,
   });
   const [best] = documentCandidates ?? [];
-  expect(best?.reasons).toEqual(["amount", "counterparty", "reference"]);
+  expect(best?.reasons).toEqual(["amount", "counterparty"]);
   const invoiceId = best?.id ?? "";
 
   await ask(company, split.POST, {
@@ -231,7 +231,7 @@ test.each(FIELDS)("%s: a delivered order becomes an invoice with its lines, and 
     recordId: invoiceId,
   });
   expect(steps.map(({ name }) => name)).toEqual([
-    "AN-329",
+    "AN-331",
     "AB-218",
     "LS-218",
     "RE-1049",

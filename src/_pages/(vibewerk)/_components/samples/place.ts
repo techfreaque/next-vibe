@@ -11,6 +11,7 @@ import {
   getCountryProfile,
   type ProfileCountry,
 } from "@/tax/compliance/profiles";
+import { EU_STANDARD_VAT_BPS } from "@/tax/international/shared/country-rules";
 
 import { prices } from "../../offer";
 
@@ -47,7 +48,21 @@ export interface SamplePlace {
   country: Countries | null;
   profile: CountryProfile;
   currency: Currencies;
+  /** The VAT of most things there. The United States have none. */
+  rate: number;
   accounts: SampleAccounts;
+}
+
+function vatRate(
+  country: Countries,
+  { vatRates }: Pick<CountryProfile, "vatRates">,
+): number {
+  const standard = EU_STANDARD_VAT_BPS[country];
+  return country === "US"
+    ? 0
+    : standard === undefined
+      ? (vatRates.find(({ isDefault }) => isDefault)?.rate ?? 0)
+      : standard / 10_000;
 }
 
 export function samplePlace(locale: CountryLanguage): SamplePlace {
@@ -57,6 +72,7 @@ export function samplePlace(locale: CountryLanguage): SamplePlace {
   return {
     country: country === "GLOBAL" ? null : country,
     profile,
+    rate: vatRate(country, profile),
     // Dollars also stand for countries whose own money the framework lacks.
     currency:
       currency === "USD" && country !== "US" ? prices.currency : currency,
