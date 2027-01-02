@@ -23,7 +23,10 @@ import { withRouteFailureSource } from "next-vibe/logger/security-event";
 import type { EndpointLogger } from "next-vibe/logger/types";
 import { z } from "zod";
 
-import { describeAudioContainer } from "../speech-to-text/audio-container";
+import {
+  describeAudioContainer,
+  readAudioSignature,
+} from "../speech-to-text/audio-container";
 
 /** Encoding jobs running at once on one server, for all users together. */
 export const FFMPEG_MAX_PARALLEL = 2;
@@ -498,7 +501,9 @@ export async function scanAudioDuration(
             "-v",
             "error",
             "-nostdin",
-            "-xerror",
+            // No -xerror: one bad frame (joined files, a tag or junk at the
+            // end) must not refuse a playable recording. ffmpeg itself fails
+            // when most frames do not decode.
             "-progress",
             "pipe:1",
             "-nostats",
@@ -536,6 +541,7 @@ export async function scanAudioDuration(
               mp4Brand: containerEvidence.mp4Brand,
               mp4Boxes: containerEvidence.mp4Boxes,
               mp4Truncated: containerEvidence.mp4Truncated,
+              ...readAudioSignature(bytes),
             });
           }
           return null;

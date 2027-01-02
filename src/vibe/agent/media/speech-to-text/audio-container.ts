@@ -87,6 +87,26 @@ export function describeAudioContainer(
   return { container: "unknown", ...none };
 }
 
+/**
+ * The magic bytes of a file no demuxer could read, as hex: the first ten, and
+ * the eight behind a leading ID3 tag. Never the tag text itself.
+ */
+export function readAudioSignature(bytes: Uint8Array): {
+  headHex: string;
+  afterId3Hex: string | null;
+} {
+  const hex = (start: number, length: number): string =>
+    Buffer.from(bytes.subarray(start, start + length)).toString("hex");
+  if (bytes.length < 10 || ascii(bytes, 0, 3) !== "ID3") {
+    return { headHex: hex(0, 10), afterId3Hex: null };
+  }
+  // The tag size is four bytes of seven bits each, without the header.
+  const size = bytes
+    .subarray(6, 10)
+    .reduce((total, byte) => total * 128 + (byte & 0x7f), 0);
+  return { headHex: hex(0, 10), afterId3Hex: hex(10 + size, 8) };
+}
+
 /** Shortest audio the Whisper family accepts (OpenAI documents 0.1 s). */
 export const MIN_STT_AUDIO_DURATION_MS = 100;
 

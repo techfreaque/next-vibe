@@ -1226,6 +1226,23 @@ describe("STT request cost", () => {
     expect(fixture.deduction).not.toHaveBeenCalled();
   });
 
+  it("measures the full length of an MP3 with a bad frame in the middle", async () => {
+    setup();
+    spyOn(ffmpeg, "scanAudioDuration").mockRestore();
+    const logger = createEndpointLogger(false, locale);
+    const signal = new AbortController().signal;
+    const mp3 = await ffmpeg.withFfmpegWorkspace(logger, async (workspace) => {
+      const output = workspace.file("tone.mp3");
+      await workspace.ffmpeg(["-f", "lavfi", "-i", "sine=d=2", output]);
+      return await workspace.readOutput("tone.mp3");
+    });
+    // Two files joined, as a phone recorder or a downloader writes them.
+    const twice = new Uint8Array(Buffer.concat([mp3, mp3]));
+    const joined = new File([twice], "joined.mp3", { type: "audio/mpeg" });
+    const seconds = await ffmpeg.scanAudioDuration(joined, signal, logger);
+    expect(seconds).toBeGreaterThan(3.9);
+  });
+
   it("logs container evidence and normalizes temp paths and heap pointers when scanAudioDuration fails", async () => {
     const fixture = setup();
     spyOn(ffmpeg, "scanAudioDuration").mockRestore();
@@ -1259,6 +1276,8 @@ describe("STT request cost", () => {
         mp4Brand: null,
         mp4Boxes: null,
         mp4Truncated: null,
+        headHex: "0001020304050607",
+        afterId3Hex: null,
       }),
     );
     const meta = fixture.warn.mock.calls.find(
