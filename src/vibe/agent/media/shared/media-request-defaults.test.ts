@@ -195,7 +195,7 @@ describe("media tool requests with a session selection fixture", () => {
   );
 
   it.each([
-    VideoGenModelId.SEEDANCE_1_5_PRO,
+    VideoGenModelId.HAILUO_2_3_I2V,
     VideoGenModelId.HAILUO_2_3_FAST_I2V,
   ])("selects a text-to-video default when %s needs a first frame", async (model) => {
     availabilitySpy = spyOn(providers, "getEnvAvailability").mockResolvedValue(

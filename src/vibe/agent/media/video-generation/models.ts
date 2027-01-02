@@ -3917,6 +3917,9 @@ const retiredVideoSuccessors: Partial<
 > = {
   [VideoGenModelId.SORA_2]: VideoGenModelId.VEO_3_1_FAST,
   [VideoGenModelId.SORA_2_PRO]: VideoGenModelId.VEO_3_1,
+  // ModelsLab, its only route, answers "endpoint currently closed"
+  // (2026-12-31, 2027-01-02).
+  [VideoGenModelId.SEEDANCE_1_5_PRO]: VideoGenModelId.SEEDANCE_2_MINI,
 };
 
 export function isRetiredVideoModel(modelId: VideoGenModelId): boolean {
