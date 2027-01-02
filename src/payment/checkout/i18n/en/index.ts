@@ -233,6 +233,8 @@ export const translations = {
       "Card payment isn’t available for this purchase. Contact support from your account for help.",
     purchaseDeclinedCrypto:
       "Card payment isn’t available for this purchase. Choose crypto if it’s offered at checkout, or contact support from your account for help.",
+    purchaseDeclinedForNow:
+      "Card payment isn’t possible right now. Nothing was charged. Try again by card in {{minutes}} minutes.",
     upiLabel: "UPI",
     upiDescription:
       "Paid once for {{days}} days. It doesn't renew by itself. You pay in rupees at Whop's exchange rate.",

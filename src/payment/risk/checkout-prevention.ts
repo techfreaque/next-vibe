@@ -48,6 +48,7 @@ import { decimalToMinor, minorToDecimal } from "../money";
 import type { CheckoutSessionParams } from "../providers/types";
 import { loadPaymentAttemptActivity } from "./activity";
 import {
+  ATTEMPT_REVIEW_WINDOW_MINUTES,
   CARD_IDENTITY_WINDOW_DAYS,
   isCardTesting,
   type PaymentAttemptAmount,
@@ -107,6 +108,15 @@ type CheckoutOffer = {
 const cardProviders = [PaymentProvider.WHOP, PaymentProvider.STRIPE];
 const paidStatuses = [PaymentStatus.SUCCEEDED, PaymentStatus.REFUNDED];
 const riskLevels = [PaymentRiskLevel.HIGH_UNCLEAR, PaymentRiskLevel.CLEAR];
+type CheckoutRiskReason = NonNullable<
+  Awaited<ReturnType<typeof loadCheckoutRisk>>
+>;
+/** Refusals that end by themselves with the attempt window: the buyer must not
+ * read them as "no card for you". */
+const passingReasons = new Set<CheckoutRiskReason>([
+  "lowerAfterInsufficientFunds",
+  "rapidCards",
+]);
 export const checkoutRiskOfferMetadata = z.object({
   planId: z.string().nullable().optional(),
   productId: z.enum(ProductIds).nullish().catch(null),
@@ -500,14 +510,22 @@ export async function loadCheckoutRisk(
       : null;
 }
 
-function checkoutDeclined(locale: CountryLanguage): ErrorResponseType {
+function checkoutDeclined(
+  locale: CountryLanguage,
+  reason?: CheckoutRiskReason,
+): ErrorResponseType {
   const { t } = checkoutTranslation.scopedT(locale);
   return fail({
-    message: t(
-      paymentEnv.NOWPAYMENTS_FIAT_ENABLED === "true"
-        ? "availability.purchaseDeclined"
-        : "availability.purchaseDeclinedCrypto",
-    ),
+    message:
+      reason && passingReasons.has(reason)
+        ? t("availability.purchaseDeclinedForNow", {
+            minutes: ATTEMPT_REVIEW_WINDOW_MINUTES,
+          })
+        : t(
+            paymentEnv.NOWPAYMENTS_FIAT_ENABLED === "true"
+              ? "availability.purchaseDeclined"
+              : "availability.purchaseDeclinedCrypto",
+          ),
     errorType: ErrorResponseTypes.FORBIDDEN,
     expected: true,
   });
@@ -634,9 +652,13 @@ export async function evaluateHostedCardCheckout(
     userId: offer.userId,
     provider,
     reason,
+    productId: offer.productId,
+    interval: offer.interval,
+    amountMinor: offer.price.amountMinor,
+    currency: offer.price.currency,
   });
   return {
-    denied: checkoutDeclined(locale),
+    denied: checkoutDeclined(locale, reason),
     snapshot: { ...withAnchors, checkoutRiskReason: reason },
   };
 }

@@ -235,6 +235,8 @@ export const translations: typeof enTranslations = {
       "O pagamento com cartão não está disponível para esta compra. Para obter ajuda, entre em contato com o suporte pela sua conta.",
     purchaseDeclinedCrypto:
       "O pagamento com cartão não está disponível para esta compra. Se a opção aparecer na hora de pagar, use criptomoedas. Você também pode entrar em contato com o suporte pela sua conta.",
+    purchaseDeclinedForNow:
+      "No momento não é possível pagar com cartão. Nada foi cobrado. Tente de novo com o cartão em {{minutes}} minutos.",
     upiLabel: "UPI",
     upiDescription:
       "Pague uma vez por {{days}} dias. Não renova sozinho. Você paga em rúpias, pela cotação da Whop.",

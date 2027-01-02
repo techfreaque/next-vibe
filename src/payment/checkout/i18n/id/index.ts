@@ -235,6 +235,8 @@ export const translations: typeof enTranslations = {
       "Pembelian ini tidak bisa dibayar dengan kartu. Untuk mendapatkan bantuan, hubungi tim dukungan dari akun Anda.",
     purchaseDeclinedCrypto:
       "Pembelian ini tidak bisa dibayar dengan kartu. Pilih kripto jika tersedia saat pembayaran, atau hubungi tim dukungan dari akun Anda.",
+    purchaseDeclinedForNow:
+      "Saat ini pembayaran dengan kartu belum bisa dilakukan. Tidak ada dana yang ditarik. Coba lagi dengan kartu dalam {{minutes}} menit.",
     upiLabel: "UPI",
     upiDescription:
       "Sekali bayar untuk {{days}} hari. Tidak diperpanjang otomatis. Kamu membayar dalam rupee dengan kurs Whop.",

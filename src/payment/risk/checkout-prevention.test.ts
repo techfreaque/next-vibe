@@ -14,6 +14,7 @@ import { HIGH_RISK_PRE_PAYMENT_FAILURE_CODE } from "../checkout/risk-hold";
 import { paymentTransactions, paymentWebhooks } from "../db";
 import { CheckoutMode, PaymentProvider, PaymentStatus } from "../enum";
 import { paymentEnv } from "../env";
+import { ATTEMPT_REVIEW_WINDOW_MINUTES } from "./attempt-activity";
 import { cardPaymentBlockDecisions, cardPaymentBlockReasons } from "./card-block/db";
 import type * as CheckoutPrevention from "./checkout-prevention";
 import { cardholderTokenKeys } from "./card-identity/name-tokens";
@@ -829,5 +830,40 @@ it("refuses a credit pack before checkout on an unused unverified plan with a st
   } finally {
     mockedFirstPeriodSubscription = undefined;
     mockedBillingCountries = [null, null];
+  }
+});
+
+it("says that a refusal after a short-lived decline pattern ends, in every locale", async () => {
+  const userId = crypto.randomUUID();
+  const failedAt = new Date(Date.now() - 60_000);
+  await db.insert(paymentTransactions).values({
+    userId,
+    provider: PaymentProvider.WHOP,
+    providerPaymentIntentId: crypto.randomUUID(),
+    mode: CheckoutMode.SUBSCRIPTION,
+    status: PaymentStatus.FAILED,
+    amount: "20.00",
+    currency: "EUR",
+    failureCode: "insufficient_funds",
+    metadata: {
+      whopAttempt: {
+        attemptedAt: failedAt.toISOString(),
+        cardDisplayKey: "card-one",
+        price: { currency: "EUR", amountMinor: 2000 },
+      },
+    },
+    createdAt: failedAt,
+    updatedAt: failedAt,
+  });
+  const smaller = packOffer(userId);
+  const locales: CountryLanguage[] = ["en-US", "de-DE", "es-ES", "fr-FR", "hi-IN", "id-ID", "it-IT", "pl-PL", "pt-BR", "sk-SK"];
+  for (const locale of locales) {
+    const refused = await risk.checkHostedCardCheckout(smaller, PaymentProvider.WHOP, locale, logger);
+    expect(refused?.message).toBe(
+      checkoutTranslation.scopedT(locale).t("availability.purchaseDeclinedForNow", {
+        minutes: ATTEMPT_REVIEW_WINDOW_MINUTES,
+      }),
+    );
+    expect(refused?.message).toContain(String(ATTEMPT_REVIEW_WINDOW_MINUTES));
   }
 });
