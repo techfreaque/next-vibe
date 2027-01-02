@@ -89,7 +89,10 @@ import {
 } from "next-vibe/unified-ui/_shared/admin-record-company";
 import { AdminRecordContext } from "next-vibe/unified-ui/_shared/admin-record-context";
 import { LandingCountsContext } from "next-vibe/unified-ui/_shared/category-summary-panel";
-import { ToolUnavailableState } from "next-vibe/unified-ui/_shared/tool-unavailable-state";
+import {
+  type ToolUnavailableReason,
+  ToolUnavailableState,
+} from "next-vibe/unified-ui/_shared/tool-unavailable-state";
 import type { JSX } from "react";
 import {
   useCallback,
@@ -615,7 +618,10 @@ export function HelpToolsWidget(): JSX.Element {
 
   const [selectedAdminEndpoint, setSelectedAdminEndpointState] =
     useState<CreateApiEndpointAny | null>(null);
-  const [unavailableSelection, setUnavailableSelection] = useState(false);
+  const [unavailableSelection, setUnavailableSelection] = useState<Extract<
+    ToolUnavailableReason,
+    "permission" | "unknown"
+  > | null>(null);
   const [isRestoringTool, setIsRestoringTool] = useState(() =>
     Boolean(toolPath ?? toolAliasFromPathname(pathname)),
   );
@@ -737,10 +743,40 @@ export function HelpToolsWidget(): JSX.Element {
   const urlNavStackRef = useRef<ReturnType<typeof useUrlNavStack>>(undefined);
 
   const workspaceCompanies = workspace?.companies;
+  /** Why a link to this tool, bound to this company, opens nothing. */
+  const linkRefusal = useCallback(
+    (
+      endpoint: CreateApiEndpointAny,
+      companyId: string | undefined,
+    ): "permission" | "unknown" | null => {
+      // A known tool on somebody else's company says so, as a record does.
+      if (
+        companyId &&
+        workspaceCompanies &&
+        !workspaceCompanies.some(({ id }) => id === companyId)
+      ) {
+        return canOpenToolsRoute(endpoint, user, platform, getToolFormValues())
+          ? "permission"
+          : "unknown";
+      }
+      // Without the company list no company can be vouched for.
+      return canOpenLocalEndpoint(endpoint) &&
+        (!companyId || workspaceCompanies)
+        ? null
+        : "unknown";
+    },
+    [
+      canOpenLocalEndpoint,
+      getToolFormValues,
+      platform,
+      user,
+      workspaceCompanies,
+    ],
+  );
   const restoreBaseTool = useCallback(async (): Promise<void> => {
     const revision = ++selectionRevision.current;
     const alias = toolAliasFromPathname(effectivePathnameRef.current);
-    setUnavailableSelection(false);
+    setUnavailableSelection(null);
     if (!alias) {
       setSelectedAdminEndpoint(null);
       setIsRestoringTool(false);
@@ -766,12 +802,10 @@ export function HelpToolsWidget(): JSX.Element {
           splitToolInputs(endpointDef, params),
         )
       : undefined;
-    if (
-      endpointDef &&
-      canOpenLocalEndpoint(endpointDef) &&
-      (!boundCompanyId ||
-        workspaceCompanies?.some(({ id }) => id === boundCompanyId))
-    ) {
+    const refusal = endpointDef
+      ? linkRefusal(endpointDef, boundCompanyId)
+      : "unknown";
+    if (endpointDef && !refusal) {
       if (
         endpointDef.method !== Methods.GET &&
         Object.keys(params).length > 0
@@ -793,15 +827,10 @@ export function HelpToolsWidget(): JSX.Element {
       }
     } else {
       setSelectedAdminEndpoint(null);
-      setUnavailableSelection(true);
+      setUnavailableSelection(refusal);
     }
     setIsRestoringTool(false);
-  }, [
-    canOpenLocalEndpoint,
-    logger,
-    setSelectedAdminEndpoint,
-    workspaceCompanies,
-  ]);
+  }, [linkRefusal, logger, setSelectedAdminEndpoint]);
 
   const { getValues: getCatalogValues, setValue: setCatalogValue } = form;
   const restoreCatalogFilters = (): void => {
@@ -993,10 +1022,8 @@ export function HelpToolsWidget(): JSX.Element {
         restored.endpoint,
         restored.params,
       );
-      const allowed =
-        canOpenLocalEndpoint(restored.endpoint) &&
-        (!companyId || workspaceCompanies?.some(({ id }) => id === companyId));
-      if (!allowed) {
+      const refusal = linkRefusal(restored.endpoint, companyId);
+      if (refusal) {
         urlNavStackRef.current?._clearStack();
         setSelectedAdminEndpoint(null);
       } else if (!selectedAdminEndpointRef.current) {
@@ -1008,7 +1035,7 @@ export function HelpToolsWidget(): JSX.Element {
           }),
         );
       }
-      setUnavailableSelection(!allowed);
+      setUnavailableSelection(refusal);
       setIsRestoringTool(false);
     },
   });
@@ -1478,7 +1505,7 @@ export function HelpToolsWidget(): JSX.Element {
       form.setValue("includeAccountPlan", includeAccountPlan);
       selectionRevision.current += 1;
       setSelectedAdminEndpoint(null);
-      setUnavailableSelection(false);
+      setUnavailableSelection(null);
       setIsRestoringTool(false);
       urlNavStackRef.current?._clearStack();
       writeSilentUrl(`/${locale}/${ADMIN_ENDPOINTS_PATH}`, sp, true);
@@ -2119,7 +2146,7 @@ export function HelpToolsWidget(): JSX.Element {
         ) {
           return;
         }
-        setUnavailableSelection(false);
+        setUnavailableSelection(null);
         setIsRestoringTool(false);
         setSelectedAdminEndpoint(endpointDef, data);
         urlNavStack?._clearStack();
@@ -2136,7 +2163,7 @@ export function HelpToolsWidget(): JSX.Element {
         writeSilentUrl(newPath, sp, true, originState);
       } else {
         setSelectedAdminEndpoint(null);
-        setUnavailableSelection(true);
+        setUnavailableSelection("unknown");
         setIsRestoringTool(false);
       }
       return;
@@ -2219,7 +2246,7 @@ export function HelpToolsWidget(): JSX.Element {
           return;
         }
         ++selectionRevision.current;
-        setUnavailableSelection(false);
+        setUnavailableSelection(null);
         setIsRestoringTool(false);
         if (urlNavStack && endpointDef.method !== Methods.GET) {
           // The overview opens actions in the tool pane. Keep the stack entry
@@ -2409,7 +2436,7 @@ export function HelpToolsWidget(): JSX.Element {
         setSidebarPathRaw([]);
         selectionRevision.current += 1;
         setSelectedAdminEndpoint(null);
-        setUnavailableSelection(false);
+        setUnavailableSelection(null);
         setIsRestoringTool(false);
         urlNavStackRef.current?._clearStack();
         writeSilentUrl(`/${locale}/${ADMIN_ENDPOINTS_PATH}`, sp, true);
@@ -3963,7 +3990,7 @@ export function HelpToolsWidget(): JSX.Element {
         ) : selectedToolAllowed ? null : unavailableSelection ||
           selectedAdminEndpoint ? (
           <ToolUnavailableState
-            reason="unknown"
+            reason={unavailableSelection ?? "unknown"}
             locale={locale}
             back={{ label: shellT("backToTools"), onClick: browseTools }}
           />

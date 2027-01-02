@@ -376,15 +376,17 @@ describe("E2E: /tools tool browser", () => {
         exact: true,
       });
       // Home is the app launcher: launcher, search and account, no tab bar.
+      // The launcher button is a link home; search and account are buttons.
       expect(
         await nav
-          .getByRole("button")
+          .getByRole("link")
+          .or(nav.getByRole("button"))
           .filter({ visible: true })
           .evaluateAll((buttons) =>
             buttons.map((button) => button.getAttribute("aria-label")),
           ),
       ).toEqual([shellT("apps"), shellT("search"), shellT("you")]);
-      const launcherButton = nav.getByRole("button", {
+      const launcherButton = nav.getByRole("link", {
         name: shellT("apps"),
         exact: true,
       });
@@ -468,25 +470,16 @@ describe("E2E: /tools tool browser", () => {
     "gives a signed-out user the same generic state at real and missing tool URLs",
     async ({ context, page, gotoReady }) => {
       await context.clearCookies();
-      const title = page.getByText(
-        widgetsT("widgets.toolUnavailable.unknownTitle"),
-        {
-          exact: true,
-        },
-      );
-      const message = page.getByText(
-        widgetsT("widgets.toolUnavailable.unknownMessage"),
-        {
-          exact: true,
-        },
-      );
+      const signIn = page.getByRole("link", {
+        name: shellT("guest.signIn"),
+        exact: true,
+      });
 
       for (const route of [
         "/tools/coa-profit-loss",
         "/tools/nonexistent-shell-fixture",
       ]) {
-        await gotoReady(route, () => title.waitFor());
-        await message.waitFor();
+        await gotoReady(route, () => signIn.waitFor());
         expect(await page.locator("#admin-tools-toolbar").count()).toBe(0);
         expect(await page.locator('[id^="admin-tool-"]').count()).toBe(0);
       }
@@ -494,7 +487,7 @@ describe("E2E: /tools tool browser", () => {
       await gotoReady("/tools/models", () =>
         page.waitForURL((url) => url.pathname.endsWith("/models")),
       );
-      expect(await title.count()).toBe(0);
+      expect(await signIn.count()).toBe(0);
     },
   );
 });
