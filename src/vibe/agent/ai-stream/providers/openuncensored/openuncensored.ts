@@ -526,7 +526,9 @@ class OpenUncensoredChatModel extends OpenAICompatibleChatLanguageModel {
       if (!attempt) {
         continue;
       }
-      const waived = unchargedReason(attempt, uncharged);
+      const waived = attempt.unanswered
+        ? "empty-after-tools"
+        : unchargedReason(attempt, uncharged);
       if (!charge.providerCut && !waived) {
         billable.push({ attempt, charge });
         continue;
@@ -2495,6 +2497,8 @@ export function createOpenUncensored(
                 },
                 // An empty step after tool results goes to that route too.
                 answersToolResults,
+                onUnansweredAttempt: (requestId: string | null) =>
+                  attempts?.markUnanswered(requestId),
               }
             : {}),
           // New turns on this model fail over to its next route (NanoGPT for

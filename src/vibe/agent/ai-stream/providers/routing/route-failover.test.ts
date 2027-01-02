@@ -145,7 +145,9 @@ type OuDrop =
   | "interrupted"
   | "body-terminated"
   | "eof-before-finish"
-  | "done-before-finish";
+  | "done-before-finish"
+  /** Not a drop: a clean stop that answered nothing. */
+  | "empty-stop";
 
 /** An OU stream that sends `chunks`, then drops the way `drop` says. */
 function droppedOuBody(
@@ -163,7 +165,18 @@ function droppedOuBody(
         controller.enqueue(encoder.encode(sse(...chunks)));
         return;
       }
-      if (drop === "interrupted") {
+      if (drop === "empty-stop") {
+        controller.enqueue(
+          encoder.encode(
+            `${sse({
+              choices: [{ index: 0, delta: {}, finish_reason: "stop" }],
+              usage: { prompt_tokens: 40, completion_tokens: 900 },
+              ou: { cost_usd: 0.04 },
+            })}data: [DONE]\n\n`,
+          ),
+        );
+        controller.close();
+      } else if (drop === "interrupted") {
         controller.enqueue(
           encoder.encode(sse({ error: { message: "Model stopped responding" } })),
         );
@@ -415,6 +428,50 @@ describe("OpenUncensored mid-stream route failover", () => {
       expect(charge?.failoverCharges).toEqual([]);
     },
   );
+
+  it("leaves an empty answer to tool results off the debit once another route answers", async () => {
+    // Prod 2026-12-28 C6jzFYQc: the replaced attempt was charged to the user
+    // and the turn meter never counted it.
+    const harness = setup("empty-stop", [REASONING]);
+    const result = await drain(
+      streamText({
+        model: harness.model,
+        messages: [
+          { role: "user", content: "fixture" },
+          {
+            role: "assistant",
+            content: [
+              { type: "tool-call", toolCallId: "call_1", toolName: "read", input: {} },
+            ],
+          },
+          {
+            role: "tool",
+            content: [
+              {
+                type: "tool-result",
+                toolCallId: "call_1",
+                toolName: "read",
+                output: { type: "text", value: "done" },
+              },
+            ],
+          },
+        ],
+        maxRetries: 0,
+      }),
+    );
+
+    expect(result.text).toBe("Full answer");
+    const charge = await takeOpenUncensoredCharge(harness.model, "chat-turn");
+    expect(charge?.credits).toBe(0);
+    expect(charge?.requestCount).toBe(0);
+    expect(charge?.failoverCharges).toHaveLength(1);
+    expect(harness.absorbed).toHaveLength(1);
+    expect(harness.absorbed[0]).toMatchObject({
+      providerJobId: "ou_fixture_1",
+      costUsd: 0.04,
+      absorptionReason: "empty-after-tools",
+    });
+  });
 
   it("never fails over once a tool call went out", async () => {
     const harness = setup("interrupted", [

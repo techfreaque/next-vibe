@@ -928,6 +928,11 @@ export interface ToolCallBufferOptions {
    */
   readonly answersToolResults?: boolean;
   /**
+   * That empty answer is being replaced by the next route: the person got
+   * nothing from this request, so the route's own billing must leave it out.
+   */
+  readonly onUnansweredAttempt?: (providerRequestId: string | null) => void;
+  /**
    * The request only follows up on silent renames after the written answer
    * ({@link requestOwesNoAnswer}): a clean `stop` without text and without a
    * tool call is the complete answer, so the outcome counts as recovered.
@@ -2908,6 +2913,7 @@ async function* transformEvents(
           },
           true,
         );
+        opts.onUnansweredAttempt?.(providerRequestId ?? null);
         const outcome = yield* failOver("empty-final-step", failedAt);
         if (outcome === "aborted") {
           return;

@@ -233,6 +233,8 @@ export interface OpenUncensoredAttempt {
   contentBytes: number;
   reasoningBytes: number;
   toolOutput: boolean;
+  /** Ended without an answer to tool results; another route answered. */
+  unanswered?: true;
   estimatedInputTokens: number;
   maxOutputTokens?: number;
   pinnedHost: string | undefined;
@@ -341,6 +343,17 @@ export class OpenUncensoredAttempts {
   beginCall(routingQuote?: HostQuote): void {
     this.attemptNumber = 0;
     this.routingQuote = routingQuote;
+  }
+
+  /** The attempt with this receipt (else the latest) gave no answer. */
+  markUnanswered(requestId: string | null): void {
+    const attempt =
+      this.attempts.findLast(
+        (candidate) => candidate.requestId === requestId,
+      ) ?? this.attempts.at(-1);
+    if (attempt) {
+      attempt.unanswered = true;
+    }
   }
 
   singleStreamAttempt(): Readonly<OpenUncensoredAttempt> | undefined {
