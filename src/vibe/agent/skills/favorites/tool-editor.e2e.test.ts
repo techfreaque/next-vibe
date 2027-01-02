@@ -209,6 +209,8 @@ describe("E2E: favorite tool editor", () => {
         // Its own list names fetch-url by an old alias.
         skillId: "uncensored-coder",
         variantId: "deepseek",
+        // Two identical entries are listed once, so each twin has its name.
+        customVariantName: slug,
         position,
       }));
       await db
