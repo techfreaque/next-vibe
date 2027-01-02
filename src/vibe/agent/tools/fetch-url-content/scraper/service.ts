@@ -80,23 +80,30 @@ async function settledWithin<T>(
 
 export class FetchUrlService {
   /**
-   * Scrappey solves anti-bot pages in a real browser; ordinary pages (Google
-   * Books, Open Library, fandom wikis, AliExpress) regularly passed 30 s, and
-   * every such run came back as a timeout (prod error log, Aug-Nov 2026).
-   * Browser and plain-request headers have separate limits. Each can then
-   * use its body-read grace period after headers arrive.
+   * Scrappey advises to wait at least 90 s (support, 2026-12-13): with 50 and
+   * 25 s we cut calls ourselves and logged them as the supplier's errors.
+   * Waiting blocks nothing: the other lanes run beside a quiet call, the
+   * first good answer wins and Stop ends them all.
    */
-  readonly BROWSER_DEADLINE_MS = 50_000;
-  /** Plain-request fallback: no rendering, so a page answers in seconds. */
-  readonly REQUEST_MODE_DEADLINE_MS = 25_000;
+  readonly BROWSER_DEADLINE_MS = 90_000;
+  readonly REQUEST_MODE_DEADLINE_MS = 90_000;
+  /**
+   * A lead lane with a remembered order still runs alone until here, then the
+   * other mode starts beside it. These are the former deadlines: the second
+   * call starts no earlier than before, so it costs nothing more.
+   */
+  readonly BROWSER_ALONE_MS = 50_000;
+  readonly REQUEST_ALONE_MS = 25_000;
   /**
    * Once Scrappey has already sent response headers (e.g. an HTTP 200 body
    * arriving right before the headers deadline), guarantee enough room to
    * finish reading and decoding the response body instead of aborting mid-read.
    */
   readonly BODY_READ_GRACE_MS = 10_000;
-  /** Budget used to calculate the time left for alternate fetch lanes. */
-  readonly TIMEOUT = this.BROWSER_DEADLINE_MS + this.REQUEST_MODE_DEADLINE_MS;
+  /** One page's scraper time: every call of the page ends with it. */
+  readonly TIMEOUT = 90_000;
+  /** Our own plain fetch: nothing is rendered, a site answers in seconds. */
+  readonly DIRECT_DEADLINE_MS = 25_000;
   /**
    * A browser run with no answer after this long is quiet: request mode then
    * starts beside it and the first verified answer wins (orchestrator
@@ -316,7 +323,7 @@ export class FetchUrlService {
       const direct: DirectLaneResult = await fetchDirect(
         url,
         fetchImpl,
-        this.REQUEST_MODE_DEADLINE_MS,
+        this.DIRECT_DEADLINE_MS,
       );
       if (!direct.ok) {
         if (direct.evidence.outcome === "policy-blocked") {
@@ -410,13 +417,13 @@ export class FetchUrlService {
             directLane: {
               outcome: "ssrf-refused",
               refusal: UNKNOWN_HOST_REFUSAL,
-              deadlineMs: this.REQUEST_MODE_DEADLINE_MS,
+              deadlineMs: this.DIRECT_DEADLINE_MS,
               elapsedMs: Math.round(performance.now() - dnsStartedAt),
             },
           };
         }
       }
-      // Same budget as the direct lane after both scraper lanes failed.
+      // Our own fetch, capped by what is left of the page's time.
       // One plain fetch per call: the early probe beside the browser lane,
       // the hedge stand-in and the fallback after both lanes failed all
       // read the same answer instead of fetching the page again.
@@ -447,7 +454,7 @@ export class FetchUrlService {
       const directStandIn = (): Promise<DirectLaneResult> => {
         directStandInRun ??= (async (): Promise<DirectLaneResult> => {
           const budgetMs = Math.min(
-            this.REQUEST_MODE_DEADLINE_MS,
+            this.DIRECT_DEADLINE_MS,
             Math.round(this.TIMEOUT - (performance.now() - scraperStartedAt)),
           );
           return budgetMs > 0

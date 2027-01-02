@@ -1,6 +1,10 @@
 import { afterEach, beforeEach, expect, it, spyOn } from "bun:test";
 import { coreEnv } from "next-vibe/core/env";
 import { rootlessToolExecutionContext } from "next-vibe/core/execution-context";
+import {
+  toolCancelledError,
+  toolCancelledResult,
+} from "next-vibe/execute-tool/tool-cancel";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import {
   ErrorResponseTypes,
@@ -547,5 +551,33 @@ it("sends the request lane through a proxy in the host's country", async () => {
     ]);
   } finally {
     fetch.mockRestore();
+  }
+});
+
+it("answers a stopped fetch as cancelled and reports no failed page", async () => {
+  const turn = new AbortController();
+  const service = FetchUrlContentRepository.getFetchUrlService();
+  const scrape = spyOn(service, "fetchUrl").mockImplementation(() => {
+    turn.abort(toolCancelledError());
+    return Promise.resolve({ ok: false, error: "Scrappey request failed" });
+  });
+  const logger = createEndpointLogger(false, "en-US");
+  const error = spyOn(logger, "error").mockImplementation(() => undefined);
+  try {
+    const result = await FetchUrlContentRepository.fetchUrl(
+      "https://example.com/page",
+      undefined,
+      logger,
+      scopedTranslation.scopedT("en-US").t,
+      { ...rootlessToolExecutionContext(), abortSignal: turn.signal },
+    );
+    expect(result).toMatchObject({ success: false });
+    expect(result.success ? "" : result.message).toBe(
+      toolCancelledResult("en-US").message,
+    );
+    expect(error).not.toHaveBeenCalled();
+  } finally {
+    scrape.mockRestore();
+    error.mockRestore();
   }
 });

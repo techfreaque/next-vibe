@@ -29,6 +29,7 @@ import {
   PRIVATE_ADDRESS_REFUSAL,
   UNKNOWN_HOST_REFUSAL,
 } from "next-vibe/core/utils/ssrf-guard";
+import { toolCancelledResult } from "next-vibe/execute-tool/tool-cancel";
 import { isAgentAccessSuspended } from "next-vibe/identity/auth/account-access";
 import { scopedTranslation as authTranslation } from "next-vibe/identity/auth/i18n";
 import type {
@@ -60,6 +61,7 @@ import {
   mimeTypeForPath,
 } from "../run-code/file-types";
 import { addressOrigin, countDeadAddress } from "./address-origin";
+import { callerStopSignal, stoppableFetch } from "./caller-stop";
 import type { FetchUrlContentGetResponseOutput } from "./definition";
 import {
   DIRECT_FILE_DEADLINE_MS,
@@ -410,11 +412,15 @@ export class FetchUrlSaveRepository {
       });
     }
 
-    const fetcher = withFetchProviderReceipts(
-      fetchImpl ?? createFixtureFetch(toolExecutionContext, logger),
-      user,
-      logger,
-      toolExecutionContext.rootFolderId === DefaultFolderId.INCOGNITO,
+    const stop = callerStopSignal(toolExecutionContext.abortSignal);
+    const fetcher = stoppableFetch(
+      withFetchProviderReceipts(
+        fetchImpl ?? createFixtureFetch(toolExecutionContext, logger),
+        user,
+        logger,
+        toolExecutionContext.rootFolderId === DefaultFolderId.INCOGNITO,
+      ),
+      stop,
     );
     let bytes: Uint8Array | null = null;
     let headerType: string | null = null;
@@ -563,6 +569,11 @@ export class FetchUrlSaveRepository {
         winningLane =
           scrapingBeeMs === undefined ? delivered?.mode : "scrapingbee";
       }
+    }
+
+    // A download we cut on Stop is no failure of the site or the supplier.
+    if (!bytes && stop.aborted) {
+      return toolCancelledResult(locale);
     }
 
     if (!bytes) {

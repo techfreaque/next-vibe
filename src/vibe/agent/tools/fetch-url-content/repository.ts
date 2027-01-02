@@ -7,12 +7,16 @@ import {
   DefaultFolderId,
   type ToolExecutionContext,
 } from "next-vibe/core/execution-context";
-import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
+import {
+  type CountryLanguage,
+  defaultLocale,
+} from "next-vibe/core/i18n/core/config";
 import {
   ErrorResponseTypes,
   fail,
   type ResponseType,
 } from "next-vibe/core/route/response.schema";
+import { toolCancelledResult } from "next-vibe/execute-tool/tool-cancel";
 import { isAgentAccessSuspended } from "next-vibe/identity/auth/account-access";
 import { scopedTranslation as authTranslation } from "next-vibe/identity/auth/i18n";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
@@ -22,6 +26,7 @@ import { CLI_BYPASS_USER_ID } from "next-vibe/platforms/cli/auth/cli-bypass-user
 import { toolCallLogTag } from "../../ai-stream/repository/tools/tool-failure-log";
 import { createFixtureFetch } from "../../ai-stream/testing/fetch-cache";
 import { cortexReadUrlPath } from "../../cortex/_shared/document-download";
+import { callerStopSignal, stoppableFetch } from "./caller-stop";
 import type { FetchUrlContentGetResponseOutput } from "./definition";
 import { hostedFetchBlock } from "./hosted-policy";
 import type { FetchUrlContentT } from "./i18n";
@@ -212,16 +217,24 @@ export class FetchUrlContentRepository {
     if (hostedFetchBlock(url)) {
       return blockedMessage();
     }
+    const stop = callerStopSignal(toolExecutionContext.abortSignal);
     const result = await fetchService.fetchUrl(
       url,
-      withFetchProviderReceipts(
-        createFixtureFetch(toolExecutionContext, logger),
-        user,
-        logger,
-        toolExecutionContext.rootFolderId === DefaultFolderId.INCOGNITO,
+      stoppableFetch(
+        withFetchProviderReceipts(
+          createFixtureFetch(toolExecutionContext, logger),
+          user,
+          logger,
+          toolExecutionContext.rootFolderId === DefaultFolderId.INCOGNITO,
+        ),
+        stop,
       ),
       user !== undefined,
     );
+    // Calls we cut on Stop are no failure of the site or the supplier.
+    if (stop.aborted && !result.ok) {
+      return toolCancelledResult(locale ?? defaultLocale);
+    }
     if (result.blockedByPolicy) {
       return blockedMessage();
     }

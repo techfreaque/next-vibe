@@ -31,11 +31,18 @@ export async function timedScrappeyAttempt(
   hedgeStartedAtMs?: number,
   premiumProxy = false,
 ): Promise<FetchResult<ScrappeyResponse>> {
-  const deadlineMs =
+  const startedAt = performance.now();
+  const modeDeadlineMs =
     mode === "browser"
       ? service.BROWSER_DEADLINE_MS
       : service.REQUEST_MODE_DEADLINE_MS;
-  const startedAt = performance.now();
+  const deadlineMs =
+    kept.endsAtMs === undefined
+      ? modeDeadlineMs
+      : Math.max(
+          0,
+          Math.min(modeDeadlineMs, Math.round(kept.endsAtMs - startedAt)),
+        );
   const startedAtUtc = new Date().toISOString();
   const headersDeadline = AbortSignal.timeout(deadlineMs);
   const attemptDeadline = new AbortController();
@@ -206,6 +213,11 @@ export async function timedScrappeyAttempt(
     supplierAntibotProvider: result.supplierAntibotProvider,
     supplierRequestId: result.supplierRequestId,
     supplierEdgeRay: result.supplierEdgeRay,
+    // What Scrappey asks for with a report about a failed call.
+    ...(!result.ok && {
+      supplierSessionId: result.supplierSessionId,
+      supplierErrorBody: result.supplierErrorBody,
+    }),
     ...(!result.ok &&
       result.challengeMarker && { challengeMarker: result.challengeMarker }),
     solutionVerified: result.solutionVerified,

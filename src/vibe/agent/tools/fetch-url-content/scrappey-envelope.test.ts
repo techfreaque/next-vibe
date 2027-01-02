@@ -1,6 +1,6 @@
 import { describe, expect, it } from "bun:test";
 
-import { parseScrappeyBody } from "./scrappey-envelope";
+import { parseScrappeyBody, supplierErrorBody } from "./scrappey-envelope";
 
 const page = (statusCode: number | string | undefined): string =>
   JSON.stringify({
@@ -31,5 +31,24 @@ describe("Scrappey envelope target status", () => {
     const valid = parseScrappeyBody(page(403), true);
     expect(valid.page?.solution.statusCode).toBe(403);
     expect(valid.invalidTargetStatusValue).toBeUndefined();
+  });
+});
+
+describe("Scrappey error body in the log", () => {
+  it("keeps their words and session, not the page, addresses or our key", () => {
+    const body = supplierErrorBody(
+      JSON.stringify({
+        data: "error",
+        session: "session-1",
+        error:
+          "CODE-0002 proxy 203.0.113.7 failed for https://shop.example.com/a?b=c (me@example.com, key-1)",
+        solution: { response: "<html>page text</html>" },
+        cookies: "sid=1",
+      }),
+      "key-1",
+    );
+    expect(body).toBe(
+      '{"data":"error","session":"session-1","error":"CODE-0002 proxy [ip] failed for [url] ([email], [key])"}',
+    );
   });
 });

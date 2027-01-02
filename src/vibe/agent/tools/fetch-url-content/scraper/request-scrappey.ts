@@ -15,6 +15,7 @@ import { fetchUrlRejection } from "../public-url";
 import {
   describeSupplierAccessRefusal,
   describeSupplierError,
+  supplierErrorBody,
   targetNetworkFailure,
 } from "../scrappey-envelope";
 import { decodeScrappeyBody } from "../scrappey-response";
@@ -231,6 +232,11 @@ export async function requestScrappey(
     evidence.bodyMs = Math.round(performance.now() - headersAt);
 
     evidence.bodyChars = raw?.length;
+    // Kept on a failed attempt only (attempt.ts).
+    evidence.supplierErrorBody = supplierErrorBody(
+      response.ok && raw && raw.length > 20_000 ? undefined : raw,
+      agentEnv.SCRAPPEY_API_KEY,
+    );
     const decoded =
       raw === undefined
         ? undefined
@@ -240,6 +246,9 @@ export async function requestScrappey(
     evidence.supplierSession = scrappeySessionAvailability(
       envelope?.status?.session,
     );
+    if (evidence.supplierSession === "returned") {
+      evidence.supplierSessionId = envelope?.status?.session;
+    }
     await recordScrappeySessionReceipt(response, envelope?.status?.session, {
       bodyRead: evidence.proxyBodyRead ?? "stream-error",
       bodyChars: raw?.length ?? null,
@@ -486,6 +495,9 @@ export async function requestScrappey(
       };
     }
 
+    // A delivered page is no error report.
+    delete evidence.supplierSessionId;
+    delete evidence.supplierErrorBody;
     return {
       ...evidence,
       ok: true,

@@ -355,3 +355,48 @@ export function parseScrappeyBody(
     return { outcome: "invalid-json" };
   }
 }
+
+const ERROR_BODY_CHARS = 600;
+/** Fields of an answer that can hold the page, the visitor's data or our exit. */
+const PRIVATE_ERROR_FIELDS =
+  /solution|response|body|content|text|html|cookie|header|proxy|url|storage|screenshot|ip$|^request/i;
+
+/**
+ * A failed answer as Scrappey worded it, for the log: every field except the
+ * page and what belongs to a visitor, with addresses replaced.
+ */
+export function supplierErrorBody(
+  raw: string | undefined,
+  apiKey: string | undefined,
+): string | undefined {
+  if (!raw) {
+    return undefined;
+  }
+  let text: string;
+  try {
+    // A long body carries a page: parsing it for a log line is not worth it.
+    text =
+      raw.length > 200_000
+        ? `[${String(raw.length)} characters]`
+        : JSON.stringify(JSON.parse(raw), (key, value: string) =>
+            PRIVATE_ERROR_FIELDS.test(key) ? undefined : value,
+          );
+  } catch {
+    // A gateway's error page: its words, not its markup.
+    text = raw
+      .slice(0, 4000)
+      .replace(/<(script|style)\b[\s\S]*?<\/\1\s*>/gi, " ")
+      .replace(/<[^>]*>/g, " ")
+      .replace(/\s+/g, " ")
+      .trim();
+  }
+  return (apiKey ? text.replaceAll(apiKey, "[key]") : text)
+    .replace(/\b[a-z][a-z\d+.-]*:\/\/[^\s"'<>\\]+/gi, "[url]")
+    .replace(/[^\s"'<>()@:,]+@[^\s"'<>()@:,]+/g, "[email]")
+    .replace(
+      /\b(?:\d{1,3}\.){3}\d{1,3}\b|\b(?:[a-f\d]{1,4}:){3,}[a-f\d:]+/gi,
+      "[ip]",
+    )
+    .replace(/\b(?:[a-z\d-]+\.)+[a-z]{2,}\b/gi, "[host]")
+    .slice(0, ERROR_BODY_CHARS);
+}

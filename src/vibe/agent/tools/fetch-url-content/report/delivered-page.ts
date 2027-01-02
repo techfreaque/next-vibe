@@ -148,6 +148,8 @@ export function reportDeliveredPage({
         failedSupplierRequestId: firstFailure.supplierRequestId,
         failedSupplierSession:
           firstFailure.providerStepEvidence?.supplierSession,
+        failedSupplierSessionId: firstFailure.supplierSessionId,
+        failedSupplierErrorBody: firstFailure.supplierErrorBody,
         recoveredBy,
         recoveredElapsedMs:
           recoveredBy === "direct"

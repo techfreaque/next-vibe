@@ -100,6 +100,10 @@ export interface ScrapeResponseEvidence {
   supplierRequestId?: string;
   supplierEdgeRay?: string;
   supplierSession?: ReturnType<typeof scrappeySessionAvailability>;
+  /** Scrappey's session of a failed call: they look it up by this value. */
+  supplierSessionId?: string;
+  /** Scrappey's own words about a failed call, without page and addresses. */
+  supplierErrorBody?: string;
   proxyReportedElapsedMs?: number;
   /** Anti-bot vendor the supplier detected in front of the target. */
   supplierAntibotProvider?: string;
@@ -231,6 +235,8 @@ export type ScrappeyAttemptResult = FetchResult<ScrappeyResponse> &
 
 /** The statusless page of one fetch's attempts, see `statuslessPage`. */
 export interface KeptStatuslessPage {
+  /** When the page's scraper time ends (performance.now); every call ends with it. */
+  endsAtMs?: number;
   page?: ScrappeyResponse;
   /** The lane that sent the kept page. */
   mode?: ScrapeMode;

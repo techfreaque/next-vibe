@@ -319,6 +319,10 @@ export async function reportFailedPage({
       finalSolutionVerified: lastCompletedLane?.solutionVerified ?? null,
       finalSupplierRequestId:
         lastCompletedLane?.providerStepEvidence?.supplierRequestId,
+      firstSupplierSessionId: firstAttempt?.supplierSessionId,
+      firstSupplierErrorBody: firstAttempt?.supplierErrorBody,
+      finalSupplierSessionId: lastCompletedLane?.supplierSessionId,
+      finalSupplierErrorBody: lastCompletedLane?.supplierErrorBody,
       laneMemory: result.laneMemory,
       requestPreferenceSaved: result.requestModePreference?.saved,
       directOutcome: result.directLane?.outcome,

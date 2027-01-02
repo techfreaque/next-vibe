@@ -14,13 +14,14 @@ import {
   siteAnswerIsFinal,
 } from "./site-answer";
 import { directStandInEligible } from "./stand-in";
-import type {
-  FetchLaneMemory,
-  FetchResult,
-  KeptStatuslessPage,
-  ScrapeAttempt,
-  ScrapeMode,
-  ScrappeyResponse,
+import {
+  type FetchLaneMemory,
+  type FetchResult,
+  type KeptStatuslessPage,
+  type ScrapeAttempt,
+  type ScrapeMode,
+  type ScrappeyResponse,
+  TERMINAL_VERIFIED_TARGET_STATUSES,
 } from "./types";
 
 /**
@@ -126,8 +127,9 @@ export async function fetchFromScrappey(
   // plain request mode fetched in 4 s. Keep the browser fallback.
   const rawGithub = URL.parse(url)?.hostname === "raw.githubusercontent.com";
   const requestFirst = preferRequest || rawGithub;
-  const attempts: ScrapeAttempt[] = [];
-  const kept: KeptStatuslessPage = {};
+  const kept: KeptStatuslessPage = {
+    endsAtMs: performance.now() + service.TIMEOUT,
+  };
   const urlKey = cacheKey(url);
   const browserOnlyUrl =
     !requestFirst && (await service.memory.isBrowserOnlyUrl(urlKey));
@@ -169,55 +171,270 @@ export async function fetchFromScrappey(
       kept,
     );
   }
-  const firstRace = await attemptBesideStandIn(
+  const leadMode: ScrapeMode = requestFirst ? "request" : "browser";
+  const otherMode: ScrapeMode = requestFirst ? "browser" : "request";
+  const attempts: ScrapeAttempt[] = [];
+  const leadCancel = new AbortController();
+  const lead = timedScrappeyAttempt(
     service,
     url,
-    requestFirst ? "request" : "browser",
+    leadMode,
     fetchImpl,
     allowTargetErrorHtml,
     attempts,
     kept,
-    directStandIn,
-    () => service.memory.recentHostRefusal(url) === undefined,
+    leadCancel.signal,
   );
-  const first = firstRace.result;
-  if (firstRace.standIn && !first.ok) {
+  let quietTimer: ReturnType<typeof setTimeout> | undefined;
+  const quiet = new Promise<"quiet">((resolve) => {
+    quietTimer = setTimeout(
+      () => resolve("quiet"),
+      service.BROWSER_QUIET_HEDGE_MS,
+    );
+  });
+  const early = await Promise.race([lead, quiet]);
+  clearTimeout(quietTimer);
+  if (early === "quiet") {
     return keepStatuslessPage(
       {
-        ...first,
-        scraperAttempts: attempts,
+        ...(await besideQuietLead({
+          service,
+          url,
+          lead,
+          leadCancel,
+          leadAttempts: attempts,
+          leadMode,
+          // A URL that refused request mode with 401/403 gets no second call.
+          otherMode: browserOnlyUrl ? undefined : otherMode,
+          premiumProxy: browserHost,
+          fetchImpl,
+          allowTargetErrorHtml,
+          kept,
+          directStandIn,
+        })),
         laneMemory,
-        directStandIn: firstRace.standIn,
       },
       kept,
     );
   }
-  if (first.ok || !shouldRetryScrapeMode(first)) {
+  // A page whose time is used up starts no further call.
+  if (
+    early.ok ||
+    !shouldRetryScrapeMode(early) ||
+    (kept.endsAtMs ?? 0) - performance.now() < 1
+  ) {
     return keepStatuslessPage(
-      { ...first, scraperAttempts: attempts, laneMemory },
+      { ...early, scraperAttempts: attempts, laneMemory },
       kept,
     );
   }
-  const secondRace = await attemptBesideStandIn(
+  const second = await attemptBesideStandIn(
     service,
     url,
-    requestFirst ? "browser" : "request",
+    otherMode,
     fetchImpl,
     allowTargetErrorHtml,
     attempts,
     kept,
     directStandIn,
-    () => directStandInEligible(service, url, first),
+    () => directStandInEligible(service, url, early),
     browserHost,
   );
   return keepStatuslessPage(
     {
-      ...secondRace.result,
+      ...second.result,
       scraperAttempts: attempts,
       laneMemory,
-      ...(secondRace.standIn &&
-        !secondRace.result.ok && { directStandIn: secondRace.standIn }),
+      ...(second.standIn &&
+        !second.result.ok && { directStandIn: second.standIn }),
     },
     kept,
   );
+}
+
+/**
+ * The lead lane is quiet: our own fetch starts beside it, and later the other
+ * mode (see BROWSER_ALONE_MS). The first good answer wins. Waiting for the
+ * lead to fail first would spend the page's time before the second call starts.
+ */
+async function besideQuietLead({
+  service,
+  url,
+  lead,
+  leadCancel,
+  leadAttempts,
+  leadMode,
+  otherMode,
+  premiumProxy,
+  fetchImpl,
+  allowTargetErrorHtml,
+  kept,
+  directStandIn,
+}: {
+  service: FetchUrlService;
+  url: string;
+  lead: Promise<FetchResult<ScrappeyResponse>>;
+  leadCancel: AbortController;
+  leadAttempts: ScrapeAttempt[];
+  leadMode: ScrapeMode;
+  otherMode: ScrapeMode | undefined;
+  premiumProxy: boolean;
+  fetchImpl: typeof globalThis.fetch;
+  allowTargetErrorHtml: boolean;
+  kept: KeptStatuslessPage;
+  directStandIn: (() => Promise<DirectLaneResult>) | undefined;
+}): Promise<FetchResult<ScrappeyResponse>> {
+  const otherCancel = new AbortController();
+  // Each lane owns its list: both write an attempt at the position it started.
+  const otherAttempts: ScrapeAttempt[] = [];
+  const direct =
+    directStandIn && service.memory.recentHostRefusal(url) === undefined
+      ? directStandIn()
+      : undefined;
+  const scraperAttempts = (): ScrapeAttempt[] => [
+    ...leadAttempts,
+    ...otherAttempts,
+  ];
+
+  type Settled =
+    | { lane: "lead" | "other"; result: FetchResult<ScrappeyResponse> }
+    | { lane: "direct"; standIn: DirectLaneResult }
+    | { lane: "other-due" };
+  const running = new Map<Settled["lane"], Promise<Settled>>();
+  running.set(
+    "lead",
+    lead.then((result) => ({ lane: "lead" as const, result })),
+  );
+  if (direct) {
+    running.set(
+      "direct",
+      direct.then((standIn) => ({ lane: "direct" as const, standIn })),
+    );
+  }
+  let other: Promise<FetchResult<ScrappeyResponse>> | undefined;
+  let dueTimer: ReturnType<typeof setTimeout> | undefined;
+  if (otherMode) {
+    const aloneMs =
+      leadMode === "browser"
+        ? service.BROWSER_ALONE_MS
+        : service.REQUEST_ALONE_MS;
+    running.set(
+      "other-due",
+      new Promise<Settled>((resolve) => {
+        dueTimer = setTimeout(
+          () => resolve({ lane: "other-due" }),
+          Math.max(0, aloneMs - service.BROWSER_QUIET_HEDGE_MS),
+        );
+      }),
+    );
+  }
+  const startOther = (mode: ScrapeMode): void => {
+    clearTimeout(dueTimer);
+    running.delete("other-due");
+    // A page whose time is used up starts no further call.
+    if (other || (kept.endsAtMs ?? 0) - performance.now() < 1) {
+      return;
+    }
+    other = timedScrappeyAttempt(
+      service,
+      url,
+      mode,
+      fetchImpl,
+      allowTargetErrorHtml,
+      otherAttempts,
+      kept,
+      otherCancel.signal,
+      undefined,
+      // The premium pool is a request-mode pool (see hedgedScrappeyAttempts).
+      mode === "request" && premiumProxy,
+    );
+    running.set(
+      "other",
+      other.then((result) => ({ lane: "other" as const, result })),
+    );
+  };
+  // A cancelled call still has to add its attempt to the list.
+  const stopLanes = async (): Promise<void> => {
+    clearTimeout(dueTimer);
+    leadCancel.abort();
+    otherCancel.abort();
+    await Promise.all([lead, other]);
+  };
+
+  const failed = new Map<ScrapeMode, FetchResult<ScrappeyResponse>>();
+  let standInFailed: DirectLaneResult | undefined;
+  while (running.has("lead") || running.has("other")) {
+    const settled = await Promise.race(running.values());
+    running.delete(settled.lane);
+    if (settled.lane === "other-due") {
+      if (otherMode) {
+        startOther(otherMode);
+      }
+      continue;
+    }
+    if (settled.lane === "direct") {
+      const { standIn } = settled;
+      if (standIn.ok || targetRefusedByPolicy(standIn.evidence)) {
+        await stopLanes();
+        const cut = await lead;
+        return cut.ok
+          ? { ...cut, scraperAttempts: scraperAttempts() }
+          : {
+              ...cut,
+              scraperAttempts: scraperAttempts(),
+              directStandIn: standIn,
+            };
+      }
+      if (siteAnswerIsFinal(standIn.evidence)) {
+        await stopLanes();
+        return {
+          ...siteAnswerFailure(standIn.evidence),
+          scraperAttempts: scraperAttempts(),
+          directStandIn: standIn,
+        };
+      }
+      standInFailed = standIn;
+      continue;
+    }
+    const { result } = settled;
+    if (
+      result.ok ||
+      result.blockedByPolicy ||
+      (result.solutionVerified === true &&
+        result.failureStage === "target-status" &&
+        result.targetStatusCode !== undefined &&
+        TERMINAL_VERIFIED_TARGET_STATUSES.has(result.targetStatusCode))
+    ) {
+      await stopLanes();
+      return { ...result, scraperAttempts: scraperAttempts() };
+    }
+    const mode = settled.lane === "lead" ? leadMode : otherMode;
+    if (mode) {
+      failed.set(mode, result);
+    }
+    if (settled.lane === "lead") {
+      if (otherMode && shouldRetryScrapeMode(result)) {
+        startOther(otherMode);
+      } else {
+        clearTimeout(dueTimer);
+        running.delete("other-due");
+      }
+    }
+  }
+  clearTimeout(dueTimer);
+  const browser = failed.get("browser");
+  const request = failed.get("request");
+  // The browser failure stays the reported one when the other mode cannot
+  // recover it, as in the browser-first hedge.
+  const final =
+    browser && request
+      ? shouldRetryScrapeMode(browser)
+        ? request
+        : browser
+      : await lead;
+  return {
+    ...final,
+    scraperAttempts: scraperAttempts(),
+    ...(standInFailed && { directStandIn: standInFailed }),
+  };
 }

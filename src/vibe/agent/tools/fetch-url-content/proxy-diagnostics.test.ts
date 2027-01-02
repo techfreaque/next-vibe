@@ -712,10 +712,15 @@ it.each([
               mimeType: contentType.split(",")[0] ?? "",
               tool,
             })
-          : t("get.errors.saveTo.tooLarge", { limit: 50 }),
+          : t("get.errors.mediaTooLarge", {
+              mimeType: contentType,
+              size: Math.ceil(bytes / (1024 * 1024)),
+              limit: 50,
+            }),
       );
       expect(result.success && result.isErrorResponse === true).toBe(!tool);
-      expect(error).toHaveBeenCalledTimes(tool ? 0 : 1);
+      // A size limit answered with its reason is no failure of ours.
+      expect(error).not.toHaveBeenCalled();
     } finally {
       info.mockRestore();
       error.mockRestore();
@@ -1304,6 +1309,8 @@ describe("Scrappey proxy failures", () => {
           directLane: expect.objectContaining({ outcome: "robots-disallowed" }),
           scraperAttempts: [
             expect.objectContaining({
+              // Scrappey asked for its own words; markup is dropped.
+              supplierErrorBody: fixture.body.replace(/<[^>]*>/g, ""),
               providerStepEvidence: expect.objectContaining({
                 supplierRequestId: "fixture-supplier-request",
                 supplierAccessRefusal: {
@@ -1318,7 +1325,7 @@ describe("Scrappey proxy failures", () => {
           ],
         });
         expect(scrappeyAttempts).toBe(1);
-        expect(JSON.stringify(result)).not.toContain("private-fixture");
+
       } finally {
         service.clearScrappeyAccountHold();
         list.mockRestore();
@@ -2482,9 +2489,12 @@ describe("Scrappey proxy failures", () => {
       },
     ]);
     const phases = JSON.stringify(result.scraperAttempts);
-    expect(phases).not.toContain("fixture provider details");
+    // The failed call keeps what Scrappey asks for; the served one keeps none.
+    expect(result.scraperAttempts?.[0]?.supplierSessionId).toBe(failedSession);
+    expect(result.scraperAttempts?.[0]?.supplierErrorBody).toContain(
+      "fixture provider details",
+    );
     expect(phases).not.toContain("fixture verification page");
-    expect(phases).not.toContain(failedSession);
     expect(phases).not.toContain(servedSession);
   });
 
@@ -2557,9 +2567,14 @@ describe("Scrappey proxy failures", () => {
         },
       },
     ]);
-    expect(JSON.stringify(result.scraperAttempts)).not.toContain(
-      "private fixture",
-    );
+    expect(
+      result.scraperAttempts?.map((attempt) => attempt.supplierErrorBody),
+    ).toEqual([
+      expect.stringContaining("CODE-0059 Proxy connection reset"),
+      expect.stringContaining("CODE-0004 Invalid cmd command"),
+    ]);
+    // The solution can carry the page and never reaches the log.
+    expect(JSON.stringify(result.scraperAttempts)).not.toContain("solution\\");
   });
 
   it("keeps a Bun socket code when no scraper headers arrived", async () => {
@@ -6236,6 +6251,12 @@ describe("Quiet browser hedge", () => {
         value: 25,
         configurable: true,
       });
+      // Our own fetch reads the same stalled body.
+      const originalDirectDeadline = service.DIRECT_DEADLINE_MS;
+      Object.defineProperty(service, "DIRECT_DEADLINE_MS", {
+        value: 25,
+        configurable: true,
+      });
       Object.defineProperty(service, "BODY_READ_GRACE_MS", {
         value: 40,
         configurable: true,
@@ -6284,6 +6305,10 @@ describe("Quiet browser hedge", () => {
           deadlineFired: true,
         });
       } finally {
+        Object.defineProperty(service, "DIRECT_DEADLINE_MS", {
+          value: originalDirectDeadline,
+          configurable: true,
+        });
         Object.defineProperty(service, "REQUEST_MODE_DEADLINE_MS", {
           value: originalRequestDeadline,
           configurable: true,
@@ -6484,6 +6509,7 @@ describe("Quiet browser hedge", () => {
         failedElapsedMs: expect.any(Number),
         failedSupplierElapsedMs: 14,
         failedSupplierSession: "returned",
+        failedSupplierSessionId: sessionId,
         recoveredBy: "request",
         recoveredElapsedMs: expect.any(Number),
         recoveredSupplierRequestId: "fixture-success-request",
@@ -6491,7 +6517,6 @@ describe("Quiet browser hedge", () => {
         verifiedTargetStatus: 200,
         requestPreferenceSaved: true,
       });
-      expect(JSON.stringify(evidence)).not.toContain(sessionId);
 
       // Restore production 12 s hedge mark: sibling page on the same host must
       // start both lanes immediately via quiet-browser-host memory.
