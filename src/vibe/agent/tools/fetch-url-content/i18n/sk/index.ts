@@ -114,11 +114,9 @@ export const translations: typeof enTranslations = {
       privateCortexFile:
         "Tento odkaz vedie na súkromný súbor v Cortexe. Na jeho prečítanie použi {{tool}} s cestou {{path}}.",
       privateStorageFile:
-        "Na otvorenie tohto odkazu treba účet s prístupom k súboru. Dokument z Cortexu prečítaš tak, že jeho cestu zadáš do {{reader}}. Ak chceš spracovať prílohu, pridaj odkaz do zoznamu súborov v {{processor}}.",
-      privateStorageFileNoProcessor:
-        "Na otvorenie tohto odkazu treba účet s prístupom k súboru, stiahnuť sa nedá. Dokument z Cortexu prečítaš tak, že jeho cestu zadáš do {{reader}}. Pri prílohe pracuj s tým, čo používateľ zdieľal v tomto chate.",
+        "Na tomto odkaze nie je žiadny tvoj súbor, preto sa nedá stiahnuť. Odkaz na súbor nikdy neskladaj ani nehádaj: skopíruj ho presne z tohto chatu alebo z výsledku nástroja. Pri dokumente z Cortexu zadaj jeho cestu do {{reader}}.",
       privateStorageFileNoTools:
-        "Na otvorenie tohto odkazu treba účet s prístupom k súboru, stiahnuť sa nedá. Pracuj s tým, čo používateľ zdieľal v tomto chate.",
+        "Na tomto odkaze nie je žiadny tvoj súbor, preto sa nedá stiahnuť. Odkaz na súbor nikdy neskladaj ani nehádaj. Pracuj s tým, čo používateľ zdieľal v tomto chate.",
       ownStorageFileUnreadable:
         "Súbor je uložený, ale teraz sa ho nepodarilo načítať. Skús to o chvíľu znova.",
       privateThread:

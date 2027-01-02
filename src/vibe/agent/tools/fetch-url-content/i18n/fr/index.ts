@@ -117,11 +117,9 @@ export const translations: typeof enTranslations = {
       privateCortexFile:
         "Ce lien ouvre un fichier privé de Cortex. Pour le lire, utilise {{tool}} avec le chemin {{path}}.",
       privateStorageFile:
-        "Ce lien exige un compte autorisé. Pour lire un document Cortex, indique son chemin dans {{reader}}. Pour traiter une pièce jointe, ajoute le lien à la liste de fichiers de {{processor}}.",
-      privateStorageFileNoProcessor:
-        "Ce lien exige un compte autorisé et ne peut pas être récupéré. Pour lire un document Cortex, indique son chemin dans {{reader}}. Pour une pièce jointe, travaille avec ce que l'utilisateur a partagé dans ce chat.",
+        "Aucun de tes fichiers ne se trouve à ce lien, impossible de le récupérer. Ne fabrique et ne devine jamais un lien : copie-le tel quel depuis ce chat ou un résultat d'outil. Pour un document Cortex, indique son chemin dans {{reader}}.",
       privateStorageFileNoTools:
-        "Ce lien exige un compte autorisé et ne peut pas être récupéré. Travaille avec ce que l'utilisateur a partagé dans ce chat.",
+        "Aucun de tes fichiers ne se trouve à ce lien, impossible de le récupérer. Ne fabrique et ne devine jamais un lien. Travaille avec ce que l'utilisateur a partagé dans ce chat.",
       ownStorageFileUnreadable:
         "Le fichier est bien enregistré, mais sa lecture a échoué pour l'instant. Réessaie dans un instant.",
       privateThread:

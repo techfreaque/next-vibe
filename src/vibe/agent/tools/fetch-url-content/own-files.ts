@@ -20,11 +20,13 @@ import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import { withRouteFailureSource } from "next-vibe/logger/security-event";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
-import { isStorageUrl } from "../../chat/storage/storage-url";
+import {
+  isStorageUrl,
+  parseStorageFileRef,
+} from "../../chat/storage/storage-url";
 import { THREAD_MESSAGES_ALIAS } from "../../chat/threads/[threadId]/messages/constants";
 import { cortexReadUrlPath } from "../../cortex/_shared/document-download";
 import { CORTEX_READ_ALIAS } from "../../cortex/constants";
-import { RUN_CODE_ALIAS } from "../run-code/constants";
 import { selectFetchUrlContent } from "./content-preview";
 import type { FetchUrlContentGetResponseOutput } from "./definition";
 import {
@@ -133,23 +135,14 @@ export async function refusePrivateFileUrl(
     );
   }
   if (isLocalStorageUrl(url, coreEnv.NEXT_PUBLIC_APP_URL)) {
-    const [canRead, canProcess] = await Promise.all([
-      callerCanRun(CORTEX_READ_ALIAS, caller),
-      callerCanRun(RUN_CODE_ALIAS, caller),
-    ]);
-    const message =
-      canRead && canProcess
-        ? t("get.errors.privateStorageFile", {
-            reader: CORTEX_READ_ALIAS,
-            processor: RUN_CODE_ALIAS,
-          })
-        : canRead
-          ? t("get.errors.privateStorageFileNoProcessor", {
-              reader: CORTEX_READ_ALIAS,
-            })
-          : t("get.errors.privateStorageFileNoTools");
+    // Own files were read before this, so the link names none of the caller's.
+    const message = (await callerCanRun(CORTEX_READ_ALIAS, caller))
+      ? t("get.errors.privateStorageFile", { reader: CORTEX_READ_ALIAS })
+      : t("get.errors.privateStorageFileNoTools");
     // Like the media tools: the chat's own files, to copy a real link from
     // (prod 2026-12-31 5M-EMn5j, three wrong links in one chat).
+    const { isStoredFileName } =
+      await import("../../chat/storage/owner-index/index-store");
     const { ownFilePathsOfCurrentChat, withStoredFilesHint } =
       await import("../../media/shared/media-generation");
     const ownPaths = caller
@@ -164,7 +157,13 @@ export async function refusePrivateFileUrl(
       }),
       "handler-result",
       "fetch-target-private-storage-file",
-      { storedFilesShown: ownPaths?.length ?? 0 },
+      {
+        storedFilesShown: ownPaths?.length ?? 0,
+        // Tells an invented link from a file another account owns.
+        storedForAnyone: await isStoredFileName(
+          parseStorageFileRef(url)?.filename ?? "",
+        ),
+      },
     );
   }
   return null;

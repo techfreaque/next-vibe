@@ -119,7 +119,7 @@ it("directs Cortex and attachment links to account-scoped tools before fetching"
         "fetch-target-private-cortex-file",
       ],
       [cortexDownloadUrl("", defaultLocale, path), path, "fetch-target-private-cortex-file"],
-      [buildStorageFilePath("fixture", "manifest.txt"), "run_code", "fetch-target-private-storage-file"],
+      [buildStorageFilePath("fixture", "manifest.txt"), "cortex-read", "fetch-target-private-storage-file"],
     ]) {
       expect(publicFetchUrlSchema.safeParse(url).success).toBe(true);
       for (const result of [

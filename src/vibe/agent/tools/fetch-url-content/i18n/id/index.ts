@@ -114,11 +114,9 @@ export const translations: typeof enTranslations = {
       privateCortexFile:
         "Tautan ini membuka berkas pribadi di Cortex. Untuk membacanya, gunakan {{tool}} dengan jalur {{path}}.",
       privateStorageFile:
-        "Tautan berkas ini memerlukan akses akun. Untuk membaca dokumen Cortex, masukkan jalur Cortex-nya ke {{reader}}. Untuk memproses lampiran, masukkan tautannya ke daftar berkas di {{processor}}.",
-      privateStorageFileNoProcessor:
-        "Tautan berkas ini memerlukan akses akun dan tidak bisa diambil. Untuk membaca dokumen Cortex, masukkan jalur Cortex-nya ke {{reader}}. Untuk lampiran, kerjakan dengan apa yang dibagikan pengguna di chat ini.",
+        "Tidak ada berkasmu di tautan ini, jadi tidak bisa diambil. Jangan pernah menyusun atau menebak tautan berkas: salin persis dari chat ini atau dari hasil alat. Untuk dokumen Cortex, masukkan jalur Cortex-nya ke {{reader}}.",
       privateStorageFileNoTools:
-        "Tautan berkas ini memerlukan akses akun dan tidak bisa diambil. Kerjakan dengan apa yang dibagikan pengguna di chat ini.",
+        "Tidak ada berkasmu di tautan ini, jadi tidak bisa diambil. Jangan pernah menyusun atau menebak tautan berkas. Kerjakan dengan apa yang dibagikan pengguna di chat ini.",
       ownStorageFileUnreadable:
         "Berkas tersimpan, tetapi saat ini tidak bisa dibaca. Coba lagi sebentar lagi.",
       privateThread:

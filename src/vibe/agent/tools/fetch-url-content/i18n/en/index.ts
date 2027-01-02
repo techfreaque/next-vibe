@@ -112,11 +112,9 @@ export const translations = {
       privateCortexFile:
         "This link opens a private Cortex file. Use {{tool}} with path {{path}} to read it.",
       privateStorageFile:
-        "This file link requires account access. For a Cortex document, give {{reader}} its Cortex path. To process an attachment, pass the link in the files list for {{processor}}.",
-      privateStorageFileNoProcessor:
-        "This file link requires account access and cannot be fetched. For a Cortex document, give {{reader}} its Cortex path. For an attachment, work with what the user shared in this chat.",
+        "None of your files is stored at this link, so it cannot be fetched. Never build or guess a file link: copy it exactly from this chat or a tool result. For a Cortex document, give {{reader}} its Cortex path.",
       privateStorageFileNoTools:
-        "This file link requires account access and cannot be fetched. Work with what the user shared in this chat.",
+        "None of your files is stored at this link, so it cannot be fetched. Never build or guess a file link. Work with what the user shared in this chat.",
       ownStorageFileUnreadable:
         "The file is stored but could not be read right now. Try again in a moment.",
       privateThread:

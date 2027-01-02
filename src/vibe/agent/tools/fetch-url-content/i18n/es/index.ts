@@ -115,11 +115,9 @@ export const translations: typeof enTranslations = {
       privateCortexFile:
         "Este enlace abre un archivo privado de Cortex. Léelo con {{tool}} y la ruta {{path}}.",
       privateStorageFile:
-        "Este enlace requiere acceso a la cuenta. Si es un documento de Cortex, indica su ruta de Cortex en {{reader}}. Para procesar un archivo adjunto, añade el enlace a la lista de archivos de {{processor}}.",
-      privateStorageFileNoProcessor:
-        "Este enlace requiere acceso a la cuenta y no se puede descargar. Si es un documento de Cortex, indica su ruta de Cortex en {{reader}}. Si es un adjunto, trabaja con lo que el usuario compartió en este chat.",
+        "En este enlace no hay ningún archivo tuyo, así que no se puede descargar. No construyas ni adivines enlaces: cópialo tal cual de este chat o del resultado de una herramienta. Para un documento de Cortex, indica su ruta de Cortex en {{reader}}.",
       privateStorageFileNoTools:
-        "Este enlace requiere acceso a la cuenta y no se puede descargar. Trabaja con lo que el usuario compartió en este chat.",
+        "En este enlace no hay ningún archivo tuyo, así que no se puede descargar. No construyas ni adivines enlaces. Trabaja con lo que el usuario compartió en este chat.",
       ownStorageFileUnreadable:
         "El archivo está guardado, pero ahora mismo no se pudo leer. Vuelve a intentarlo en un momento.",
       privateThread:

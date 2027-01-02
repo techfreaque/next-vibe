@@ -138,6 +138,16 @@ export async function findOwnedStoredFile(
   return file ?? null;
 }
 
+/** Whether anybody owns a stored file of this name. */
+export async function isStoredFileName(filename: string): Promise<boolean> {
+  const [file] = await db
+    .select({ filename: storedFileOwners.filename })
+    .from(storedFileOwners)
+    .where(eq(storedFileOwners.filename, filename))
+    .limit(1);
+  return file !== undefined;
+}
+
 export const storedFileOwnerIndex: StoredFileOwnerIndex = {
   record: recordStoredFileOwner,
   forget: forgetStoredFileOwner,
