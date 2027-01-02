@@ -47,7 +47,9 @@ export function PublicNameNotice({
     wanted.toLowerCase() === (ownName ?? "").trim().toLowerCase();
 
   useEffect(() => {
-    if (unchanged) {
+    // A cleared or overlong field has nothing to look up; the form says why.
+    const request = definitions.GET.requestSchema.safeParse({ name: wanted });
+    if (unchanged || !request.success) {
       return undefined;
     }
     const stale = new AbortController();
@@ -58,7 +60,7 @@ export function PublicNameNotice({
           logger,
           user,
           locale,
-          requestData: { name: wanted },
+          requestData: request.data,
           pathParams: undefined,
         });
         if (!stale.signal.aborted) {
