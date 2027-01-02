@@ -12,11 +12,11 @@ import { FIXTURE_REPLAY_HEADER } from "../../ai-stream/testing/fetch-cache";
 import { ApiProvider } from "../../models/models";
 
 /**
- * Waits of a receipt lookup nothing waits on: the short schedule first, then
- * the late one. OpenRouter writes 45 % of its speech receipts after the short
- * schedule has ended (prod 2026-12-20..26).
+ * Waits for a media receipt that has to be found: the short schedule first,
+ * then the late one. OpenRouter writes 45 % of its speech receipts after the
+ * short schedule has ended (prod 2026-12-20..26), video receipts too.
  */
-const AFTER_DELIVERY_DELAYS_MS: readonly number[] = [
+export const MEDIA_RECEIPT_DELAYS_MS: readonly number[] = [
   ...CUT_OFF_COST_RETRY_DELAYS_MS,
   ...CUT_OFF_COST_LATE_RETRY_DELAYS_MS,
 ];
@@ -63,7 +63,7 @@ export async function resolveOpenRouterUsageCost({
     fetchImpl,
     production: true,
     ...(afterDelivery && {
-      delaysMs: AFTER_DELIVERY_DELAYS_MS,
+      delaysMs: MEDIA_RECEIPT_DELAYS_MS,
       sleep: sleepWhileOpen,
     }),
   });

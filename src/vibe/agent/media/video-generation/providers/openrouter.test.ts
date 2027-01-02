@@ -677,8 +677,8 @@ it("logs attempt telemetry when OpenRouter video refusal stats stay 404", async 
       providerJobId: "gen-vid-fixture-404",
       reason: "stats-not-ready",
       lastFailure: "HTTP 404",
-      attempts: 5,
-      responseStatuses: [404, 404, 404, 404, 404],
+      attempts: 9,
+      responseStatuses: Array.from({ length: 9 }, () => 404),
     }),
   );
 });

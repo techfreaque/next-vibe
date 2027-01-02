@@ -33,7 +33,10 @@ import {
   MediaRequestTrace,
   recordMediaProviderAnswer,
 } from "../../shared/media-request-trace";
-import { resolveOpenRouterUsageCost } from "../../shared/openrouter-usage-cost";
+import {
+  MEDIA_RECEIPT_DELAYS_MS,
+  resolveOpenRouterUsageCost,
+} from "../../shared/openrouter-usage-cost";
 import { pollDelay } from "../../shared/poll-delay";
 import {
   extractHeaderRequestId,
@@ -129,10 +132,6 @@ const LINKED_KEY_RECHECK_MS = 5 * 60_000;
  * poll settles (prod 2026-12-14 00:37 yvawMYAHqjDy1IlR: all 5 attempts in the
  * 5 s chat-stop window answered HTTP 404 before stats appeared). ~11 s total.
  */
-const VIDEO_REFUSAL_COST_RETRY_DELAYS_MS: readonly number[] = [
-  0, 1000, 2000, 3000, 5000,
-];
-
 function requiresLinkedKey(error?: VideoProviderError): boolean {
   if (!error || typeof error !== "object") {
     return false;
@@ -847,13 +846,14 @@ export async function generateVideoWithOpenRouter(params: {
               providerModel,
             })
           ) {
+            // The caller is charged from this receipt, so it is worth the wait.
             const cost = await reconcileCutOffStepCost({
               apiProvider: ApiProvider.OPENROUTER,
               generationId: providerJobId,
               fetchImpl,
               production: true,
               apiKey: accountKey,
-              delaysMs: VIDEO_REFUSAL_COST_RETRY_DELAYS_MS,
+              delaysMs: MEDIA_RECEIPT_DELAYS_MS,
               sleep: (delay) => pollDelay(delay, statusRes),
             });
             if (cost.kind === "reconciled") {
