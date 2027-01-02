@@ -116,7 +116,7 @@ export function WeekStrip({
             date === selected && "border-primary bg-primary/10",
           )}
         >
-          <Span className="text-xs text-muted-foreground">
+          <Span className="text-[0.6875rem] @lg:text-xs text-muted-foreground">
             {weekday.format(new Date(date))}
           </Span>
           <Span className="font-semibold tabular-nums">

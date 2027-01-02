@@ -153,7 +153,7 @@ export const translations = {
     },
   },
   wall: {
-    title: "{{count}} apps, ready to use.\nThe next one is yours.",
+    title: "{{count}} apps, ready to use.\nThe next is yours.",
     text: "All included in the price. Switch off the ones you don’t need.",
     yours: { name: "Your app", question: "What’s missing?" },
   },

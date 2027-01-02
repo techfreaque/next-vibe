@@ -2,7 +2,7 @@ import type { translations as enTranslations } from "../en";
 
 /** Each app: the question it answers, the answer in one line, three things. */
 export const translations: typeof enTranslations = {
-  title: "{{count}} aplikasi.\nDan masih ada tempat untuk punya Anda.",
+  title: "{{count}} aplikasi.\nMasih ada tempat.",
   text: "Semuanya ada sejak hari pertama, tanpa biaya tambahan. Yang tidak perlu, matikan saja.",
   metaTitle: "Semua aplikasi {{name}}",
   metaDescription:

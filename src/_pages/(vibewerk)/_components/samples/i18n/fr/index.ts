@@ -139,7 +139,7 @@ export const translations: typeof enTranslations = {
     tax: "TVA",
     total: "Total TTC",
     note: "Fichier d’exemple : l’entreprise et ses chiffres sont inventés. Ici les pièces sont des fichiers texte, dans le programme ce sont les factures elles-mêmes.",
-    picture: "Image d’exemple : l’entreprise et ses chiffres sont inventés.",
+    picture: "Image d’exemple : l’entreprise et ses chiffres sont inventés.",
   },
   progress: "Bien avancé aujourd’hui. On continue demain.",
   tasks: {

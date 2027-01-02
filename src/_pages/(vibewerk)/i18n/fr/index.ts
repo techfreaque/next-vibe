@@ -95,7 +95,7 @@ export const translations: typeof enTranslations = {
             done: "La facture est partie.",
           },
           payment: {
-            text: "L’Auberge du Tilleul-Doux a payé. Pour quoi ?",
+            text: "L’Auberge du Tilleul-Doux a payé. Pour quoi ?",
             done: "Le paiement est rapproché.",
           },
           cable: {
@@ -139,7 +139,7 @@ export const translations: typeof enTranslations = {
             done: "La facture est partie.",
           },
           payment: {
-            text: "L’Auberge Mont-Paisible a payé. Quelle facture ?",
+            text: "L’Auberge Mont-Paisible a payé. Quelle facture ?",
             done: "Le paiement est rapproché.",
           },
           cable: {
@@ -389,19 +389,19 @@ export const translations: typeof enTranslations = {
         },
         XX: {
           title: "Facture électronique",
-          text: "Vous créez et importez des fichiers Factur-X et Peppol. Si votre pays a sa propre plateforme, vous y déclarez la facture vous-même.",
+          text: "Fichiers Factur-X et Peppol : vous les créez et les importez. Si votre pays a sa propre plateforme, vous y déclarez la facture vous-même.",
         },
         PL: {
           title: "Facture électronique",
-          text: "Vous créez et importez des fichiers Factur-X et Peppol. {{name}} ne déclare pas encore à KSeF.",
+          text: "Fichiers Factur-X et Peppol : vous les créez et les importez. {{name}} ne déclare pas encore à KSeF.",
         },
         IT: {
           title: "Facture électronique",
-          text: "Vous créez et importez des fichiers Factur-X et Peppol. {{name}} n’envoie pas encore au SdI.",
+          text: "Fichiers Factur-X et Peppol : vous les créez et les importez. {{name}} n’envoie pas encore au SdI.",
         },
         GLOBAL: {
           title: "Facture électronique",
-          text: "Vous créez et importez des fichiers Factur-X et Peppol. Pour l’instant, vous les transmettez vous-même.",
+          text: "Fichiers Factur-X et Peppol : vous les créez et les importez. Pour l’instant, vous les transmettez vous-même.",
         },
       },
       books: {

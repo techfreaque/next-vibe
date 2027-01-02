@@ -209,18 +209,18 @@ export const translations: typeof enTranslations = {
       plan: {
         when: "Le vendredi",
         title: "La semaine est prête.",
-        text: "Quelqu’un est prévu à deux endroits ou en congé ? C’est écrit en rouge, avant que quelqu’un n’attende pour rien.",
+        text: "Quelqu’un est prévu à deux endroits ou en congé ? C’est écrit en rouge, avant que quelqu’un n’attende pour rien.",
       },
       start: {
         title: "{{name}} sait où aller.",
-        text: "Sa semaine est sur son téléphone. Aujourd’hui : {{customer}}, jusqu’à {{until}}.",
+        text: "Sa semaine est sur son téléphone. Aujourd’hui : {{customer}}, jusqu’à {{until}}.",
       },
       end: {
         title: "La journée est finie.",
-        text: "Début, fin, pause. Le programme calcule : {{hours}} heures.",
+        text: "Début, fin, pause. Le programme calcule : {{hours}} heures.",
       },
       pause: {
-        title: "Et la pause ?",
+        title: "Et la pause ?",
         text: "Dès {{hours}} heures de travail, {{minutes}} minutes de pause sont obligatoires. Si elles manquent, le programme le dit.",
       },
       open: {
@@ -234,7 +234,7 @@ export const translations: typeof enTranslations = {
       by: "À résilier au plus tard le {{date}}",
     },
     security: {
-      title: "Qui a fait quoi,\net quand ?",
+      title: "Qui a fait quoi,\net quand ?",
       text: "Au prochain audit, quelqu’un posera la question. Chaque étape est notée avec le nom, le jour et l’heure. Celles de l’IA aussi.",
       progress:
         "Trois comptes sur cinq sont bloqués. La comptabilité a encore besoin des deux autres jusqu’à la fin de la semaine.",
@@ -243,12 +243,12 @@ export const translations: typeof enTranslations = {
     },
     townHall: {
       title: "Du vote\nau lampadaire.",
-      text: "Voter, c’est rapide. Et après ?",
+      text: "Voter, c’est rapide. Et après ?",
       order: {
         title: "Le lampadaire est commandé",
         text: "Prix, quantité et date de livraison sont dans la commande. Pour savoir quand il arrive, il suffit de regarder.",
       },
-      after: "Et à la prochaine séance, vous direz juste : il est allumé.",
+      after: "Et à la prochaine séance, vous direz juste : il est allumé.",
     },
   },
 };
