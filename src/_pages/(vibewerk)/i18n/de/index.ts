@@ -101,9 +101,9 @@ export const translations: typeof enTranslations = {
             text: "Das Streusalz reicht nicht mehr.",
             done: "Bestellentwurf liegt bereit. Morgen nur noch absenden.",
           },
-          leave: {
-            text: "Sabine Koller möchte Urlaub.",
-            done: "Sabine Koller weiß Bescheid.",
+          key: {
+            text: "Der Musikverein hat noch den Hallenschlüssel.",
+            done: "Der Schlüssel hängt wieder am Brett.",
           },
         },
       },
@@ -123,9 +123,9 @@ export const translations: typeof enTranslations = {
             text: "Das Kopierpapier geht aus.",
             done: "Bestellentwurf liegt bereit. Morgen nur noch absenden.",
           },
-          leave: {
-            text: "Nora Feld möchte Urlaub.",
-            done: "Nora Feld weiß Bescheid.",
+          cancel: {
+            text: "Kündigt niemand, läuft der Telefonvertrag ein Jahr weiter.",
+            done: "Kündigung vermerkt. Der Brief muss noch raus.",
           },
         },
       },
@@ -145,9 +145,9 @@ export const translations: typeof enTranslations = {
             text: "Das Netzwerkkabel wird knapp.",
             done: "Bestellentwurf liegt bereit. Morgen nur noch absenden.",
           },
-          leave: {
-            text: "Julia Beck möchte Urlaub.",
-            done: "Julia Beck weiß Bescheid.",
+          finding: {
+            text: "Die alten Admin-Konten sind noch nicht gesperrt.",
+            done: "Die Erinnerung an Emre Kaya ist raus.",
           },
         },
       },
@@ -195,7 +195,7 @@ export const translations: typeof enTranslations = {
       "Die Erinnerung an {{customer}} ist raus, mit der Rechnung im Anhang.",
     again: "Noch einmal",
     reminder:
-      "Guten Tag,\n\nunsere Rechnung {{invoice}} über {{amount}} war am {{due}} fällig. Sicher ist sie nur untergegangen. Bitte überweisen Sie den Betrag bis {{until}}.\n\nFreundliche Grüße\n{{company}}",
+      "Guten Tag,\n\nunsere Rechnung {{invoice}} über {{amount}} war am {{due}} fällig. Sicher ist sie nur untergegangen. Bitte überweisen Sie den Betrag bis zum {{until}}.\n\nFreundliche Grüße\n{{company}}",
     denied: "Gut, ich schicke nichts.",
     finding: {
       message: "Erinnere {{name}} an die Administratorkonten.",

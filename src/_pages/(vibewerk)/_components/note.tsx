@@ -19,7 +19,7 @@ export const PAPER = cn(
 
 /** The hand every note is written in. */
 export const WORDS =
-  "font-bold tracking-[-0.02em] text-balance [font-family:'Bricolage_Grotesque_Variable',var(--font-sans)]";
+  "font-bold tracking-[-0.02em] text-balance [overflow-wrap:anywhere] [font-family:'Bricolage_Grotesque_Variable',var(--font-sans)]";
 
 /** What stands on a note, and the colour of the app that settles it. */
 export function NoteFace({

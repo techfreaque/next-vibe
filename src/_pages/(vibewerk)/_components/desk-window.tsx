@@ -29,6 +29,7 @@ import { Window } from "./app-window";
 import type { Field } from "./fields";
 import { FollowHeight, GROW_S } from "./follow-height";
 import { THEME } from "./frame";
+import type { SampleJob } from "./sample-company/jobs";
 import { SampleStage, type SampleStart } from "./sample-company/stage";
 import { useSettled } from "./settled";
 import type { SiteApp } from "./site-app";
@@ -53,6 +54,7 @@ export function placeOf(id: string): Place | undefined {
   );
 }
 
+const LETTERS: readonly SampleJob[] = ["reminder", "finding"];
 /** A letter needs less room than a table. */
 const SIZES = {
   letter: {
@@ -172,7 +174,7 @@ export function DeskWindow({
   }, []);
 
   const size =
-    "job" in start && start.job === "reminder" ? SIZES.letter : SIZES.table;
+    "job" in start && LETTERS.includes(start.job) ? SIZES.letter : SIZES.table;
   const screenWidth = getScreenWidth(logger);
   const width =
     screenWidth < FLOATS_FROM

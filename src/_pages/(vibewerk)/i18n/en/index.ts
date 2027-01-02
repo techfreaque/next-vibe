@@ -100,9 +100,9 @@ export const translations = {
             text: "We’re nearly out of road salt.",
             done: "Order drafted. All that’s left is to send it.",
           },
-          leave: {
-            text: "Susan Cole would like time off.",
-            done: "Susan Cole has her answer.",
+          key: {
+            text: "The music club still has the key to the hall.",
+            done: "The key is back on its hook.",
           },
         },
       },
@@ -122,9 +122,9 @@ export const translations = {
             text: "We’re nearly out of copy paper.",
             done: "Order drafted. All that’s left is to send it.",
           },
-          leave: {
-            text: "Nora Field would like time off.",
-            done: "Nora Field has her answer.",
+          cancel: {
+            text: "Cancel the phone now, or pay for another year.",
+            done: "Cancellation noted. The letter still has to go out.",
           },
         },
       },
@@ -144,9 +144,9 @@ export const translations = {
             text: "We’re nearly out of network cable.",
             done: "Order drafted. All that’s left is to send it.",
           },
-          leave: {
-            text: "Julia Beck would like time off.",
-            done: "Julia Beck has her answer.",
+          finding: {
+            text: "The old admin accounts still aren’t locked.",
+            done: "Reminder sent to Emre Kaya.",
           },
         },
       },

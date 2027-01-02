@@ -11,9 +11,9 @@ export type DeskOf = "start" | Field;
 const NOTES = {
   start: ["reminder", "payment", "cable", "leave"],
   trade: ["signOff", "extra", "hours", "quoteToInvoice"],
-  townHall: ["quoteToInvoice", "payment", "cable", "leave"],
-  office: ["reminder", "quoteToInvoice", "cable", "leave"],
-  security: ["quoteToInvoice", "payment", "cable", "leave"],
+  townHall: ["key", "payment", "cable", "quoteToInvoice"],
+  office: ["cancel", "reminder", "quoteToInvoice", "cable"],
+  security: ["finding", "quoteToInvoice", "payment", "cable"],
 } as const satisfies Record<DeskOf, readonly SampleJob[]>;
 
 export interface DeskNote {
