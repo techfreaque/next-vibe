@@ -182,16 +182,70 @@ export function trafficWarmupPaths(options: {
 
 const appPathsManifestSchema = z.record(z.string(), z.string());
 
-/** The build's page entries from `<distDir>/server/app-paths-manifest.json`. */
-export async function readPageEntries(distDir: string): Promise<PageEntry[]> {
+/** Every page and route of the build, as Next names them. */
+async function readManifestKeys(distDir: string): Promise<string[]> {
   const raw = await readFile(
     join(distDir, "server", "app-paths-manifest.json"),
     "utf8",
   );
   const manifest = appPathsManifestSchema.safeParse(JSON.parse(raw));
-  return manifest.success
-    ? pageEntriesFromManifest(Object.keys(manifest.data))
-    : [];
+  return manifest.success ? Object.keys(manifest.data) : [];
+}
+
+/** The build's page entries from `<distDir>/server/app-paths-manifest.json`. */
+export async function readPageEntries(distDir: string): Promise<PageEntry[]> {
+  return pageEntriesFromManifest(await readManifestKeys(distDir));
+}
+
+const BUILD_ENTRY = /^(.*)\/(?:page|route)$/;
+const ROUTE_SUFFIX = "/route";
+
+/**
+ * The fixed warm-up paths this build has, plus its public documents
+ * (`/sitemap.xml`, `/llms.txt`). A site builds its own routes only, so the
+ * rest would answer 404 and warm nothing. The documents are what crawlers, and
+ * the node's own page copies, ask for the moment the proxy opens: a cold
+ * sitemap held the renderer 778 ms then (prod a01CbUb 2027-01-02).
+ */
+export function servedWarmupPaths(
+  manifestKeys: readonly string[],
+  fixed: readonly string[],
+): string[] {
+  const served: Segment[][] = [];
+  const documents: string[] = [];
+  for (const key of manifestKeys) {
+    const entry = BUILD_ENTRY.exec(key)?.[1];
+    // The catch-all 404 answers every path, so it proves no path is served.
+    if (entry === undefined || entry.includes("[...notFound]")) {
+      continue;
+    }
+    served.push(
+      entry
+        .split("/")
+        .filter((part) => part !== "" && !/^\(.*\)$/.test(part))
+        .map(parseSegment),
+    );
+    if (
+      key.endsWith(ROUTE_SUFFIX) &&
+      !entry.startsWith("/api") &&
+      !entry.includes("[")
+    ) {
+      documents.push(entry);
+    }
+  }
+  const kept = fixed.filter((path) => {
+    const parts = path.split("/").filter((part) => part !== "");
+    return served.some((segments) => matches(segments, parts));
+  });
+  return [...new Set([...kept, ...documents.toSorted()])];
+}
+
+/** {@link servedWarmupPaths} for the build in `distDir`. */
+export async function loadServedWarmupPaths(
+  distDir: string,
+  fixed: readonly string[],
+): Promise<string[]> {
+  return servedWarmupPaths(await readManifestKeys(distDir), fixed);
 }
 
 /** The paths visitors and verified crawlers opened most, each busiest first. */

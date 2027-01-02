@@ -3,6 +3,7 @@ import { expect, it } from "bun:test";
 import {
   entryForPath,
   pageEntriesFromManifest,
+  servedWarmupPaths,
   trafficWarmupPaths,
 } from "./traffic-warmup";
 
@@ -121,4 +122,31 @@ it("keeps retired paths from taking slots from current page entries", () => {
       locale: "en-GLOBAL",
     }),
   ).toEqual(["/en-GLOBAL/docs"]);
+});
+
+it("warms only what the build has, and its public documents", () => {
+  // The keys of a side site's build (nextvibe.dev), cut down.
+  const manifest = [
+    "/[locale]/tools/page",
+    "/[locale]/prices/page",
+    "/[locale]/[...notFound]/page",
+    "/api/[locale]/[...notFound]/route",
+    "/api/[locale]/vibe/agent/ai-stream/stream/route",
+    "/sitemap.xml/route",
+    "/llms.txt/route",
+    "/_not-found/page",
+  ];
+  expect(
+    servedWarmupPaths(manifest, [
+      "/en-GLOBAL/story",
+      "/en-GLOBAL/tools",
+      "/api/en-US/leads/events",
+      "/api/en-US/vibe/agent/ai-stream/stream",
+    ]),
+  ).toEqual([
+    "/en-GLOBAL/tools",
+    "/api/en-US/vibe/agent/ai-stream/stream",
+    "/llms.txt",
+    "/sitemap.xml",
+  ]);
 });

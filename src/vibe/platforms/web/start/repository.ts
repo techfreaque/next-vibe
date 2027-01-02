@@ -185,7 +185,10 @@ import {
   startupPhasesDuring,
   trackStartupPhase,
 } from "./startup-phases";
-import { loadTrafficWarmupPaths } from "./traffic-warmup";
+import {
+  loadServedWarmupPaths,
+  loadTrafficWarmupPaths,
+} from "./traffic-warmup";
 
 /**
  * Signal the direct children of a process on Linux. The supervisor uses this
@@ -2708,13 +2711,19 @@ export class ServerStartRepository {
             // one-time work (prod 12-11: first chat froze it 7.7-14 s).
             // Public entries visitors open most, from the last week's page
             // loads, so their cold module load never lands under traffic.
+            const fixedPaths = await loadServedWarmupPaths(
+              NEXT_PROD_DIST_DIR,
+              RENDERER_WARMUP_PATHS,
+            ).catch((error: Error) => {
+              logger.warn("The build's warm-up paths could not be read", {
+                errorType: parseError(error).name,
+                error: parseError(error).message,
+              });
+              return RENDERER_WARMUP_PATHS;
+            });
             const trafficPaths = await trackStartupPhase(
               "renderer-warmup-traffic-paths",
-              () =>
-                loadTrafficWarmupPaths(
-                  NEXT_PROD_DIST_DIR,
-                  RENDERER_WARMUP_PATHS,
-                ),
+              () => loadTrafficWarmupPaths(NEXT_PROD_DIST_DIR, fixedPaths),
             ).catch((error: Error) => {
               logger.warn("Traffic warm-up paths could not be loaded", {
                 errorType: parseError(error).name,
@@ -2726,7 +2735,7 @@ export class ServerStartRepository {
               warmRenderer({
                 baseUrl: `http://127.0.0.1:${nextPort}`,
                 token: rendererWarmupToken,
-                paths: [...RENDERER_WARMUP_PATHS, ...trafficPaths],
+                paths: [...fixedPaths, ...trafficPaths],
               }),
             );
             const failed = steps.filter(

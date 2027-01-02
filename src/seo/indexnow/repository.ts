@@ -6,8 +6,8 @@ import "server-only";
  * incremental batches (prioritizing dated blog posts, skills and changelog
  * ahead of bulk compare pages). Idempotent; submits on production only.
  */
-import { getEnvAvailability } from "next-vibe/agent/availability/env-availability";
 import { warmModelFacts } from "next-vibe/agent/models/public-catalog/model-facts";
+import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import {
   ErrorResponseTypes,
   fail,
@@ -15,6 +15,7 @@ import {
   success,
 } from "next-vibe/core/route/response.schema";
 import { parseError } from "next-vibe/core/utils/parse-error";
+import { createEndpointLogger } from "next-vibe/logger/server";
 import type { EndpointLogger } from "next-vibe/logger/types";
 import { RunningTaskRegistry } from "next-vibe/tasks/watchdog/registry";
 
@@ -70,17 +71,23 @@ async function observeSitemapPhase<T>(
 }
 
 /**
- * The cron run's pure steps without submitting or writing anything: model
- * facts, sitemap URL list, content revisions, fingerprints and the stored
+ * The cron run's pure steps without submitting or writing anything: sitemap
+ * inputs (the site's own pages), model facts, sitemap URL list, content revisions, fingerprints and the stored
  * fingerprint read (drizzle query + zod schema). Run at boot so the first
  * scheduled run after a deploy does not pay their cold cost under traffic
  * (prod [EventLoop] j3QwAFMc 12-10 14:31 at 407 s uptime: zod, pendingUrls
  * and drizzle timestamp frames).
  */
 export async function warmIndexNowRun(): Promise<void> {
-  const availability = await getEnvAvailability();
+  // The run's own inputs: a site's pages list its apps, whose first build
+  // held the loop inside the first cron run (prod aRPdsS-S 2027-01-02).
+  const { availability, storedPages } = await loadSitemapInputs(
+    createEndpointLogger(false, defaultLocale),
+  );
   await warmModelFacts(availability);
-  const urls = await withContentRevisions(listSitemapUrls(availability));
+  const urls = await withContentRevisions(
+    listSitemapUrls(availability, storedPages),
+  );
   const fingerprints = await fingerprintUrls(urls, INDEXNOW_URL_SLICE);
   const previous = await readSubmittedFingerprints();
   pendingUrls(urls, previous, false, fingerprints);
