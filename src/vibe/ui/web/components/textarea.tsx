@@ -249,6 +249,13 @@ const TextareaInner = (
     adjustHeight();
   });
 
+  // A web font that arrives later can break the text into more lines.
+  React.useEffect(() => {
+    const fonts = document.fonts;
+    fonts?.addEventListener("loadingdone", adjustHeight);
+    return (): void => fonts?.removeEventListener("loadingdone", adjustHeight);
+  }, [adjustHeight]);
+
   const handleChange = (
     e: Event | React.ChangeEvent<HTMLTextAreaElement>,
     element: HTMLTextAreaElement,
