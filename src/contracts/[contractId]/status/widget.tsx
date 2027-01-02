@@ -136,7 +136,6 @@ export function ContractStatusWidget({
         ) : undefined
       }
     >
-      {contract ? <TerminationFacts contract={contract} ends={ends} /> : null}
       <AdminFormSection
         title={
           contract

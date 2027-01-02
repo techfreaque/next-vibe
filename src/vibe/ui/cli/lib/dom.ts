@@ -19,6 +19,12 @@ export function triggerPrint(): void {
   process.stdout.write("\u001B[?1049h");
 }
 
+/** There is no printer here: show what would be printed. */
+export const supportsPrint = false;
+
+export const printElement: (id: string, title: string) => Promise<void> = () =>
+  Promise.resolve();
+
 export function getReferrer(): string {
   return "";
 }

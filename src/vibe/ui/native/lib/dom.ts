@@ -21,6 +21,12 @@ export function triggerPrint(): void {
   // no-op on native
 }
 
+/** There is no printer here: show what would be printed. */
+export const supportsPrint = false;
+
+export const printElement: (id: string, title: string) => Promise<void> = () =>
+  Promise.resolve();
+
 export function getReferrer(): string {
   return "";
 }

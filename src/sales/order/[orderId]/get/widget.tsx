@@ -12,6 +12,7 @@ import {
   TabsTrigger,
 } from "next-vibe/ui/components/tabs";
 import { WidgetShell } from "next-vibe/ui/components/widget-shell";
+import { printElement, supportsPrint } from "next-vibe/ui/lib/dom";
 import {
   formatDocDate,
   formatMoney,
@@ -77,6 +78,10 @@ function quantity(value: number, locale: string): string {
   return new Intl.NumberFormat(stableIntlLocale(locale), {
     maximumFractionDigits: 4,
   }).format(value);
+}
+
+function noteId({ id }: Delivery): string {
+  return `delivery-note-${id}`;
 }
 
 export function SalesOrderGetWidget({
@@ -466,12 +471,12 @@ export function SalesOrderGetWidget({
 
   const lineName = (lineId: string): string =>
     order.lines.find(({ id }) => id === lineId)?.description ?? "";
+  const noteTitle = ({ deliveryNumber }: Delivery): string =>
+    `${t("orderGet.widget.deliveryNote")} ${deliveryNumber}`;
   const deliveryNote = (delivery: Delivery): JSX.Element => (
     <Div className="flex flex-col gap-3 rounded-sm border bg-background p-4 text-sm">
       <Div className="flex flex-wrap justify-between gap-2">
-        <Span className="text-lg font-semibold">
-          {t("orderGet.widget.deliveryNote")} {delivery.deliveryNumber}
-        </Span>
+        <Span className="text-lg font-semibold">{noteTitle(delivery)}</Span>
         <Span>
           {t("orderGet.widget.deliveredOn")}{" "}
           {formatDocDate(delivery.deliveredAt, locale)}
@@ -537,10 +542,16 @@ export function SalesOrderGetWidget({
                   type="button"
                   variant="outline"
                   size="sm"
-                  aria-pressed={note === delivery.id}
-                  onClick={() =>
-                    setNote(note === delivery.id ? null : delivery.id)
+                  aria-pressed={
+                    supportsPrint ? undefined : note === delivery.id
                   }
+                  onClick={() => {
+                    if (supportsPrint) {
+                      void printElement(noteId(delivery), noteTitle(delivery));
+                    } else {
+                      setNote(note === delivery.id ? null : delivery.id);
+                    }
+                  }}
                 >
                   {t("orderGet.widget.printDeliveryNote")}
                 </Button>
@@ -556,6 +567,11 @@ export function SalesOrderGetWidget({
                 </Span>
               )}
             </Div>
+            {supportsPrint && delivery.kind === SalesDeliveryKind.DELIVERY ? (
+              <Div id={noteId(delivery)} className="hidden">
+                {deliveryNote(delivery)}
+              </Div>
+            ) : null}
             {note === delivery.id && deliveryNote(delivery)}
           </Div>
         ))}

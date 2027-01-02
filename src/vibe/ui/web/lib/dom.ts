@@ -22,6 +22,56 @@ export function triggerPrint(): void {
   window.print();
 }
 
+export const supportsPrint = true;
+
+const PRINT_FRAME_ID = "vibe-print-frame";
+
+/**
+ * Prints one element on its own sheet, hidden or not, on white. It is copied
+ * into a frame, because the page around it would be printed too.
+ */
+export async function printElement(id: string, title: string): Promise<void> {
+  const source = document.getElementById(id);
+  // The last frame stays until now: some browsers print after the call.
+  document.getElementById(PRINT_FRAME_ID)?.remove();
+  const frame = document.createElement("iframe");
+  frame.id = PRINT_FRAME_ID;
+  frame.setAttribute("aria-hidden", "true");
+  frame.style.cssText =
+    "position:fixed;width:0;height:0;border:0;visibility:hidden";
+  document.body.append(frame);
+  const sheet = frame.contentDocument;
+  if (!source || !sheet) {
+    return;
+  }
+  const { documentElement } = document;
+  sheet.documentElement.lang = documentElement.lang;
+  sheet.documentElement.className = documentElement.className;
+  sheet.documentElement.classList.remove("dark");
+  // The name of the file where somebody prints into a PDF.
+  sheet.title = title;
+  const loaded: Promise<void>[] = [];
+  for (const style of document.querySelectorAll(
+    'link[rel="stylesheet"], style',
+  )) {
+    const copy = sheet.importNode(style, true);
+    if (style instanceof HTMLLinkElement) {
+      loaded.push(
+        new Promise((resolve) => {
+          copy.addEventListener("load", () => resolve(), { once: true });
+          copy.addEventListener("error", () => resolve(), { once: true });
+        }),
+      );
+    }
+    sheet.head.append(copy);
+  }
+  const copy = sheet.importNode(source, true);
+  copy.classList.remove("hidden");
+  sheet.body.append(copy);
+  await Promise.all(loaded);
+  frame.contentWindow?.print();
+}
+
 export function getReferrer(): string {
   return document.referrer;
 }

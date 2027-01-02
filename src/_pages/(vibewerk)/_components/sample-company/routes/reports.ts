@@ -35,9 +35,13 @@ export function fileSaved(company: SampleCompany, filename: string): void {
 }
 
 export const reportAnswers = [
-  // One finished month each: there is nothing to choose in them.
+  // One finished month each: another month is not in the sample.
   toLookAt(sampleAnswer(profitLoss.GET, ({ records }) => records.reports)),
-  toLookAt(sampleAnswer(vatReturn.GET, ({ records }) => records.tax)),
+  toLookAt(
+    sampleAnswer(vatReturn.GET, ({ records: { tax } }, { data: { period } }) =>
+      !period || period === tax?.returnPeriod ? tax : ONLY_IN_PROGRAM,
+    ),
+  ),
 
   sampleAnswer(taxAdviser.GET, (company, { data }) =>
     isLastMonth(company, data) ? company.records.taxAdviser : ONLY_IN_PROGRAM,
