@@ -106,6 +106,40 @@ function metaAttribute(tag: string, name: string): string | null {
   return match ? (match[1] ?? match[2] ?? match[3] ?? null) : null;
 }
 
+/** The first http(s) address among `candidates` that is not the page itself. */
+function pageAddress(candidate: string, pageUrl: URL): URL | null {
+  const resolved = URL.parse(
+    candidate.replaceAll("&amp;", "&").trim(),
+    pageUrl,
+  );
+  return resolved &&
+    (resolved.protocol === "https:" || resolved.protocol === "http:") &&
+    resolved.href !== pageUrl.href
+    ? resolved
+    : null;
+}
+
+function pageMetaUrl(
+  text: string,
+  pageUrl: URL,
+  keys: ReadonlySet<string>,
+): URL | null {
+  for (const tag of text.match(META_TAG) ?? []) {
+    const key = (
+      metaAttribute(tag, "property") ?? metaAttribute(tag, "name")
+    )?.toLowerCase();
+    const content = metaAttribute(tag, "content");
+    if (!key || !keys.has(key) || !content) {
+      continue;
+    }
+    const resolved = pageAddress(content, pageUrl);
+    if (resolved) {
+      return resolved;
+    }
+  }
+  return null;
+}
+
 /**
  * The image an HTML share page names for previews (og:image / twitter:image),
  * resolved against the page URL; null when the page names none or it is not
@@ -117,23 +151,40 @@ export function sharePageImageUrl(html: Uint8Array, pageUrl: URL): URL | null {
   const text = new TextDecoder("utf-8", { fatal: false }).decode(
     html.subarray(0, PAGE_IMAGE_SCAN_BYTES),
   );
-  for (const tag of text.match(META_TAG) ?? []) {
-    const key = (
-      metaAttribute(tag, "property") ?? metaAttribute(tag, "name")
-    )?.toLowerCase();
-    const content = metaAttribute(tag, "content");
-    if (!key || !PAGE_IMAGE_KEYS.has(key) || !content) {
+  return pageMetaUrl(text, pageUrl, PAGE_IMAGE_KEYS);
+}
+
+const PAGE_VIDEO_KEYS = new Set([
+  "og:video",
+  "og:video:url",
+  "og:video:secure_url",
+  "twitter:player:stream",
+]);
+/** A player sits far below the head: one logged page was 1.2 MB. */
+const PAGE_VIDEO_SCAN_BYTES = 2 * 1024 * 1024;
+const VIDEO_TAG = /<(?:video|source)\b[^>]*>/gi;
+
+/**
+ * The video an HTML page names, in its preview tags or on its player (prod
+ * kU5dcWeW: describe_video was refused for the page around the video).
+ */
+export function sharePageVideoUrl(html: Uint8Array, pageUrl: URL): URL | null {
+  const text = new TextDecoder("utf-8", { fatal: false }).decode(
+    html.subarray(0, PAGE_VIDEO_SCAN_BYTES),
+  );
+  const named = pageMetaUrl(text, pageUrl, PAGE_VIDEO_KEYS);
+  if (named) {
+    return named;
+  }
+  for (const tag of text.match(VIDEO_TAG) ?? []) {
+    const src = metaAttribute(tag, "src");
+    const type = metaAttribute(tag, "type")?.toLowerCase();
+    // <source> also lists pictures and sound.
+    if (!src || (/^<source/i.test(tag) && !type?.startsWith("video/"))) {
       continue;
     }
-    const resolved = URL.parse(
-      content.replaceAll("&amp;", "&").trim(),
-      pageUrl,
-    );
-    if (
-      resolved &&
-      (resolved.protocol === "https:" || resolved.protocol === "http:") &&
-      resolved.href !== pageUrl.href
-    ) {
+    const resolved = pageAddress(src, pageUrl);
+    if (resolved) {
       return resolved;
     }
   }

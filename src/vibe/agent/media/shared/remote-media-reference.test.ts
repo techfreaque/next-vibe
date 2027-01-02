@@ -5,6 +5,7 @@ import {
   describeOwnMediaPath,
   directShareMediaUrl,
   sharePageImageUrl,
+  sharePageVideoUrl,
 } from "./remote-media-reference";
 
 test("identifies a malformed app upload link without retaining private path segments", () => {
@@ -58,4 +59,22 @@ test("finds the preview image a share page names, in any attribute order", () =>
   expect(sharePageImageUrl(html('<meta name="description" content="x">'), page)).toBeNull();
   expect(sharePageImageUrl(html('<meta property="og:image" content="javascript:alert(1)">'), page)).toBeNull();
   expect(sharePageImageUrl(html(`<meta property="og:image" content="${page.href}">`), page)).toBeNull();
+});
+
+test("reads the video a page names, and no picture or sound source", () => {
+  const page = new URL("https://media.example.invalid/watch/1");
+  const video = (html: string): string | undefined =>
+    sharePageVideoUrl(new TextEncoder().encode(html), page)?.href;
+  expect(
+    video('<meta property="og:video:secure_url" content="/v/a.mp4?s=1&amp;e=2">'),
+  ).toBe("https://media.example.invalid/v/a.mp4?s=1&e=2");
+  expect(
+    video(
+      `${" ".repeat(900_000)}<video controls><source src="b.mp4" type="video/mp4"></video>`,
+    ),
+  ).toBe("https://media.example.invalid/watch/b.mp4");
+  expect(
+    video('<picture><source src="c.webp" type="image/webp"></picture>'),
+  ).toBeUndefined();
+  expect(video('<video src="blob:https://x/1"></video>')).toBeUndefined();
 });

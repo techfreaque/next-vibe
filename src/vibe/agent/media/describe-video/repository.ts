@@ -76,6 +76,7 @@ import {
   describeOwnMediaPath,
   directShareMediaUrl,
   isMediaHtmlDocument,
+  sharePageVideoUrl,
 } from "../shared/remote-media-reference";
 import {
   compactVideoForVision,
@@ -266,9 +267,30 @@ export class DescribeVideoRepository {
       }
       const downloadStartedAt = performance.now();
       progress?.("video-download");
-      const downloaded = remoteUrl
+      let downloaded = remoteUrl
         ? await downloadVisionMedia(remoteUrl, toolExecutionContext, logger)
         : undefined;
+      // A page around a video: take the file it names (one follow, same URL
+      // guard). Anything but a file leaves the page, which is refused below.
+      const pageVideo =
+        remoteUrl &&
+        downloaded?.ok &&
+        downloaded.mediaType?.toLowerCase().startsWith("text/html")
+          ? sharePageVideoUrl(downloaded.data, remoteUrl)
+          : null;
+      if (pageVideo) {
+        const followed = await downloadVisionMedia(
+          pageVideo,
+          toolExecutionContext,
+          logger,
+        );
+        if (
+          followed.ok &&
+          !isMediaHtmlDocument(followed.mediaType, followed.data)
+        ) {
+          downloaded = followed;
+        }
+      }
       downloadMs = Math.round(performance.now() - downloadStartedAt);
       if (signal.aborted) {
         return cancelled();
@@ -381,6 +403,7 @@ export class DescribeVideoRepository {
             reason: "web-page",
             mimeType: receivedMimeType ?? null,
             bytes: rawBytes.byteLength,
+            pageNamedVideo: Boolean(pageVideo),
           },
         );
       }

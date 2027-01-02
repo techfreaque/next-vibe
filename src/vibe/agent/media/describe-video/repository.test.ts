@@ -888,3 +888,67 @@ it("refuses 200 text/html web pages early with describe-video-web-page-input and
     },
   );
 });
+
+it("downloads the video a web page names", async () => {
+  const locale = "en-GLOBAL";
+  const logger = createEndpointLogger(false, locale);
+  const { t } = scopedTranslation.scopedT(locale);
+  spyOn(inferenceState, "getInstanceInferenceState").mockResolvedValue({
+    hasSystem: false,
+    forceSystem: false,
+  });
+  spyOn(ModalityResolver, "resolveVideoVisionModel").mockReturnValue(
+    videoVisionModelOptions[0] ?? null,
+  );
+  spyOn(CreditRepository, "getBalance").mockResolvedValue(
+    success({
+      total: 100,
+      free: 100,
+      expiring: 0,
+      permanent: 0,
+      earned: 0,
+      capacity: 100,
+      expiresAt: null,
+    }),
+  );
+  const page = new TextEncoder().encode(
+    '<!DOCTYPE html><meta property="og:video" content="/clip.mp4">',
+  );
+  const downloadSpy = spyOn(
+    fixtureDownload,
+    "downloadVisionMedia",
+  ).mockResolvedValue({
+    ok: true,
+    data: page,
+    mediaType: "text/html",
+    evidence: {
+      host: "media.example.invalid",
+      status: 200,
+      mimeType: "text/html",
+      elapsedMs: 6,
+      byteLength: page.byteLength,
+      disposition: "downloaded",
+      redirectHops: 0,
+    },
+  });
+  downloadSpy.mockClear();
+
+  await DescribeVideoRepository.describeVideo(
+    { fileUrl: "https://media.example.invalid/watch/1" },
+    {
+      isPublic: true,
+      leadId: crypto.randomUUID(),
+      roles: [UserPermissionRole.PUBLIC],
+    },
+    locale,
+    logger,
+    t,
+    undefined,
+    rootlessToolExecutionContext(),
+  );
+
+  expect(downloadSpy.mock.calls.map((call) => call[0]?.toString())).toEqual([
+    "https://media.example.invalid/watch/1",
+    "https://media.example.invalid/clip.mp4",
+  ]);
+});
