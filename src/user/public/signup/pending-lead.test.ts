@@ -2167,7 +2167,9 @@ it("records only a matching final delivery receipt and applies it once", async (
   expect(await apply(parse("delivered"))).toBe(1);
   expect(await apply(parse("delivered"))).toBe(0);
   const { rows } = await pg.query(
-    "SELECT status, delivered_at, delivery_time_ms, metadata FROM emails WHERE recipient_email = $1",
+    // The app writes UTC; a bare timestamp would be read as local time.
+    `SELECT status, delivered_at AT TIME ZONE 'UTC' AS delivered_at,
+       delivery_time_ms, metadata FROM emails WHERE recipient_email = $1`,
     [recipient],
   );
   expect(rows).toEqual([
