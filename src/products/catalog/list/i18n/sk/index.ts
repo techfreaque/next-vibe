@@ -145,6 +145,7 @@ export const translations: typeof enTranslations = {
       navTaxRates: "Sadzby DPH",
       back: "Späť",
       count: "Produkty: {{count}}",
+      countOne: "Produkty: 1",
       columnSku: "Kód",
       columnPrice: "Cena",
       emptyTitle: "Zatiaľ žiadne produkty",

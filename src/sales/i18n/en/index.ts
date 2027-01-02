@@ -34,7 +34,7 @@ export const translations = {
       accepted: "Accepted",
       declined: "Declined",
       expired: "Expired",
-      unpaid: "Unpaid",
+      unpaid: "Open",
       partlyPaid: "Partly paid",
       paid: "Paid",
     },

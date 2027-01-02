@@ -296,7 +296,7 @@ export const category: CategoryDefinition = {
       icon: "receipt",
       order: 1,
       label: menuLabel({
-        en: "VAT",
+        en: "VAT and sales tax",
         de: "Umsatzsteuer",
         pl: "VAT",
         fr: "TVA",

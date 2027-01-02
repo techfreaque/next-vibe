@@ -428,11 +428,13 @@ export function CatalogListWidget(_props: {
         title={t("get.title")}
         subtitle={
           data && !isPickerMode
-            ? t("get.widget.count", {
-                count: new Intl.NumberFormat(stableIntlLocale(locale)).format(
-                  data.total,
-                ),
-              })
+            ? data.total === 1
+              ? t("get.widget.countOne")
+              : t("get.widget.count", {
+                  count: new Intl.NumberFormat(stableIntlLocale(locale)).format(
+                    data.total,
+                  ),
+                })
             : undefined
         }
         backButton={

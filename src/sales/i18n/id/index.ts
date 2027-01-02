@@ -36,7 +36,7 @@ export const translations: typeof enTranslations = {
       accepted: "Diterima",
       declined: "Ditolak",
       expired: "Kedaluwarsa",
-      unpaid: "Belum dibayar",
+      unpaid: "Terbuka",
       partlyPaid: "Dibayar sebagian",
       paid: "Lunas",
     },

@@ -36,7 +36,7 @@ export const translations: typeof enTranslations = {
       accepted: "Aceptado",
       declined: "Rechazado",
       expired: "Caducado",
-      unpaid: "Sin pagar",
+      unpaid: "Abierta",
       partlyPaid: "Pagada en parte",
       paid: "Pagada",
     },

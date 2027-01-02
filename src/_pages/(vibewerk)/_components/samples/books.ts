@@ -108,7 +108,7 @@ const { CUSTOMER, VENDOR } = ContractKind;
 const TRADE: CompanyBooks = {
   goods: {
     wallbox: { sku: "WB-11", cost: 610, price: 890, unit: "piece" },
-    cable: { sku: "NYM-J 3x1,5", cost: 0.64, price: 1.2, unit: "metre" },
+    cable: { sku: "KAB-15", cost: 0.64, price: 1.2, unit: "metre" },
     socket: { sku: "SD-W1", cost: 3.1, price: 6.9, unit: "piece" },
     lamp: { sku: "LED-120", cost: 31, price: 54, unit: "piece" },
     hour: { sku: "STD-M", cost: 0, price: 68, unit: "hour" },

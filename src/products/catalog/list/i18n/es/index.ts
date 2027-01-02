@@ -143,6 +143,7 @@ export const translations: typeof enTranslations = {
       navTaxRates: "Tipos de IVA",
       back: "Atrás",
       count: "{{count}} productos",
+      countOne: "1 producto",
       columnSku: "SKU",
       columnPrice: "Precio",
       emptyTitle: "Aún no hay productos",

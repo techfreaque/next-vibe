@@ -140,6 +140,7 @@ export const translations = {
       navTaxRates: "Tax rates",
       back: "Back",
       count: "{{count}} products",
+      countOne: "1 product",
       columnSku: "SKU",
       columnPrice: "Price",
       emptyTitle: "No products yet",

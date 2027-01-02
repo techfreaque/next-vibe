@@ -52,6 +52,8 @@ export function sampleVatReturn(
     },
   ];
   const headline = summarizeVatRows(rows);
+  const untaxed: SalesWithoutVat =
+    rate === 0 ? { ...ONLY_TAXED_SALES, otherExempt: sales } : ONLY_TAXED_SALES;
   const returnPeriod = to.slice(0, 7);
   const shared = {
     returnCompanyId: companyId,
@@ -154,7 +156,7 @@ export function sampleVatReturn(
         filingFormat: "GENERIC_VAT",
         lines: buildGenericVatReturn(
           rows,
-          ONLY_TAXED_SALES,
+          untaxed,
           shared.country,
           currency,
           returnPeriod,
