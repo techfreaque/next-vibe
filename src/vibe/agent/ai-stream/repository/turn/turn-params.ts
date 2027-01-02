@@ -120,6 +120,8 @@ export interface CreateAiStreamParams {
   cronTaskId?: string;
   /** The ai-run call this stream answers (ToolExecutionContext.enclosingCall). */
   enclosingCall?: EnclosingCall;
+  /** The caller's turn, when this stream is one of its helpers. */
+  turnSpend?: ToolExecutionContext["turnSpend"];
   /** ToolExecutionContext.conciseThinking of the caller. */
   conciseThinking?: boolean;
   /**

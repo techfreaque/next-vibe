@@ -30,7 +30,9 @@ import { scopedTranslation as authTranslation } from "next-vibe/identity/auth/i1
 
 import { PublicCapRepository } from "@/credits/public-cap/repository";
 
+import { DefaultFolderId } from "../../../../core/execution-context";
 import { calculateCreditCost } from "../../../models/models";
+import { settledBudgetCredits } from "../../../usage-meter/budget";
 import { settlesOnWireReceipt } from "../../models";
 import { NativeGatewayPump } from "../../providers/native-agent/gateway-pump";
 import { type OpenUncensoredCharge } from "../../providers/openuncensored/openuncensored";
@@ -43,6 +45,7 @@ import {
   type RunMeter,
   turnRequestType,
 } from "../billing/run-meter";
+import { TurnSpend, type TurnSpendSeat } from "../billing/turn-spend";
 import { toolResultCharLimit } from "../context/tool-result-bound";
 import { settleInterruptedToolMessages } from "../messages/db-writer/tools";
 import {
@@ -138,6 +141,7 @@ export class StreamLoop implements StreamLoopState {
   private readonly budget: StepBudget;
   private readonly modelRuns: ModelRuns;
   readonly meter: RunMeter;
+  spendSeat?: TurnSpendSeat;
   private readonly toolInputPreviews: ToolInputPreviews;
   private readonly toolCalls: StepToolCalls;
 
@@ -205,6 +209,20 @@ export class StreamLoop implements StreamLoopState {
       locale,
     } = this.p;
     const id = ctx.streamRunId ?? ctx.preGeneratedAssistantMessageId;
+    // A helper joins its caller's turn and works under the same credit limit.
+    const { toolExecutionContext } = this.p;
+    const startedTurn = toolExecutionContext.turnSpend;
+    if (startedTurn) {
+      this.p.turnCreditLimit = startedTurn.limit;
+    }
+    toolExecutionContext.turnSpend ??= new TurnSpend(
+      this.p.turnCreditLimit ?? 0,
+      !toolExecutionContext.cronTaskId &&
+        toolExecutionContext.rootFolderId !== DefaultFolderId.BACKGROUND,
+    );
+    this.spendSeat = toolExecutionContext.turnSpend.join(() =>
+      this.budget.ownCreditsUsed(),
+    );
     // Paid tools of this turn tell its own holds from other requests'.
     this.p.toolExecutionContext.turnCreditHoldIds = ctx.dbWriter.creditHoldIds;
     // Cortex answers with how much of the files this conversation has read.
@@ -330,6 +348,9 @@ export class StreamLoop implements StreamLoopState {
             }
           } finally {
             await this.meter.finish();
+            this.spendSeat?.leave(
+              settledBudgetCredits(ctx.dbWriter) - ctx.turnCreditOffset,
+            );
             const taskId = this.p.toolExecutionContext.cronTaskId;
             if (taskId) {
               // Settled or not, this turn's accrual stops counting for the

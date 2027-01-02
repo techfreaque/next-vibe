@@ -77,6 +77,12 @@ export const TASK_WATCHDOG_CONFIG = {
    * ends it, and its spend never uses up the scheduled tasks' day cap.
    */
   movedFromChatGoal: "moved-from-chat",
+  /**
+   * A helper a person's own chat started in the background. No credit cap ends
+   * it and it stays out of the scheduled tasks' day cap: the person's "credits
+   * per turn" limit covers it (turn-spend.ts). Run limits still apply.
+   */
+  chatHelperGoal: "chat-helper",
   /** Tag prefix that names the chat a task streams on, for a cancel. */
   threadTagPrefix: "thread:",
 

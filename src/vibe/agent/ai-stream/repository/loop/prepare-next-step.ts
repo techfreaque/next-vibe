@@ -235,6 +235,7 @@ export async function prepareStep(
     state.p.ctx.turnCreditOffset =
       settledBudgetCredits(state.p.ctx.dbWriter) +
       accruedModelCreditsForTask(state);
+    state.spendSeat?.restart();
     state.p.ctx.searchProgress.reset();
     state.truncatedToolCalls.resetTurn();
     state.p.ctx.sdkTurnHasAnswerText = false;

@@ -295,6 +295,7 @@ export class TaskGuard {
         and(
           gte(taskSpendLedger.createdAt, utcDayStart(now)),
           sql`${taskSpendLedger.goal} is distinct from ${TASK_WATCHDOG_CONFIG.movedFromChatGoal}`,
+          sql`${taskSpendLedger.goal} is distinct from ${TASK_WATCHDOG_CONFIG.chatHelperGoal}`,
         ),
       );
     return row?.spend ?? 0;
@@ -433,6 +434,7 @@ export class TaskGuard {
       const taskName = task?.routeId ?? taskId;
       const goal = task ? goalFromTags(task.tags) : null;
       const movedFromChat = goal === TASK_WATCHDOG_CONFIG.movedFromChatGoal;
+      const chatHelper = goal === TASK_WATCHDOG_CONFIG.chatHelperGoal;
       const since = task?.runStartedAt ?? utcDayStart(now);
       for (const step of takeUnrecordedSteps(taskId)) {
         if (!(await TaskGuard.recordSpend({ ...step, goal }, logger)).success) {
@@ -459,7 +461,8 @@ export class TaskGuard {
       if (movedFromChat) {
         return { ok: true };
       }
-      if (threadId !== undefined) {
+      // A chat helper's accrual must not count towards other tasks' day cap.
+      if (threadId !== undefined && !chatHelper) {
         noteInFlightModelSpend({
           taskId,
           goal,
@@ -485,7 +488,7 @@ export class TaskGuard {
       ]);
 
       const budget = evaluateBudget(
-        resolveApplicableCaps(caps, taskId, goal),
+        chatHelper ? [] : resolveApplicableCaps(caps, taskId, goal),
         {
           task: stats.spend + accruedModelCredits + concurrent.task,
           day: daySpent + accruedModelCredits + concurrent.day,

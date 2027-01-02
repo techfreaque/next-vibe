@@ -212,6 +212,7 @@ export class LocalExecutionAsync {
       callbackMode: mode,
       input,
       userId: taskOwnerUserId(user),
+      chatHelper: toolExecutionContext.turnSpend?.fromOwnChat === true,
     });
 
     // Fire-and-forget goroutine — returns { taskId } to the AI immediately.
@@ -1192,16 +1193,27 @@ export class LocalExecutionAsync {
     userId: string | undefined;
     /** Set when the call already runs: the chat its run streams on, if any. */
     movedRun?: { threadId: string | undefined };
+    /** Started in the background by a person's own chat. */
+    chatHelper?: boolean;
   }): Promise<void> {
     const { taskId, toolName, callbackMode, input, userId, movedRun } = params;
 
     const isWakeUp = callbackMode === CallbackMode.WAKE_UP;
-    const { goalTagPrefix, movedFromChatGoal, threadTagPrefix } =
-      TASK_WATCHDOG_CONFIG;
+    const {
+      goalTagPrefix,
+      movedFromChatGoal,
+      chatHelperGoal,
+      threadTagPrefix,
+    } = TASK_WATCHDOG_CONFIG;
+    const goal = movedRun
+      ? movedFromChatGoal
+      : params.chatHelper
+        ? chatHelperGoal
+        : null;
     const tags = [
       isWakeUp ? "wakeup" : "detach",
       "local",
-      ...(movedRun ? [`${goalTagPrefix}${movedFromChatGoal}`] : []),
+      ...(goal ? [`${goalTagPrefix}${goal}`] : []),
       ...(movedRun?.threadId ? [`${threadTagPrefix}${movedRun.threadId}`] : []),
     ];
 

@@ -79,6 +79,8 @@ export function buildToolContext({
       return runningTaskId(params);
     },
     enclosingCall: params.enclosingCall,
+    // A helper joins its caller's turn; a new turn gets its own in the loop.
+    turnSpend: params.turnSpend,
     conciseThinking: params.conciseThinking,
     // Voice mode on/off rides the context so a revival keeps speaking; the
     // voice itself resolves from the favorite/skill, not from here.

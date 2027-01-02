@@ -390,6 +390,7 @@ export interface AiStreamSetupParams {
   /** Scheduled task running this stream: keys the spend ledger + budget guard. */
   cronTaskId?: string;
   enclosingCall?: EnclosingCall;
+  turnSpend?: ToolExecutionContext["turnSpend"];
   conciseThinking?: boolean;
   resolvedRelayContext?: ResolvedRelayContext;
   onCreditRefusal: (evidence: SetupCreditRefusal) => void;

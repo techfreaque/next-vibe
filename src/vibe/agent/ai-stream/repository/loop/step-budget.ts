@@ -77,9 +77,14 @@ export class StepBudget {
     );
   }
 
-  /** Credits this turn has spent so far: tools + compacting (deducted as
-   *  they run) plus the model steps' charge (billed at turn end). */
+  /** What the turn credit limit reads: this run and the turn's other runs. */
   creditsUsed(): number {
+    return this.ownCreditsUsed() + (this.loop.spendSeat?.others() ?? 0);
+  }
+
+  /** Credits this run has spent so far: tools + compacting (deducted as
+   *  they run) plus the model steps' charge (billed at turn end). */
+  ownCreditsUsed(): number {
     return turnCreditsUsed(
       this.p.ctx,
       this.p.modelConfig,

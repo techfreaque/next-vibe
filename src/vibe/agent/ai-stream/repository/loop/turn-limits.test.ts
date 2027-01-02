@@ -1,3 +1,4 @@
+import { TurnSpend } from "../billing/turn-spend";
 import { usualOutputTokens, worstCaseOutputCredits } from "../billing/step-price";
 import { createHash } from "node:crypto";
 
@@ -1150,6 +1151,34 @@ it.each([
     ).toHaveLength(1);
   },
 );
+
+it("refuses a helper before any model call once the turn used up its limit", async () => {
+  const turn = new TurnSpend(1, true);
+  turn.join(() => 1);
+  // The helper's own settings name no limit: the turn's limit is what counts.
+  const { loop, replay } = makeToolLoop({ creditBalance: 100_000 });
+  loop.p.toolExecutionContext.turnSpend = turn;
+  await loop.run();
+  expect(loop.p.turnCreditLimit).toBe(1);
+  expect(replay).not.toHaveBeenCalled();
+});
+
+it("pauses a turn on what its helper spent, not only on its own steps", async () => {
+  const { loop, execute, replay } = makeToolLoop({
+    turnStepLimit: 5,
+    turnCreditLimit: 50,
+    creditBalance: 100_000,
+  });
+  execute.mockImplementation(async () => {
+    loop.p.toolExecutionContext.turnSpend?.join(() => 60);
+    return "the helper's answer";
+  });
+  await loop.run();
+  // Without the helper the same turn goes on to its step limit.
+  expect(execute).toHaveBeenCalledTimes(1);
+  expect(replay.mock.calls.length).toBeLessThan(3);
+  expect(loop.p.ctx.reachedTurnCreditLimit?.used).toBeGreaterThanOrEqual(60);
+});
 
 // Preserve the production replay after the historical broker route was retired.
 const historicalOpenUncensoredGlmFlash = {

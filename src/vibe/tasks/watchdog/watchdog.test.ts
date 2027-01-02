@@ -269,6 +269,27 @@ describe("task watchdog sweep", () => {
     expect(await TaskGuard.taskThreadIds(id, since, tags)).toEqual([threadId]);
   });
 
+  it("ends no chat helper by a credit cap and keeps it out of the day cap", async () => {
+    const id = await insertRunningTask("helper", {
+      startedMinutesAgo: 1,
+      tags: [
+        "detach",
+        "local",
+        `${TASK_WATCHDOG_CONFIG.goalTagPrefix}${TASK_WATCHDOG_CONFIG.chatHelperGoal}`,
+      ],
+    });
+    const before = await TaskGuard.daySpend(new Date());
+    const over = TASK_WATCHDOG_CONFIG.budgetDefaults.perDayCredits + 1;
+    expect(
+      await TaskGuard.afterBilledStep(
+        { taskId: id, threadId: null, kind: SpendKind.MODEL, amount: over },
+        logger,
+      ),
+    ).toEqual({ ok: true });
+    expect(await incidentsFor(id)).toHaveLength(0);
+    expect(await TaskGuard.daySpend(new Date())).toBe(before);
+  });
+
   it("stops a task past its duration cap with a TIMEOUT incident", async () => {
     const limitMin = TASK_WATCHDOG_CONFIG.maxDurationMs.default / MINUTE_MS;
     const taskId = await insertRunningTask("duration", {

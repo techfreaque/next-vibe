@@ -26,6 +26,7 @@
  */
 
 import type { ProjectFolder } from "../agent/ai-stream/providers/native-agent/options/schema";
+import type { TurnSpend } from "../agent/ai-stream/repository/billing/turn-spend";
 import type { ImageGenModelSelection } from "../agent/media/image-generation/models";
 import type { MusicGenModelSelection } from "../agent/media/music-generation/models";
 import type { SttModelSelection } from "../agent/media/speech-to-text/models";
@@ -566,6 +567,8 @@ export interface ToolExecutionContext {
   cronTaskId?: string;
   /** The tool call this execution runs inside; see `isEnclosingTask`. */
   enclosingCall?: EnclosingCall;
+  /** What the turn and its helpers spent, against the person's credit limit. */
+  turnSpend?: TurnSpend;
   /** The run restates what it reads: the model thinks as briefly as it can. */
   conciseThinking?: boolean;
   /**

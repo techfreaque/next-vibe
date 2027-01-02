@@ -119,6 +119,7 @@ export async function admitTurn(
     fixtureScopeId,
     cronTaskId,
     enclosingCall,
+    turnSpend,
     skipUncensoredConsentGate,
     onAccepted,
     backgroundOccurrence,
@@ -623,7 +624,10 @@ export async function admitTurn(
         awaitResult &&
         "budgetCreditsUsed" in relayResult.data
       ) {
-        await onBudgetSettled?.(relayResult.data.budgetCreditsUsed ?? 0);
+        const budget = relayResult.data.budgetCreditsUsed ?? 0;
+        // A helper that ran on a connected instance never joined this loop.
+        turnSpend?.add(budget);
+        await onBudgetSettled?.(budget);
       }
       return relayResult;
     }

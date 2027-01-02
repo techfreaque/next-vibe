@@ -30,6 +30,7 @@ import type { SystemPromptParams } from "../../system-prompt/builder";
 import type { DailyLimit } from "../billing/credit-validator-handler";
 import type { CreateRunMeter, RunMeter } from "../billing/run-meter";
 import type { TokenCounters } from "../billing/token-accumulator";
+import type { TurnSpendSeat } from "../billing/turn-spend";
 import type { DecideCompaction } from "../compacting/notice";
 import type { ProviderFactory } from "../model-choice/infra";
 import type { ReasoningEffort } from "../reasoning-effort";
@@ -173,6 +174,8 @@ export interface StreamLoopState {
   readonly truncatedToolCalls: TruncatedToolCalls;
   /** What the run may spend, spends and is charged. */
   readonly meter?: RunMeter;
+  /** This run's place in the turn's shared credit count. */
+  readonly spendSeat?: TurnSpendSeat;
   /** The model whose wire receipts set the charge, when its route has them. */
   readonly wireBillingModel?: LanguageModel;
   takeWireCharge?(): Promise<OpenUncensoredCharge | null>;

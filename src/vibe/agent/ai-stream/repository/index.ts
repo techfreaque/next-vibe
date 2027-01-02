@@ -335,6 +335,7 @@ export class AiStreamRepository {
       fixtureScopeId,
       cronTaskId,
       enclosingCall,
+      turnSpend,
       conciseThinking,
       onAccepted,
       queuedStart,
@@ -453,6 +454,7 @@ export class AiStreamRepository {
       fixtureScopeId,
       cronTaskId,
       enclosingCall,
+      turnSpend,
       conciseThinking,
       resolvedRelayContext,
       onCreditRefusal: (evidence) => {

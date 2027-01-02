@@ -683,8 +683,12 @@ export class HeadlessRun {
           onThreadCreated,
           parentAbortSignal,
           onBudgetSettled: (credits) => {
-            toolExecutionContext.ownerUsageRun?.addBudgetCredits(credits);
+            // Within a turn the helper counts itself (turnSpend).
+            if (!toolExecutionContext.turnSpend) {
+              toolExecutionContext.ownerUsageRun?.addBudgetCredits(credits);
+            }
           },
+          turnSpend: toolExecutionContext.turnSpend,
           nativeOptions,
           maxToolCalls,
           allowedUnwatched: toolExecutionContext.allowedUnwatched,
