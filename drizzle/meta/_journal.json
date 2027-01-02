@@ -3383,6 +3383,13 @@
       "when": 1798909071181,
       "tag": "20270102165751_timesheet_working_times",
       "breakpoints": true
+    },
+    {
+      "idx": 484,
+      "version": "7",
+      "when": 1798909797443,
+      "tag": "20270102170957_vendor_price_unit",
+      "breakpoints": true
     }
   ]
 }

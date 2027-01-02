@@ -97,6 +97,7 @@ export const translations: typeof enTranslations = {
       description: "Harga pemasok sudah terbaru.",
     },
     widget: {
+      import: "Impor DATANORM",
       add: "Tambah harga pemasok",
       edit: "Ubah",
       archive: "Arsipkan",
@@ -151,6 +152,67 @@ export const translations: typeof enTranslations = {
     create: "Simpan harga",
     save: "Simpan perubahan",
     more: "Kode pemasok, jumlah minimum, dan tanggal",
+  },
+  datanorm: {
+    title: "Impor katalog DATANORM",
+    titleShort: "DATANORM",
+    description:
+      "Masukkan artikel, harga, dan kelompok barang dari pemasok grosir Anda. Anda melihat perubahannya sebelum disimpan.",
+    enter: "Impor",
+    entered: "Diimpor",
+    version: "Versi DATANORM",
+    articles: "Artikel",
+    changeNew: "Baru",
+    changePrice: "Harga baru",
+    changeSame: "Tidak berubah",
+    changeArchived: "Diarsipkan",
+    tiers: "Harga bertingkat",
+    categories: "Kelompok barang",
+    unknown: "Artikel tak dikenal",
+    withoutPrice: "Tanpa harga",
+    withoutListPrice: "Tanpa harga daftar",
+    withoutDiscount: "Tanpa diskon",
+    missingGroups: "Grup diskon tanpa diskon",
+    unreadable: "Baris tak terbaca",
+    choose: "Pilih berkas",
+    other: "Pilih berkas lain",
+    done: "Katalog sudah diimpor.",
+    show: "Lihat harga pemasok",
+    summary: "Hasil",
+    check: "Yang akan berubah",
+    nothing: "Tidak ada yang berubah.",
+    noteDiscount:
+      "{{count}} artikel punya harga daftar tanpa diskon (grup: {{groups}}). Artikel baru disimpan dengan harga daftar. Tambahkan berkas .RAB untuk mendapat harga Anda.",
+    noteListPrice:
+      "{{count}} artikel baru tanpa harga daftar. Harga jualnya 0 sampai Anda mengisinya.",
+    notePrice: "{{count}} artikel baru tanpa harga dilewati.",
+    noteUnknown:
+      "{{count}} baris harga milik artikel yang belum dikirim pemasok ini. Impor DATANORM.001 dulu.",
+    noteUnreadable: "{{count}} baris tak terbaca dilewati: {{lines}}",
+    noteKept: "Nama dan harga jual produk yang sudah ada tidak berubah.",
+    unit: "Satuan",
+    listPrice: "Harga daftar",
+    yourPrice: "Harga Anda",
+    change: "Perubahan",
+    more: "Ditampilkan {{count}} artikel pertama.",
+    import: "Impor sekarang",
+    entering: "Mengimpor…",
+    files: {
+      label: "Berkas DATANORM",
+      description:
+        "Berkas dari grosir: DATANORM.001 dan, jika ada, .RAB, .WRG, serta DATPREIS. Pilih semuanya sekaligus.",
+    },
+    success: {
+      title: "Berkas terbaca",
+      description: "Hasilnya menunjukkan apa yang berubah.",
+    },
+    errors: {
+      tooLarge:
+        "Berkas terlalu besar atau terlalu banyak. Impor lebih sedikit sekaligus.",
+      notDatanorm: "Ini bukan berkas DATANORM 4 atau 5.",
+      noArticles: "Berkas tidak berisi artikel atau harga.",
+      tooMany: "Lebih dari {{max}} artikel. Impor katalog secara bertahap.",
+    },
   },
   errors: {
     validation: {

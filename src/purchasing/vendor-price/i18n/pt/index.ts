@@ -100,6 +100,7 @@ export const translations: typeof enTranslations = {
       description: "Os preços dos fornecedores estão atualizados.",
     },
     widget: {
+      import: "Importar DATANORM",
       add: "Adicionar preço",
       edit: "Editar",
       archive: "Arquivar",
@@ -155,6 +156,67 @@ export const translations: typeof enTranslations = {
     create: "Salvar preço",
     save: "Salvar alterações",
     more: "Código do fornecedor, quantidade mínima e datas",
+  },
+  datanorm: {
+    title: "Importar um catálogo DATANORM",
+    titleShort: "DATANORM",
+    description:
+      "Carregue artigos, preços e grupos do seu grossista. Vê o que muda antes de guardar.",
+    enter: "Importar",
+    entered: "Importado",
+    version: "Versão DATANORM",
+    articles: "Artigos",
+    changeNew: "Novos",
+    changePrice: "Preço novo",
+    changeSame: "Sem alterações",
+    changeArchived: "Arquivados",
+    tiers: "Preços por quantidade",
+    categories: "Grupos de artigos",
+    unknown: "Artigos desconhecidos",
+    withoutPrice: "Sem preço",
+    withoutListPrice: "Sem preço de tabela",
+    withoutDiscount: "Sem desconto",
+    missingGroups: "Grupos sem desconto",
+    unreadable: "Linhas ilegíveis",
+    choose: "Escolher ficheiros",
+    other: "Escolher outros ficheiros",
+    done: "O catálogo foi importado.",
+    show: "Ver preços do fornecedor",
+    summary: "Resultado",
+    check: "O que vai mudar",
+    nothing: "Nada muda.",
+    noteDiscount:
+      "{{count}} artigos têm preço de tabela mas nenhum desconto (grupos: {{groups}}). Os novos são guardados ao preço de tabela. Junte o ficheiro .RAB para obter o seu preço.",
+    noteListPrice:
+      "{{count}} artigos novos sem preço de tabela. O preço de venda fica 0 até o definir.",
+    notePrice: "{{count}} artigos novos sem preço ficam de fora.",
+    noteUnknown:
+      "{{count}} linhas de preço são de artigos que este fornecedor ainda não enviou. Importe primeiro o DATANORM.001.",
+    noteUnreadable: "{{count}} linhas ilegíveis são ignoradas: {{lines}}",
+    noteKept: "Os nomes e preços de venda dos produtos existentes mantêm-se.",
+    unit: "Unidade",
+    listPrice: "Preço de tabela",
+    yourPrice: "O seu preço",
+    change: "Alteração",
+    more: "São mostrados os primeiros {{count}} artigos.",
+    import: "Importar agora",
+    entering: "A importar…",
+    files: {
+      label: "Ficheiros DATANORM",
+      description:
+        "Os ficheiros do grossista: DATANORM.001 e, se os tiver, .RAB, .WRG e DATPREIS. Escolha todos de uma vez.",
+    },
+    success: {
+      title: "Ficheiros lidos",
+      description: "O resultado mostra o que mudou.",
+    },
+    errors: {
+      tooLarge:
+        "Os ficheiros são demasiado grandes ou muitos. Importe menos de cada vez.",
+      notDatanorm: "Não são ficheiros DATANORM 4 ou 5.",
+      noArticles: "Os ficheiros não têm artigos nem preços.",
+      tooMany: "Mais de {{max}} artigos. Importe o catálogo em partes.",
+    },
   },
   errors: {
     validation: {

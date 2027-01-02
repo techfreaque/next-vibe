@@ -101,6 +101,7 @@ export const translations: typeof enTranslations = {
       description: "Die Lieferantenpreise sind aktuell.",
     },
     widget: {
+      import: "DATANORM importieren",
       add: "Lieferantenpreis hinzufügen",
       edit: "Bearbeiten",
       archive: "Archivieren",
@@ -156,6 +157,71 @@ export const translations: typeof enTranslations = {
     create: "Preis speichern",
     save: "Änderungen speichern",
     more: "Artikelnummer, Mindestmenge und Gültigkeit",
+  },
+  datanorm: {
+    title: "DATANORM-Katalog importieren",
+    titleShort: "DATANORM",
+    description:
+      "Übernehmen Sie Artikel, Preise und Warengruppen Ihres Großhändlers. Sie sehen vorher, was sich ändert.",
+    enter: "Importieren",
+    entered: "Importiert",
+    version: "DATANORM-Version",
+    articles: "Artikel",
+    changeNew: "Neu",
+    changePrice: "Neuer Preis",
+    changeSame: "Unverändert",
+    changeArchived: "Archiviert",
+    tiers: "Staffelpreise",
+    categories: "Warengruppen",
+    unknown: "Unbekannte Artikel",
+    withoutPrice: "Ohne Preis",
+    withoutListPrice: "Ohne Listenpreis",
+    withoutDiscount: "Ohne Rabatt",
+    missingGroups: "Rabattgruppen ohne Rabatt",
+    unreadable: "Unlesbare Zeilen",
+    choose: "Dateien wählen",
+    other: "Andere Dateien wählen",
+    done: "Der Katalog ist importiert.",
+    show: "Lieferantenpreise ansehen",
+    summary: "Ergebnis",
+    check: "Das ändert sich",
+    nothing: "Es ändert sich nichts.",
+    noteDiscount:
+      "{{count}} Artikel haben einen Listenpreis, aber keinen Rabatt (Gruppen: {{groups}}). Neue werden zum Listenpreis gespeichert. Mit der .RAB-Datei erhalten Sie Ihren Einkaufspreis.",
+    noteListPrice:
+      "{{count}} neue Artikel haben keinen Listenpreis. Ihr Verkaufspreis bleibt 0, bis Sie ihn eintragen.",
+    notePrice:
+      "{{count}} neue Artikel haben keinen Preis und werden ausgelassen.",
+    noteUnknown:
+      "{{count}} Preiszeilen gehören zu Artikeln, die dieser Lieferant noch nicht geschickt hat. Importieren Sie zuerst DATANORM.001.",
+    noteUnreadable:
+      "{{count}} Zeilen sind nicht lesbar und werden ausgelassen: {{lines}}",
+    noteKept:
+      "Namen und Verkaufspreise vorhandener Produkte bleiben, wie sie sind.",
+    unit: "Einheit",
+    listPrice: "Listenpreis",
+    yourPrice: "Ihr Preis",
+    change: "Änderung",
+    more: "Angezeigt werden die ersten {{count}} Artikel.",
+    import: "Jetzt importieren",
+    entering: "Wird importiert…",
+    files: {
+      label: "DATANORM-Dateien",
+      description:
+        "Die Dateien vom Großhandel: DATANORM.001 und, falls vorhanden, .RAB, .WRG und DATPREIS. Wählen Sie alle zusammen aus.",
+    },
+    success: {
+      title: "Dateien gelesen",
+      description: "Das Ergebnis zeigt, was sich geändert hat.",
+    },
+    errors: {
+      tooLarge:
+        "Die Dateien sind zu groß oder zu viele. Importieren Sie weniger auf einmal.",
+      notDatanorm: "Das sind keine DATANORM-4- oder -5-Dateien.",
+      noArticles: "Die Dateien enthalten weder Artikel noch Preise.",
+      tooMany:
+        "Mehr als {{max}} Artikel. Importieren Sie den Katalog in Teilen.",
+    },
   },
   errors: {
     validation: {

@@ -20,6 +20,7 @@ export function FileDropArea({
   error,
   disabled,
   onFile,
+  onFiles,
 }: {
   accept: string;
   compact?: boolean;
@@ -29,11 +30,20 @@ export function FileDropArea({
   fileName?: string;
   error?: string;
   disabled?: boolean;
-  onFile: (file: File | undefined) => void;
+  onFile?: (file: File | undefined) => void;
+  /** For documents that come as several files: takes them all. */
+  onFiles?: (files: File[]) => void;
 }): JSX.Element {
   const input = useRef<InputRefObject>(null);
   const [over, setOver] = useState(false);
   const Icon = fileName ? FileText : Upload;
+  const take = (files: FileList | null | undefined): void => {
+    if (onFiles) {
+      onFiles([...(files ?? [])]);
+    } else {
+      onFile?.(files?.[0]);
+    }
+  };
   return (
     <Div
       className={cn(
@@ -57,7 +67,7 @@ export function FileDropArea({
         event.preventDefault();
         setOver(false);
         if (!disabled) {
-          onFile(event.dataTransfer.files[0]);
+          take(event.dataTransfer.files);
         }
       }}
     >
@@ -78,11 +88,12 @@ export function FileDropArea({
         ref={input}
         type="file"
         accept={accept}
+        multiple={Boolean(onFiles)}
         aria-label={chooseLabel}
         className="hidden"
         disabled={disabled}
         onChange={(event) => {
-          onFile(event.target.files?.[0]);
+          take(event.target.files);
           if (input.current) {
             input.current.value = "";
           }

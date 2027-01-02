@@ -99,6 +99,7 @@ export const translations: typeof enTranslations = {
       description: "Ceny dodávateľov sú aktuálne.",
     },
     widget: {
+      import: "Importovať DATANORM",
       add: "Pridať cenu dodávateľa",
       edit: "Upraviť",
       archive: "Archivovať",
@@ -154,6 +155,67 @@ export const translations: typeof enTranslations = {
     create: "Uložiť cenu",
     save: "Uložiť zmeny",
     more: "Kód dodávateľa, minimálne množstvo a dátumy",
+  },
+  datanorm: {
+    title: "Import katalógu DATANORM",
+    titleShort: "DATANORM",
+    description:
+      "Načítajte artikle, ceny a tovarové skupiny od veľkoobchodu. Pred uložením vidíte, čo sa zmení.",
+    enter: "Importovať",
+    entered: "Importované",
+    version: "Verzia DATANORM",
+    articles: "Artikle",
+    changeNew: "Nové",
+    changePrice: "Nová cena",
+    changeSame: "Bez zmeny",
+    changeArchived: "Archivované",
+    tiers: "Množstevné ceny",
+    categories: "Tovarové skupiny",
+    unknown: "Neznáme artikle",
+    withoutPrice: "Bez ceny",
+    withoutListPrice: "Bez cenníkovej ceny",
+    withoutDiscount: "Bez zľavy",
+    missingGroups: "Zľavové skupiny bez zľavy",
+    unreadable: "Nečitateľné riadky",
+    choose: "Vybrať súbory",
+    other: "Vybrať iné súbory",
+    done: "Katalóg je importovaný.",
+    show: "Zobraziť ceny dodávateľa",
+    summary: "Výsledok",
+    check: "Čo sa zmení",
+    nothing: "Nič sa nemení.",
+    noteDiscount:
+      "Artikle s cenníkovou cenou bez zľavy: {{count}} (skupiny: {{groups}}). Nové sa uložia za cenníkovú cenu. Pridajte súbor .RAB a získate svoju cenu.",
+    noteListPrice:
+      "Nové artikle bez cenníkovej ceny: {{count}}. Predajná cena ostáva 0, kým ju nezadáte.",
+    notePrice: "Nové artikle bez ceny sa vynechajú: {{count}}.",
+    noteUnknown:
+      "Cenové riadky k artiklom, ktoré tento dodávateľ ešte neposlal: {{count}}. Najprv importujte DATANORM.001.",
+    noteUnreadable: "Nečitateľné riadky sa vynechajú: {{count}} ({{lines}})",
+    noteKept: "Názvy a predajné ceny existujúcich produktov sa nemenia.",
+    unit: "Jednotka",
+    listPrice: "Cenníková cena",
+    yourPrice: "Vaša cena",
+    change: "Zmena",
+    more: "Zobrazené sú prvé artikle: {{count}}.",
+    import: "Importovať teraz",
+    entering: "Importuje sa…",
+    files: {
+      label: "Súbory DATANORM",
+      description:
+        "Súbory z veľkoobchodu: DATANORM.001 a ak ich máte, .RAB, .WRG a DATPREIS. Vyberte ich všetky naraz.",
+    },
+    success: {
+      title: "Súbory prečítané",
+      description: "Výsledok ukazuje, čo sa zmenilo.",
+    },
+    errors: {
+      tooLarge:
+        "Súbory sú príliš veľké alebo ich je priveľa. Importujte ich menej naraz.",
+      notDatanorm: "Toto nie sú súbory DATANORM 4 ani 5.",
+      noArticles: "Súbory neobsahujú artikle ani ceny.",
+      tooMany: "Viac ako {{max}} artiklov. Importujte katalóg po častiach.",
+    },
   },
   errors: {
     validation: {

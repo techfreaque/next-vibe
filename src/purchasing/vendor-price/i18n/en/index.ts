@@ -96,6 +96,7 @@ export const translations = {
       description: "The supplier prices are up to date.",
     },
     widget: {
+      import: "Import DATANORM",
       add: "Add supplier price",
       edit: "Edit",
       archive: "Archive",
@@ -150,6 +151,68 @@ export const translations = {
     create: "Save price",
     save: "Save changes",
     more: "Supplier's code, minimum quantity and dates",
+  },
+  datanorm: {
+    title: "Import a DATANORM catalogue",
+    titleShort: "DATANORM",
+    description:
+      "Bring in your wholesaler's articles, prices and product groups. You see what will change before anything is saved.",
+    enter: "Import",
+    entered: "Imported",
+    version: "DATANORM version",
+    articles: "Articles",
+    changeNew: "New",
+    changePrice: "New price",
+    changeSame: "Unchanged",
+    changeArchived: "Archived",
+    tiers: "Graduated prices",
+    categories: "Product groups",
+    unknown: "Unknown articles",
+    withoutPrice: "Without price",
+    withoutListPrice: "Without list price",
+    withoutDiscount: "Without discount",
+    missingGroups: "Discount groups without a discount",
+    unreadable: "Unreadable lines",
+    choose: "Choose files",
+    other: "Choose other files",
+    done: "The catalogue is imported.",
+    show: "Show supplier prices",
+    summary: "Result",
+    check: "What will change",
+    nothing: "Nothing changes.",
+    noteDiscount:
+      "{{count}} articles have a list price but no discount (groups: {{groups}}). New ones are saved at the list price. Add the .RAB file to get your price.",
+    noteListPrice:
+      "{{count}} new articles have no list price. Their sale price stays 0 until you set it.",
+    notePrice: "{{count}} new articles have no price and are left out.",
+    noteUnknown:
+      "{{count}} price lines belong to articles this supplier has not sent yet. Import DATANORM.001 first.",
+    noteUnreadable:
+      "{{count}} lines could not be read and are left out: {{lines}}",
+    noteKept:
+      "Names and sale prices of products you already have stay as they are.",
+    unit: "Unit",
+    listPrice: "List price",
+    yourPrice: "Your price",
+    change: "Change",
+    more: "The first {{count}} articles are shown.",
+    import: "Import now",
+    entering: "Importing…",
+    files: {
+      label: "DATANORM files",
+      description:
+        "The wholesaler's files: DATANORM.001 and, if you have them, .RAB, .WRG and DATPREIS. Choose them all at once.",
+    },
+    success: {
+      title: "Files read",
+      description: "The result shows what changed.",
+    },
+    errors: {
+      tooLarge: "The files are too large or too many. Import fewer at once.",
+      notDatanorm: "These are not DATANORM 4 or 5 files.",
+      noArticles: "The files hold no articles or prices.",
+      tooMany: "More than {{max}} articles. Import the catalogue in parts.",
+    },
   },
   errors: {
     validation: {

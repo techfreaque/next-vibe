@@ -71,15 +71,28 @@ export function VendorPriceCollectionControls({
   const locale = useWidgetLocale();
   const interactive = useWidgetIsInteractive();
   const create = useCreateVendorPrice();
+  const navigation = useWidgetNavigation();
+  const openImport = (): void => {
+    void import("../import/definition").then(({ default: endpoint }) =>
+      navigation.push(endpoint.POST, {
+        data: { companyId: data?.selectedCompanyId ?? undefined },
+      }),
+    );
+  };
   return (
     <CollectionSlots
       buttons={
         interactive && data?.canWrite === true ? (
-          <ControlPanelNewButton
-            locale={locale}
-            label={t("list.widget.add")}
-            onClick={create}
-          />
+          <>
+            <Button type="button" variant="outline" onClick={openImport}>
+              {t("list.widget.import")}
+            </Button>
+            <ControlPanelNewButton
+              locale={locale}
+              label={t("list.widget.add")}
+              onClick={create}
+            />
+          </>
         ) : undefined
       }
     >

@@ -228,6 +228,11 @@ export const purchasingVendorPrices = pgTable(
     vendorProductName: text("vendor_product_name"),
     currency: text("currency").notNull().default("EUR"),
     price: numericNumber("price").notNull(),
+    /**
+     * For how many units the vendor quotes the item; `price` is for one. A
+     * later price file gives its amounts for that many.
+     */
+    priceUnit: integer("price_unit").notNull().default(1),
     minQuantity: numericNumber("min_quantity").notNull().default(1),
     leadTimeDays: integer("lead_time_days").notNull().default(0),
     /** The vendor replenishment orders from when several are listed. */

@@ -1,0 +1,1 @@
+ALTER TABLE "purchasing_vendor_prices" ADD COLUMN "price_unit" integer DEFAULT 1 NOT NULL;
