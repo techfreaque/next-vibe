@@ -26,11 +26,11 @@ export const translations: typeof enTranslations = {
         },
         second: {
           title: "Dann die Stunden",
-          text: "Mehmet und Tim tragen sie bei Autohaus Lindner am Handy ein. Was noch nicht berechnet ist, bleibt stehen.",
+          text: "Mehmet und Tim tragen sie bei Autohaus Lindner am Handy ein. Nicht berechnete Stunden bleiben sichtbar, bis sie auf einer Rechnung stehen.",
         },
         third: {
           title: "Am Ende die Rechnung",
-          text: "Die für Autohaus Lindner entsteht aus dem Auftrag oder aus den Stunden. Kommt das Geld, ordnen Sie es hier zu.",
+          text: "Die Rechnung an Autohaus Lindner entsteht aus dem Auftrag oder aus den Stunden. Kommt das Geld, ordnen Sie es hier zu.",
         },
       },
       know: {
@@ -44,7 +44,7 @@ export const translations: typeof enTranslations = {
         },
         missing: {
           title: "Das geht noch nicht",
-          text: "GAEB-Dateien und die Kataloge vom Großhandel (DATANORM) liest das Programm nicht ein. Ein Aufmaß und eine Plantafel für die Woche gibt es auch nicht. Brauchen Sie etwas davon, schreiben Sie es in die Anfrage.",
+          text: "GAEB-Dateien und die Kataloge vom Großhandel (DATANORM) liest das Programm nicht ein. Ein Aufmaß und eine Plantafel für die Woche gibt es auch nicht. Stunden tragen Ihre Leute als Summe pro Tag ein, ohne Beginn, Ende und Pausen. Brauchen Sie etwas davon, schreiben Sie es in die Anfrage.",
         },
       },
       sentence:

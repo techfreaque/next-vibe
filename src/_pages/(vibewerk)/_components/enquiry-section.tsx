@@ -53,7 +53,7 @@ export function EnquirySection({
       </Div>
       <Div
         id={CONTACT_ID}
-        className="scroll-mt-20 lg:scroll-mt-36 xl:scroll-mt-44 rounded-2xl bg-card p-5 text-foreground sm:p-8"
+        className="scroll-mt-20 lg:scroll-mt-36 lg:self-start xl:scroll-mt-44 rounded-2xl bg-card p-5 text-foreground sm:p-8"
       >
         <EnquiryForm locale={locale} />
       </Div>

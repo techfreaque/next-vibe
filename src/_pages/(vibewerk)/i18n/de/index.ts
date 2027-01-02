@@ -26,7 +26,7 @@ export const translations: typeof enTranslations = {
     terms: "Monatlich kündbar. Open Source.",
   },
   program: {
-    try: "Klicken Sie eine App an.",
+    try: "Wählen Sie eine App.",
     back: "Alle Apps",
     more: "Mehr zu dieser App",
   },
@@ -90,7 +90,7 @@ export const translations: typeof enTranslations = {
     note: "Beispiel mit Musterdaten",
     scheduleQuestion: "Was erledigst du jeden Tag, ohne dass jemand fragt?",
     scheduleAnswer:
-      "Jeden Morgen um 7 Uhr gehe ich Ihre offenen Aufgaben durch. Der letzte Lauf war fehlerfrei.",
+      "Jeden Morgen um 7 Uhr gehe ich Ihre offenen Aufgaben durch. Heute Morgen hat alles geklappt.",
     schedule: "Offene Aufgaben am Morgen",
     contractQuestion: "Bis wann können wir das Telefon kündigen?",
     contractAnswer: "Bis zum {{date}}. Danach verlängert sich der Vertrag.",
@@ -252,7 +252,7 @@ export const translations: typeof enTranslations = {
       datev: {
         title: "DATEV",
         state: "Ja",
-        text: "Die Konten nach SKR03 oder SKR04 sind da. Ihr Steuerbüro bekommt Buchungen, Kunden, Lieferanten und Belege als Dateien im DATEV-Format. Seine Abschlussbuchungen lesen Sie wieder ein. Testen Sie die erste Übergabe gemeinsam.",
+        text: "Die Konten nach SKR03 oder SKR04 sind da. Ihr Steuerbüro bekommt Buchungen, Kunden, Lieferanten und Belege als Dateien im DATEV-Format. Die Abschlussbuchungen importieren Sie danach wieder. Prüfen Sie die erste Übergabe zusammen mit Ihrem Steuerbüro.",
       },
       elster: {
         title: "ELSTER",
@@ -262,7 +262,7 @@ export const translations: typeof enTranslations = {
       gobd: {
         title: "GoBD",
         state: "Zum Teil",
-        text: "Rechnungsnummern laufen fortlaufend. Eine ausgestellte Rechnung ändert niemand mehr, sie wird storniert. Für die Betriebsprüfung geben Sie ein ganzes Jahr als Dateien heraus, dazu gibt es einen Entwurf der Verfahrensdokumentation. Ein Prüfzertifikat haben wir nicht.",
+        text: "Rechnungen werden fortlaufend nummeriert. Eine ausgestellte Rechnung ändert niemand mehr, sie wird storniert. Für die Betriebsprüfung exportieren Sie ein ganzes Jahr als Dateien, dazu gibt es einen Entwurf der Verfahrensdokumentation. Ein Prüfzertifikat haben wir nicht.",
       },
       move: {
         title: "Umzug Ihrer Daten",
@@ -276,7 +276,7 @@ export const translations: typeof enTranslations = {
     label: "Beispiele aus vier Berufen",
     builds: "Das baut die KI daraus",
     own: "Eigenen Wunsch beschreiben",
-    how: "Die KI baut die App, und Sie probieren sie aus. Die Zeit dafür geht von den {{hours}} Stunden ab, die im Start enthalten sind. Jede weitere kostet {{price}}, und nur, wenn Sie sie beauftragen.",
+    how: "Die KI baut die App, und Sie probieren sie aus. Die Zeit dafür geht von den {{hours}} Stunden ab, die in der Einrichtung enthalten sind. Jede weitere kostet {{price}} und fällt nur an, wenn Sie sie beauftragen.",
   },
   cost: {
     title: "Ein Preis.\nEgal, wie viele Sie\u00a0sind.",
@@ -404,12 +404,12 @@ export const translations: typeof enTranslations = {
   },
   missing: {
     metaTitle: "Seite nicht gefunden",
-    title: "Hier ist nichts.\nDort schon.",
-    text: "Diese Seite gibt es nicht oder nicht mehr. Alle Apps und die Preise finden Sie hier:",
+    title: "Diese Seite\ngibt es nicht.",
+    text: "Vielleicht ist sie umgezogen. Alle Apps und die Preise finden Sie hier:",
   },
   imprint: {
     title: "Impressum",
-    description: "Anbieterkennzeichnung von {{name}}.",
+    description: "Wer {{name}} betreibt und wie Sie uns erreichen.",
     provider: "Anbieter",
     contact: "Kontakt",
     responsible: "Verantwortlich für den Inhalt",

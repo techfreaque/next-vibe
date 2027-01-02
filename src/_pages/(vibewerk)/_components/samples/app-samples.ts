@@ -448,13 +448,14 @@ function employees(
   count?: number,
 ): AppSamples["employees"] {
   const { FULL_TIME, PART_TIME } = EmploymentType;
+  // The first three are the ones who are away below.
   const rows = (
     [
       ["lang", "office", "office", PART_TIME, 8, "04-01"],
-      ["weber", "electrician", "site", FULL_TIME, 11, "09-01"],
-      ["aydin", "foreman", "site", FULL_TIME, 15, "03-01"],
       ["vogt", "electrician", "site", FULL_TIME, 6, "08-01"],
       ["hofer", "apprentice", "site", FULL_TIME, 2, "09-01"],
+      ["weber", "electrician", "site", FULL_TIME, 11, "09-01"],
+      ["aydin", "foreman", "site", FULL_TIME, 15, "03-01"],
     ] as const
   ).slice(0, count);
   return {

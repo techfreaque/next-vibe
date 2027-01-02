@@ -28,7 +28,7 @@ export const translations = {
         },
         third: {
           title: "Finally the invoice",
-          text: "The one for Autohaus Lindner comes from the order or from the hours. When the money arrives, you match it here.",
+          text: "The invoice to Autohaus Lindner comes from the order or from the hours. When the money arrives, you match it here.",
         },
       },
       know: {
@@ -42,7 +42,7 @@ export const translations = {
         },
         missing: {
           title: "What it cannot do yet",
-          text: "It does not read GAEB files or wholesale catalogues (DATANORM). There is no site measurement and no weekly planning board either. If you need one of them, say so in your enquiry.",
+          text: "It does not read GAEB files or wholesale catalogues (DATANORM). There is no site measurement and no weekly planning board either. Your people enter their hours as a total per day, without start, end and breaks. If you need one of them, say so in your enquiry.",
         },
       },
       sentence:

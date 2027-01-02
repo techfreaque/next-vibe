@@ -88,7 +88,7 @@ export const translations = {
     note: "Example with sample data",
     scheduleQuestion: "What do you do every day without being asked?",
     scheduleAnswer:
-      "Every morning at 7 I go through your open tasks. The last run had no errors.",
+      "Every morning at 7 I go through your open tasks. This morning everything worked.",
     schedule: "Open tasks in the morning",
     contractQuestion: "By when can we cancel the phone contract?",
     contractAnswer: "By {{date}}. After that the contract renews.",
@@ -252,7 +252,7 @@ export const translations = {
       datev: {
         title: "DATEV",
         state: "Yes",
-        text: "The SKR03 and SKR04 charts of accounts are in. Your accountant gets entries, customers, suppliers and documents as files in DATEV format. You read their closing entries back in. Test the first handover together.",
+        text: "The SKR03 and SKR04 charts of accounts are in. Your accountant gets entries, customers, suppliers and documents as files in DATEV format. You import their closing entries afterwards. Check the first handover with your accountant.",
       },
       elster: {
         title: "ELSTER",
@@ -276,7 +276,7 @@ export const translations = {
     label: "Examples from four fields",
     builds: "The AI turns it into",
     own: "Describe your own",
-    how: "The AI builds the app, and you try it out. The time for it comes off the {{hours}} hours included at the start. Each further hour is {{price}}, and only if you order it.",
+    how: "The AI builds the app, and you try it out. The time for it comes off the {{hours}} hours included in the setup. Each further hour is {{price}}, and only if you order it.",
   },
   cost: {
     title: "One price.\nHowever many you are.",
@@ -403,12 +403,12 @@ export const translations = {
   },
   missing: {
     metaTitle: "Page not found",
-    title: "Nothing here.\nPlenty over there.",
+    title: "This page\ndoes not exist.",
     text: "This page does not exist, or no longer does. You find all apps and the prices here:",
   },
   imprint: {
     title: "Legal notice",
-    description: "Provider details of {{name}}.",
+    description: "Who runs {{name}} and how to reach us.",
     provider: "Provider",
     contact: "Contact",
     responsible: "Responsible for the content",

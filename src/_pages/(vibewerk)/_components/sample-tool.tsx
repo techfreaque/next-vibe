@@ -294,7 +294,8 @@ export function SampleTool({
               system: t("tools.weakness.entries.first.system"),
               severity: Severity.HIGH,
               what: t("tools.weakness.entries.first.what"),
-              due: day(3),
+              // The day its task is due on the same page.
+              due: day(4),
             },
             {
               system: t("tools.weakness.entries.second.system"),
