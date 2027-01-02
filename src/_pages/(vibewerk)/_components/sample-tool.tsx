@@ -21,9 +21,10 @@ import { useForm } from "react-hook-form";
 import { STORY_DEMO_VISITOR } from "@/_pages/_components/samples/demo-visitor";
 
 import { scopedTranslation } from "../i18n";
-import type { Field } from "./fields";
+import type { Example } from "./fields";
 import { sampleTools, Severity } from "./sample-tools";
 import { type SampleCalendar, sampleCalendar } from "./samples/calendar";
+import { companyTexts } from "./samples/company-texts";
 import { scopedTranslation as samplesTranslation } from "./samples/i18n";
 import { samplePlace } from "./samples/place";
 
@@ -136,19 +137,12 @@ function Tool<TEndpoint extends CreateApiEndpointAny>({
   );
 }
 
-const TOOL_OF_FIELD = {
-  trade: sampleTools.siteReport,
-  townHall: sampleTools.keys,
-  office: sampleTools.matter,
-  security: sampleTools.weakness,
-} as const satisfies Record<Field, CreateApiEndpointAny>;
-
-/** Name and icon of the app that answers the sentence of a field. */
+/** Name and icon of the app that answers a sentence. */
 export function sampleToolOf(
   locale: CountryLanguage,
-  field: Field,
+  example: Example,
 ): { name: string; icon: IconKey } {
-  const { title, icon } = TOOL_OF_FIELD[field];
+  const { title, icon } = sampleTools[example];
   return { name: scopedTranslation.scopedT(locale).t(title), icon };
 }
 
@@ -164,14 +158,14 @@ function useVisitorCalendar(): SampleCalendar | undefined {
   return useMemo(() => (inBrowser ? sampleCalendar() : undefined), [inBrowser]);
 }
 
-/** The tool that answers the sentence of a field. */
+/** The tool that answers a sentence. */
 export function SampleTool({
   locale,
-  field,
+  example,
   shown,
 }: {
   locale: CountryLanguage;
-  field: Field;
+  example: Example;
   shown: ShownFields;
 }): JSX.Element {
   const { t } = scopedTranslation.scopedT(locale);
@@ -191,8 +185,8 @@ export function SampleTool({
     value && inWords.format(new Date(value));
   const calendar = useVisitorCalendar();
   const day = (offset: number): string => calendar?.day(offset) ?? "";
-  switch (field) {
-    case "townHall":
+  switch (example) {
+    case "keys":
       return (
         <Tool
           locale={locale}
@@ -230,7 +224,7 @@ export function SampleTool({
           })}
         />
       );
-    case "trade":
+    case "siteReport":
       return (
         <Tool
           locale={locale}
@@ -268,45 +262,81 @@ export function SampleTool({
           })}
         />
       );
-    case "office":
+    case "calls": {
+      const officeT = companyTexts("office", locale);
       return (
         <Tool
           locale={locale}
           shown={shown}
-          endpoint={sampleTools.matter}
-          listTitle={t("tools.matter.list")}
+          endpoint={sampleTools.calls}
+          listTitle={t("tools.calls.list")}
           draft={{
-            client: samplesT("names.lindner"),
-            opponent: samplesT("names.tyres"),
-            area: t("tools.matter.sample.area"),
-            limitation: calendar?.yearsAgo(-1, "12-31") ?? "",
+            caller: samplesT("names.lindner"),
+            about: t("tools.calls.sample.about"),
+            who: officeT("names.vogt"),
+            due: day(1),
           }}
-          empty={{ client: "", opponent: "", area: "", limitation: "" }}
+          empty={{ caller: "", about: "", who: "", due: "" }}
           entries={[
             {
-              client: samplesT("names.huber"),
-              opponent: samplesT("names.builder"),
-              area: t("tools.matter.entries.first.area"),
-              limitation: day(77),
+              caller: samplesT("names.huber"),
+              about: t("tools.calls.entries.first.about"),
+              who: officeT("names.lang"),
+              due: day(0),
             },
             {
-              client: samplesT("names.berger"),
-              opponent: samplesT("names.landlord"),
-              area: t("tools.matter.entries.second.area"),
-              limitation: calendar?.monthEnd(5) ?? "",
+              caller: samplesT("names.berger"),
+              about: t("tools.calls.entries.second.about"),
+              who: officeT("names.hofer"),
+              due: day(1),
             },
           ]}
-          describe={({ client, opponent, area, limitation }) => ({
-            title: client,
+          describe={({ caller, about, who, due }) => ({
+            title: caller,
             facts: [
-              t("tools.matter.against", { name: opponent }),
-              area,
-              t("tools.matter.expires", { date: date(limitation) }),
+              about,
+              t("tools.calls.returns", { name: who }),
+              t("tools.calls.until", { date: date(due) }),
             ],
           })}
         />
       );
-    case "security":
+    }
+    case "snags":
+      return (
+        <Tool
+          locale={locale}
+          shown={shown}
+          endpoint={sampleTools.snags}
+          listTitle={t("tools.snags.list")}
+          draft={{
+            room: t("tools.snags.sample.room"),
+            what: t("tools.snags.sample.what"),
+            who: samplesT("names.vogt"),
+            due: day(4),
+          }}
+          empty={{ room: "", what: "", who: "", due: "" }}
+          entries={[
+            {
+              room: t("tools.snags.entries.first.room"),
+              what: t("tools.snags.entries.first.what"),
+              who: samplesT("names.hofer"),
+              due: day(1),
+            },
+            {
+              room: t("tools.snags.entries.second.room"),
+              what: t("tools.snags.entries.second.what"),
+              who: samplesT("names.aydin"),
+              due: day(3),
+            },
+          ]}
+          describe={({ room, what, who, due }) => ({
+            title: what,
+            facts: [room, who, t("tools.snags.until", { date: date(due) })],
+          })}
+        />
+      );
+    case "weakness":
       return (
         <Tool
           locale={locale}

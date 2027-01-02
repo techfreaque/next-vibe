@@ -74,21 +74,7 @@ export function TanstackPage({ locale, apps }: AppsPageData): JSX.Element {
             <Headline size="section" className="mb-7 text-center xl:mb-12">
               {t(`jobs.names.${group.job}`)}
             </Headline>
-            <AppRow
-              locale={locale}
-              apps={group.apps}
-              more={
-                group.job === "people"
-                  ? {
-                      href: `/${locale}/${APPS_PATH}/projects`,
-                      of: "projects",
-                      icon: "clock",
-                      name: appsT("hours.name"),
-                      question: appsT("hours.question"),
-                    }
-                  : undefined
-              }
-            />
+            <AppRow locale={locale} apps={group.apps} />
           </Band>
         ))}
         <EnquirySection locale={locale} />

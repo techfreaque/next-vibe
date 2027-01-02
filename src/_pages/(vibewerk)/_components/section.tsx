@@ -71,6 +71,9 @@ export function Lead({
   );
 }
 
+/** The page keeps 4 or 5 rem free above a target. The menu is 4 rem high. */
+const LANDING = "md:-scroll-mt-4";
+
 /** A part of a page, as wide as the page, on its own ground. */
 export function Band({
   id,
@@ -84,7 +87,7 @@ export function Band({
   children: ReactNode;
 }): JSX.Element {
   return (
-    <Section id={id} className={cn("scroll-mt-16", GROUNDS[ground])}>
+    <Section id={id} className={cn(LANDING, GROUNDS[ground])}>
       <Div className={cn(CONTAINER, "py-8 md:py-20 xl:py-28", className)}>
         {children}
       </Div>

@@ -8,8 +8,8 @@ export const translations: typeof enTranslations = {
   metaDescription:
     "{{count}} Apps für Rechnungen, Buchhaltung, Einkauf, Lager, Projekte und Personal. Alle im Preis enthalten, für beliebig viele Mitarbeiter.",
   pageTitle: "{{app}}: {{question}}",
-  /** Part of the projects app, but people look for it by this name. */
-  hours: { name: "Stunden", question: "Wer war wo, und wie lange?" },
+  /** On its tile, the app also names what people look for in it. */
+  tiles: { projects: "Projekte und Stunden" },
   open: "Selbst ausprobieren",
   all: "Alle Apps",
   worksWith: "Arbeitet zusammen mit",

@@ -9,9 +9,11 @@ import {
   DialogContent,
   DialogTitle,
 } from "next-vibe/ui/components/dialog";
+import { Div } from "next-vibe/ui/components/div";
 import { X } from "next-vibe/ui/components/icons/X";
 import { MotionDiv } from "next-vibe/ui/components/motion";
 import { Span } from "next-vibe/ui/components/span";
+import { P } from "next-vibe/ui/components/typography";
 import { useLogger } from "next-vibe/ui/hooks/use-logger";
 import { useReducedMotion } from "next-vibe/ui/hooks/use-reduced-motion";
 import { getDocumentBody, getElementById } from "next-vibe/ui/lib/dom";
@@ -63,15 +65,17 @@ const SIZES = {
 /** From here up the window floats, below it fills the screen. */
 const FLOATS_FROM = 768;
 
-/** Time to read what the app says before the window goes. */
-const READ_MS = 1600;
+/** The button that ends a finished job takes the focus. */
+const AWAY_ID = "desk-window-away";
+
 const FLIGHT_S = 0.42;
 /** Words and app never show at the same time: one goes before the other comes. */
 const SWAP_S = 0.14;
 
 /**
- * A note grown to the window of its app. It starts where the note lies, and
- * when the job is done it shrinks back there, with the colour of the app.
+ * A note grown to the window of its app. It starts where the note lies. When
+ * the job is done it waits to be put away and shrinks back there, with the
+ * colour of the app.
  */
 export function DeskWindow({
   locale,
@@ -81,6 +85,8 @@ export function DeskWindow({
   from,
   face,
   landingId,
+  result,
+  finishLabel,
   onDone,
   onClose,
 }: {
@@ -94,6 +100,10 @@ export function DeskWindow({
   face: string;
   /** Where the window goes when the job is done. */
   landingId?: string;
+  /** What came of the job. The window stays until the visitor puts it away. */
+  result?: string;
+  /** On the button that puts it away. */
+  finishLabel?: string;
   onDone?: () => void;
   onClose: (finished: boolean) => void;
 }): JSX.Element {
@@ -103,6 +113,8 @@ export function DeskWindow({
   const [finished, setFinished] = useState(false);
   const [leaving, setLeaving] = useState(false);
   const [landing, setLanding] = useState<Place>();
+  // The same function every time: the stage counts on it while records change.
+  const finish = useCallback((): void => setFinished(true), []);
   /** What came of the note is on the desk before the window is gone. */
   const leave = useCallback((): void => {
     setLeaving(true);
@@ -111,13 +123,6 @@ export function DeskWindow({
     }
   }, [finished, onDone]);
 
-  useEffect(() => {
-    if (!finished) {
-      return undefined;
-    }
-    const timer = setTimeout(leave, READ_MS);
-    return (): void => clearTimeout(timer);
-  }, [finished, leave]);
   useEffect(() => {
     if (!leaving) {
       return undefined;
@@ -136,6 +141,12 @@ export function DeskWindow({
       clearTimeout(timer);
     };
   }, [leaving, finished, still, landingId, onClose]);
+
+  useEffect(() => {
+    if (finished) {
+      getElementById(AWAY_ID)?.focus({ preventScroll: true });
+    }
+  }, [finished]);
 
   // What the app opens by itself lies beside this window, not inside it.
   useEffect(() => {
@@ -210,9 +221,26 @@ export function DeskWindow({
               company={company}
               start={start}
               // A job that came from a note takes the note with it.
-              onDone={onDone && ((): void => setFinished(true))}
+              onDone={onDone && finish}
               className="flex-1"
             />
+            {finished && (
+              <Div className="flex shrink-0 flex-wrap items-center justify-between gap-x-6 gap-y-3 border-t border-border bg-muted px-5 py-4 max-sm:flex-col max-sm:items-stretch max-sm:text-center">
+                <P
+                  aria-live="polite"
+                  className="text-xl leading-tight font-bold [font-family:'Bricolage_Grotesque_Variable',var(--font-sans)]"
+                >
+                  {result}
+                </P>
+                <Button
+                  id={AWAY_ID}
+                  onClick={leave}
+                  className="h-12 px-6 text-base font-semibold"
+                >
+                  {finishLabel ?? t("desk.away")}
+                </Button>
+              </Div>
+            )}
           </Window>
           {/* The paper of the note. It covers the app until it has its full size. */}
           <MotionDiv

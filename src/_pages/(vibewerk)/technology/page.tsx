@@ -103,7 +103,7 @@ export function TanstackPage({
           </Div>
         </Band>
 
-        <EnquirySection locale={locale} />
+        <EnquirySection locale={locale} about="technology" />
       </EnquiryDraftProvider>
     </SiteFrame>
   );

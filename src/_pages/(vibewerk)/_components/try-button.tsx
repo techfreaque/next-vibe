@@ -13,40 +13,55 @@ import type { SampleStart } from "./sample-company/stage";
 import { BUTTON } from "./section";
 import type { SiteApp } from "./site-app";
 
-/** Opens the real app on the records of the sample company. */
-export function TryButton({
-  locale,
-  app,
-  company,
-  start,
-  label,
-}: {
-  locale: CountryLanguage;
+interface Try {
   app: SiteApp;
   /** Whose records it opens with. */
   company?: Field;
   start: SampleStart;
   label: string;
-}): JSX.Element {
+  /** What came of the job, and the button that puts its window away. */
+  result?: string;
+  finishLabel?: string;
+  onDone?: () => void;
+}
+
+/** Opens the real app on the records of the sample company. */
+export function TryButton({
+  locale,
+  ...offer
+}: Try & { locale: CountryLanguage }): JSX.Element {
   const id = useId();
-  const [from, setFrom] = useState<Place>();
+  // The work in the window may change what the button offers next. The window
+  // stays what it was opened as.
+  const [open, setOpen] = useState<Try & { from: Place }>();
   return (
     <>
       <Div id={id} className="mx-auto mt-7 sm:w-fit xl:mt-10">
-        <Button onClick={() => setFrom(placeOf(id))} className={BUTTON}>
-          {label}
+        <Button
+          onClick={() => {
+            const from = placeOf(id);
+            if (from) {
+              setOpen({ ...offer, from });
+            }
+          }}
+          className={BUTTON}
+        >
+          {offer.label}
         </Button>
       </Div>
-      {from && (
+      {open && (
         <DeskWindow
           locale={locale}
-          app={app}
-          company={company}
-          start={start}
-          from={from}
-          face={label}
+          app={open.app}
+          company={open.company}
+          start={open.start}
+          from={open.from}
+          face={open.label}
+          result={open.result}
+          finishLabel={open.finishLabel}
+          onDone={open.onDone}
           onClose={() => {
-            setFrom(undefined);
+            setOpen(undefined);
             getElementById(id)?.querySelector("button")?.focus();
           }}
         />

@@ -19,7 +19,7 @@ export const translations: typeof enTranslations = {
   },
   hero: {
     title: "Mit leerem Schreibtisch\nnach Hause.",
-    text: "Rechnungen, Stunden, Lager, Personal: Vibewerk ist ein Programm für den ganzen Betrieb. Nehmen Sie einen Zettel.",
+    text: "Vibewerk ist ein Programm für den ganzen Betrieb: Rechnungen, Stunden, Lager, Personal. Nehmen Sie einen Zettel.",
     action: "Angebot anfragen",
     price: "Ein Preis für alle, nicht pro Mitarbeiter",
   },
@@ -31,11 +31,15 @@ export const translations: typeof enTranslations = {
     evening: "Schönen Feierabend.",
     again: "Zettel wieder hinlegen",
     back: "Zettel zurücklegen",
+    /** The button that ends a finished job, and the note with it. */
+    away: "Zettel weglegen",
     yours: "Und was liegt bei Ihnen?",
-    write: "Schreiben Sie es auf.",
+    write: "Hier draufschreiben.",
+    send: "Angebot dafür holen",
     /** What lies on the desk of each company, the easiest first. */
     companies: {
-      trade: {
+      /** The evening on the start page. It is the trade company too. */
+      start: {
         sample:
           "Ein Abend bei Elektro Weidner, 12 Leute. Beispiel mit Musterdaten.",
         notes: {
@@ -54,6 +58,28 @@ export const translations: typeof enTranslations = {
           leave: {
             text: "Lena möchte Urlaub.",
             done: "Lenas Urlaub ist genehmigt.",
+          },
+        },
+      },
+      trade: {
+        sample:
+          "Ein Abend bei Elektro Weidner, 12 Leute. Beispiel mit Musterdaten.",
+        notes: {
+          signOff: {
+            text: "Hotel Krone hat das Flurlicht abgenommen.",
+            done: "Die Abnahme ist abgehakt.",
+          },
+          extra: {
+            text: "Frau Berger will noch eine zweite Wallbox.",
+            done: "Der Nachtrag ist raus.",
+          },
+          hours: {
+            text: "15 Stunden stehen auf keiner Rechnung.",
+            done: "Der Rechnungsentwurf liegt bereit.",
+          },
+          quoteToInvoice: {
+            text: "Lindners Ladesäulen laufen. Die Rechnung fehlt noch.",
+            done: "Die Rechnung ist raus.",
           },
         },
       },
@@ -81,14 +107,14 @@ export const translations: typeof enTranslations = {
       },
       office: {
         sample:
-          "Ein Abend in der Kanzlei Falkenberg, 12 Leute. Beispiel mit Musterdaten.",
+          "Ein Abend im Planungsbüro Falkenberg, 12 Leute. Beispiel mit Musterdaten.",
         notes: {
           reminder: {
             text: "Praxis Dr. Vogel hat nicht bezahlt.",
             done: "Die Erinnerung ist raus.",
           },
           quoteToInvoice: {
-            text: "Der Workshop ist vorbei. Die Rechnung fehlt noch.",
+            text: "Die Vermessung ist fertig. Die Rechnung fehlt noch.",
             done: "Die Rechnung ist raus.",
           },
           cable: {
@@ -155,7 +181,7 @@ export const translations: typeof enTranslations = {
     contractAnswer: "Bis zum {{date}}. Danach verlängert sich der Vertrag.",
     invoiceQuestion: "Welche Rechnungen sind noch offen?",
     invoiceAnswer:
-      "Drei Rechnungen sind offen. Überfällig ist nur eine: {{invoice}}, {{customer}}, {{amount}}.",
+      "Überfällig ist eine: {{invoice}}, {{customer}}, {{amount}}. Die anderen haben noch Zeit.",
   },
   yours: {
     get: "Die KI baut",
@@ -196,7 +222,7 @@ export const translations: typeof enTranslations = {
       key: "Schlüssel",
       holder: "Ausgegeben an",
       back: "Zurück bis",
-      deposit: "Pfand in Euro",
+      deposit: "Pfand",
       sample: { key: "Turnhalle", holder: "Sportverein" },
     },
     siteReport: {
@@ -206,8 +232,8 @@ export const translations: typeof enTranslations = {
       entries: {
         first: {
           site: "Pension Huber",
-          material: "3 Heizkörper",
-          open: "ein Thermostat",
+          material: "6 Steckdosen",
+          open: "zwei Rahmen",
         },
         second: {
           site: "Autohaus Lindner",
@@ -226,17 +252,34 @@ export const translations: typeof enTranslations = {
         open: "die Abdeckung",
       },
     },
-    matter: {
-      list: "Laufende Mandate",
-      against: "gegen {{name}}",
-      expires: "verjährt am {{date}}",
-      entries: { first: { area: "Baurecht" }, second: { area: "Mietrecht" } },
-      title: "Neues Mandat",
-      client: "Mandant",
-      opponent: "Gegenseite",
-      area: "Rechtsgebiet",
-      limitation: "Verjährung am",
-      sample: { area: "Kaufrecht" },
+    calls: {
+      list: "Offene Rückrufe",
+      returns: "{{name}} ruft zurück",
+      until: "bis {{date}}",
+      entries: {
+        first: { about: "Frage zur Rechnung" },
+        second: { about: "Will einen Termin verschieben" },
+      },
+      title: "Anruf notieren",
+      caller: "Wer dran war",
+      about: "Worum es ging",
+      who: "Wer zurückruft",
+      due: "Zurückrufen bis",
+      sample: { about: "Möchte ein Angebot" },
+    },
+    snags: {
+      list: "Offen bis zur Abnahme",
+      until: "bis {{date}}",
+      entries: {
+        first: { room: "Küche", what: "Blende am Schalter" },
+        second: { room: "Keller", what: "Beschriftung im Verteiler" },
+      },
+      title: "Mangel notieren",
+      room: "Raum",
+      what: "Was fehlt",
+      who: "Wer es macht",
+      due: "Fertig bis",
+      sample: { room: "Flur oben", what: "Rauchmelder" },
     },
     weakness: {
       list: "Offene Schwachstellen",
@@ -261,7 +304,7 @@ export const translations: typeof enTranslations = {
   technology: {
     metaTitle: "Technik hinter {{name}}",
     title: "Für Ihre IT.",
-    text: "Was läuft wo, was verlässt das Haus, und wie kommen Sie wieder heraus.",
+    text: "Was wo läuft, was das Haus verlässt und wie Sie wieder von uns wegkommen.",
     source: "Den Quellcode auf GitHub lesen",
     drawing: {
       server: "Ihr Server",
@@ -429,6 +472,34 @@ export const translations: typeof enTranslations = {
     },
   },
   wish: {
+    /** What people ask for. Each part in brackets becomes a field, in this order. */
+    examples: {
+      siteReport: {
+        sentence:
+          "Meine Leute sollen abends eintragen, [wo sie waren], [wie lange] und [was sie verbaut haben].",
+        question: "Sollen sie auch melden, was noch fehlt?",
+      },
+      snags: {
+        sentence:
+          "Vor der Abnahme will ich jeden Mangel auf einer Liste: [welcher Raum], [was fehlt] und [wer es macht].",
+        question: "Soll bei jedem auch ein Termin stehen?",
+      },
+      keys: {
+        sentence:
+          "Ich will wissen, [welcher Schlüssel] weg ist, [wer ihn hat] und [wann er zurückkommt].",
+        question: "Soll ich auch das Pfand festhalten?",
+      },
+      calls: {
+        sentence:
+          "Bei jedem Anruf will ich wissen, [wer dran war], [worum es ging] und [wer zurückruft].",
+        question: "Soll ich auch eintragen, bis wann?",
+      },
+      weakness: {
+        sentence:
+          "Zu jeder Schwachstelle will ich wissen: [welches System], [wie schwer] und [was genau].",
+        question: "Soll ich zu jeder auch eine Frist eintragen?",
+      },
+    },
     title: "Ein Satz.\nEine App mehr.",
     text: "Schreiben Sie auf, was fehlt. Die KI baut die App, und Sie probieren sie aus.",
     asks: "Die KI fragt nach",
@@ -438,11 +509,11 @@ export const translations: typeof enTranslations = {
     left: "Gut, dann ohne.",
     sample: "Vorbereitetes Beispiel",
     own: "Eigenen Satz schreiben",
-    how: "{{hours}} Stunden dafür sind in der Einrichtung enthalten. Jede weitere kostet {{price}} und fällt nur an, wenn Sie sie beauftragen.",
+    how: "{{hours}} Stunden dafür stecken schon in der Einrichtung. Danach kostet die Stunde {{price}}, und nur, wenn Sie sie bestellen.",
   },
   job: {
     title: "Einmal eintippen genügt.",
-    text: "Autohaus Lindner sagt zum Angebot Ja. Daraus wird der Auftrag, und nach der Lieferung die Rechnung. Kommt das Geld, ordnen Sie es der Rechnung zu.",
+    text: "Autohaus Lindner sagt Ja zum Angebot. Daraus wird der Auftrag, aus dem Auftrag die Rechnung. Und kommt das Geld, weiß das Programm, wofür.",
     label: "Ein Auftrag vom Angebot bis zum Geld",
     steps: {
       quote: "Angebot",
@@ -450,7 +521,22 @@ export const translations: typeof enTranslations = {
       invoice: "Rechnung",
       bank: "Geld",
     },
+    /** Where the sale stands, above each of the four screens. */
+    state: {
+      accepted: "Angenommen",
+      toInvoice: "Geliefert, Rechnung fehlt",
+      invoiced: "Geliefert und berechnet",
+      noInvoice: "Noch nicht geschrieben",
+      sent: "{{number}} ist raus",
+      noMoney: "Erst kommt die Rechnung",
+      arrived: "Das Geld ist da. Zuordnen?",
+      matched: "Bezahlt und zugeordnet",
+    },
     open: "Die Rechnung selbst schreiben",
+    openBank: "Das Geld selbst zuordnen",
+    see: "Die Rechnung ansehen",
+    sent: "Die Rechnung ist raus.",
+    next: "Auf der Seite ansehen",
   },
   cost: {
     amount: "im Monat.\nFür alle zusammen.",
@@ -481,7 +567,7 @@ export const translations: typeof enTranslations = {
       },
       hours: {
         title: "{{hours}} Stunden für Ihre Wünsche",
-        text: "Etwa für den Umzug Ihrer Daten oder die erste eigene App. Jede weitere Stunde kostet {{price}} netto, wenn Sie sie beauftragen.",
+        text: "Etwa für den Umzug Ihrer Daten oder die erste eigene App. Danach kostet die Stunde {{price}} netto, und nur, wenn Sie sie bestellen.",
       },
     },
     usage: "Die KI zahlen Sie nach Verbrauch, höchstens bis zu Ihrem Budget.",
@@ -546,8 +632,21 @@ export const translations: typeof enTranslations = {
     },
   },
   contact: {
-    title: "Was liegt bei Ihnen noch?",
-    text: "Ein Satz genügt. Wir antworten per E-Mail, mit Fragen oder gleich mit einem Angebot.",
+    /** What the page was about decides what it asks at the end. */
+    about: {
+      desk: {
+        title: "Was liegt bei Ihnen noch?",
+        text: "Ein Satz genügt. Wir antworten per E-Mail, mit Fragen oder gleich mit einem Angebot.",
+      },
+      prices: {
+        title: "Was brauchen Sie?",
+        text: "Ein Satz genügt. Wir antworten per E-Mail, mit Fragen oder gleich mit einem Angebot.",
+      },
+      technology: {
+        title: "Ist noch etwas offen?",
+        text: "Fragen Sie uns, oder geben Sie die Seite erst Ihrer IT. Wir antworten per E-Mail.",
+      },
+    },
     direct: "Lieber direkt per E-Mail:",
     reads: "Ihre Anfrage lesen der Inhaber und unsere KI-Assistentin Thea.",
     plain: "Ich interessiere mich für {{name}}. Bitte melden Sie sich.",

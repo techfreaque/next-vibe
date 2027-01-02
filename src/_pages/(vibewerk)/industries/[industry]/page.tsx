@@ -93,7 +93,7 @@ export function TanstackPage({
           title={industriesT(`items.${field}.hook`)}
           text={industriesT(`items.${field}.text`)}
         >
-          <Desk locale={locale} apps={apps} company={field} />
+          <Desk locale={locale} apps={apps} of={field} />
         </PageHead>
 
         <Band className="md:pt-10 xl:pt-10 2xl:pt-16">
@@ -112,7 +112,7 @@ export function TanstackPage({
         </Band>
 
         <Band id={YOURS_ID} ground="yours">
-          <YourNote locale={locale} fields={[field]} />
+          <YourNote locale={locale} only={facts.example} />
         </Band>
 
         <Band ground="muted">

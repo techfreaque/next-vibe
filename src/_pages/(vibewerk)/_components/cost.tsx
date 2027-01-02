@@ -58,7 +58,7 @@ export function BigAmount({
   return (
     <P
       className={cn(
-        "text-[7.5rem] leading-[0.85] font-bold tracking-[-0.05em] tabular-nums sm:text-[11rem] xl:text-[17rem] [font-family:'Bricolage_Grotesque_Variable',var(--font-sans)]",
+        "text-[7.5rem] leading-[0.85] font-bold tracking-[-0.05em] sm:text-[11rem] xl:text-[17rem] [font-family:'Bricolage_Grotesque_Variable',var(--font-sans)]",
         className,
       )}
     >

@@ -12,7 +12,8 @@ import {
 } from "next-vibe/ui/components/tabs";
 import { useWindowSize } from "next-vibe/ui/hooks/use-window-size";
 import { cn } from "next-vibe/unified-ui/_shared/cn";
-import type { JSX } from "react";
+import type { JSX, ReactNode } from "react";
+import { useState } from "react";
 
 import { type Screen, SCREENS } from "./app-facts";
 import { AppScreen } from "./app-screen";
@@ -30,7 +31,7 @@ const PHONE_BELOW = 640;
 const LOOK_ONLY: readonly Screen[] = ["chat", "schedule"];
 
 const TRIGGER =
-  "group flex h-auto min-w-0 rounded-2xl border-2 border-transparent bg-transparent text-foreground whitespace-normal focus-visible:ring-offset-0 data-[state=active]:border-primary data-[state=active]:bg-card data-[state=active]:text-foreground data-[state=active]:shadow-none";
+  "group flex h-auto min-w-0 rounded-2xl border-2 border-transparent bg-transparent text-foreground whitespace-normal focus-visible:ring-inset focus-visible:ring-offset-0 data-[state=active]:border-primary data-[state=active]:bg-card data-[state=active]:text-foreground data-[state=active]:shadow-none";
 
 const NAME =
   "font-bold [font-family:'Bricolage_Grotesque_Variable',var(--font-sans)]";
@@ -46,6 +47,9 @@ export function StageTabs({
   steps,
   field,
   tryLabel,
+  open,
+  onOpen,
+  children,
 }: {
   locale: CountryLanguage;
   apps: readonly SiteApp[];
@@ -55,11 +59,25 @@ export function StageTabs({
   field?: Field;
   /** Says on a button that the screen opens for the visitor to use. */
   tryLabel?: string;
+  /** The step that shows, where the page decides it. */
+  open?: number;
+  onOpen?: (step: number) => void;
+  /** Stands between the steps and the screen. */
+  children?: ReactNode;
 }): JSX.Element {
   const { width } = useWindowSize();
+  const [chosen, setChosen] = useState(0);
+  const shown = steps[open ?? chosen] ?? steps[0];
   const told = steps.some(({ text }) => text !== undefined);
   return (
-    <Tabs defaultValue={steps[0]?.title}>
+    <Tabs
+      value={shown?.title}
+      onValueChange={(next) => {
+        const step = steps.findIndex(({ title }) => title === next);
+        setChosen(step);
+        onOpen?.(step);
+      }}
+    >
       <TabsList
         aria-label={label}
         className={cn(
@@ -112,10 +130,15 @@ export function StageTabs({
           );
         })}
       </TabsList>
+      {children && <Div className="mt-3 xl:mt-5">{children}</Div>}
       {steps.map(({ title, screen }) => {
         const app = apps.find(({ key }) => key === SCREENS[screen]);
         return (
-          <TabsContent key={title} value={title} className="mt-4 xl:mt-8">
+          <TabsContent
+            key={title}
+            value={title}
+            className={children ? "mt-3 xl:mt-5" : "mt-4 xl:mt-8"}
+          >
             {/* Beside the large type of the page a table needs larger letters. */}
             <Div className="xl:[zoom:1.1] 2xl:[zoom:1.25]">
               <AppScreen

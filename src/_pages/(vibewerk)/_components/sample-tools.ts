@@ -161,40 +161,40 @@ const { POST: siteReport } = createEndpoint({
   },
 });
 
-const { POST: matter } = createEndpoint({
+const { POST: calls } = createEndpoint({
   ...shared,
-  path: ["samples", "matter"],
-  title: "tools.matter.title",
-  icon: "briefcase",
+  path: ["samples", "calls"],
+  title: "tools.calls.title",
+  icon: "phone",
   fields: objectField(scopedTranslation, {
     ...grid,
     children: {
-      client: requestField(scopedTranslation, {
+      caller: requestField(scopedTranslation, {
         type: WidgetType.FORM_FIELD,
         columns: 1,
         fieldType: FieldDataType.TEXT,
-        label: "tools.matter.client",
+        label: "tools.calls.caller",
         schema: required,
       }),
-      opponent: requestField(scopedTranslation, {
+      about: requestField(scopedTranslation, {
         type: WidgetType.FORM_FIELD,
         columns: 1,
         fieldType: FieldDataType.TEXT,
-        label: "tools.matter.opponent",
+        label: "tools.calls.about",
         schema: required,
       }),
-      area: requestField(scopedTranslation, {
+      who: requestField(scopedTranslation, {
         type: WidgetType.FORM_FIELD,
         columns: 1,
         fieldType: FieldDataType.TEXT,
-        label: "tools.matter.area",
+        label: "tools.calls.who",
         schema: required,
       }),
-      limitation: requestField(scopedTranslation, {
+      due: requestField(scopedTranslation, {
         type: WidgetType.FORM_FIELD,
         columns: 1,
         fieldType: FieldDataType.DATE,
-        label: "tools.matter.limitation",
+        label: "tools.calls.due",
         placeholder: "tools.pickDay",
         schema: required,
       }),
@@ -204,13 +204,66 @@ const { POST: matter } = createEndpoint({
   examples: {
     requests: {
       default: {
-        client: "Lindner",
-        opponent: "Nord",
-        area: "Sales law",
-        limitation: "2027-12-31",
+        caller: "Lindner",
+        about: "Quote",
+        who: "Lena",
+        due: "2027-01-12",
       },
     },
-    responses: { default: { saved: "Lindner" } },
+    responses: { default: { saved: "Saved" } },
+  },
+});
+
+const { POST: snags } = createEndpoint({
+  ...shared,
+  path: ["samples", "snags"],
+  title: "tools.snags.title",
+  icon: "wrench",
+  fields: objectField(scopedTranslation, {
+    ...grid,
+    children: {
+      room: requestField(scopedTranslation, {
+        type: WidgetType.FORM_FIELD,
+        columns: 1,
+        fieldType: FieldDataType.TEXT,
+        label: "tools.snags.room",
+        schema: required,
+      }),
+      what: requestField(scopedTranslation, {
+        type: WidgetType.FORM_FIELD,
+        columns: 1,
+        fieldType: FieldDataType.TEXT,
+        label: "tools.snags.what",
+        schema: required,
+      }),
+      who: requestField(scopedTranslation, {
+        type: WidgetType.FORM_FIELD,
+        columns: 1,
+        fieldType: FieldDataType.TEXT,
+        label: "tools.snags.who",
+        schema: required,
+      }),
+      due: requestField(scopedTranslation, {
+        type: WidgetType.FORM_FIELD,
+        columns: 1,
+        fieldType: FieldDataType.DATE,
+        label: "tools.snags.due",
+        placeholder: "tools.pickDay",
+        schema: required,
+      }),
+      saved,
+    },
+  }),
+  examples: {
+    requests: {
+      default: {
+        room: "Kitchen",
+        what: "Cover",
+        who: "Tim",
+        due: "2027-01-12",
+      },
+    },
+    responses: { default: { saved: "Saved" } },
   },
 });
 
@@ -277,4 +330,4 @@ const { POST: weakness } = createEndpoint({
   },
 });
 
-export const sampleTools = { keys, siteReport, matter, weakness };
+export const sampleTools = { keys, siteReport, snags, calls, weakness };

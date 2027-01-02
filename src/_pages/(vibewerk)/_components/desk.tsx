@@ -18,19 +18,24 @@ import { useEffect, useState } from "react";
 import { scopedTranslation } from "../i18n";
 import { APPS_PATH } from "../offer";
 import { DeskWindow, type Place, placeOf } from "./desk-window";
+import { useEvening } from "./evening";
 import type { Field } from "./fields";
-import { YOURS_ID } from "./frame";
 import { JOB_APPS, type SampleJob } from "./sample-company/jobs";
 import { preloadSampleStage, resetSampleCompany } from "./sample-company/stage";
-import { pickApps, type SiteApp } from "./site-app";
+import type { SiteApp } from "./site-app";
+import { YoursNote } from "./yours-note";
 
-/** What lies on the desk of each company, in the order of its day. */
+/** The desk of the start page, or the one of a trade on its own page. */
+type DeskOf = "start" | Field;
+
+/** What lies on each desk, in the order of its day. */
 const NOTES = {
-  trade: ["reminder", "payment", "cable", "leave"],
+  start: ["reminder", "payment", "cable", "leave"],
+  trade: ["signOff", "extra", "hours", "quoteToInvoice"],
   townHall: ["quoteToInvoice", "payment", "cable", "leave"],
   office: ["reminder", "quoteToInvoice", "cable", "leave"],
   security: ["quoteToInvoice", "payment", "cable", "leave"],
-} as const satisfies Record<Field, readonly SampleJob[]>;
+} as const satisfies Record<DeskOf, readonly SampleJob[]>;
 
 /** No note lies straight. In the order of the notes, the yellow one last. */
 const LIE = [
@@ -56,8 +61,6 @@ const FOCUS_AFTER_MS = 60;
 const noteId = (note: SampleJob): string => `note-${note}`;
 /** The icon that stays where a note lay. */
 const doneId = (note: SampleJob): string => `done-${note}`;
-/** The last finished note has its moment before the empty desk. */
-const LAST_MS = 1800;
 
 /**
  * The evening of a company: every note opens the real app, its own
@@ -67,19 +70,20 @@ const LAST_MS = 1800;
 export function Desk({
   locale,
   apps,
-  company = "trade",
+  of = "start",
 }: {
   locale: CountryLanguage;
   apps: readonly SiteApp[];
-  company?: Field;
+  of?: DeskOf;
 }): JSX.Element {
   const { t } = scopedTranslation.scopedT(locale);
-  const notes = deskNotes(locale, company);
+  const company = of === "start" ? "trade" : of;
+  const notes = deskNotes(locale, of);
   const jobs = notes.map(({ job }) => job);
   const [done, setDone] = useState<readonly SampleJob[]>([]);
   const [open, setOpen] = useState<{ note: SampleJob; from: Place }>();
   const left = jobs.length - done.length;
-  const [clear, setClear] = useState(false);
+  const { setOver } = useEvening();
   const openApp = open && apps.find(({ key }) => key === JOB_APPS[open.note]);
 
   const pick = (note: SampleJob): void => {
@@ -102,102 +106,61 @@ export function Desk({
       FOCUS_AFTER_MS,
     );
   };
-  useEffect(() => {
-    if (left > 0) {
-      return undefined;
-    }
-    const timer = setTimeout(() => setClear(true), LAST_MS);
-    return (): void => clearTimeout(timer);
-  }, [left]);
+  useEffect(() => setOver(left === 0), [left, setOver]);
   const startAgain = (): void => {
     resetSampleCompany(company);
     setDone([]);
-    setClear(false);
   };
 
   return (
     <>
       <Div className="mx-auto grid max-w-[88rem] gap-2 sm:grid-cols-2 sm:gap-6 lg:grid-cols-5 lg:gap-5 2xl:gap-7">
-        {clear && (
-          <Div className="flex flex-col justify-center py-4 text-center text-white sm:col-span-2 lg:col-span-4 lg:text-left">
-            <P
-              className={cn(
-                WORDS,
-                "text-5xl leading-none sm:text-6xl xl:text-8xl",
+        {notes.map(({ job: note, text, done: result }, index) => {
+          const app = apps.find(({ key }) => key === JOB_APPS[note]);
+          if (!app) {
+            return null;
+          }
+          const lie = LIE[index] ?? LIE[0];
+          return (
+            <Div key={note} id={noteId(note)} className="grid min-w-0">
+              {done.includes(note) ? (
+                <Done id={doneId(note)} app={app}>
+                  {result}
+                </Done>
+              ) : (
+                <Link
+                  href={`/${locale}/${APPS_PATH}/${app.slug}`}
+                  onNavigate={() => pick(note)}
+                  className={cn(
+                    PAPER,
+                    "bg-[var(--site-paper)]",
+                    lie,
+                    open?.note === note && "invisible",
+                  )}
+                >
+                  <NoteFace app={app}>{text}</NoteFace>
+                </Link>
               )}
-            >
+            </Div>
+          );
+        })}
+        {left === 0 && (
+          <Div className="py-4 text-center text-white sm:col-span-2 lg:hidden">
+            <P className={cn(WORDS, "text-4xl leading-none sm:text-5xl")}>
               {t("desk.clear")}
             </P>
-            <P className="mt-3 text-xl text-white/90 xl:mt-5 xl:text-3xl">
-              {t("desk.evening")}
-            </P>
-            <Div className="mt-5 flex flex-wrap justify-center gap-3 lg:justify-start xl:mt-8">
-              {pickApps(
-                apps,
-                jobs.map((job) => JOB_APPS[job]),
-              ).map((app) => (
-                <AppTile key={app.key} app={app} />
-              ))}
-            </Div>
+            <P className="mt-2 text-xl text-white/90">{t("desk.evening")}</P>
           </Div>
         )}
-        {!clear &&
-          notes.map(({ job: note, text, done: result }, index) => {
-            const app = apps.find(({ key }) => key === JOB_APPS[note]);
-            if (!app) {
-              return null;
-            }
-            const lie = LIE[index] ?? LIE[0];
-            return (
-              <Div key={note} id={noteId(note)} className="grid min-w-0">
-                {done.includes(note) ? (
-                  <Done id={doneId(note)} app={app}>
-                    {result}
-                  </Done>
-                ) : (
-                  <Link
-                    href={`/${locale}/${APPS_PATH}/${app.slug}`}
-                    onNavigate={() => pick(note)}
-                    className={cn(
-                      PAPER,
-                      "bg-[var(--site-paper)]",
-                      lie,
-                      open?.note === note && "invisible",
-                    )}
-                  >
-                    <NoteFace app={app}>{text}</NoteFace>
-                  </Link>
-                )}
-              </Div>
-            );
-          })}
         <Div
           id={YOURS_NOTE_ID}
           className="grid min-w-0 sm:col-span-2 lg:col-span-1"
         >
-          <Link
-            href={`#${YOURS_ID}`}
-            className={cn(PAPER, "bg-[var(--site-yours)]", LIE[4])}
-          >
-            <Div className="flex flex-1 items-center gap-4 p-4 sm:min-h-44 sm:flex-col sm:items-start sm:justify-between sm:p-5 lg:min-h-[16rem] 2xl:min-h-[19rem] 2xl:p-6">
-              <Span
-                className={cn(
-                  WORDS,
-                  "flex-1 text-xl leading-tight sm:flex-none sm:text-3xl lg:text-[1.7rem] lg:leading-[1.08] 2xl:text-[2rem]",
-                )}
-              >
-                {t("desk.yours")}
-                <Span className="mt-1 block font-sans text-base font-medium tracking-normal sm:hidden">
-                  {t("desk.write")}
-                </Span>
-              </Span>
-              <Span className="hidden w-full items-center justify-between gap-2 text-base font-semibold whitespace-nowrap sm:flex">
-                <Span>{t("desk.write")}</Span>
-                <ArrowRight className="size-6 shrink-0" />
-              </Span>
-              <ArrowRight className="size-6 shrink-0 sm:hidden" />
-            </Div>
-          </Link>
+          <YoursNote
+            locale={locale}
+            className={cn(PAPER, LIE[4])}
+            wordsClassName={WORDS}
+          />
         </Div>
       </Div>
 
@@ -205,7 +168,7 @@ export function Desk({
         aria-live="polite"
         className="mt-5 flex flex-wrap items-center justify-center gap-x-5 gap-y-1 text-center text-base text-white/85 lg:mt-10 lg:text-lg"
       >
-        {!clear && (
+        {left > 0 && (
           <P
             className={cn(
               "text-white",
@@ -214,9 +177,7 @@ export function Desk({
                 : "font-semibold",
             )}
           >
-            {left === 0
-              ? t("desk.clear")
-              : t(left === 1 ? "desk.lastOne" : "desk.left", { count: left })}
+            {t(left === 1 ? "desk.lastOne" : "desk.left", { count: left })}
           </P>
         )}
         {done.length > 0 ? (
@@ -229,7 +190,7 @@ export function Desk({
             {t("desk.again")}
           </Button>
         ) : (
-          <P>{t(`desk.companies.${company}.sample`)}</P>
+          <P>{t(`desk.companies.${of}.sample`)}</P>
         )}
       </Div>
 
@@ -242,6 +203,7 @@ export function Desk({
           start={{ job: open.note }}
           from={open.from}
           landingId={doneId(open.note)}
+          result={notes.find(({ job }) => job === open.note)?.done}
           face={notes.find(({ job }) => job === open.note)?.text ?? ""}
           onDone={() =>
             setDone((before) =>
@@ -261,10 +223,15 @@ interface DeskNote {
   done: string;
 }
 
-/** The notes of a company in the words of its day. */
-function deskNotes(locale: CountryLanguage, company: Field): DeskNote[] {
+/** The notes of a desk in the words of its day. */
+function deskNotes(locale: CountryLanguage, of: DeskOf): DeskNote[] {
   const { t } = scopedTranslation.scopedT(locale);
-  const desks: Record<Field, DeskNote[]> = {
+  const desks: Record<DeskOf, DeskNote[]> = {
+    start: NOTES.start.map((job) => ({
+      job,
+      text: t(`desk.companies.start.notes.${job}.text`),
+      done: t(`desk.companies.start.notes.${job}.done`),
+    })),
     trade: NOTES.trade.map((job) => ({
       job,
       text: t(`desk.companies.trade.notes.${job}.text`),
@@ -286,7 +253,7 @@ function deskNotes(locale: CountryLanguage, company: Field): DeskNote[] {
       done: t(`desk.companies.security.notes.${job}.done`),
     })),
   };
-  return desks[company];
+  return desks[of];
 }
 
 /** What stands on a note, and the colour of the app that settles it. */

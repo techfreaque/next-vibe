@@ -17,23 +17,29 @@ import {
   ReminderSample,
   ScheduleChatSample,
 } from "./sample-chat";
-import { companySamples } from "./samples/app-samples";
+import { useSampleRecords } from "./sample-company/open-companies";
+import { companySamples, shortened } from "./samples/app-samples";
+import { companyTexts } from "./samples/company-texts";
 
-/** The record the page talks about, by its place in the whole list. */
+/** The record the page talks about: each by what it is, a contract by place. */
 const SUBJECTS: Record<
   Field,
-  { task: number; bill: number; contract: number }
+  { task: "wallbox" | "hall" | "cabinet"; bill?: string; contract: number }
 > = {
-  trade: { task: 0, bill: 0, contract: 0 },
-  townHall: { task: 2, bill: 1, contract: 0 },
-  office: { task: 0, bill: 0, contract: 2 },
-  security: { task: 1, bill: 0, contract: 0 },
+  trade: { task: "wallbox", bill: "KN-5521", contract: 0 },
+  townHall: { task: "cabinet", bill: "LL-0318", contract: 0 },
+  office: { task: "wallbox", contract: 2 },
+  security: { task: "hall", contract: 0 },
 };
 
 /** Lists with this one record, for a screen that has room for no more. */
-function subjects(field: Field, locale: CountryLanguage): Partial<AppSamples> {
-  const { quotes, projects, bills, contracts } = companySamples(field, locale);
+function subjects(
+  field: Field,
+  locale: CountryLanguage,
+  { quotes, projects, bills, contracts }: AppSamples,
+): Partial<AppSamples> {
   const { task, bill, contract } = SUBJECTS[field];
+  const taskTitle = companyTexts(field, locale)(`tasks.${task}`);
   // The quote that becomes the order is the first one the customer took.
   const accepted = quotes?.estimates.filter(
     ({ status }) => status === EstimateStatus.ACCEPTED,
@@ -47,12 +53,14 @@ function subjects(field: Field, locale: CountryLanguage): Partial<AppSamples> {
     projects: projects && {
       ...projects,
       total: 1,
-      tasks: projects.tasks.slice(task, task + 1),
+      tasks: projects.tasks.filter(({ title }) => title === taskTitle),
     },
     bills: bills && {
       ...bills,
       totalCount: 1,
-      bills: bills.bills.slice(bill, bill + 1),
+      bills: bills.bills
+        .filter(({ billNumber }) => bill === undefined || billNumber === bill)
+        .slice(0, 1),
     },
     contracts: contracts && {
       ...contracts,
@@ -74,10 +82,16 @@ export default function AppScreenContent({
   field?: Field;
   rows?: number;
 }): JSX.Element {
+  const company = field ?? "trade";
+  // What the visitor did in the program shows on the page too.
+  const live = useSampleRecords(company, locale);
   const samples = useMemo((): AppSamples => {
-    const all = companySamples(field ?? "trade", locale, rows);
-    return rows === 1 ? { ...all, ...subjects(field ?? "trade", locale) } : all;
-  }, [locale, field, rows]);
+    const all = live ?? companySamples(company, locale);
+    return {
+      ...(rows === undefined ? all : shortened(all, rows)),
+      ...(rows === 1 && subjects(company, locale, all)),
+    };
+  }, [live, locale, company, rows]);
   switch (screen) {
     case "chat":
       return field === "office" ? (

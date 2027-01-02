@@ -6,6 +6,7 @@ import { cn } from "next-vibe/unified-ui/_shared/cn";
 import type { JSX, ReactNode } from "react";
 
 import { scopedTranslation } from "../i18n";
+import { EveningProvider, HeadWords } from "./evening";
 import { CONTACT_ID } from "./frame";
 import { Band, BUTTON, Headline, Lead } from "./section";
 
@@ -36,31 +37,35 @@ export function PageHead({
 }): JSX.Element {
   const { t } = scopedTranslation.scopedT(locale);
   return (
-    <Band
-      ground="petrol"
-      className={cn(
-        "pt-7 pb-9 md:pt-14 md:pb-16 xl:pt-11 2xl:pt-20 2xl:pb-24",
-        // What the page shows starts on the first screen.
-        !children && "xl:pb-14 2xl:pb-20",
-      )}
-    >
-      <Div className="flex flex-col items-center text-center">
-        {name && (
-          <Div className="mb-4 flex items-center gap-4 text-xl font-semibold sm:text-2xl xl:mb-6">
-            {name}
-          </Div>
+    <EveningProvider>
+      <Band
+        ground="petrol"
+        className={cn(
+          "pt-7 pb-9 md:pt-14 md:pb-16 xl:pt-11 2xl:pt-20 2xl:pb-24",
+          // What the page shows starts on the first screen.
+          !children && "xl:pb-14 2xl:pb-20",
         )}
-        <Headline size={size} first>
-          {title}
-        </Headline>
-        <Lead className="mt-4 max-w-[46rem] text-white/90 xl:mt-6 xl:text-2xl xl:leading-normal">
-          {text}
-        </Lead>
-        <Button asChild className={`${YELLOW_BUTTON} mt-5 xl:mt-7`}>
-          <Link href={`#${CONTACT_ID}`}>{t("hero.action")}</Link>
-        </Button>
-      </Div>
-      {children && <Div className="mt-7 xl:mt-10 2xl:mt-16">{children}</Div>}
-    </Band>
+      >
+        <Div className="flex flex-col items-center text-center">
+          {name && (
+            <Div className="mb-4 flex items-center gap-4 text-xl font-semibold sm:text-2xl xl:mb-6">
+              {name}
+            </Div>
+          )}
+          <HeadWords locale={locale}>
+            <Headline size={size} first>
+              {title}
+            </Headline>
+            <Lead className="mt-4 max-w-[46rem] text-white/90 xl:mt-6 xl:text-2xl xl:leading-normal">
+              {text}
+            </Lead>
+          </HeadWords>
+          <Button asChild className={`${YELLOW_BUTTON} mt-5 xl:mt-7`}>
+            <Link href={`#${CONTACT_ID}`}>{t("hero.action")}</Link>
+          </Button>
+        </Div>
+        {children && <Div className="mt-7 xl:mt-10 2xl:mt-16">{children}</Div>}
+      </Band>
+    </EveningProvider>
   );
 }

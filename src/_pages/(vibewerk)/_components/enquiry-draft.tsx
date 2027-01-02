@@ -3,6 +3,7 @@
 import { Button } from "next-vibe/ui/components/button";
 import { Link } from "next-vibe/ui/components/link";
 import { useLogger } from "next-vibe/ui/hooks/use-logger";
+import { getElementById } from "next-vibe/ui/lib/dom";
 import {
   getSessionItem,
   removeSessionItem,
@@ -19,6 +20,14 @@ import {
 } from "react";
 
 import { CONTACT_ID } from "./frame";
+
+export const ENQUIRY_MESSAGE_ID = "enquiry-message";
+
+/** Leads to the enquiry. The cursor waits behind the sentence. */
+export function openEnquiry(): void {
+  getElementById(CONTACT_ID)?.scrollIntoView({ block: "start" });
+  getElementById(ENQUIRY_MESSAGE_ID)?.focus({ preventScroll: true });
+}
 
 /** What the visitor typed, kept in this tab when page or language change. */
 const STORAGE_KEYS = {
@@ -62,10 +71,8 @@ export function useTyped(
 interface EnquiryDraft {
   message: string;
   write: (message: string) => void;
-  /** Brings a sentence written elsewhere on the page. Own words stay. */
-  deliver: (sentence: string) => void;
-  /** Whether a sentence came that way, so that the form can say so. */
-  delivered: boolean;
+  /** The message without a sentence the page put there. */
+  own: string;
   /** Opens the enquiry with a first sentence. Never replaces own words. */
   start: (sentence: string) => void;
 }
@@ -73,8 +80,7 @@ interface EnquiryDraft {
 const EnquiryDraftContext = createContext<EnquiryDraft>({
   message: "",
   write: () => undefined,
-  deliver: () => undefined,
-  delivered: false,
+  own: "",
   start: () => undefined,
 });
 
@@ -89,22 +95,12 @@ export function EnquiryDraftProvider({
 }): JSX.Element {
   const [message, write, fill] = useTyped("message", first);
   const [started, setStarted] = useState(first);
-  const [delivered, setDelivered] = useState(false);
   const value = useMemo(() => {
     const untouched = message.trim() === "" || message === started;
     return {
       message,
       write,
-      deliver: (sentence: string): void => {
-        if (untouched) {
-          write(sentence);
-          setStarted(sentence);
-        } else if (!message.includes(sentence)) {
-          write(`${message.trimEnd()}\n\n${sentence}`);
-        }
-        setDelivered(true);
-      },
-      delivered,
+      own: untouched ? "" : message,
       start: (sentence: string): void => {
         if (untouched) {
           fill(sentence);
@@ -112,7 +108,7 @@ export function EnquiryDraftProvider({
         }
       },
     };
-  }, [message, started, delivered, write, fill]);
+  }, [message, started, write, fill]);
   return (
     <EnquiryDraftContext.Provider value={value}>
       {children}

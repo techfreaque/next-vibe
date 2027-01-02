@@ -131,7 +131,7 @@ export function TanstackPage({ locale, apps }: PricesPageData): JSX.Element {
             <Div>
               <Headline size="section">{t("prices.server.name")}</Headline>
               <P className="mt-5 flex flex-wrap items-baseline gap-x-4 max-sm:justify-center">
-                <Span className="text-7xl font-bold tracking-tight text-primary tabular-nums xl:text-[10rem] xl:leading-none [font-family:'Bricolage_Grotesque_Variable',var(--font-sans)]">
+                <Span className="text-7xl font-bold tracking-tight text-primary xl:text-[10rem] xl:leading-none [font-family:'Bricolage_Grotesque_Variable',var(--font-sans)]">
                   {formatPrice(locale, prices.yourServerMonthly)}
                 </Span>
                 <Span className="text-xl font-semibold xl:text-2xl">
@@ -191,7 +191,7 @@ export function TanstackPage({ locale, apps }: PricesPageData): JSX.Element {
           />
         </Band>
 
-        <EnquirySection locale={locale} />
+        <EnquirySection locale={locale} about="prices" />
       </EnquiryDraftProvider>
     </SiteFrame>
   );

@@ -1,135 +1,162 @@
 export const translations = {
   meta: {
-    title: "{{name}}: software for the whole business. The AI builds the rest.",
+    title:
+      "{{name}}: one program for the whole business. The AI adds what's missing.",
     description:
-      "{{count}} apps for invoices, purchasing, stock, projects and staff. Missing one? Describe it in a sentence and the AI adds it. One price for everyone.",
+      "{{count}} apps for invoices, purchasing, stock, projects and staff. Need another? Describe it in a sentence and the AI builds it. One price for the whole team.",
     category: "Software for businesses and public offices",
   },
   nav: {
     label: "Main menu",
     apps: "Apps",
     industries: "Industries",
-    prices: "Prices",
+    prices: "Pricing",
     contact: "Get a quote",
-    home: "Go to the start page",
+    home: "Home page",
     toContent: "Skip to content",
     account: "Account",
   },
   hero: {
     title: "Go home\nwith a clear desk.",
-    text: "Invoices, hours, stock, staff: Vibewerk is one program for the whole business. Pick up a note.",
-    action: "Ask for a quote",
-    price: "One price for everyone, not per person",
+    text: "Vibewerk is one program for the whole business: invoices, hours, stock, staff. Go on, pick up a note.",
+    action: "Get a quote",
+    price: "One price for the whole team, not per person",
   },
   /** An evening at the sample company. Each note opens the real app. */
   desk: {
-    left: "{{count}} notes left.",
-    lastOne: "One note left.",
-    clear: "The desk is clear.",
-    evening: "Have a good evening.",
+    left: "{{count}} notes to go.",
+    lastOne: "One to go.",
+    clear: "That's everything.",
+    evening: "Time to go home.",
     again: "Put the notes back",
     back: "Put the note back",
-    yours: "And what is on yours?",
-    write: "Write it down.",
+    /** The button that ends a finished job, and the note with it. */
+    away: "Clear the note",
+    yours: "What's on yours?",
+    write: "Write it here.",
+    send: "Get a quote for this",
     /** What lies on the desk of each company, the easiest first. */
     companies: {
-      trade: {
+      /** The evening on the start page. It is the trade company too. */
+      start: {
         sample:
-          "An evening at Whitfield Electric, 12 people. Example with sample data.",
+          "An evening at Whitfield Electric, a team of 12. All sample data.",
         notes: {
           reminder: {
-            text: "Dr Marsh's practice hasn't paid.",
-            done: "The reminder is out.",
+            text: "Dr Marsh's practice still hasn't paid.",
+            done: "Reminder sent.",
           },
           payment: {
-            text: "Harbour Guest House has paid. But which invoice?",
-            done: "Bank and invoice agree.",
+            text: "Harbour Guest House has paid. Which invoice, though?",
+            done: "Payment matched.",
           },
           cable: {
-            text: "The cable is running out.",
-            done: "The draft order is ready.",
+            text: "We're nearly out of cable.",
+            done: "The order is drafted.",
           },
           leave: {
-            text: "Lena wants time off.",
-            done: "Lena's leave is approved.",
+            text: "Lena would like time off.",
+            done: "Lena can go.",
+          },
+        },
+      },
+      trade: {
+        sample:
+          "An evening at Whitfield Electric, a team of 12. All sample data.",
+        notes: {
+          signOff: {
+            text: "Crown Hotel has signed off the hallway lights.",
+            done: "Sign-off ticked off.",
+          },
+          extra: {
+            text: "Nora Bennett wants a second wall charger.",
+            done: "Extra quote sent.",
+          },
+          hours: {
+            text: "15 hours aren't on any invoice.",
+            done: "The draft invoice is ready.",
+          },
+          quoteToInvoice: {
+            text: "The chargers at Lindley Motors are running. Nobody has billed them.",
+            done: "Invoice sent.",
           },
         },
       },
       townHall: {
         sample:
-          "An evening at the Town of Ashford Green, 12 people. Example with sample data.",
+          "An evening at Ashford Green town hall, a team of 12. All sample data.",
         notes: {
           quoteToInvoice: {
-            text: "The brass band had its party. The invoice is still missing.",
-            done: "The invoice is out.",
+            text: "The brass band had its party. Nobody has billed it.",
+            done: "Invoice sent.",
           },
           payment: {
-            text: "Harbour Guest House has paid. But what for?",
-            done: "Bank and invoice agree.",
+            text: "Harbour Guest House has paid. What for, though?",
+            done: "Payment matched.",
           },
           cable: {
-            text: "The road salt is running out.",
-            done: "The draft order is ready.",
+            text: "We're nearly out of road salt.",
+            done: "The order is drafted.",
           },
           leave: {
-            text: "Susan Cole wants time off.",
-            done: "Susan Cole's leave is approved.",
+            text: "Susan Cole would like time off.",
+            done: "Susan Cole can go.",
           },
         },
       },
       office: {
         sample:
-          "An evening at Falconer Law, 12 people. Example with sample data.",
+          "An evening at Falconer Planning, a team of 12. All sample data.",
         notes: {
           reminder: {
-            text: "Dr Marsh's practice hasn't paid.",
-            done: "The reminder is out.",
+            text: "Dr Marsh's practice still hasn't paid.",
+            done: "Reminder sent.",
           },
           quoteToInvoice: {
-            text: "The workshop is over. The invoice is still missing.",
-            done: "The invoice is out.",
+            text: "The survey is finished. Nobody has billed it.",
+            done: "Invoice sent.",
           },
           cable: {
-            text: "The copy paper is running out.",
-            done: "The draft order is ready.",
+            text: "We're nearly out of copy paper.",
+            done: "The order is drafted.",
           },
           leave: {
-            text: "Nora Field wants time off.",
-            done: "Nora Field's leave is approved.",
+            text: "Nora Field would like time off.",
+            done: "Nora Field can go.",
           },
         },
       },
       security: {
         sample:
-          "An evening at Wolfe IT Security, 12 people. Example with sample data.",
+          "An evening at Wolfe IT Security, a team of 12. All sample data.",
         notes: {
           quoteToInvoice: {
-            text: "The test at Lindley Motors is done. The invoice is missing.",
-            done: "The invoice is out.",
+            text: "The test at Lindley Motors is finished. Nobody has billed it.",
+            done: "Invoice sent.",
           },
           payment: {
-            text: "Harbour Guest House has paid. But which invoice?",
-            done: "Bank and invoice agree.",
+            text: "Harbour Guest House has paid. Which invoice, though?",
+            done: "Payment matched.",
           },
           cable: {
-            text: "The network cable is running low.",
-            done: "The draft order is ready.",
+            text: "We're nearly out of network cable.",
+            done: "The order is drafted.",
           },
           leave: {
-            text: "Julia Beck wants time off.",
-            done: "Julia Beck's leave is approved.",
+            text: "Julia Beck would like time off.",
+            done: "Julia Beck can go.",
           },
         },
       },
     },
   },
   wall: {
-    title: "{{count}} apps are already here.\nThe next one is yours.",
-    text: "All are included in the price. Switch off what you don't need.",
-    yours: { name: "Your app", question: "What else do you need?" },
+    title: "{{count}} apps, ready to use.\nThe next one is yours.",
+    text: "They all come with the price. Switch off the ones you don't need.",
+    yours: { name: "Your app", question: "What's missing?" },
   },
   day: {
-    letter: "Here is the reminder:",
+    letter: "Here's the reminder:",
     approve: "Looks good, send it",
     decline: "No, don't send it",
   },
@@ -144,56 +171,55 @@ export const translations = {
     all: "See all {{count}} apps",
   },
   sample: {
-    note: "Example with sample data",
+    note: "Sample data",
     scheduleQuestion: "What do you do every day without being asked?",
     scheduleAnswer:
-      "Every morning at 7 I go through your open tasks. This morning everything worked.",
+      "Every morning at 7 I go through your open tasks. This morning's check went through.",
     schedule: "Open tasks in the morning",
-    contractQuestion: "By when can we cancel the phone contract?",
-    contractAnswer: "By {{date}}. After that the contract renews.",
+    contractQuestion: "When's the last day to cancel the phone contract?",
+    contractAnswer: "{{date}}. After that, it renews.",
     invoiceQuestion: "Which invoices are still open?",
     invoiceAnswer:
-      "Three invoices are open. Only one is overdue: {{invoice}}, {{customer}}, {{amount}}.",
+      "One is overdue: {{invoice}}, {{customer}}, {{amount}}. The others still have time.",
   },
   yours: {
     get: "The AI builds",
   },
   talk: {
-    message: "{{customer}} has not paid yet. Send a friendly reminder.",
-    confirmed:
-      "The reminder to {{customer}} is out, with the invoice attached.",
+    message: "{{customer}} hasn't paid yet. Send a friendly reminder.",
+    confirmed: "Reminder sent to {{customer}}, invoice attached.",
     again: "Try again",
     reminder:
-      "Hello,\n\nOur invoice {{invoice}} for {{amount}} was due on {{due}}. It probably just slipped through. Please transfer the amount by {{until}}.\n\nKind regards\n{{company}}",
-    denied: "All right, I sent nothing.",
+      "Hello,\n\nOur invoice {{invoice}} for {{amount}} was due on {{due}}. I expect it just slipped through. Could you pay it by {{until}}?\n\nKind regards\n{{company}}",
+    denied: "OK, I haven't sent anything.",
     finding: {
       message: "Remind {{name}} about the administrator accounts.",
       letter:
-        "Hello {{name}},\n\none item from the audit report is still open: {{task}}. It is due on {{due}}. Can you get it done by then?",
-      confirmed: "The reminder to {{name}} is out.",
+        "Hello {{name}},\n\none thing from the audit report is still open: {{task}}. It's due on {{due}}. Can you get it done by then?",
+      confirmed: "Reminder sent to {{name}}.",
     },
   },
   tools: {
     tag: "Example",
     save: "Save",
-    note: "Try it. Your entry is gone when you reload the page.",
-    added: "Saved. Your entry is now in the list.",
+    note: "Try it. Your entry disappears when you reload the page.",
+    added: "Saved. It's in the list now.",
     pickDay: "Pick a day",
     saved: "Saved.",
-    failed: "That did not work.",
+    failed: "That didn't work.",
     keys: {
-      list: "Keys handed out",
-      until: "back by {{date}}",
+      list: "Keys out",
+      until: "due back {{date}}",
       paid: "{{amount}} deposit",
       entries: {
         first: { key: "Town hall, side entrance" },
         second: { key: "Youth room", holder: "Music club" },
       },
-      title: "Hand out a key",
+      title: "Sign out a key",
       key: "Key",
-      holder: "Given to",
-      back: "Back by",
-      deposit: "Deposit in euros",
+      holder: "Who has it",
+      back: "Due back",
+      deposit: "Deposit",
       sample: { key: "Gym", holder: "Sports club" },
     },
     siteReport: {
@@ -203,8 +229,8 @@ export const translations = {
       entries: {
         first: {
           site: "Harbour Guest House",
-          material: "3 radiators",
-          open: "one thermostat",
+          material: "6 sockets",
+          open: "two frames",
         },
         second: {
           site: "Lindley Motors",
@@ -223,20 +249,34 @@ export const translations = {
         open: "the cover",
       },
     },
-    matter: {
-      list: "Current matters",
-      against: "against {{name}}",
-      expires: "expires on {{date}}",
+    calls: {
+      list: "Calls to return",
+      returns: "{{name}} calls back",
+      until: "by {{date}}",
       entries: {
-        first: { area: "Building law" },
-        second: { area: "Tenancy law" },
+        first: { about: "Question about an invoice" },
+        second: { about: "Wants to move a meeting" },
       },
-      title: "New matter",
-      client: "Client",
-      opponent: "Other side",
-      area: "Area of law",
-      limitation: "Claim expires on",
-      sample: { area: "Sales law" },
+      title: "Log a call",
+      caller: "Who called",
+      about: "What about",
+      who: "Who calls back",
+      due: "Call back by",
+      sample: { about: "Wants a quote" },
+    },
+    snags: {
+      list: "Snags before handover",
+      until: "by {{date}}",
+      entries: {
+        first: { room: "Kitchen", what: "Switch cover" },
+        second: { room: "Basement", what: "Labels in the fuse box" },
+      },
+      title: "Add a snag",
+      room: "Room",
+      what: "What's missing",
+      who: "Who fixes it",
+      due: "Done by",
+      sample: { room: "Upstairs hall", what: "Smoke alarm" },
     },
     weakness: {
       list: "Open vulnerabilities",
@@ -248,7 +288,7 @@ export const translations = {
         },
         second: { system: "Web server", what: "Certificate about to expire" },
       },
-      title: "Record a vulnerability",
+      title: "Log a vulnerability",
       system: "System",
       severity: "Severity",
       what: "Description",
@@ -260,52 +300,52 @@ export const translations = {
   /** For the one who runs the servers. */
   technology: {
     metaTitle: "The technology behind {{name}}",
-    title: "For your IT.",
-    text: "What runs where, what leaves the building, and how you get out again.",
+    title: "For your IT team.",
+    text: "What runs where, what leaves the building, and how you can leave us.",
     source: "Read the source code on GitHub",
     drawing: {
       server: "Your server",
       stays: {
-        database: "The database with all bookings and customers",
-        files: "All files and receipts",
+        database: "The database: every booking, every customer",
+        files: "Every file and receipt",
         access: "Logins, rights and approvals",
       },
-      asks: "Only when you use the AI",
+      asks: "Only if you use the AI",
       provider: "AI provider",
-      gets: "For an answer it gets:",
+      gets: "To answer, it receives:",
       leaves: {
         question: "Your question",
-        read: "What the AI reads in your apps for it",
+        read: "What the AI looks up in your apps",
       },
     },
     items: {
       server: {
         title: "Server",
-        text: "Every business gets its own installation with its own database. It runs in Docker with PostgreSQL, on our server in Germany or on yours.",
+        text: "Every business gets its own server with its own database. The program runs there in Docker with PostgreSQL. We host it in Germany, or you use your own.",
       },
       models: {
         title: "What goes to the AI",
-        text: "The models run at their providers. A provider gets the question and what the AI reads for it. You choose which models are allowed.",
+        text: "The models run with their providers. A provider sees the question and whatever the AI looks up to answer it. You choose which models are allowed.",
       },
       rights: {
         title: "Permissions",
-        text: "You decide who may do what. The AI never has more rights than the person it works for.",
+        text: "You decide who can do what. The AI can never do more than the person asking it.",
       },
       ask: {
         title: "Approvals",
-        text: "For every action you decide whether the AI has to ask first.",
+        text: "Action by action, you decide whether the AI has to ask first.",
       },
       budgets: {
         title: "Budgets",
-        text: "A limit per day, week or month. The same for everyone or a different one per person.",
+        text: "Set a limit per day, week or month: one for everyone, or one for each person.",
       },
       export: {
         title: "Other software",
-        text: "Whatever works in the program also works through its interface. Your online shop can create orders, for example. We build the connection in your setup hours.",
+        text: "Anything you can do in the program, other software can do through its API. Your online shop can place orders, for example. We build that link in your setup hours.",
       },
       exit: {
         title: "Leaving",
-        text: "The database is yours and the source code is open (GPL-3.0 for the core, MIT for the rest), under the name next-vibe. With both, the system keeps running without us.",
+        text: "You get the database and every file. The source code is open (GPL-3.0 for the core, MIT for the rest) and goes by the name next-vibe. With those two, you can run the system without us.",
       },
       contract: {
         title: "Data processing",
@@ -314,160 +354,203 @@ export const translations = {
     },
   },
   duties: {
-    title: "{{country}}: what works, and what does not yet.",
-    general: "Tax, e-invoices\nand moving in.",
+    title: "{{country}}: what works, and what doesn't yet.",
+    general: "Tax, e-invoicing\nand moving over.",
     states: { full: "Works", partly: "Partly" },
     /** Under the title: which country the answers are for. */
     country: {
-      own: "This is how it stands for: {{country}}.",
+      own: "Where things stand today. Country: {{country}}.",
       general:
-        "{{country}}: we have no tax rules made for it yet. This works today.",
+        "{{country}}: your tax rules aren't built in yet. This much works today.",
       other:
-        "{{country}}: we have no tax rules made for it yet. Below is how it stands for: {{shown}}.",
-      open: "Choose your country at the top, and you see what works there.",
-      list: "Made for so far: {{countries}}.",
+        "{{country}}: your tax rules aren't built in yet. What you see here applies to {{shown}}.",
+      open: "Pick your country at the top to see what works there.",
+      list: "Countries with their own tax rules so far: {{countries}}.",
     },
     items: {
       eInvoice: {
         DE: {
           title: "E-invoicing",
-          text: "Your invoices go out as a ZUGFeRD PDF or as an XRechnung file. You read in your suppliers' invoices in both formats, also from an e-mail attachment. Sending through Peppol is not there yet.",
+          text: "Your invoices go out as a ZUGFeRD PDF or as an XRechnung file. You can import both from your suppliers, even straight from an e-mail. Sending through Peppol isn't possible yet.",
         },
         AT: {
           title: "E-invoicing",
-          text: "Your invoices go out as a PDF that carries the invoice data inside (ZUGFeRD), or as a Peppol file. You read in your suppliers' e-invoices too, also from an e-mail attachment. You pass the files on yourself: sending through Peppol is not there yet.",
+          text: "Your invoices go out as a PDF that carries the invoice data inside (ZUGFeRD), or as a Peppol file. You can import your suppliers' e-invoices too, even straight from an e-mail. You pass the files on yourself: sending through Peppol isn't possible yet.",
         },
         SK: {
           title: "eFaktúra",
-          text: "VAT payers in Slovakia have to send each other e-invoices from {{from}}. {{name}} writes the file for it and reads in the ones you receive. It does not deliver them: for that you still need a certified delivery service.",
+          text: "VAT payers in Slovakia have to send each other e-invoices from {{from}}. {{name}} creates the file and imports the ones you receive. It can't deliver them: you still need a certified delivery service for that.",
         },
         XX: {
           title: "E-invoicing",
-          text: "Your invoices go out as a PDF that carries the invoice data inside (Factur-X), or as a Peppol file. {{name}} reports nothing to a government platform such as KSeF in Poland or SdI in Italy. If your country demands that, tell us in your enquiry.",
+          text: "Your invoices go out as a PDF that carries the invoice data inside (Factur-X), or as a Peppol file. {{name}} doesn't report to government platforms such as KSeF in Poland or SdI in Italy. If your country requires that, tell us in your enquiry.",
         },
       },
       books: {
         DE_HGB: {
           title: "DATEV",
-          text: "The SKR03 and SKR04 charts of accounts are in. Your accountant gets entries, customers, suppliers and documents as files in DATEV format. You import their closing entries afterwards. Check the first handover with your accountant.",
+          text: "The SKR03 and SKR04 charts of accounts are built in. Your accountant gets entries, customers, suppliers and documents in DATEV format, and you import their closing entries afterwards. Go through the first handover together.",
         },
         AT_UGB: {
           title: "Bookkeeping",
-          text: "An Austrian chart of accounts is in, and balance sheet and profit and loss follow the layout of the UGB. Your accountant gets the ledger as a CSV file. There is no export in BMD format. Go through the first annual accounts together.",
+          text: "An Austrian chart of accounts is built in, and the balance sheet and profit and loss follow the UGB layout. Your accountant gets the ledger as a CSV file. There's no BMD export. Go through the first annual accounts together.",
         },
         SK_MUJ: {
           title: "Bookkeeping",
-          text: "The Slovak chart of accounts is in, with the closing of the year and the statements for small businesses. Received invoices come in from a POHODA export. Go through the first annual accounts with your accountant.",
+          text: "The Slovak chart of accounts is built in, with year-end closing and the statements for small businesses. Supplier invoices can come from a POHODA export. Go through the first annual accounts with your accountant.",
         },
         IFRS: {
           title: "Bookkeeping",
-          text: "You start with a general chart of accounts and change it to suit your country. Balance sheet and profit and loss come from it, your accountant gets them as CSV files. An official chart for your country is not in yet.",
+          text: "You start with a general chart of accounts and adapt it to your country. It gives you a balance sheet and a profit and loss, which your accountant gets as CSV files. Your country's official chart isn't built in yet.",
         },
       },
       vat: {
         DE_USTVA: {
           title: "ELSTER",
-          text: "{{name}} works out the German VAT return with its box numbers. You get a file to upload in Mein ELSTER, and you send it from there yourself. For the yearly return you get the figures to enter.",
+          text: "{{name}} calculates your German VAT return, box by box. You get a file to upload to Mein ELSTER and submit it there yourself. For the annual return, you get the figures to type in.",
         },
         AT_UVA: {
           title: "VAT return (UVA)",
-          text: "{{name}} works out the figures for form U30 with their box numbers. You type them into FinanzOnline yourself: there is no file to upload yet.",
+          text: "{{name}} calculates the figures for form U30, box by box. You type them into FinanzOnline yourself: there's no file to upload yet.",
         },
         SK_DPH: {
           title: "VAT return (DPH)",
-          text: "{{name}} works out the lines of the VAT return, and you copy them into the form. The control statement is a file checked against the official schema. You upload it to the tax office yourself.",
+          text: "{{name}} calculates your VAT return line by line, and you copy it into the form. The control statement comes as a file, checked against the official schema. You upload it to the tax office yourself.",
         },
         GENERIC: {
           title: "VAT return",
-          text: "You enter the tax rates of your country. {{name}} adds up what you charged and what you paid, for each rate and any period. You carry the figures into the form of your tax office yourself. Sales tax by state and city, as in the USA, is not worked out.",
+          text: "You enter your country's tax rates. {{name}} adds up what you charged and what you paid, by rate, for any period. You copy the figures into your tax return yourself. It can't calculate US sales tax by state and city.",
         },
       },
       audit: {
         GDPDU: {
           title: "GoBD",
-          text: "Invoice numbers run in sequence. Nobody can change an issued invoice, only cancel it. For a tax audit you hand over a whole year as files, with a draft of the procedure documentation. We have no audit certificate.",
+          text: "Invoices are numbered in sequence. Once issued, they can be cancelled but not changed. For a tax audit, you export a whole year as files, along with a draft of the process documentation. We don't have an audit certificate.",
         },
         NONE: {
           title: "Tax audit",
-          text: "Invoice numbers run in sequence. Nobody can change an issued invoice, only cancel it. For an audit you hand over the ledger as a CSV file and the documents as PDFs. An export in the format of your tax office is not there yet, and we have no audit certificate.",
+          text: "Invoices are numbered in sequence. Once issued, they can be cancelled but not changed. For an audit, you hand over the ledger as a CSV file and the documents as PDFs. There's no export in your tax office's own format yet, and we don't have an audit certificate.",
         },
       },
       people: {
         RATES: {
           title: "Wages and travel",
-          text: "Your payroll office works out the wages, you import the result. For business trips {{name}} knows the daily allowance and the rate per kilometre of your country. Have your accountant check the rates once.",
+          text: "Your payroll office calculates the wages, and you import the result. For business trips, {{name}} knows your country's daily allowance and mileage rate. Have your accountant check the rates once.",
         },
         NO_RATES: {
           title: "Wages and travel",
-          text: "Your payroll office works out the wages, you import the result. For business trips you enter the actual costs: the daily allowances of your country are not in yet.",
+          text: "Your payroll office calculates the wages, and you import the result. For business trips, you enter what you actually spent: your country's daily allowances aren't built in yet.",
         },
       },
       move: {
         DE: {
           title: "Moving your data",
-          text: "Customers, suppliers and products come in from lexoffice, sevdesk or an Excel list. You see every row before anything is saved, and you can take the import back. Account balances and bank statements come in as files too.",
+          text: "Bring your customers, suppliers and products over from lexoffice, sevdesk or an Excel list. You check every row before anything is saved, and you can undo the import. Account balances and bank statements can be imported as files too.",
         },
         AT: {
           title: "Moving your data",
-          text: "Customers, suppliers and products come in from sevdesk or an Excel list. You see every row before anything is saved, and you can take the import back. Account balances and bank statements come in as files too.",
+          text: "Bring your customers, suppliers and products over from sevdesk or an Excel list. You check every row before anything is saved, and you can undo the import. Account balances and bank statements can be imported as files too.",
         },
         SK: {
           title: "Moving your data",
-          text: "Customers, suppliers and products come in from an Excel list, received invoices from POHODA. You see every row before anything is saved. Account balances and bank statements come in as files too.",
+          text: "Bring your customers, suppliers and products over from an Excel list, and supplier invoices from POHODA. You check every row before anything is saved. Account balances and bank statements can be imported as files too.",
         },
         XX: {
           title: "Moving your data",
-          text: "Customers, suppliers and products come in from an Excel or CSV list, whatever program it is from. You see every row before anything is saved, and you can take the import back. Account balances and bank statements come in as files too.",
+          text: "Bring your customers, suppliers and products over as an Excel or CSV list, whatever program they come from. You check every row before anything is saved, and you can undo the import. Account balances and bank statements can be imported as files too.",
         },
       },
     },
     /** Goes on behind the text about wages and travel. */
     holidays: {
       KNOWN:
-        "The public holidays of your country are in, so nobody uses up leave on them.",
-      NONE: "The public holidays of your country are not in yet, you enter them yourself.",
+        "Your country's public holidays are built in, so nobody loses leave over them.",
+      NONE: "Your country's public holidays aren't built in yet, so you enter them yourself.",
     },
   },
   wish: {
+    /** What people ask for. Each part in brackets becomes a field, in this order. */
+    examples: {
+      siteReport: {
+        sentence:
+          "Every evening I want my team to enter [where they were], [how long] and [what they fitted].",
+        question: "Should they also note what's still to do?",
+      },
+      snags: {
+        sentence:
+          "Before handover I want every snag on one list: [which room], [what's missing] and [who fixes it].",
+        question: "Should each one have a date?",
+      },
+      keys: {
+        sentence:
+          "I want to know [which key] is out, [who has it] and [when it's due back].",
+        question: "Should I keep track of the deposit too?",
+      },
+      calls: {
+        sentence:
+          "For every call I want to know [who it was], [what it was about] and [who calls back].",
+        question: "Should I add a date to call back by?",
+      },
+      weakness: {
+        sentence:
+          "For every vulnerability I want to know [which system], [how bad it is] and [what exactly is wrong].",
+        question: "Should I give each one a deadline?",
+      },
+    },
     title: "One sentence.\nOne more app.",
-    text: "Write down what is missing. The AI builds the app, and you try it out.",
-    asks: "The AI asks back",
+    text: "Write down what's missing. The AI builds it, you try it out.",
+    asks: "The AI has a question",
     yes: "Yes",
     no: "No",
-    added: "The field is in.",
-    left: "All right, without it.",
-    sample: "Prepared example",
-    own: "Write your own sentence",
-    how: "The setup includes {{hours}} hours for this. Each further hour is {{price}}, and only if you order it.",
+    added: "Added.",
+    left: "Fine, left out.",
+    sample: "Ready-made example",
+    own: "Write your own",
+    how: "Your setup includes {{hours}} hours for this. After that it's {{price}} an hour, and only if you ask for it.",
   },
   job: {
-    title: "Typing it once is enough.",
-    text: "Lindley Motors says yes to the quote. It becomes the order, and after delivery the invoice. When the money arrives, you match it to the invoice.",
-    label: "One job from the quote to the money",
+    title: "Type it once.",
+    text: "Lindley Motors says yes to the quote. The quote becomes the order, the order becomes the invoice. And when the money comes in, the program knows what it's for.",
+    label: "One job, from quote to money",
     steps: {
       quote: "Quote",
       order: "Order",
       invoice: "Invoice",
       bank: "Money",
     },
-    open: "Write the invoice yourself",
+    /** Where the sale stands, above each of the four screens. */
+    state: {
+      accepted: "Accepted",
+      toInvoice: "Delivered, not billed yet",
+      invoiced: "Delivered and billed",
+      noInvoice: "Nobody has written it yet",
+      sent: "{{number}} is out",
+      noMoney: "The invoice comes first",
+      arrived: "The money is in. Match it?",
+      matched: "Paid and matched",
+    },
+    open: "Send the invoice yourself",
+    openBank: "Match the money yourself",
+    see: "Open the invoice",
+    sent: "Invoice sent.",
+    next: "See it on the page",
   },
   cost: {
-    amount: "a month.\nFor everyone together.",
-    text: "Plus {{setup}} once for the setup. You pay for the AI by use, never more than your budget. Prices are net. You can cancel any month, to the end of the month.",
-    term: "Cancel any month",
+    amount: "a month.\nFor all of you.",
+    text: "Plus {{setup}}, once, to set it up. You pay for the AI as you use it, never more than the budget you set. Prices exclude VAT. Cancel any time, and it ends with the month.",
+    term: "Cancel any time, to the end of the month",
     exit: {
       server: {
         title: "Your own server",
-        text: "Your business has its own server with its own database. The data belongs to you.",
+        text: "Your business gets its own server and its own database. The data is yours.",
       },
       word: {
-        title: "You have the last word",
-        text: "You decide what the AI needs your yes for. What an employee may not see, the AI does not show them either.",
+        title: "You have the final say",
+        text: "You decide what the AI has to ask you first. And it never shows people anything they aren't allowed to see.",
       },
       source: {
         title: "The source code is open",
-        text: "If we are gone one day, your program keeps running. Any IT company can take it over.",
+        text: "If we ever close, your program keeps running. Any IT company can take it over.",
       },
     },
     includes: {
@@ -476,35 +559,37 @@ export const translations = {
         text: "Set up and ready, on our server or on yours.",
       },
       access: {
-        title: "Access for your people",
-        text: "Everyone gets a login and sees what they may see.",
+        title: "Logins for your team",
+        text: "Everyone gets their own login and sees only what they should.",
       },
       hours: {
-        title: "{{hours}} hours for your wishes",
-        text: "For moving your data, for example, or the first app of your own. Each further hour is {{price}} net, if you order it.",
+        title: "{{hours}} hours of work for you",
+        text: "Use them to move your data, say, or to build your first app. After that it's {{price}} an hour excluding VAT, and only if you ask for it.",
       },
     },
-    usage: "You pay for the AI by what you use, up to the budget you set.",
-    all: "All prices",
+    usage:
+      "You pay for the AI as you use it, never more than the budget you set.",
+    all: "See all prices",
   },
   prices: {
-    metaTitle: "{{name}} prices",
-    text: "Three people or thirty, one app or all {{count}}: the price stays the same.",
-    start: "{{price}} to start.\nFor that you get:",
-    terms: "Net, on our server. Cancel any month, to the end of the month.",
-    perMonthNet: "a month, net",
+    metaTitle: "{{name}} pricing",
+    text: "Three people or thirty, one app or all {{count}}: same price.",
+    start: "{{price}} to get started.\nHere's what you get:",
+    terms:
+      "Excluding VAT, on our server. Cancel any time, and it ends with the month.",
+    perMonthNet: "a month, excl. VAT",
     cloud: {
       name: "On our server",
-      text: "A server of its own, just for your business. We set it up personally. Running it, updates and maintenance are included.",
+      text: "A server just for your business. We set it up with you in person. Hosting, updates and maintenance are included.",
     },
     server: {
       name: "On your server",
-      text: "Everything runs in your building, we set it up and maintain it. Only what the AI needs for an answer goes to the model provider.",
+      text: "Everything runs in your building. We set it up and maintain it. Only what the AI needs for an answer goes to the model provider.",
       cta: "Get a quote",
-      enquiry: "We want to run {{name}} on our own server.",
+      enquiry: "We'd like to run {{name}} on our own server.",
     },
     self: {
-      text: "You have IT people of your own? Then you can also set up and run the open software behind {{name}} yourself, free of charge.",
+      text: "Got your own IT people? The software behind {{name}} is open, so you can also set it up and run it yourself, for free.",
       cta: "More about the technology",
     },
     setup: "Setup, once",
@@ -512,44 +597,57 @@ export const translations = {
       title: "What if …",
       items: {
         backup: {
-          title: "the server fails?",
-          text: "If it is ours, we get it running again. That is included. Your data comes back from the backup: the quote says how often we make one and where it is stored. Before you start, we restore one as a test.",
+          title: "the server goes down?",
+          text: "If it's ours, we get it running again, at no extra cost. Your data comes back from the backup. Your quote says how often we make one and where we keep it. Before you start, we restore one to prove it works.",
         },
         help: {
-          title: "something does not work?",
-          text: "You write us an e-mail and we look after it. We have no phone hotline.",
+          title: "something doesn't work?",
+          text: "Send us an e-mail and we'll sort it out. We don't have a phone hotline.",
         },
         leave: {
-          title: "you want to stop?",
-          text: "You can cancel any month, always to the end of that month. An e-mail is enough. Ask, and you take everything with you: the database and all files. We keep your data for another 90 days after the end, then we delete it.",
+          title: "you want to leave?",
+          text: "Send us an e-mail, and it ends with the month. Want your data? You get all of it: the database and every file. We keep a copy for 90 days, then delete it.",
         },
         gone: {
-          title: "{{name}} no longer exists?",
-          text: "The source code is open and the data belongs to you. Any IT company can keep the program running for you.",
+          title: "{{name}} closes down?",
+          text: "The source code is open and the data is yours. Any IT company can keep the program running for you.",
         },
       },
     },
-    detailsTitle: "Questions about the price?",
+    detailsTitle: "Anything else about the price?",
     details: {
       usage: {
         title: "What does the AI cost?",
-        text: "You pay for what you use, up to the budget you set.",
+        text: "You pay for what you use, never more than the budget you set.",
       },
       pay: {
         title: "How do I pay?",
-        text: "On a monthly invoice, by bank transfer or by card. The first month starts on the day your system is ready.",
+        text: "We invoice you monthly. Pay by bank transfer or card. Your first month starts the day your system is ready.",
       },
       who: {
-        title: "Who can become a customer?",
-        text: "Businesses and public offices. We do not sell to private persons.",
+        title: "Who can sign up?",
+        text: "Businesses and public offices. We don't sell to private individuals.",
       },
     },
   },
   contact: {
-    title: "What is still on your desk?",
-    text: "One sentence is enough. We reply by e-mail, with questions or straight away with a quote.",
-    direct: "Rather by e-mail:",
-    reads: "The owner and our AI assistant Thea read your enquiry.",
+    /** What the page was about decides what it asks at the end. */
+    about: {
+      desk: {
+        title: "What's still on your desk?",
+        text: "One sentence will do. We'll e-mail you back with questions, or straight away with a quote.",
+      },
+      prices: {
+        title: "What do you need?",
+        text: "One sentence will do. We'll e-mail you back with questions, or straight away with a quote.",
+      },
+      technology: {
+        title: "Anything left to ask?",
+        text: "Ask us, or send this to your IT team first. We answer by e-mail.",
+      },
+    },
+    direct: "Prefer e-mail?",
+    reads: "The owner and Thea, our AI assistant, read your enquiry.",
     plain: "I'm interested in {{name}}. Please get in touch.",
     fields: {
       message: "Your sentence (optional)",
@@ -558,15 +656,15 @@ export const translations = {
     },
     problems: {
       message: "The text is too long. Please shorten it.",
-      name: "Please enter your name.",
-      email: "Please enter a valid e-mail address so that we can answer.",
+      name: "Please tell us your name.",
+      email: "Please enter a valid e-mail address so we can reply.",
     },
     send: "Send enquiry",
     failed:
-      "Your enquiry did not arrive. Please try again or write to the address in the legal notice.",
+      "Your enquiry didn't get through. Please try again, or write to the address in the legal notice.",
     sent: {
-      title: "Your enquiry has arrived.",
-      text: "We read it and answer you by e-mail.",
+      title: "Thank you. We've got it.",
+      text: "We'll read it and reply by e-mail.",
     },
   },
   footer: {
@@ -576,19 +674,19 @@ export const translations = {
   },
   missing: {
     metaTitle: "Page not found",
-    title: "This page\ndoes not exist.",
-    text: "It may have moved. You find all apps and the prices here:",
+    title: "This page\ndoesn't exist.",
+    text: "It may have moved. All the apps and our prices are here:",
   },
   imprint: {
     title: "Legal notice",
-    description: "Who runs {{name}} and how to reach us.",
+    description: "Who runs {{name}}, and how to reach us.",
     provider: "Provider",
     contact: "Contact",
     responsible: "Responsible for the content",
   },
   privacy: {
     title: "Privacy",
-    description: "Which data this website processes, and why.",
+    description: "What data this website processes, and why.",
     controller: {
       title: "Controller",
     },

@@ -1,14 +1,26 @@
+"use client";
+
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import { Div } from "next-vibe/ui/components/div";
 import type { JSX } from "react";
+import { lazy, Suspense, useState } from "react";
+
+import { DeferredVisual } from "@/_pages/_components/samples/deferred-visual";
 
 import { scopedTranslation } from "../i18n";
 import type { Screen } from "./app-facts";
-import { COMPANY_JOBS, JOB_APPS } from "./sample-company/jobs";
+import type { SaleStep } from "./one-sale";
 import { Headline, Lead } from "./section";
 import type { SiteApp } from "./site-app";
 import { StageTabs } from "./stage-tabs";
-import { TryButton } from "./try-button";
+
+// They read the records of the sample company, which load with the screens.
+const SaleLine = lazy(() =>
+  import("./one-sale").then((file) => ({ default: file.SaleLine })),
+);
+const SaleAction = lazy(() =>
+  import("./one-sale").then((file) => ({ default: file.SaleAction })),
+);
 
 /** One customer on his way through the program. */
 const STEPS = [
@@ -16,7 +28,12 @@ const STEPS = [
   ["order", "salesOrders"],
   ["invoice", "invoices"],
   ["bank", "bank"],
-] as const satisfies readonly (readonly [string, Screen])[];
+] as const satisfies readonly (readonly [SaleStep, Screen])[];
+
+/** They take their place before they are loaded. */
+const LINE_PLACE = "min-h-14 rounded-none border-0 bg-transparent";
+const ACTION_PLACE =
+  "mt-7 min-h-14 rounded-none border-0 bg-transparent xl:mt-10";
 
 /** From the quote to the money: four screens, one customer, typed once. */
 export function OneJob({
@@ -27,7 +44,7 @@ export function OneJob({
   apps: readonly SiteApp[];
 }): JSX.Element {
   const { t } = scopedTranslation.scopedT(locale);
-  const app = apps.find(({ key }) => key === JOB_APPS.quoteToInvoice);
+  const [step, setStep] = useState<SaleStep>("quote");
   return (
     <>
       <Div className="mb-8 flex flex-col items-center text-center xl:mb-14">
@@ -42,19 +59,29 @@ export function OneJob({
         locale={locale}
         apps={apps}
         label={t("job.label")}
-        steps={STEPS.map(([step, screen]) => ({
-          title: t(`job.steps.${step}`),
+        steps={STEPS.map(([key, screen]) => ({
+          title: t(`job.steps.${key}`),
           screen,
         }))}
-      />
-      {app && COMPANY_JOBS.trade.includes("quoteToInvoice") && (
-        <TryButton
-          locale={locale}
-          app={app}
-          start={{ job: "quoteToInvoice" }}
-          label={t("job.open")}
-        />
-      )}
+        open={STEPS.findIndex(([key]) => key === step)}
+        onOpen={(index) => setStep(STEPS[index]?.[0] ?? "quote")}
+      >
+        <DeferredVisual placeholderClassName={LINE_PLACE}>
+          <Suspense fallback={<Div className={LINE_PLACE} />}>
+            <SaleLine locale={locale} step={step} />
+          </Suspense>
+        </DeferredVisual>
+      </StageTabs>
+      <DeferredVisual placeholderClassName={ACTION_PLACE}>
+        <Suspense fallback={<Div className={ACTION_PLACE} />}>
+          <SaleAction
+            locale={locale}
+            apps={apps}
+            step={step}
+            onBilled={() => setStep("invoice")}
+          />
+        </Suspense>
+      </DeferredVisual>
     </>
   );
 }

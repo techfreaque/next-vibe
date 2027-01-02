@@ -23,13 +23,11 @@ import { ContactSubject } from "@/contact/enum";
 
 import { scopedTranslation } from "../i18n";
 import { site } from "../site";
-import { useEnquiryDraft, useTyped } from "./enquiry-draft";
+import { ENQUIRY_MESSAGE_ID, useEnquiryDraft, useTyped } from "./enquiry-draft";
 import { OperatorMail } from "./operator";
 import { BUTTON } from "./section";
 
 const contactSchema = contactDefinitions.POST.requestSchema;
-
-export const ENQUIRY_MESSAGE_ID = "enquiry-message";
 
 /** In the order of the form. */
 const FIELDS = ["name", "email", "message"] as const;
