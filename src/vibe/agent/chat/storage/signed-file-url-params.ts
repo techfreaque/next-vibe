@@ -14,7 +14,6 @@ import {
   buildStorageFilePath,
   isStorageThreadUuid,
   parseStorageFileRef,
-  toPortableStorageUrl,
 } from "./storage-url";
 
 export const SIGNED_FILE_EXPIRES_PARAM = "fileExpires";
@@ -92,7 +91,8 @@ export function signableChatFilePath(
 
 /**
  * The signed link with the caller's own query parameters (download name,
- * PCM preview) and fragment kept.
+ * PCM preview) and fragment kept. Its path is the signer's: the file a link
+ * means can be stored under another path than the link names.
  */
 export function mergeSignedFileQuery(src: string, signedUrl: string): string {
   const signedQueryIndex = signedUrl.indexOf("?");
@@ -105,7 +105,12 @@ export function mergeSignedFileQuery(src: string, signedUrl: string): string {
   if (!expires || !sig) {
     return src;
   }
-  return withSignedFileParams(toPortableStorageUrl(src), Number(expires), sig);
+  const own = /[?#].*$/.exec(src)?.[0] ?? "";
+  return withSignedFileParams(
+    `${signedUrl.slice(0, signedQueryIndex)}${own}`,
+    Number(expires),
+    sig,
+  );
 }
 
 /**

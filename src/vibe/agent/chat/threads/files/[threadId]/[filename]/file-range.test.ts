@@ -424,6 +424,32 @@ test("a download flag without a usable name still serves an attachment", async (
   expect(await invalid?.bytes()).toEqual(new Uint8Array(bytes));
 });
 
+// Prod FmNYDfKwbsv3JtKE: a model linked its PDF by the name it saved it under.
+test("a link that names a file by its saved name opens the owner's file only", async () => {
+  const { ChatFileRepository } = await import("./repository");
+  const logger = createEndpointLogger(false, defaultLocale);
+  const read = (caller: string): ReturnType<typeof ChatFileRepository.getFile> =>
+    ChatFileRepository.getFile(
+      { threadId, filename: "Clip.mp4" },
+      { isPublic: true, leadId: caller, roles: [UserPermissionRole.PUBLIC] },
+      logger,
+      defaultLocale,
+      "resolve-media-reference",
+    );
+  const error = spyOn(logger, "error").mockImplementation(() => undefined);
+  const info = spyOn(logger, "info").mockImplementation(() => undefined);
+  try {
+    const owner = await read(leadId);
+    expect(new Uint8Array(owner.buffer)).toEqual(new Uint8Array(bytes));
+    expect(error).not.toHaveBeenCalled();
+    const stranger = await read("f03a097c-59aa-4ba6-8d30-b19fbe5ee564");
+    expect(stranger.buffer).toHaveLength(0);
+  } finally {
+    error.mockRestore();
+    info.mockRestore();
+  }
+});
+
 test("HEAD returns full-file headers and no body", async () => {
   const response = await requestFile("HEAD", { Range: "bytes=0-1" });
   expect(response?.status).toBe(200);

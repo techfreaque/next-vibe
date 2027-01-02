@@ -82,6 +82,7 @@ import {
 import { findDeletedThreadNamespaces } from "../../../../storage/storage-purge/thread-deletion";
 import {
   buildStorageFilePath,
+  isStorageThreadUuid,
   knownMediaExtension,
   parseStorageFileRef,
 } from "../../../../storage/storage-url";
@@ -812,7 +813,7 @@ export class ChatFileRepository {
           };
         }
         if (!fileMetadata) {
-          const ownFile = await ChatFileRepository.findOwnFileElsewhere(
+          const ownFile = await ChatFileRepository.findOwnFileMeantByLink(
             data,
             user,
             logger,
@@ -1364,7 +1365,7 @@ export class ChatFileRepository {
       !lookup.source &&
       lookup.denialCode === "attachment-thread-has-no-matching-file"
     ) {
-      const ownFile = await ChatFileRepository.findOwnFileElsewhere(
+      const ownFile = await ChatFileRepository.findOwnFileMeantByLink(
         data,
         user,
         logger,
@@ -1440,27 +1441,30 @@ export class ChatFileRepository {
   }
 
   /**
-   * The caller's own file under another thread id than the link names. Models
-   * join the file name of one stored file with the thread id of another when
-   * they write an image link (prod DijfGa0IbWgI1xun 2026-12-24: 26 broken
-   * images, the file sat in the same person's other thread), or put the short
-   * name they read for a file into a link. File ids are UUIDs and short names
-   * hashes, so the name alone identifies the file; only a file the caller owns
-   * is served, never one of another person.
+   * The caller's own file that a link names otherwise than it is stored.
+   * Models write a link with the name a file was saved under, before they have
+   * read its address (prod FmNYDfKwbsv3JtKE 2027-01-02: run_code's PDF was
+   * linked by its name in the same step that made it). They also join the file
+   * name of one stored file with the thread id of another (prod
+   * DijfGa0IbWgI1xun 2026-12-24), or put the short name they read for a file
+   * into a link. Only a file the caller owns is served, never one of another
+   * person.
    */
-  private static async findOwnFileElsewhere(
+  private static async findOwnFileMeantByLink(
     data: ChatFileUrlVariablesOutput,
     user: JwtPayloadType,
     logger: EndpointLogger,
   ): Promise<StoredFileSource | null | undefined> {
-    if (agentEnv.CHAT_STORAGE_TYPE === "filesystem") {
-      return null;
-    }
     try {
-      const owned = await findOwnedStoredFile(data.filename, {
-        userId: user.isPublic ? null : user.id,
-        leadId: user.leadId ?? null,
-      });
+      // The index across chats knows stored names only, and no local files.
+      const owned =
+        (await ChatFileRepository.findOwnFileSavedAs(data, user)) ??
+        (agentEnv.CHAT_STORAGE_TYPE === "filesystem"
+          ? null
+          : await findOwnedStoredFile(data.filename, {
+              userId: user.isPublic ? null : user.id,
+              leadId: user.leadId ?? null,
+            }));
       if (
         !owned ||
         (owned.threadId === data.threadId && owned.filename === data.filename)
@@ -1497,6 +1501,32 @@ export class ChatFileRepository {
       logger.error("Own chat file lookup failed", parseError(error));
       return undefined;
     }
+  }
+
+  /**
+   * The newest file of this chat that the caller owns and that was saved under
+   * the requested name. A storage id is never such a name.
+   */
+  private static async findOwnFileSavedAs(
+    data: ChatFileUrlVariablesOutput,
+    user: JwtPayloadType,
+  ): Promise<FileMetadata | null> {
+    if (
+      !isThreadNamespaceCandidate(data.threadId) ||
+      isStorageThreadUuid(fileStem(data.filename))
+    ) {
+      return null;
+    }
+    // Not strict: another file's unreadable metadata must not fail this answer.
+    const files = await getStorageAdapter().listFilesByThread(data.threadId);
+    const name = data.filename.toLowerCase();
+    return (
+      ownStoredFiles(files, user).find(
+        (file) =>
+          savedFileName(file.originalFilename, file.filename)?.toLowerCase() ===
+          name,
+      ) ?? null
+    );
   }
 
   /**

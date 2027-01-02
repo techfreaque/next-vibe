@@ -126,6 +126,17 @@ describe("client side of signed links", () => {
     expect(mergeSignedFileQuery(path, "/no-query")).toBe(path);
   });
 
+  test("a link that named the file otherwise gets the signer's path", () => {
+    const signed = signChatFileUrl(path, now)?.url ?? "";
+    const named = `${path.slice(0, path.lastIndexOf("/"))}/report.pdf`;
+    const merged = mergeSignedFileQuery(`${named}?download=report.pdf`, signed);
+    expect(merged.split("?")[0]).toBe(path);
+    expect(queryOf(merged).get("download")).toBe("report.pdf");
+    expect(
+      verifyChatFileSignature(threadId, filename, queryOf(merged), now),
+    ).toEqual({ ok: true });
+  });
+
   test("legacy and repaired references share the canonical signed request and playback path", () => {
     const signed = signChatFileUrl(path, now)?.url ?? "";
     const references = [
