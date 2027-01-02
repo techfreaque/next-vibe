@@ -80,6 +80,18 @@ export function ContractStatusWidget({
   const ends = contractDateSchema.safeParse(
     form.watch("effectiveDate") || isoToday(),
   ).data;
+  const whatEnds = (own: ContractHeader): string =>
+    [
+      own.title,
+      own.partnerName,
+      own.monthlyAmount === null
+        ? null
+        : t("status.monthly", {
+            amount: formatMoney(own.monthlyAmount, own.currency, locale),
+          }),
+    ]
+      .filter(Boolean)
+      .join(", ");
   const doneTitle = ({
     title,
     status,
@@ -126,8 +138,15 @@ export function ContractStatusWidget({
     >
       {contract ? <TerminationFacts contract={contract} ends={ends} /> : null}
       <AdminFormSection
-        title={action && !chosen ? t(action) : t("status.titleShort")}
+        title={
+          contract
+            ? whatEnds(contract)
+            : action && !chosen
+              ? t(action)
+              : t("status.titleShort")
+        }
       >
+        {contract ? <TerminationFacts contract={contract} ends={ends} /> : null}
         {chosen ? null : (
           <SelectFieldWidget fieldName="action" field={c.action} />
         )}
@@ -143,7 +162,7 @@ export function ContractStatusWidget({
   );
 }
 
-/** What somebody has to know before they give notice. */
+/** Until when somebody can give notice, and when it ends then. */
 function TerminationFacts({
   contract,
   ends,
@@ -154,25 +173,11 @@ function TerminationFacts({
 }): JSX.Element {
   const t = useWidgetTranslation<typeof definition.POST>();
   const locale = useWidgetLocale();
-  const { title, partnerName, monthlyAmount, currency, noticeDeadline } =
-    contract;
+  const { noticeDeadline } = contract;
   const date = ends ? formatDocDate(ends, locale) : null;
   const passed = contract.expiry === ExpiryState.NOTICE_PASSED;
   return (
     <Div className="flex flex-col gap-1">
-      <P className="font-medium wrap-anywhere">
-        {[
-          title,
-          partnerName,
-          monthlyAmount === null
-            ? null
-            : t("status.monthly", {
-                amount: formatMoney(monthlyAmount, currency, locale),
-              }),
-        ]
-          .filter(Boolean)
-          .join(", ")}
-      </P>
       {passed ? <P className="text-destructive">{t(contract.expiry)}</P> : null}
       {date ? (
         <P>

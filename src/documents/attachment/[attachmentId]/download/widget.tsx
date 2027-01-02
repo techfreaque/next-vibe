@@ -122,6 +122,8 @@ export function AttachmentDownloadWidget(): JSX.Element {
     <WidgetShell layout="compact">
       <WidgetHeader
         size="page"
+        // The corner of a window holds its close button.
+        className={navigation.current?.renderInModal ? "pe-8" : undefined}
         title={file.filename}
         subtitle={`${size} · ${formatDocDate(file.createdAt, locale)}`}
         backButton={
