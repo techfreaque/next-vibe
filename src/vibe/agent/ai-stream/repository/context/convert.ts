@@ -105,6 +105,7 @@ import { resolveImageMediaType } from "./image-media-type";
 import { InlineMedia, inlineMediaOf } from "./inline-media";
 import { leftOutPictureText, namesStoredPicture } from "./media-limits";
 import { isNativeToolCall, nativeToolCallText } from "./native-tool-text";
+import { shrinkConsumedToolResults } from "./old-tool-result-shrink";
 import { noteRepeatedToolResults } from "./repeated-tool-result";
 import { collapseRepeatedUserText } from "./repeated-user-text";
 import { buildToolResultOutput, toolOutputForModel } from "./tool-output";
@@ -2074,5 +2075,7 @@ export async function toAiSdkMessages(
       savedChars: collapsed.savedChars,
     });
   }
-  return noteRepeatedToolResults(collapsed.messages);
+  // Shortened here as in every later step: see old-tool-result-shrink.ts.
+  return shrinkConsumedToolResults(noteRepeatedToolResults(collapsed.messages))
+    .messages;
 }

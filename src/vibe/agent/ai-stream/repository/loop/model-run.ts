@@ -341,6 +341,9 @@ export class ModelRuns {
             content: stepResult.content,
             providerCompletion: {
               finishReason: stepResult.finishReason,
+              inputTokens: stepResult.usage.inputTokens,
+              cachedInputTokens:
+                stepResult.usage.inputTokenDetails.cacheReadTokens,
               outputTokens: stepResult.usage.outputTokens,
               reasoningTokens:
                 stepResult.usage.outputTokenDetails.reasoningTokens,

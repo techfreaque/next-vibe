@@ -7,11 +7,16 @@
  * has read a result (it wrote its next call after it) the full text rarely
  * matters again: the model keeps its conclusions in its own messages.
  *
- * Rule: of the tool-result messages of the prompt, the newest KEEP_FULL_STEPS
- * stay verbatim. In older ones, results of re-fetchable lookup tools
+ * Rule: of the steps with tool results (a run of adjacent tool messages), the
+ * newest KEEP_FULL_STEPS stay verbatim. In older ones, results of re-fetchable lookup tools
  * (web search, URL fetch, browser) over MIN_CHARS become a short excerpt plus
  * a note naming the call, the original size and how to get the content again.
  * No cap, nothing is lost for good: the model can repeat the call.
+ *
+ * The history conversion (convert.ts) and prepareStep both apply it, so the
+ * first request of a turn carries the same text the last step of the turn
+ * before sent. Applied from step 1 only, every turn rewrote the cached prefix
+ * (prod 2027-01-02: 329 KB at step 0, 188 KB and 29 s to first byte at step 1).
  *
  * Properties the loop relies on:
  *  - Pure and deterministic: the SDK hands prepareStep the ORIGINAL messages
@@ -31,7 +36,7 @@
 import type { ModelMessage, ToolResultPart } from "ai";
 import { type WidgetData, WidgetDataSchema } from "next-vibe/core/utils/json";
 
-/** Newest tool-result messages (steps) that keep their full results. */
+/** Newest steps with tool results that keep their full results. */
 export const KEEP_FULL_STEPS = 2;
 /** Results at or under this size are never shortened. */
 export const SHRINK_MIN_CHARS = 4_000;
@@ -120,13 +125,31 @@ function hasMedia(output: ToolResultPart["output"]): boolean {
   );
 }
 
+/** The size as the note states it. */
+function charCount(chars: number): string {
+  return `had ${chars.toLocaleString("en-US")} characters;`;
+}
+
+function excerpt(text: string, chars: number): string {
+  return text.slice(0, chars).toWellFormed();
+}
+
+/** Whether `earlier` is the shortened form of `full`. */
+export function isShortenedCopyOf(earlier: string, full: string): boolean {
+  return (
+    earlier.includes(SHRINK_MARKER) &&
+    earlier.includes(charCount(full.length)) &&
+    earlier.startsWith(excerpt(full, SHRINK_EXCERPT_CHARS))
+  );
+}
+
 function shrinkNote(
   toolName: string,
   args: string,
   originalChars: number,
 ): string {
   const call = args ? `"${toolName}" (${args})` : `"${toolName}"`;
-  return `\n\n${SHRINK_MARKER} the result of ${call} had ${originalChars.toLocaleString("en-US")} characters; only the first ${SHRINK_EXCERPT_CHARS} are kept to save cost. You already used it for your following steps. If you need the full content again, call the tool again with the same arguments.]`;
+  return `\n\n${SHRINK_MARKER} the result of ${call} ${charCount(originalChars)} only the first ${SHRINK_EXCERPT_CHARS} are kept to save cost. You already used it for your following steps. If you need the full content again, call the tool again with the same arguments.]`;
 }
 
 /**
@@ -146,11 +169,17 @@ export function shrinkConsumedToolResults(
   const excerptChars = options.excerptChars ?? SHRINK_EXCERPT_CHARS;
   const stats: ShrinkStats = { shrunkResults: 0, charsSaved: 0 };
 
-  const toolMessageIndexes: number[] = [];
+  // The history has one tool message per result, a live step one for all of
+  // them: a step is the run of adjacent tool messages in both.
+  const toolSteps: number[][] = [];
   const callInputs = new Map<string, { toolName: string; input: WidgetData }>();
   messages.forEach((message, index) => {
     if (message.role === "tool") {
-      toolMessageIndexes.push(index);
+      if (messages[index - 1]?.role === "tool") {
+        toolSteps.at(-1)?.push(index);
+      } else {
+        toolSteps.push([index]);
+      }
     } else if (message.role === "assistant" && Array.isArray(message.content)) {
       for (const part of message.content) {
         if (part.type === "tool-call") {
@@ -162,11 +191,11 @@ export function shrinkConsumedToolResults(
       }
     }
   });
-  const oldCount = toolMessageIndexes.length - keepFullSteps;
+  const oldCount = toolSteps.length - keepFullSteps;
   if (oldCount <= 0) {
     return { messages, stats };
   }
-  const oldIndexes = new Set(toolMessageIndexes.slice(0, oldCount));
+  const oldIndexes = new Set(toolSteps.slice(0, oldCount).flat());
 
   const next = messages.map((message, index): ModelMessage => {
     if (!oldIndexes.has(index) || message.role !== "tool") {
@@ -191,7 +220,7 @@ export function shrinkConsumedToolResults(
         return part;
       }
       const note = shrinkNote(target, describeArgs(call?.input), text.length);
-      const shortened = `${text.slice(0, excerptChars).toWellFormed()}${note}`;
+      const shortened = `${excerpt(text, excerptChars)}${note}`;
       changed = true;
       stats.shrunkResults += 1;
       stats.charsSaved += text.length - shortened.length;

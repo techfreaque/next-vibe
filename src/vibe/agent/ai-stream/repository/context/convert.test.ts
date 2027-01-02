@@ -181,6 +181,40 @@ describe("toAiSdkMessages tool-call id uniqueness", () => {
   });
 });
 
+describe("toAiSdkMessages old lookup results", () => {
+  it("shortens them in the turn's first request, as every later step does", async () => {
+    const page = "lorem ipsum ".repeat(2_000);
+    const history = [1, 2, 3].flatMap((n) => [
+      {
+        ...toolMessage(
+          call(`f${String(n)}`, { toolName: "fetch-url" }, { content: page }),
+        ),
+      },
+      {
+        ...toolMessage(call("unused", {})),
+        role: ChatMessageRole.ASSISTANT,
+        content: `Read page ${String(n)}.`,
+        metadata: {},
+      },
+    ]);
+    const result = await toAiSdkMessages(
+      history,
+      createEndpointLogger(false, defaultLocale),
+      "UTC",
+      DefaultFolderId.PRIVATE,
+      undefined,
+      false,
+      rootlessToolExecutionContext(),
+    );
+    const sizes = result
+      .filter((m) => m.role === "tool")
+      .map((m) => JSON.stringify(m.content).length);
+    expect(sizes).toHaveLength(3);
+    expect(sizes[0]).toBeLessThan(2_000);
+    expect(sizes[2]).toBeGreaterThan(page.length);
+  });
+});
+
 describe("toAiSdkMessages stopped media call", () => {
   it("tells the next turn that the file is still being made", async () => {
     const messages = await toAiSdkMessages(

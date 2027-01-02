@@ -130,6 +130,10 @@ export const turnTimingSchema = z.object({
             "interrupted",
             "other",
           ]),
+          inputTokens: z.number().int().nonnegative().optional(),
+          // What the supplier read from its prompt cache: a slow first byte
+          // with little of it means our prompt prefix changed.
+          cachedInputTokens: z.number().int().nonnegative().optional(),
           outputTokens: z.number().int().nonnegative().optional(),
           reasoningTokens: z.number().int().nonnegative().optional(),
           hasText: z.boolean(),

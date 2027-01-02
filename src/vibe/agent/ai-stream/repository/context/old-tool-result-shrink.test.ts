@@ -7,6 +7,10 @@ import {
   SHRINK_EXCERPT_CHARS,
   shrinkConsumedToolResults,
 } from "./old-tool-result-shrink";
+import {
+  noteRepeatedToolResults,
+  REPEATED_TOOL_RESULT_NOTE,
+} from "./repeated-tool-result";
 
 const PAGE_CHARS = 40_000;
 
@@ -103,6 +107,51 @@ describe("shrinkConsumedToolResults", () => {
     const stable = 2 * (6 - KEEP_FULL_STEPS) + 1;
     expect(JSON.stringify(at9.slice(0, stable))).toBe(
       JSON.stringify(at6.slice(0, stable)),
+    );
+  });
+
+  it("the next turn's history carries the text the last step sent (one message per result)", () => {
+    // Two calls per step: one tool message live, two in the stored history.
+    const step = (n: number, merged: boolean): ModelMessage[] => {
+      const results = [0, 1].map((k) => ({
+        type: "tool-result" as const,
+        toolCallId: `s${n}-${k}`,
+        toolName: "fetch-url",
+        output: { type: "text" as const, value: page(n) },
+      }));
+      return [
+        {
+          role: "assistant",
+          content: results.map((r) => ({
+            type: "tool-call" as const,
+            toolCallId: r.toolCallId,
+            toolName: r.toolName,
+            input: { url: `https://example.com/${r.toolCallId}` },
+          })),
+        },
+        ...(merged
+          ? [{ role: "tool" as const, content: results }]
+          : results.map((r) => ({ role: "tool" as const, content: [r] }))),
+      ];
+    };
+    const sent = (merged: boolean): string[] =>
+      shrinkConsumedToolResults(
+        [0, 1, 2, 3].flatMap((n) => step(n, merged)),
+      ).messages.flatMap((m) =>
+        m.role === "tool"
+          ? m.content.map((p) => JSON.stringify(p.type === "tool-result" && p.output))
+          : [],
+      );
+    expect(sent(false)).toEqual(sent(true));
+    expect(sent(false).filter((t) => t.length > PAGE_CHARS)).toHaveLength(4);
+  });
+
+  it("still names a repeated call whose earlier result the history shortened", () => {
+    const history = shrinkConsumedToolResults(promptAtStep(4)).messages;
+    const repeat = promptAtStep(1).slice(1);
+    const noted = noteRepeatedToolResults([...history, ...repeat]);
+    expect(resultText(noted.at(-1)!)).toBe(
+      `${page(0)}${REPEATED_TOOL_RESULT_NOTE}`,
     );
   });
 

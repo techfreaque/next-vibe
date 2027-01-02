@@ -17,6 +17,8 @@
 
 import type { ModelMessage, ToolResultPart } from "ai";
 
+import { isShortenedCopyOf } from "./old-tool-result-shrink";
+
 export const REPEATED_TOOL_RESULT_NOTE =
   "\n\n[Unchanged: the same call earlier in this chat returned exactly this. If the user asked for something new or put the question differently, repeating the call cannot help: use different arguments, such as other search words, or answer from what the user wrote.]";
 
@@ -75,7 +77,16 @@ export function noteRepeatedToolResults(
       const original = alreadyNoted
         ? text.slice(0, -REPEATED_TOOL_RESULT_NOTE.length)
         : text;
-      const repeated = latestText.get(call) === original;
+      // The history arrives with old results already shortened.
+      const earlier = latestText.get(call);
+      const repeated =
+        earlier !== undefined &&
+        (earlier === original ||
+          isShortenedCopyOf(earlier, original) ||
+          isShortenedCopyOf(
+            earlier,
+            `${original}${REPEATED_TOOL_RESULT_NOTE}`,
+          ));
       latestText.set(call, original);
       if (!repeated || alreadyNoted) {
         return part;
