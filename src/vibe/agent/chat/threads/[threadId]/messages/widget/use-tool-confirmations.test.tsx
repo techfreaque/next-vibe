@@ -12,6 +12,7 @@ import type {
 } from "../../../../../ai-stream/stream/hooks/send-message";
 import type { ChatMessage } from "../../../../db";
 import { ChatMessageRole } from "../../../../enum";
+import { ChatBootContext, useChatBootContext } from "../../../../hooks/context";
 import { useToolConfirmations } from "./use-tool-confirmations";
 
 const dom = new JSDOM("<!doctype html><body></body>");
@@ -129,4 +130,33 @@ it("sends the decisions of all cards once and opens them again after a refusal",
   expect(sent).toHaveLength(2);
   expect(shown()).toEqual(["confirmed", "declined"]);
   await act(async () => root.unmount());
+});
+
+it("offers no decision to a person who reads the chat by share link", async () => {
+  const messages = [call("one")];
+  function Card(): JSX.Element {
+    const { cardOf } = useToolConfirmations({
+      messages,
+      threadId: "thread",
+      sendMessage: null,
+    });
+    return <b>{typeof cardOf("one").onConfirm}</b>;
+  }
+  function Page({ opened }: { opened: string | null }): JSX.Element {
+    const boot = useChatBootContext();
+    return (
+      <ChatBootContext.Provider value={{ ...boot, sharedLinkThreadId: opened }}>
+        <Card />
+      </ChatBootContext.Provider>
+    );
+  }
+  const container = dom.window.document.createElement("div");
+  const root = createRoot(container);
+  const shown = async (opened: string | null): Promise<string | null> => {
+    await act(async () => root.render(<Page opened={opened} />));
+    return container.textContent;
+  };
+  expect(await shown(null)).toBe("function");
+  expect(await shown("other")).toBe("function");
+  expect(await shown("thread")).toBe("undefined");
 });

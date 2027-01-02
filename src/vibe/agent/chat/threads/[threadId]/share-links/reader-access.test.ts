@@ -62,7 +62,7 @@ import messageDefinitions from "../messages/[messageId]/definition";
 import messagesDefinitions from "../messages/definition";
 import pathDefinitions from "../messages/path/definition";
 import { resolveSubscriptionChannel } from "../messages/repository/subscription-channel";
-import { guestViewOfSharedAddress } from "../read-access";
+import { guestViewOfSharedAddress, onlyReadsByShareLink } from "../read-access";
 import reportDefinitions from "../report/definition";
 import voteDefinitions from "../vote/definition";
 import shareDefinitions from "./definition";
@@ -274,6 +274,13 @@ describe("share link readers", () => {
     expect(
       await openRoads(chat, { ...stranger.user, leadId: guest.leadId }),
     ).toEqual([...roads]);
+  });
+
+  it("tells the page who only reads: the signed-in reader, not the owner", async () => {
+    const onlyReads = (user: JwtPayloadType): Promise<boolean> =>
+      onlyReadsByShareLink(chat, user, logger, defaultLocale);
+    expect(await onlyReads(stranger.user)).toBe(true);
+    expect(await onlyReads(owner.user)).toBe(false);
   });
 
   it("lets a reader read, and nothing around it", async () => {
