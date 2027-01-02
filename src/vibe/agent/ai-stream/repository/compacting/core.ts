@@ -16,6 +16,7 @@ import {
   streamText,
   type TextStreamPart,
   type ToolCallPart,
+  type ToolModelMessage,
   type ToolResultPart,
   type ToolSet,
   type UserModelMessage,
@@ -44,7 +45,8 @@ import {
 } from "../../../media/shared/provider-job-id";
 import { type Modality, ModelUtility } from "../../../models/enum";
 import { ApiProvider } from "../../../models/models";
-import { ChatModelId, type ChatModelOption } from "../../models";
+import type { ChatModelId } from "../../models";
+import { type ChatModelOption } from "../../models";
 import {
   ATTEMPT_REPLACE_HEADER,
   attemptReplacedMarkerSchema,
@@ -287,6 +289,30 @@ export function summarizerUserContent(
       ? { type: "text", text: SUMMARIZER_IMAGE_MARKER }
       : part,
   );
+}
+
+/**
+ * A tool call or result as the summarizer reads it. Pictures and files in a
+ * result become markers: serialized they would be base64 text.
+ */
+function recordedToolPart(
+  part: ToolModelMessage["content"][number] | ToolCallPart,
+): string {
+  if (part.type !== "tool-result" || part.output.type !== "content") {
+    return JSON.stringify(part);
+  }
+  const value = part.output.value.map((entry) =>
+    entry.type === "text"
+      ? entry
+      : {
+          type: "text",
+          text:
+            "mediaType" in entry && entry.mediaType?.startsWith("image/")
+              ? SUMMARIZER_IMAGE_MARKER
+              : "[File: not shown to the summarizer]",
+        },
+  );
+  return JSON.stringify({ ...part, output: { ...part.output, value } });
 }
 
 /**
@@ -860,20 +886,20 @@ async function runSummary(
   const fileActions = stage
     ? ""
     : compactedFileActions(sourceMessages, messagesToCompact);
-  // MiniMax can imitate tool calls in the history and return another call
-  // instead of a summary, even without tool definitions in the request.
-  const useToolTranscript = model === ChatModelId.MINIMAX_M3_1_FLASH;
+  // Tool history goes in as text: a summarizer that sees real tool calls can
+  // imitate them and return another call instead of a summary, even without
+  // tool definitions in the request (MiniMax; Subq Savant, prod 2027-01-01).
   const summarySources = stage
     ? sourceMessages
     : boundCompactingCode(sourceMessages, modelCodeBlocks);
   let compactingMessages = summarySources.flatMap((message): ModelMessage[] => {
-    if (useToolTranscript && message.role === "tool") {
+    if (message.role === "tool") {
       return [
         {
           role: "user",
           content: message.content.map((part) => ({
             type: "text",
-            text: `Recorded tool response: ${JSON.stringify(part)}`,
+            text: `Recorded tool response: ${recordedToolPart(part)}`,
           })),
         },
       ];
@@ -887,11 +913,10 @@ async function runSummary(
     const content = message.content
       .filter((part) => part.type !== "reasoning")
       .map((part): typeof part =>
-        useToolTranscript &&
-        (part.type === "tool-call" || part.type === "tool-result")
+        part.type === "tool-call" || part.type === "tool-result"
           ? {
               type: "text",
-              text: `Recorded tool activity: ${JSON.stringify(part)}`,
+              text: `Recorded tool activity: ${recordedToolPart(part)}`,
             }
           : part,
       );
