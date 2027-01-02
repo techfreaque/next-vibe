@@ -529,6 +529,10 @@ export function CatalogCreateWidget({
                 fieldName="details.sku"
                 field={withValue(fields.sku, undefined, null)}
               />
+              <TextFieldWidget
+                fieldName="details.ean"
+                field={withValue(fields.ean, undefined, null)}
+              />
               <Div className="flex min-w-0 flex-col justify-end gap-3">
                 <BooleanFieldWidget
                   fieldName="details.isSubscription"

@@ -94,6 +94,8 @@ export const catalogProducts = pgTable(
     name: text("name").notNull(),
     description: text("description"),
     sku: text("sku"),
+    /** The barcode number on the article (EAN/GTIN). */
+    ean: text("ean"),
     variantGroupId: uuid("variant_group_id"),
     type: text("type", { enum: ProductTypeDB }).notNull(),
     unit: text("unit"), // e.g. "hour", "piece", "license"

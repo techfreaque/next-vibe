@@ -63,6 +63,7 @@ export const translations: typeof enTranslations = {
       name: "Názov produktu",
       description: "Opis",
       sku: "Číslo položky",
+      ean: "EAN",
       type: "Typ",
       unit: "Jednotka",
       basePrice: "Cena bez DPH",

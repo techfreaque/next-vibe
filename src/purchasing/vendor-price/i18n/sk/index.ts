@@ -169,6 +169,15 @@ export const translations: typeof enTranslations = {
     changePrice: "Nová cena",
     changeSame: "Bez zmeny",
     changeArchived: "Archivované",
+    changeNumber: "Nové číslo",
+    charset: "Kódovanie",
+    charsets: {
+      utf8: "UTF-8",
+      windows1252: "Windows (ANSI)",
+      dos: "DOS (850/437)",
+    },
+    noteCharset:
+      "Prečítané ako {{charset}}. Skontrolujte diakritiku v zozname nižšie.",
     tiers: "Množstevné ceny",
     categories: "Tovarové skupiny",
     unknown: "Neznáme artikle",

@@ -90,14 +90,65 @@ describe("DATANORM", () => {
       discountGroup: "001",
       group: "Dac",
     });
+    expect(read?.articles.get("2TOP")?.ean).toBe("9120090200379");
     expect(read?.tiers.get("2TOP")).toEqual([{ minQuantity: 45, price: 6.26 }]);
     expect(read?.unreadable).toEqual(["DATANORM.001:4"]);
   });
 
-  it("decodes code page 850 and refuses other files", async () => {
+  it("tells code page 850, 437, Windows and UTF-8 apart", () => {
+    // "Kühlöl Größe" in each of them; 437 and 850 share the German letters.
+    const dos = [
+      0x4b, 0x81, 0x68, 0x6c, 0x94, 0x6c, 0x20, 0x47, 0x72, 0x94, 0xe1, 0x65,
+    ];
+    const windows = [
+      0x4b, 0xfc, 0x68, 0x6c, 0xf6, 0x6c, 0x20, 0x47, 0x72, 0xf6, 0xdf, 0x65,
+    ];
+    const text = "Kühlöl Größe";
+    expect(decodeDatanorm(new Uint8Array(dos))).toEqual({
+      text,
+      charset: "dos",
+    });
+    expect(decodeDatanorm(new Uint8Array(windows))).toEqual({
+      text,
+      charset: "windows1252",
+    });
+    for (const utf of [text, `\uFEFF${text}`]) {
+      expect(decodeDatanorm(new TextEncoder().encode(utf))).toEqual({
+        text,
+        charset: "utf8",
+      });
+    }
+    expect(decodeDatanorm(new TextEncoder().encode("Rohr")).charset).toBeNull();
+    // Diameter and degree signs of Windows, Ø and ° of the DOS code pages.
     expect(
-      decodeDatanorm(new Uint8Array([0x4b, 0x81, 0x68, 0x6c, 0xe1])),
-    ).toBe("Kühlß");
-    expect(await readDatanorm([file("a.csv", "Artikel,Preis", "1,2")])).toBeNull();
+      decodeDatanorm(new Uint8Array([0xd8, 0x31, 0x35, 0x20, 0xb0])).text,
+    ).toBe("Ø15 °");
+    expect(decodeDatanorm(new Uint8Array([0x9d, 0x81, 0xf8])).text).toBe("Øü°");
+  });
+
+  it("reads the EAN and a changed article number", async () => {
+    const read = await readDatanorm([
+      file(
+        "DATANORM.001",
+        HEADER_4,
+        "A;N;111;00;Rohr;;1;0;M;100;;;;",
+        "B;N;111;ROHR;;;;;;4012345678901;;;;;;;",
+        "A;X;900;901;;",
+        "B;X;12345;54321;;",
+        "A;X;777;;",
+      ),
+    ]);
+    expect(read?.articles.get("111")?.ean).toBe("4012345678901");
+    expect([...(read?.renumbered ?? [])]).toEqual([
+      ["901", "900"],
+      ["54321", "12345"],
+    ]);
+    expect(read?.unreadable).toEqual(["DATANORM.001:6"]);
+  });
+
+  it("refuses other files", async () => {
+    expect(
+      await readDatanorm([file("a.csv", "Artikel,Preis", "1,2")]),
+    ).toBeNull();
   });
 });

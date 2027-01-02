@@ -181,7 +181,8 @@ function Result({
     result.newCount +
     result.updatedCount +
     result.archivedCount +
-    result.tierCount;
+    result.tierCount +
+    result.renumberedCount;
   const price = (value: number | null): string =>
     value === null ? "" : formatMoney(value, currency, locale);
   const counts = [
@@ -189,10 +190,19 @@ function Result({
     ["datanorm.changePrice", result.updatedCount],
     ["datanorm.changeSame", result.unchangedCount],
     ["datanorm.changeArchived", result.archivedCount],
+    ["datanorm.changeNumber", result.renumberedCount],
     ["datanorm.tiers", result.tierCount],
     ["datanorm.categories", result.categoryCount],
   ] as const;
+  const numberOf = (row: (typeof rows)[number]): string =>
+    row.oldNumber ? `${row.oldNumber} → ${row.number}` : row.number;
   const notes = [
+    result.charsets.length > 0 &&
+      t("datanorm.noteCharset", {
+        charset: result.charsets
+          .map((charset) => t(`datanorm.charsets.${charset}`))
+          .join(", "),
+      }),
     result.withoutDiscountCount > 0 &&
       t("datanorm.noteDiscount", {
         count: result.withoutDiscountCount,
@@ -263,7 +273,7 @@ function Result({
                       key={row.number}
                       title={row.name}
                       wrapSubtitle
-                      subtitle={`${row.number} · ${t(`datanorm.${row.change}`)}`}
+                      subtitle={`${numberOf(row)} · ${t(`datanorm.${row.change}`)}`}
                       trailing={price(row.price)}
                     />
                   ))}
@@ -280,7 +290,7 @@ function Result({
               rows={rows.map((row) => ({
                 id: row.number,
                 cells: {
-                  number: row.number,
+                  number: numberOf(row),
                   name: row.name,
                   unit: row.unit,
                   list: price(row.listPrice),

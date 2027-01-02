@@ -60,6 +60,11 @@ export const translations: typeof enTranslations = {
       description: "Il tuo codice per questo prodotto",
       placeholder: "WD-001",
     },
+    ean: {
+      label: "EAN",
+      description: "Il numero del codice a barre dell’articolo (EAN/GTIN)",
+      placeholder: "4012345678901",
+    },
     type: {
       label: "Tipo di prodotto",
       description:

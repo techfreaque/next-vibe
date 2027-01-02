@@ -58,6 +58,11 @@ export const translations: typeof enTranslations = {
       description: "Vaše vlastné číslo produktu",
       placeholder: "WD-001",
     },
+    ean: {
+      label: "EAN",
+      description: "Číslo čiarového kódu na výrobku (EAN/GTIN)",
+      placeholder: "4012345678901",
+    },
     type: {
       label: "Typ produktu",
       description: "Vyberte službu, fyzický tovar alebo digitálny produkt",

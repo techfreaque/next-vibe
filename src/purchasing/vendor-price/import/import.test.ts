@@ -206,4 +206,49 @@ describe("DATANORM import", () => {
     },
     TIMEOUT,
   );
+
+  it(
+    "gives a renumbered article its new number and keeps its product",
+    async () => {
+      const files = [
+        upload(
+          "DATANORM.004",
+          "A;X;12345678;CU-15;;",
+          "B;N;CU-15;KUPFER;;;;;;4012345678901;;;;;;;",
+          "A;N;890;00;Muffe;;2;0;ST;100;;010;;",
+          "B;N;890;MUFFE;;;;;;4012345678918;;;;;;;",
+        ),
+      ];
+      const preview = await run(files, false);
+      expect(preview.success && preview.data).toMatchObject({
+        renumberedCount: 1,
+        newCount: 0,
+      });
+      expect(
+        preview.success &&
+          preview.data.rows.find((row) => row.number === "CU-15"),
+      ).toMatchObject({ oldNumber: "12345678", change: "changeNumber" });
+
+      const before = (await prices()).find(
+        (row) => row.vendorProductCode === "12345678",
+      );
+      const entered = await run(files, true);
+      expect(entered.success && entered.data.entered).toBe(true);
+      expect(
+        (await prices()).find((row) => row.vendorProductCode === "CU-15"),
+      ).toMatchObject({ id: before?.id, productId: before?.productId });
+      const products = await db
+        .select()
+        .from(catalogProducts)
+        .where(eq(catalogProducts.companyId, companyId));
+      expect(products.find((row) => row.id === before?.productId)?.sku).toBe(
+        "CU-15",
+      );
+      // A known article without a barcode gets the one the file names.
+      expect(products.find((row) => row.sku === "890")?.ean).toBe(
+        "4012345678918",
+      );
+    },
+    TIMEOUT,
+  );
 });

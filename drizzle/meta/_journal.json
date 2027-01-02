@@ -3390,6 +3390,13 @@
       "when": 1798909797443,
       "tag": "20270102170957_vendor_price_unit",
       "breakpoints": true
+    },
+    {
+      "idx": 485,
+      "version": "7",
+      "when": 1798911119448,
+      "tag": "20270102173159_product_ean",
+      "breakpoints": true
     }
   ]
 }

@@ -61,6 +61,7 @@ export const translations = {
       name: "Product name",
       description: "Description",
       sku: "Article number",
+      ean: "EAN",
       type: "Type",
       unit: "Unit",
       basePrice: "Net price",

@@ -86,8 +86,10 @@ interface NewTier {
 interface Plan {
   counts: Omit<
     DatanormImportResponseOutput,
-    "entered" | "version" | "currency" | "rows" | "categoryCount"
+    "entered" | "version" | "currency" | "rows" | "categoryCount" | "charsets"
   >;
+  /** Supplier prices and products that get the article's new number. */
+  renames: { id: string; productId: string; from: string; to: string }[];
   rows: ImportRow[];
   newProducts: NewProduct[];
   updates: {
@@ -106,6 +108,21 @@ function planImport(
   existing: readonly PurchasingVendorPrice[],
 ): Plan {
   const byNumber = Map.groupBy(existing, (row) => row.vendorProductCode ?? "");
+  const renames: Plan["renames"] = [];
+  const oldNumbers = new Map<string, string>();
+  for (const [to, from] of data.renumbered) {
+    const old = byNumber.get(from);
+    // A new number this supplier already has is left alone.
+    if (!old || byNumber.has(to)) {
+      continue;
+    }
+    renames.push(
+      ...old.map(({ id, productId }) => ({ id, productId, from, to })),
+    );
+    byNumber.set(to, old);
+    byNumber.delete(from);
+    oldNumbers.set(to, from);
+  }
   const rows: ImportRow[] = [];
   const newProducts: NewProduct[] = [];
   const updates: Plan["updates"] = [];
@@ -122,6 +139,7 @@ function planImport(
     ...data.articles.keys(),
     ...data.prices.keys(),
     ...data.tiers.keys(),
+    ...oldNumbers.keys(),
   ]);
   for (const number of numbers) {
     if (data.deleted.has(number)) {
@@ -140,6 +158,7 @@ function planImport(
       if (rows.length < SHOWN_ROWS) {
         rows.push({
           number,
+          oldNumber: oldNumbers.get(number) ?? null,
           name: article?.name || base?.vendorProductName || number,
           unit: article?.unit ?? "",
           listPrice,
@@ -205,7 +224,13 @@ function planImport(
       !base.isActive
     ) {
       updates.push({ id: base.id, price: next, priceUnit: per, name });
-      show("changePrice", next, listPrice);
+      show(
+        oldNumbers.has(number) ? "changeNumber" : "changePrice",
+        next,
+        listPrice,
+      );
+    } else if (oldNumbers.has(number)) {
+      show("changeNumber", next, listPrice);
     } else {
       unchanged += 1;
       show("changeSame", next, listPrice);
@@ -256,6 +281,7 @@ function planImport(
     if (rows.length < SHOWN_ROWS) {
       rows.push({
         number,
+        oldNumber: null,
         name: active[0]?.vendorProductName || number,
         unit: "",
         listPrice: null,
@@ -272,6 +298,7 @@ function planImport(
     updates,
     archive,
     newTiers,
+    renames,
     counts: {
       articleCount: new Set([...numbers, ...data.deleted]).size,
       newCount: newProducts.length,
@@ -279,6 +306,7 @@ function planImport(
       unchangedCount: unchanged,
       archivedCount: archive.length,
       tierCount,
+      renumberedCount: oldNumbers.size,
       unknownCount: unknown,
       withoutPriceCount: withoutPrice,
       withoutListPriceCount: withoutListPrice,
@@ -480,6 +508,7 @@ async function writeProducts(
           name: (article.name || article.number).slice(0, 255),
           description: data.texts.get(article.textKey),
           sku: article.number,
+          ean: article.ean || null,
           type: ProductType.PHYSICAL,
           unit: catalogUnit(article.unit),
           // The list price is the wholesaler's suggestion for the sale price.
@@ -499,6 +528,63 @@ async function writeProducts(
   });
 }
 
+/** The new article numbers, on the supplier prices and on the products. */
+async function writeRenames(
+  companyId: string,
+  renames: Plan["renames"],
+): Promise<void> {
+  for (const batch of chunks(renames)) {
+    const values = sql.join(
+      batch.map(
+        ({ id, productId, from, to }) =>
+          sql`(${id}::uuid, ${productId}::uuid, ${from}::text, ${to}::text)`,
+      ),
+      sql`, `,
+    );
+    await db.transaction(async (tx) => {
+      await tx.execute(sql`
+        update ${purchasingVendorPrices} as stored
+        set vendor_product_code = next.new_number, updated_at = now()
+        from (values ${values}) as next(id, product_id, old_number, new_number)
+        where stored.id = next.id
+      `);
+      // A number the company gave the product itself stays.
+      await tx.execute(sql`
+        update ${catalogProducts} as stored
+        set sku = next.new_number, updated_at = now()
+        from (values ${values}) as next(id, product_id, old_number, new_number)
+        where stored.id = next.product_id and stored.sku = next.old_number
+          and stored.company_id = ${companyId}
+      `);
+    });
+  }
+}
+
+/** Fills the barcode of known products that have none. */
+async function writeEans(
+  data: Datanorm,
+  existing: readonly PurchasingVendorPrice[],
+): Promise<void> {
+  const found = existing.flatMap(({ productId, vendorProductCode }) => {
+    const ean = data.articles.get(vendorProductCode ?? "")?.ean;
+    return ean ? [{ productId, ean }] : [];
+  });
+  for (const batch of chunks(found)) {
+    const values = sql.join(
+      batch.map(
+        ({ productId, ean }) => sql`(${productId}::uuid, ${ean}::text)`,
+      ),
+      sql`, `,
+    );
+    await db.execute(sql`
+      update ${catalogProducts} as stored
+      set ean = next.ean, updated_at = now()
+      from (values ${values}) as next(id, ean)
+      where stored.id = next.id and coalesce(stored.ean, '') = ''
+    `);
+  }
+}
+
 /**
  * Writes the plan in batches that each commit on their own, so a large
  * catalogue never holds one long transaction. Importing the same files again
@@ -510,6 +596,7 @@ async function writeImport(
   plan: Plan,
 ): Promise<void> {
   const { companyId, vendorId, currency } = target;
+  await writeRenames(companyId, plan.renames);
   const categoryIds = await writeCategories(target, data, plan.newProducts);
   for (const batch of chunks(plan.newProducts)) {
     await writeProducts(target, data, batch, categoryIds);
@@ -606,7 +693,13 @@ export class DatanormImportRepository {
           errorType: ErrorResponseTypes.VALIDATION_ERROR,
         });
       }
-      if (read.articles.size + read.prices.size + read.deleted.size === 0) {
+      if (
+        read.articles.size +
+          read.prices.size +
+          read.deleted.size +
+          read.renumbered.size ===
+        0
+      ) {
         return fail({
           message: t("datanorm.errors.noArticles"),
           errorType: ErrorResponseTypes.VALIDATION_ERROR,
@@ -636,6 +729,8 @@ export class DatanormImportRepository {
           ...read.prices.keys(),
           ...read.tiers.keys(),
           ...read.deleted,
+          ...read.renumbered.keys(),
+          ...read.renumbered.values(),
         ]),
       ];
       const existing: PurchasingVendorPrice[] = [];
@@ -677,6 +772,15 @@ export class DatanormImportRepository {
             read,
             plan,
           );
+          // After the renames, so a renumbered article is found by its number.
+          const renamed = new Map(plan.renames.map(({ id, to }) => [id, to]));
+          await writeEans(
+            read,
+            existing.map((row) => ({
+              ...row,
+              vendorProductCode: renamed.get(row.id) ?? row.vendorProductCode,
+            })),
+          );
         } catch (error) {
           logger.error("DATANORM import stopped partway", parseError(error));
           return fail({
@@ -695,6 +799,7 @@ export class DatanormImportRepository {
         entered: data.enter,
         version: read.version,
         currency,
+        charsets: [...read.charsets],
         categoryCount,
         rows: plan.rows,
       });

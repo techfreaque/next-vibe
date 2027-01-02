@@ -79,6 +79,7 @@ export class CatalogListRepository {
         const match = or(
           ilike(catalogProducts.name, term),
           ilike(catalogProducts.sku, term),
+          ilike(catalogProducts.ean, term),
           documentAmountMatch(
             catalogProducts.basePrice,
             filters.search,

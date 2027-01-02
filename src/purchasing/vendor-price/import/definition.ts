@@ -125,6 +125,12 @@ const { POST } = createEndpoint({
       unchangedCount: output("datanorm.changeSame", z.number().int()),
       archivedCount: output("datanorm.changeArchived", z.number().int()),
       tierCount: output("datanorm.tiers", z.number().int()),
+      renumberedCount: output("datanorm.changeNumber", z.number().int()),
+      /** Character sets read, empty where the files are plain ASCII. */
+      charsets: output(
+        "datanorm.charset",
+        z.array(z.enum(["utf8", "windows1252", "dos"])),
+      ),
       categoryCount: output("datanorm.categories", z.number().int()),
       /** Price lines for articles this supplier has not sent before. */
       unknownCount: output("datanorm.unknown", z.number().int()),
@@ -174,6 +180,8 @@ const { POST } = createEndpoint({
         unchangedCount: 0,
         archivedCount: 0,
         tierCount: 0,
+        renumberedCount: 0,
+        charsets: ["dos"],
         categoryCount: 0,
         unknownCount: 0,
         withoutPriceCount: 0,
@@ -185,6 +193,7 @@ const { POST } = createEndpoint({
         rows: [
           {
             number: "2TOP",
+            oldNumber: null,
             name: "OMEGA UDOs 330 TopGrip 1,5m x 30 m",
             unit: "MTK",
             listPrice: null,

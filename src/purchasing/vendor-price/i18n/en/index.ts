@@ -165,6 +165,15 @@ export const translations = {
     changePrice: "New price",
     changeSame: "Unchanged",
     changeArchived: "Archived",
+    changeNumber: "New number",
+    charset: "Character set",
+    charsets: {
+      utf8: "UTF-8",
+      windows1252: "Windows (ANSI)",
+      dos: "DOS (850/437)",
+    },
+    noteCharset:
+      "Character set read: {{charset}}. Check the umlauts in the list below.",
     tiers: "Graduated prices",
     categories: "Product groups",
     unknown: "Unknown articles",

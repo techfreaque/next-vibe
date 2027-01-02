@@ -124,6 +124,18 @@ const { PATCH } = createEndpoint({
               .refine((value) => !/[\r\n\u2028\u2029]/u.test(value))
               .optional(),
           }),
+          ean: requestField(scopedTranslation, {
+            type: WidgetType.FORM_FIELD,
+            fieldType: FieldDataType.TEXT,
+            label: "patch.ean.label",
+            description: "patch.ean.description",
+            placeholder: "patch.ean.placeholder",
+            schema: z
+              .string()
+              .max(20)
+              .refine((value) => !/[\r\n\u2028\u2029]/u.test(value))
+              .optional(),
+          }),
           unit: requestField(scopedTranslation, {
             type: WidgetType.FORM_FIELD,
             fieldType: FieldDataType.TEXT,

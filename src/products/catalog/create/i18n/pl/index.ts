@@ -59,6 +59,11 @@ export const translations: typeof enTranslations = {
       description: "Własny numer tego produktu",
       placeholder: "WD-001",
     },
+    ean: {
+      label: "EAN",
+      description: "Numer kodu kreskowego na artykule (EAN/GTIN)",
+      placeholder: "4012345678901",
+    },
     type: {
       label: "Typ produktu",
       description: "Usługa, towar fizyczny lub produkt cyfrowy",

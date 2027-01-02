@@ -97,6 +97,18 @@ const { POST } = createEndpoint({
             placeholder: "post.sku.placeholder",
             schema: z.string().max(100).optional(),
           }),
+          ean: requestField(scopedTranslation, {
+            type: WidgetType.FORM_FIELD,
+            fieldType: FieldDataType.TEXT,
+            label: "post.ean.label",
+            description: "post.ean.description",
+            placeholder: "post.ean.placeholder",
+            schema: z
+              .string()
+              .max(20)
+              .refine((value) => !/[\r\n\u2028\u2029]/u.test(value))
+              .optional(),
+          }),
           unit: requestField(scopedTranslation, {
             type: WidgetType.FORM_FIELD,
             fieldType: FieldDataType.TEXT,

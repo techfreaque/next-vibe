@@ -57,6 +57,11 @@ export const translations: typeof enTranslations = {
       description: "इस प्रोडक्ट के लिए आपका अपना नंबर",
       placeholder: "WD-001",
     },
+    ean: {
+      label: "EAN",
+      description: "सामान पर छपे बारकोड का नंबर (EAN/GTIN)",
+      placeholder: "4012345678901",
+    },
     type: {
       label: "प्रोडक्ट टाइप",
       description: "ये सर्विस है, फ़िज़िकल सामान या डिजिटल आइटम",

@@ -49,6 +49,11 @@ export const translations: typeof enTranslations = {
       description: "Kode Anda sendiri untuk produk ini",
       placeholder: "WD-001",
     },
+    ean: {
+      label: "EAN",
+      description: "Nomor barcode pada barang (EAN/GTIN)",
+      placeholder: "4012345678901",
+    },
     type: {
       label: "Jenis produk",
       description: "Jenis produk yang diperbarui",

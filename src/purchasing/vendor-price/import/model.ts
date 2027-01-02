@@ -23,10 +23,13 @@ export const importChanges = [
   "changePrice",
   "changeSame",
   "changeArchived",
+  "changeNumber",
 ] as const;
 
 export const importRowSchema = z.object({
   number: z.string(),
+  /** The number so far, where the files give the article a new one. */
+  oldNumber: z.string().nullable(),
   name: z.string(),
   unit: z.string(),
   listPrice: z.number().nullable(),

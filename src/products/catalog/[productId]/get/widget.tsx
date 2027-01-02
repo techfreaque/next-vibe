@@ -347,6 +347,11 @@ export function CatalogProductGetWidget({
                     value: product.sku,
                   },
                   {
+                    id: "ean",
+                    label: t("get.response.ean"),
+                    value: product.ean,
+                  },
+                  {
                     id: "category",
                     label: t("get.response.categoryId"),
                     value: commerce?.categoryName,

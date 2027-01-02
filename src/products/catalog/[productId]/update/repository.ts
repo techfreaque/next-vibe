@@ -92,6 +92,9 @@ export class CatalogUpdateRepository {
       if (fields.sku !== undefined) {
         updateValues.sku = fields.sku;
       }
+      if (fields.ean !== undefined) {
+        updateValues.ean = fields.ean;
+      }
       if (fields.type !== undefined) {
         updateValues.type = fields.type;
       }

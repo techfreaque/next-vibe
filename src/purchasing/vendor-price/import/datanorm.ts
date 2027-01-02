@@ -9,17 +9,53 @@
 const CP850 =
   "ÇüéâäàåçêëèïîìÄÅÉæÆôöòûùÿÖÜø£Ø×ƒáíóúñÑªº¿®¬½¼¡«»░▒▓│┤ÁÂÀ©╣║╗╝¢¥┐└┴┬├─┼ãÃ╚╔╩╦╠═╬¤ðÐÊËÈıÍÎÏ┘┌█▄¦Ì▀ÓßÔÒõÕµþÞÚÛÙýÝ¯´­±‗¾¶§÷¸°¨·¹³²■ ";
 
-export function decodeDatanorm(bytes: Uint8Array): string {
+export type DatanormCharset = "utf8" | "windows1252" | "dos";
+
+/** German letters and common signs: the bytes that give a character set away. */
+const DOS_BYTES = new Set([
+  0x81, 0x82, 0x84, 0x85, 0x87, 0x88, 0x89, 0x8a, 0x8e, 0x90, 0x94, 0x99, 0x9a,
+  0x9d, 0xe1, 0xe6, 0xfd,
+]);
+const WINDOWS_BYTES = new Set([
+  0x80, 0xa7, 0xb0, 0xb2, 0xb3, 0xb5, 0xc4, 0xd6, 0xd7, 0xd8, 0xdc, 0xdf, 0xe0,
+  0xe4, 0xe7, 0xe8, 0xe9, 0xf6, 0xfc,
+]);
+
+/** Null as the character set: plain ASCII, which all of them read alike. */
+export function decodeDatanorm(bytes: Uint8Array): {
+  text: string;
+  charset: DatanormCharset | null;
+} {
   try {
     // Some programs write version 5 as UTF-8.
-    return new TextDecoder("utf-8", { fatal: true }).decode(bytes);
+    const text = new TextDecoder("utf-8", { fatal: true }).decode(bytes);
+    return {
+      text,
+      charset: bytes.some((byte) => byte >= 0x80) ? "utf8" : null,
+    };
   } catch {
-    return Buffer.from(bytes)
+    let dos = 0;
+    let windows = 0;
+    for (const byte of bytes) {
+      if (byte >= 0x80) {
+        dos += DOS_BYTES.has(byte) ? 1 : 0;
+        windows += WINDOWS_BYTES.has(byte) ? 1 : 0;
+      }
+    }
+    // The format prescribes the DOS code page, so it wins a tie.
+    if (windows > dos) {
+      return {
+        text: new TextDecoder("windows-1252").decode(bytes),
+        charset: "windows1252",
+      };
+    }
+    const text = Buffer.from(bytes)
       .toString("latin1")
       .replace(
         /[\u0080-\u00FF]/g,
         (char) => CP850[char.charCodeAt(0) - 128] ?? "?",
       );
+    return { text, charset: "dos" };
   }
 }
 
@@ -50,6 +86,8 @@ export interface DatanormArticle {
   group: string;
   subGroup: string;
   textKey: string;
+  /** Empty where the files name none. */
+  ean: string;
 }
 
 export interface DatanormTier {
@@ -71,6 +109,10 @@ export interface Datanorm {
   /** Names by "group" and "group|subGroup". */
   groups: Map<string, string>;
   texts: Map<string, string>;
+  /** Old article number by the new one. */
+  renumbered: Map<string, string>;
+  /** Character sets of the files that hold more than plain ASCII. */
+  charsets: Set<DatanormCharset>;
   /** "file:line" of records that could not be read. */
   unreadable: string[];
 }
@@ -148,6 +190,12 @@ function header(
   return match ? { version: 4, currency: match[1] ?? null } : null;
 }
 
+/** A GTIN of 8, 12, 13 or 14 digits; anything else in the field is ignored. */
+const ean = (value: string | undefined): string => {
+  const text = value?.trim() ?? "";
+  return /^(\d{8}|\d{12,14})$/.test(text) && Number(text) > 0 ? text : "";
+};
+
 function articleRecord(
   fields: string[],
   version: 4 | 5,
@@ -169,6 +217,7 @@ function articleRecord(
           group: fields[11]?.trim() ?? "",
           subGroup: "",
           textKey: fields[12]?.trim() ?? "",
+          ean: "",
         }
       : null;
   }
@@ -184,6 +233,7 @@ function articleRecord(
         group: fields[10]?.trim() ?? "",
         subGroup: fields[11]?.trim() ?? "",
         textKey: "",
+        ean: ean(fields[18]),
       }
     : null;
 }
@@ -247,11 +297,22 @@ function record(line: string, result: Datanorm): boolean {
       result.deleted.add(number);
       return Boolean(number);
     }
-    // A new article number (X) is left to the reader of the preview.
+    // A new article number: old and new number ("A;X" or "B;X").
     if (fields[1] === "X") {
-      return false;
+      const next = fields[3]?.trim() ?? "";
+      // "00" is the text marker of an article line, not a number.
+      if (!number || !next || next === "00" || next === number) {
+        return false;
+      }
+      result.renumbered.set(next, number);
+      return true;
     }
     if (type === "B") {
+      // The second half of a version 4 article carries the EAN.
+      const article = result.articles.get(number);
+      if (article && result.version === 4) {
+        article.ean = ean(fields[9]);
+      }
       return true;
     }
     const article = articleRecord(fields, result.version);
@@ -311,8 +372,9 @@ export async function readDatanorm(
   files: readonly DatanormFile[],
 ): Promise<Datanorm | null> {
   const parts = files.map(({ name, bytes }) => {
-    const lines = decodeDatanorm(bytes).split(/\r?\n/);
-    return { name, lines, head: header(lines[0] ?? "") };
+    const { text, charset } = decodeDatanorm(bytes);
+    const lines = text.split(/\r?\n/);
+    return { name, lines, charset, head: header(lines[0] ?? "") };
   });
   const head = parts.find((part) => part.head)?.head;
   const known = parts.some((part) =>
@@ -331,6 +393,8 @@ export async function readDatanorm(
     discountGroups: new Map(),
     groups: new Map(),
     texts: new Map(),
+    renumbered: new Map(),
+    charsets: new Set(parts.flatMap(({ charset }) => charset ?? [])),
     unreadable: [],
   };
   for (const part of parts) {

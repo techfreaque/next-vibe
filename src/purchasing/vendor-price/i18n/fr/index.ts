@@ -172,6 +172,15 @@ export const translations: typeof enTranslations = {
     changePrice: "Nouveau prix",
     changeSame: "Inchangés",
     changeArchived: "Archivés",
+    changeNumber: "Nouveau numéro",
+    charset: "Jeu de caractères",
+    charsets: {
+      utf8: "UTF-8",
+      windows1252: "Windows (ANSI)",
+      dos: "DOS (850/437)",
+    },
+    noteCharset:
+      "Lu en {{charset}}. Vérifiez les accents dans la liste ci-dessous.",
     tiers: "Prix par quantité",
     categories: "Familles d'articles",
     unknown: "Articles inconnus",

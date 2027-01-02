@@ -171,6 +171,15 @@ export const translations: typeof enTranslations = {
     changePrice: "Neuer Preis",
     changeSame: "Unverändert",
     changeArchived: "Archiviert",
+    changeNumber: "Neue Artikelnummer",
+    charset: "Zeichensatz",
+    charsets: {
+      utf8: "UTF-8",
+      windows1252: "Windows (ANSI)",
+      dos: "DOS (850/437)",
+    },
+    noteCharset:
+      "Gelesen als {{charset}}. Prüfen Sie die Umlaute in der Liste unten.",
     tiers: "Staffelpreise",
     categories: "Warengruppen",
     unknown: "Unbekannte Artikel",

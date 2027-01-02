@@ -144,6 +144,11 @@ const { GET } = createEndpoint({
             label: "get.response.sku",
             schema: z.string().nullable(),
           }),
+          ean: responseField(scopedTranslation, {
+            type: WidgetType.TEXT,
+            label: "get.response.ean",
+            schema: z.string().nullable(),
+          }),
           type: responseField(scopedTranslation, {
             type: WidgetType.TEXT,
             label: "get.response.type",
@@ -270,6 +275,7 @@ const { GET } = createEndpoint({
           name: "Web Design Package",
           description: "Full website design including up to 5 pages",
           sku: "WD-001",
+          ean: null,
           type: "SERVICE",
           unit: "hour",
           basePrice: 150,

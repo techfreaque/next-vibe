@@ -168,6 +168,15 @@ export const translations: typeof enTranslations = {
     changePrice: "Nowa cena",
     changeSame: "Bez zmian",
     changeArchived: "Zarchiwizowane",
+    changeNumber: "Nowy numer",
+    charset: "Kodowanie",
+    charsets: {
+      utf8: "UTF-8",
+      windows1252: "Windows (ANSI)",
+      dos: "DOS (850/437)",
+    },
+    noteCharset:
+      "Odczytano jako {{charset}}. Sprawdź polskie i niemieckie znaki na liście poniżej.",
     tiers: "Ceny progowe",
     categories: "Grupy towarowe",
     unknown: "Nieznane artykuły",

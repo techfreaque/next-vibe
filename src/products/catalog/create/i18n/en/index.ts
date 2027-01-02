@@ -56,6 +56,11 @@ export const translations = {
       description: "Your own number for this product (SKU)",
       placeholder: "WD-001",
     },
+    ean: {
+      label: "EAN",
+      description: "The barcode number on the article (EAN/GTIN)",
+      placeholder: "4012345678901",
+    },
     type: {
       label: "Product type",
       description: "Whether this is a service, physical good, or digital item",

@@ -141,6 +141,7 @@ export class CatalogCreateRepository {
             name: details.name,
             description: details.productDescription,
             sku: details.sku,
+            ean: details.ean,
             type: details.type,
             unit: details.unit,
             basePrice: details.basePrice,

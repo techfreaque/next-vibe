@@ -166,6 +166,15 @@ export const translations: typeof enTranslations = {
     changePrice: "Harga baru",
     changeSame: "Tidak berubah",
     changeArchived: "Diarsipkan",
+    changeNumber: "Nomor baru",
+    charset: "Set karakter",
+    charsets: {
+      utf8: "UTF-8",
+      windows1252: "Windows (ANSI)",
+      dos: "DOS (850/437)",
+    },
+    noteCharset:
+      "Dibaca sebagai {{charset}}. Periksa huruf khusus pada daftar di bawah.",
     tiers: "Harga bertingkat",
     categories: "Kelompok barang",
     unknown: "Artikel tak dikenal",

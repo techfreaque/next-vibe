@@ -84,6 +84,7 @@ export function CatalogUpdateWidget({
         productDescription:
           chosen?.productDescription ?? product.description ?? undefined,
         sku: chosen?.sku ?? product.sku ?? undefined,
+        ean: chosen?.ean ?? product.ean ?? undefined,
         unit: chosen?.unit ?? product.unit ?? undefined,
         basePrice: chosen?.basePrice ?? product.basePrice,
         currency: chosen?.currency ?? product.currency,
@@ -258,6 +259,10 @@ export function CatalogUpdateWidget({
             <TextFieldWidget
               fieldName="fields.sku"
               field={withValue(fields.sku, undefined, null)}
+            />
+            <TextFieldWidget
+              fieldName="fields.ean"
+              field={withValue(fields.ean, undefined, null)}
             />
             <Div className="flex min-w-0 flex-col justify-end gap-3">
               <BooleanFieldWidget
