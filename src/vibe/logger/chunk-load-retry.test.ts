@@ -448,6 +448,8 @@ describe("chunk load retry", () => {
       webpackLastVisibilityChangeAtMs: null,
       webpackFirstLoadReadyAtFailure: false,
       webpackRetryStartedAtMs: expect.any(Number),
+      webpackFirstFailure: expect.objectContaining({ attempts: 1 }),
+      webpackLastRetryStartedAtMonotonicMs: expect.any(Number),
       webpackSecondCopyStartedAtMs: null,
     });
     expect(chunkAttemptEvidence(second)?.webpackRetryStartedAtMs).toBe(
@@ -711,6 +713,8 @@ describe("chunk load retry", () => {
       webpackLastVisibilityChangeAtMs: null,
       webpackFirstLoadReadyAtFailure: true,
       webpackRetryStartedAtMs: expect.any(Number),
+      webpackFirstFailure: expect.objectContaining({ attempts: 1 }),
+      webpackLastRetryStartedAtMonotonicMs: null,
       webpackSecondCopyStartedAtMs: null,
     });
     expect(chunkAttemptEvidence(chunkError("timeout"))).toBeUndefined();

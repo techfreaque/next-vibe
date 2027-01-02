@@ -211,11 +211,11 @@ const browserEnvironment: ChunkRetryEnvironment = {
   },
 };
 
-/** How the last retry download of a chunk failed, for the failure report. */
-export interface ChunkRetryFailure {
-  /** Date.now() when the retry rejected. */
+/** How one download of a chunk failed, for the failure report. */
+export type ChunkRetryFailure = {
+  /** Date.now() when the download rejected. */
   failedAt: number;
-  /** Downloads after the first one (1, or 2 after a network-back reload). */
+  /** Retry downloads (1, or 2 after a network-back reload); 1 for the first. */
   attempts: number;
   failKind: string | null;
   responseStatus: number | null;
@@ -227,7 +227,7 @@ export interface ChunkRetryFailure {
     typeof chunkLoadDiagnostics
   >["resourceTimingPhase"];
   edgeRequestId?: string;
-}
+};
 
 export interface ChunkRetryRecord {
   /** Resolves true when the second download loaded the chunk. */
@@ -238,7 +238,7 @@ export interface ChunkRetryRecord {
   retryFailure: ChunkRetryFailure | null;
 }
 
-function describeRetryFailure(
+function describeFailure(
   error: Error,
   attempts: number,
   startedAtMonotonic: number,
@@ -274,6 +274,10 @@ interface ChunkAttemptEvidence {
   webpackLastVisibilityChangeAtMs: number | null;
   webpackFirstLoadReadyAtFailure: boolean;
   webpackRetryStartedAtMs: number | null;
+  /** The first download's own transfer: the report's fields describe the last. */
+  webpackFirstFailure: ChunkRetryFailure;
+  /** performance.now() at the last download after the first; null: none. */
+  webpackLastRetryStartedAtMonotonicMs: number | null;
   /** The copy loaded beside a hanging download; null: none was started. */
   webpackSecondCopyStartedAtMs: number | null;
 }
@@ -467,6 +471,7 @@ export function withChunkLoadRetry(
       return existing;
     }
     const startedAt = Date.now();
+    const startedAtMonotonic = performance.now();
     const visibilityAtStart = environment.getVisibility?.() ?? null;
     const visibilityChangeAtStart = environment.getLastVisibilityChangeAt?.();
     const connectivityAtStart = environment.getConnectivityEpoch?.();
@@ -518,6 +523,8 @@ export function withChunkLoadRetry(
             environment.getLastVisibilityChangeAt?.() ?? null,
           webpackFirstLoadReadyAtFailure: readyAtFailure,
           webpackRetryStartedAtMs: null,
+          webpackFirstFailure: describeFailure(error, 1, startedAtMonotonic),
+          webpackLastRetryStartedAtMonotonicMs: null,
           webpackSecondCopyStartedAtMs: secondCopyStartedAt,
         };
         failedAttempts.set(error, evidence);
@@ -612,8 +619,10 @@ export function withChunkLoadRetry(
         return retry.catch((retryError: Error) => {
           evidence.webpackSecondCopyStartedAtMs = secondCopyStartedAt;
           if (retryError instanceof Error) {
+            evidence.webpackLastRetryStartedAtMonotonicMs =
+              lastRetryStartedAtMonotonic;
             failedAttempts.set(retryError, evidence);
-            retryRecord.retryFailure = describeRetryFailure(
+            retryRecord.retryFailure = describeFailure(
               retryError,
               attempts,
               lastRetryStartedAtMonotonic,

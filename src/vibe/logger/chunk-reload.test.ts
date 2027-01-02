@@ -22,6 +22,7 @@ import {
   retriedChunkResourceTiming,
 } from "./resource-diagnostics";
 import type { EndpointLogger, LoggerMetadata } from "./types";
+import { withChunkLoadRetry } from "./chunk-load-retry";
 import { registerUpdateNotice, resetUpdateNoticeForTests } from "./update-notice";
 
 interface LoggedCall {
@@ -2372,6 +2373,88 @@ describe("handleChunkLoadFailure", () => {
     } finally {
       now.mockRestore();
       byType.mockRestore();
+      byName.mockRestore();
+      if (original) {
+        Object.defineProperty(
+          globalThis,
+          "PerformanceResourceTiming",
+          original,
+        );
+      } else {
+        Reflect.deleteProperty(globalThis, "PerformanceResourceTiming");
+      }
+    }
+  });
+
+  it("describes both downloads of a retried chunk that share one URL (prod mcX2W3v6NqI7ghpt 2027-01-02)", async () => {
+    const calls: LoggedCall[] = [];
+    const logger = createCapturingLogger(calls);
+    const original = Object.getOwnPropertyDescriptor(
+      globalThis,
+      "PerformanceResourceTiming",
+    );
+    class ScriptTiming extends StubResourceTiming {
+      override readonly duration: number;
+      override readonly requestStart: number;
+      override readonly responseEnd: number;
+      constructor(
+        override readonly name: string,
+        override readonly startTime: number,
+        override readonly nextHopProtocol: string,
+      ) {
+        super();
+        this.requestStart = startTime;
+        this.responseEnd = performance.now();
+        this.duration = this.responseEnd - startTime;
+      }
+    }
+    Object.defineProperty(globalThis, "PerformanceResourceTiming", {
+      configurable: true,
+      value: ScriptTiming,
+    });
+    const chunkUrl = `${window.location.origin}/_next/static/chunks/177810-abc.js`;
+    const entries: ScriptTiming[] = [];
+    const byName = spyOn(performance, "getEntriesByName").mockImplementation(
+      () => entries,
+    );
+    const ensure = withChunkLoadRetry(
+      async () => {
+        const startedAt = performance.now();
+        await new Promise((resolve) => {
+          setTimeout(resolve, 5);
+        });
+        entries.push(
+          new ScriptTiming(chunkUrl, startedAt, entries.length ? "h2" : "h3"),
+        );
+        return Promise.reject(
+          Object.assign(
+            new Error(`Loading chunk 177810 failed.\n(error: ${chunkUrl})`),
+            { name: "ChunkLoadError" },
+          ),
+        );
+      },
+      { isReady: () => true, watchReadiness: () => () => undefined },
+    );
+    try {
+      const error = await ensure(177810).then(
+        () => null,
+        (rejected: Error) => rejected,
+      );
+      expect(entries).toHaveLength(2);
+      handleChunkLoadFailure(logger, { source: "route-error", error: error! });
+      pageEvents.dispatchEvent(
+        Object.assign(new Event("pagehide"), { persisted: false }),
+      );
+      expect(calls).toMatchObject([
+        {
+          context: {
+            nextHopProtocol: "h2",
+            resourceTimingCandidateCount: 1,
+            webpackFirstFailure: { failKind: "error" },
+          },
+        },
+      ]);
+    } finally {
       byName.mockRestore();
       if (original) {
         Object.defineProperty(

@@ -1276,6 +1276,11 @@ export function handleChunkLoadFailure(
   };
   const failedAtMonotonic =
     typeof performance === "undefined" ? undefined : performance.now();
+  const attempt = chunkAttemptEvidence(error);
+  // A retried chunk has one timing entry per download under the same URL:
+  // without the retry's start neither of them can be told apart.
+  const retryStartedAtMonotonic =
+    attempt?.webpackLastRetryStartedAtMonotonicMs ?? undefined;
   const diagnostics = chunkLoadDiagnostics(
     error.message,
     (entry) => {
@@ -1285,6 +1290,7 @@ export function handleChunkLoadFailure(
     (deploymentId) => {
       transfer.chunkDeploymentId = deploymentId;
     },
+    retryStartedAtMonotonic,
   );
   const failedBrowserEntry =
     isApplicationBundlePath(diagnostics.chunkUrl ?? null) &&
@@ -1306,7 +1312,7 @@ export function handleChunkLoadFailure(
     errorMessage: error.message.slice(0, 300),
     stack: error.stack?.slice(0, 1500),
     ...diagnostics,
-    ...chunkAttemptEvidence(error),
+    ...attempt,
     chunkId: diagnostics.chunkId ?? null,
     pageAgeMs,
     wallClockPageAgeMs:
@@ -1713,6 +1719,8 @@ export function handleChunkLoadFailure(
       error.message,
       undefined,
       failedAtMonotonic,
+      undefined,
+      retryStartedAtMonotonic,
     );
     if (
       late.resourceTimingCandidateCount !== 1 ||
