@@ -628,7 +628,8 @@ describe("AP Mass Payment Batch DB integration tests (PGlite)", () => {
     }
     const review = async (status: "OPEN" | "RESOLVED_VALID") => {
       const { rows } = await pg.query<{ updated_at: Date }>(
-        "SELECT updated_at FROM audit_control_findings WHERE id = $1",
+        // The app writes UTC; a bare timestamp would be read as local time.
+        "SELECT updated_at AT TIME ZONE 'UTC' AS updated_at FROM audit_control_findings WHERE id = $1",
         [findingId],
       );
       return AuditControlsResolveRepository.resolve(
