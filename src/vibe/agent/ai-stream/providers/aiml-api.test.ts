@@ -346,8 +346,6 @@ describe("AI/ML API catalog routes", () => {
     // Terra's NanoGPT route answered empty and Gab was down (12-15): AI/ML
     // API is its working failover.
     [ChatModelId.GPT_6_1_TERRA, "openai/gpt-6.1-terra"],
-    // NanoGPT asks twice the price since 2027-01-01.
-    [ChatModelId.GEMINI_3_8_FLASH, "google/gemini-3.8-flash"],
   ];
 
   // First-party frontier models with a NanoGPT primary: AI/ML API is the

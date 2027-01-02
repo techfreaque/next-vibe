@@ -316,18 +316,10 @@ describe("frontier models off OpenRouter", () => {
       (p) => p.apiProvider === ApiProvider.NANO_GPT,
     ),
   );
-  // AI/ML API asks half of what NanoGPT does since 2027-01-01.
-  const cheaperOnAimlApi = ChatModelId.GEMINI_3_8_FLASH;
-
-  it("serves a frontier model on NanoGPT unless AI/ML API is cheaper", () => {
+  // Gemini 3.8 Flash lists half the price on AI/ML API, which refuses it.
+  it("serves a frontier model on NanoGPT", () => {
     expect(withNano.length).toBeGreaterThan(40);
-    expect(
-      getChatModelForUser(cheaperOnAimlApi, publicUser, {
-        ...directOnly,
-        aimlApi: true,
-      }).apiProvider,
-    ).toBe(ApiProvider.AIMLAPI);
-    for (const id of withNano.filter((each) => each !== cheaperOnAimlApi)) {
+    for (const id of withNano) {
       expect(getChatModelForUser(id, publicUser, directOnly).apiProvider).toBe(
         ApiProvider.NANO_GPT,
       );

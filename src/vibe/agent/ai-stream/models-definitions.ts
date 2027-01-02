@@ -7839,6 +7839,9 @@ export const chatModelDefinitions: Record<ChatModelId, ChatModelDefinition> = {
         id: ChatModelId.GEMINI_3_8_FLASH,
         apiProvider: ApiProvider.NANO_GPT,
         providerModel: "google/gemini-3.8-flash",
+        // AI/ML API lists half the price but refuses this model for our
+        // account, so a quote from its price loses money on every turn.
+        preferred: true,
         creditCost: calculateCreditCost,
         inputTokenCost: 1.5, // updated: 2027-01-01 from nano-gpt-api
         outputTokenCost: 7.5, // updated: 2027-01-01 from nano-gpt-api
