@@ -95,6 +95,15 @@ export function refuseOwnAppRoute(
     "fetch-target-own-instance-url",
     {
       pathCategory,
+      // The endpoint it named, ids and file names masked: "pathDepth 8" alone
+      // did not say which tool the model was missing (prod sg472tdA).
+      route: (target?.pathname ?? "")
+        .split("/")
+        .map((part) =>
+          /^[a-z]{0,20}(-[a-zA-Z]{2,10}){0,2}$/.test(part) ? part : ":x",
+        )
+        .join("/")
+        .slice(0, 120),
       // A stored file whose link was damaged needs another answer than an API.
       storedFilePath: /\/threads\/files(?:\/|$)/i.test(target?.pathname ?? ""),
       hasQuery: Boolean(target?.search),
