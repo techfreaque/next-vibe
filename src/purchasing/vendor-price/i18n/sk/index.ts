@@ -214,6 +214,8 @@ export const translations: typeof enTranslations = {
         "Súbory sú príliš veľké alebo ich je priveľa. Importujte ich menej naraz.",
       notDatanorm: "Toto nie sú súbory DATANORM 4 ani 5.",
       noArticles: "Súbory neobsahujú artikle ani ceny.",
+      partial:
+        "Import sa zastavil v polovici. Importujte rovnaké súbory znova: nič sa nepridá dvakrát.",
       tooMany: "Viac ako {{max}} artiklov. Importujte katalóg po častiach.",
     },
   },

@@ -30,10 +30,18 @@ import { FileDropArea } from "@/finance/file-drop-area";
 
 import type definition from "./definition";
 import type { DatanormImportResponseOutput } from "./definition";
-import { MAX_IMPORT_BYTES, MAX_IMPORT_FILES } from "./model";
+import {
+  MAX_IMPORT_BYTES,
+  MAX_IMPORT_FILES,
+  MAX_IMPORT_UNPACKED_BYTES,
+} from "./model";
 
-/** Base64 of a picked file. */
-const readFile = (file: File): Promise<string | undefined> =>
+/** A catalogue is plain text and shrinks to a fraction on its way. */
+const packFile = (file: File): Promise<Blob> =>
+  new Response(file.stream().pipeThrough(new CompressionStream("gzip"))).blob();
+
+/** Base64 of a file. */
+const readFile = (file: Blob): Promise<string | undefined> =>
   new Promise((resolve) => {
     const reader = new FileReader();
     reader.addEventListener("loadend", () =>
@@ -73,17 +81,22 @@ export function DatanormImportWidget({
     if (picked.length === 0 || submitting) {
       return;
     }
+    const fits =
+      picked.length <= MAX_IMPORT_FILES &&
+      picked.reduce((sum, file) => sum + file.size, 0) <=
+        MAX_IMPORT_UNPACKED_BYTES;
+    const packed = fits ? await Promise.all(picked.map(packFile)) : [];
     const tooBig =
-      picked.length > MAX_IMPORT_FILES ||
-      picked.reduce((sum, file) => sum + file.size, 0) > MAX_IMPORT_BYTES;
+      !fits ||
+      packed.reduce((sum, blob) => sum + blob.size, 0) > MAX_IMPORT_BYTES;
     setTooLarge(tooBig);
     if (tooBig) {
       return;
     }
     const read = await Promise.all(
-      picked.map(async (file) => ({
+      picked.map(async (file, index) => ({
         filename: file.name.slice(0, 200),
-        file: (await readFile(file)) ?? "",
+        file: (await readFile(packed[index] ?? file)) ?? "",
       })),
     );
     form.setValue("files", read, { shouldDirty: true });
@@ -226,6 +239,16 @@ function Result({
           ))}
         </Div>
       </SectionGroup>
+      {interactive && !entered && changes > 0 && (
+        <Button
+          type="button"
+          className="self-start"
+          disabled={submitting}
+          onClick={onEnter}
+        >
+          {t(submitting ? "datanorm.entering" : "datanorm.import")}
+        </Button>
+      )}
       {rows.length > 0 && (
         <SectionGroup
           title={`${t("datanorm.articles")}: ${result.articleCount}`}
@@ -273,16 +296,6 @@ function Result({
             )}
           </Div>
         </SectionGroup>
-      )}
-      {interactive && !entered && changes > 0 && (
-        <Button
-          type="button"
-          className="self-start"
-          disabled={submitting}
-          onClick={onEnter}
-        >
-          {t(submitting ? "datanorm.entering" : "datanorm.import")}
-        </Button>
       )}
     </>
   );

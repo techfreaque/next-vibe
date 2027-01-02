@@ -151,6 +151,38 @@ describe("DATANORM import", () => {
   );
 
   it(
+    "takes gzipped files in code page 850 and names a broken line",
+    async () => {
+      const text = [
+        HEADER,
+        "A;N;888;00;\u0099lk\u0081hler;Gr\u0094\u00e1e;2;0;ST;100;;010;;",
+        "A;N;889;00;kaputt",
+        "A;N;890;00;Muffe;;2;0;ST;100;;010;;",
+      ].join("\r\n");
+      const result = await run(
+        [
+          {
+            filename: "DATANORM.003",
+            file: Buffer.from(
+              Bun.gzipSync(new Uint8Array(Buffer.from(text, "latin1"))),
+            ).toString("base64"),
+          },
+        ],
+        true,
+      );
+      expect(result.success && result.data).toMatchObject({
+        newCount: 2,
+        unreadable: ["DATANORM.003:3"],
+      });
+      expect(
+        (await prices()).find((row) => row.vendorProductCode === "888")
+          ?.vendorProductName,
+      ).toBe("Ölkühler Größe");
+    },
+    TIMEOUT,
+  );
+
+  it(
     "takes a price file per the article's price unit and archives deletions",
     async () => {
       const changed = await run(

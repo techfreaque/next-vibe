@@ -1,11 +1,13 @@
 import { MAX_UPLOAD_BYTES } from "next-vibe/core/route/body-limit";
 import { z } from "zod";
 
-/** Base64 takes four bytes for three. */
+/** What one request carries, gzipped. Base64 takes four bytes for three. */
 export const MAX_IMPORT_BYTES = Math.floor((MAX_UPLOAD_BYTES * 3) / 4);
 /** One delivery: articles, price, discount, group and text files. */
 export const MAX_IMPORT_FILES = 10;
-export const MAX_IMPORT_ARTICLES = 100_000;
+export const MAX_IMPORT_ARTICLES = 350_000;
+/** The same files unpacked. */
+export const MAX_IMPORT_UNPACKED_BYTES = 150 * 1024 * 1024;
 /** Articles shown before the import runs; the files may hold more. */
 export const SHOWN_ROWS = 100;
 

@@ -181,14 +181,14 @@ export const translations = {
     check: "What will change",
     nothing: "Nothing changes.",
     noteDiscount:
-      "{{count}} articles have a list price but no discount (groups: {{groups}}). New ones are saved at the list price. Add the .RAB file to get your price.",
+      "List price but no discount, new ones are saved at the list price: {{count}} (groups: {{groups}}). Add the .RAB file to get your price.",
     noteListPrice:
-      "{{count}} new articles have no list price. Their sale price stays 0 until you set it.",
-    notePrice: "{{count}} new articles have no price and are left out.",
+      "New articles without a list price, their sale price stays 0 until you set it: {{count}}.",
+    notePrice: "New articles without a price, left out: {{count}}.",
     noteUnknown:
-      "{{count}} price lines belong to articles this supplier has not sent yet. Import DATANORM.001 first.",
+      "Price lines for articles this supplier has not sent yet: {{count}}. Import DATANORM.001 first.",
     noteUnreadable:
-      "{{count}} lines could not be read and are left out: {{lines}}",
+      "Lines that could not be read, left out: {{count}} ({{lines}})",
     noteKept:
       "Names and sale prices of products you already have stay as they are.",
     unit: "Unit",
@@ -211,6 +211,8 @@ export const translations = {
       tooLarge: "The files are too large or too many. Import fewer at once.",
       notDatanorm: "These are not DATANORM 4 or 5 files.",
       noArticles: "The files hold no articles or prices.",
+      partial:
+        "The import stopped partway. Import the same files again: nothing is added twice.",
       tooMany: "More than {{max}} articles. Import the catalogue in parts.",
     },
   },

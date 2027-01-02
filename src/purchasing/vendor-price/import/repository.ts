@@ -7,7 +7,10 @@
 
 import "server-only";
 
-import { and, eq, inArray } from "drizzle-orm";
+import { promisify } from "node:util";
+import { gunzip } from "node:zlib";
+
+import { and, eq, inArray, sql } from "drizzle-orm";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import {
   ErrorResponseTypes,
@@ -37,6 +40,7 @@ import {
   applyDiscounts,
   type Datanorm,
   type DatanormArticle,
+  type DatanormFile,
   readDatanorm,
 } from "./datanorm";
 import type {
@@ -47,6 +51,7 @@ import {
   type ImportRow,
   MAX_IMPORT_ARTICLES,
   MAX_IMPORT_BYTES,
+  MAX_IMPORT_UNPACKED_BYTES,
   SHOWN_ROWS,
 } from "./model";
 
@@ -330,119 +335,221 @@ function catalogUnit(unit: string): string | undefined {
   return unit || undefined;
 }
 
-async function writeImport(
+const unpack = promisify(gunzip);
+
+/**
+ * The files as the wholesaler wrote them; the browser sends them gzipped.
+ * Null: unpacked they are larger than one import takes.
+ */
+async function unpackFiles(
+  files: DatanormImportRequestOutput["files"],
+): Promise<DatanormFile[] | null> {
+  const unpacked: DatanormFile[] = [];
+  let left = MAX_IMPORT_UNPACKED_BYTES;
+  for (const { filename, file } of files) {
+    let bytes = Buffer.from(file, "base64");
+    if (bytes[0] === 0x1f && bytes[1] === 0x8b) {
+      const inflated = await unpack(bytes, {
+        maxOutputLength: Math.max(left, 1),
+      }).catch(() => null);
+      if (!inflated) {
+        return null;
+      }
+      bytes = inflated;
+    }
+    left -= bytes.length;
+    if (left < 0) {
+      return null;
+    }
+    unpacked.push({ name: filename, bytes });
+  }
+  return unpacked;
+}
+
+/** One import of a supplier writes at a time, so no article is added twice. */
+async function lockVendor(
   tx: PurchasingTransaction,
+  vendorId: string,
+): Promise<void> {
+  await tx
+    .select({ id: contactPartners.id })
+    .from(contactPartners)
+    .where(eq(contactPartners.id, vendorId))
+    .for("update");
+}
+
+/** The categories of the new products, by their group keys. */
+async function writeCategories(
+  target: Target,
+  data: Datanorm,
+  products: readonly NewProduct[],
+): Promise<Map<string, string>> {
+  const { companyId, vendorId, userId } = target;
+  return db.transaction(async (tx) => {
+    await lockVendor(tx, vendorId);
+    const categories = await tx
+      .select({
+        id: productCategories.id,
+        name: productCategories.name,
+        parentId: productCategories.parentId,
+      })
+      .from(productCategories)
+      .where(eq(productCategories.companyId, companyId));
+    const categoryIds = new Map<string, string>();
+    for (const needed of neededCategories(data, products)) {
+      const parentId = needed.parent
+        ? (categoryIds.get(needed.parent) ?? null)
+        : null;
+      const found = categories.find(
+        (entry) => entry.name === needed.name && entry.parentId === parentId,
+      );
+      const id = found?.id ?? crypto.randomUUID();
+      if (!found) {
+        await tx.insert(productCategories).values({
+          id,
+          companyId,
+          ownerUserId: userId,
+          parentId,
+          name: needed.name,
+        });
+      }
+      categoryIds.set(needed.key, id);
+    }
+    return categoryIds;
+  });
+}
+
+/** A batch of new articles: products and their supplier prices together. */
+async function writeProducts(
+  target: Target,
+  data: Datanorm,
+  batch: readonly NewProduct[],
+  categoryIds: ReadonlyMap<string, string>,
+): Promise<void> {
+  const { companyId, vendorId, userId, currency, taxRate } = target;
+  await db.transaction(async (tx) => {
+    await lockVendor(tx, vendorId);
+    // Another import may have added some of them since the plan was made.
+    const taken = new Set(
+      (
+        await tx
+          .select({ number: purchasingVendorPrices.vendorProductCode })
+          .from(purchasingVendorPrices)
+          .where(
+            and(
+              eq(purchasingVendorPrices.companyId, companyId),
+              eq(purchasingVendorPrices.vendorId, vendorId),
+              inArray(
+                purchasingVendorPrices.vendorProductCode,
+                batch.map(({ article }) => article.number),
+              ),
+            ),
+          )
+      ).map(({ number }) => number),
+    );
+    const prices: (typeof purchasingVendorPrices.$inferInsert)[] = [];
+    const products = batch
+      .filter(({ article }) => !taken.has(article.number))
+      .map(({ article, listPrice, price, priceUnit }) => {
+        const productId = crypto.randomUUID();
+        const row = {
+          companyId,
+          vendorId,
+          productId,
+          vendorProductCode: article.number,
+          vendorProductName: article.name || null,
+          currency,
+          priceUnit,
+          isPreferred: true,
+        };
+        prices.push({ ...row, price, minQuantity: 1 });
+        for (const tier of data.tiers.get(article.number) ?? []) {
+          prices.push({
+            ...row,
+            price: money(tier.price),
+            minQuantity: tier.minQuantity,
+          });
+        }
+        return {
+          id: productId,
+          companyId,
+          ownerUserId: userId,
+          categoryId:
+            categoryIds.get(`${article.group}|${article.subGroup}`) ??
+            categoryIds.get(article.group),
+          name: (article.name || article.number).slice(0, 255),
+          description: data.texts.get(article.textKey),
+          sku: article.number,
+          type: ProductType.PHYSICAL,
+          unit: catalogUnit(article.unit),
+          // The list price is the wholesaler's suggestion for the sale price.
+          basePrice: listPrice ?? 0,
+          purchasePrice: price,
+          currency,
+          defaultTaxRate: taxRate,
+        };
+      });
+    if (products.length === 0) {
+      return;
+    }
+    await tx.insert(catalogProducts).values(products);
+    for (const rows of chunks(prices)) {
+      await tx.insert(purchasingVendorPrices).values(rows);
+    }
+  });
+}
+
+/**
+ * Writes the plan in batches that each commit on their own, so a large
+ * catalogue never holds one long transaction. Importing the same files again
+ * finishes what a broken run left.
+ */
+async function writeImport(
   target: Target,
   data: Datanorm,
   plan: Plan,
 ): Promise<void> {
-  const { companyId, vendorId, userId, currency, taxRate } = target;
-  const categories = await tx
-    .select({
-      id: productCategories.id,
-      name: productCategories.name,
-      parentId: productCategories.parentId,
-    })
-    .from(productCategories)
-    .where(eq(productCategories.companyId, companyId));
-  const categoryIds = new Map<string, string>();
-  for (const needed of neededCategories(data, plan.newProducts)) {
-    const parentId = needed.parent
-      ? (categoryIds.get(needed.parent) ?? null)
-      : null;
-    const found = categories.find(
-      (entry) => entry.name === needed.name && entry.parentId === parentId,
-    );
-    const id = found?.id ?? crypto.randomUUID();
-    if (!found) {
-      await tx.insert(productCategories).values({
-        id,
-        companyId,
-        ownerUserId: userId,
-        parentId,
-        name: needed.name,
-      });
-    }
-    categoryIds.set(needed.key, id);
+  const { companyId, vendorId, currency } = target;
+  const categoryIds = await writeCategories(target, data, plan.newProducts);
+  for (const batch of chunks(plan.newProducts)) {
+    await writeProducts(target, data, batch, categoryIds);
   }
-
-  const prices: (typeof purchasingVendorPrices.$inferInsert)[] = [];
-  const products = plan.newProducts.map(
-    ({ article, listPrice, price, priceUnit }) => {
-      const productId = crypto.randomUUID();
-      const row = {
+  for (const batch of chunks(plan.newTiers)) {
+    await db.insert(purchasingVendorPrices).values(
+      batch.map((tier) => ({
         companyId,
         vendorId,
-        productId,
-        vendorProductCode: article.number,
-        vendorProductName: article.name || null,
+        productId: tier.productId,
+        vendorProductCode: tier.row.vendorProductCode,
+        vendorProductName: tier.row.vendorProductName,
         currency,
-        priceUnit,
-        isPreferred: true,
-      };
-      prices.push({ ...row, price, minQuantity: 1 });
-      for (const tier of data.tiers.get(article.number) ?? []) {
-        prices.push({
-          ...row,
-          price: money(tier.price),
-          minQuantity: tier.minQuantity,
-        });
-      }
-      return {
-        id: productId,
-        companyId,
-        ownerUserId: userId,
-        categoryId:
-          categoryIds.get(`${article.group}|${article.subGroup}`) ??
-          categoryIds.get(article.group),
-        name: (article.name || article.number).slice(0, 255),
-        description: data.texts.get(article.textKey),
-        sku: article.number,
-        type: ProductType.PHYSICAL,
-        unit: catalogUnit(article.unit),
-        // The list price is the wholesaler's suggestion for the sale price.
-        basePrice: listPrice ?? 0,
-        purchasePrice: price,
-        currency,
-        defaultTaxRate: taxRate,
-      };
-    },
-  );
-  for (const batch of chunks(products)) {
-    await tx.insert(catalogProducts).values(batch);
+        priceUnit: tier.row.priceUnit,
+        price: tier.price,
+        minQuantity: tier.minQuantity,
+        isPreferred: tier.row.isPreferred,
+      })),
+    );
   }
-  for (const tier of plan.newTiers) {
-    prices.push({
-      companyId,
-      vendorId,
-      productId: tier.productId,
-      vendorProductCode: tier.row.vendorProductCode,
-      vendorProductName: tier.row.vendorProductName,
-      currency,
-      priceUnit: tier.row.priceUnit,
-      price: tier.price,
-      minQuantity: tier.minQuantity,
-      isPreferred: tier.row.isPreferred,
-    });
-  }
-  for (const batch of chunks(prices)) {
-    await tx.insert(purchasingVendorPrices).values(batch);
-  }
-  for (const update of plan.updates) {
-    await tx
-      .update(purchasingVendorPrices)
-      .set({
-        price: update.price,
-        priceUnit: update.priceUnit,
-        vendorProductName: update.name,
-        currency,
-        isActive: true,
-        updatedAt: new Date(),
-      })
-      .where(eq(purchasingVendorPrices.id, update.id));
+  const now = new Date().toISOString();
+  for (const batch of chunks(plan.updates)) {
+    const values = sql.join(
+      batch.map(
+        (update) =>
+          sql`(${update.id}::uuid, ${update.price}::numeric, ${update.priceUnit}::integer, ${update.name}::text)`,
+      ),
+      sql`, `,
+    );
+    await db.execute(sql`
+      update ${purchasingVendorPrices} as stored
+      set price = next.price, price_unit = next.price_unit,
+        vendor_product_name = next.name, currency = ${currency},
+        is_active = true, updated_at = ${now}::timestamp
+      from (values ${values}) as next(id, price, price_unit, name)
+      where stored.id = next.id
+    `);
   }
   for (const batch of chunks(plan.archive)) {
-    await tx
+    await db
       .update(purchasingVendorPrices)
       .set({ isActive: false, isPreferred: false, updatedAt: new Date() })
       .where(inArray(purchasingVendorPrices.id, batch));
@@ -476,20 +583,23 @@ export class DatanormImportRepository {
         });
       }
       const { companyId } = access.data;
-      const files = data.files.map((file) => ({
-        name: file.filename,
-        bytes: Buffer.from(file.file, "base64"),
-      }));
-      if (
-        files.reduce((sum, file) => sum + file.bytes.length, 0) >
-        MAX_IMPORT_BYTES
-      ) {
-        return fail({
+      const tooLarge = (): ResponseType<DatanormImportResponseOutput> =>
+        fail({
           message: t("datanorm.errors.tooLarge"),
           errorType: ErrorResponseTypes.VALIDATION_ERROR,
         });
+      const sent = data.files.reduce(
+        (sum, { file }) => sum + Buffer.byteLength(file, "base64"),
+        0,
+      );
+      if (sent > MAX_IMPORT_BYTES) {
+        return tooLarge();
       }
-      const read = readDatanorm(files);
+      const files = await unpackFiles(data.files);
+      if (!files) {
+        return tooLarge();
+      }
+      const read = await readDatanorm(files);
       if (!read) {
         return fail({
           message: t("datanorm.errors.notDatanorm"),
@@ -513,53 +623,47 @@ export class DatanormImportRepository {
         });
       }
 
-      return await db.transaction(async (tx) => {
-        const vendor = await companyVendor(tx, companyId, data.vendorId);
-        if (!vendor) {
-          return fail({
-            message: t("errors.vendorNotFound"),
-            errorType: ErrorResponseTypes.NOT_FOUND,
-          });
-        }
-        // Two imports of one supplier must not both add the same article.
-        await tx
-          .select({ id: contactPartners.id })
-          .from(contactPartners)
-          .where(eq(contactPartners.id, vendor.id))
-          .for("update");
-        const numbers = [
-          ...new Set([
-            ...read.articles.keys(),
-            ...read.prices.keys(),
-            ...read.tiers.keys(),
-            ...read.deleted,
-          ]),
-        ];
-        const existing: PurchasingVendorPrice[] = [];
-        for (const batch of chunks(numbers)) {
-          existing.push(
-            ...(await tx
-              .select()
-              .from(purchasingVendorPrices)
-              .where(
-                and(
-                  eq(purchasingVendorPrices.companyId, companyId),
-                  eq(purchasingVendorPrices.vendorId, vendor.id),
-                  inArray(purchasingVendorPrices.vendorProductCode, batch),
-                ),
-              )),
+      const vendor = await companyVendor(db, companyId, data.vendorId);
+      if (!vendor) {
+        return fail({
+          message: t("errors.vendorNotFound"),
+          errorType: ErrorResponseTypes.NOT_FOUND,
+        });
+      }
+      const numbers = [
+        ...new Set([
+          ...read.articles.keys(),
+          ...read.prices.keys(),
+          ...read.tiers.keys(),
+          ...read.deleted,
+        ]),
+      ];
+      const existing: PurchasingVendorPrice[] = [];
+      for (const batch of chunks(numbers)) {
+        const found = await db
+          .select()
+          .from(purchasingVendorPrices)
+          .where(
+            and(
+              eq(purchasingVendorPrices.companyId, companyId),
+              eq(purchasingVendorPrices.vendorId, vendor.id),
+              inArray(purchasingVendorPrices.vendorProductCode, batch),
+            ),
           );
+        for (const row of found) {
+          existing.push(row);
         }
-        const [company] = await tx
-          .select({ country: companies.country })
-          .from(companies)
-          .where(eq(companies.id, companyId));
-        const currency = read.currency ?? vendor.defaultCurrency;
-        const plan = planImport(read, existing);
-        const categoryCount = neededCategories(read, plan.newProducts).length;
-        if (data.enter) {
+      }
+      const [company] = await db
+        .select({ country: companies.country })
+        .from(companies)
+        .where(eq(companies.id, companyId));
+      const currency = read.currency ?? vendor.defaultCurrency;
+      const plan = planImport(read, existing);
+      const categoryCount = neededCategories(read, plan.newProducts).length;
+      if (data.enter) {
+        try {
           await writeImport(
-            tx,
             {
               companyId,
               vendorId: vendor.id,
@@ -573,20 +677,26 @@ export class DatanormImportRepository {
             read,
             plan,
           );
-          logger.info("DATANORM imported", {
-            vendorId: vendor.id,
-            newCount: plan.counts.newCount,
-            updatedCount: plan.counts.updatedCount,
+        } catch (error) {
+          logger.error("DATANORM import stopped partway", parseError(error));
+          return fail({
+            message: t("datanorm.errors.partial"),
+            errorType: ErrorResponseTypes.INTERNAL_ERROR,
           });
         }
-        return success({
-          ...plan.counts,
-          entered: data.enter,
-          version: read.version,
-          currency,
-          categoryCount,
-          rows: plan.rows,
+        logger.info("DATANORM imported", {
+          vendorId: vendor.id,
+          newCount: plan.counts.newCount,
+          updatedCount: plan.counts.updatedCount,
         });
+      }
+      return success({
+        ...plan.counts,
+        entered: data.enter,
+        version: read.version,
+        currency,
+        categoryCount,
+        rows: plan.rows,
       });
     } catch (error) {
       logger.error("DATANORM import failed", parseError(error));

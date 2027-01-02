@@ -187,13 +187,13 @@ export const translations: typeof enTranslations = {
     check: "Lo que va a cambiar",
     nothing: "No cambia nada.",
     noteDiscount:
-      "{{count}} artículos tienen tarifa pero no descuento (grupos: {{groups}}). Los nuevos se guardan a precio de tarifa. Añade el archivo .RAB para obtener tu precio.",
+      "Con tarifa pero sin descuento, los nuevos se guardan a precio de tarifa: {{count}} (grupos: {{groups}}). Añade el archivo .RAB para obtener tu precio.",
     noteListPrice:
-      "{{count}} artículos nuevos no tienen tarifa. Su precio de venta queda en 0 hasta que lo fijes.",
-    notePrice: "{{count}} artículos nuevos sin precio quedan fuera.",
+      "Artículos nuevos sin tarifa, su precio de venta queda en 0 hasta que lo fijes: {{count}}.",
+    notePrice: "Artículos nuevos sin precio, omitidos: {{count}}.",
     noteUnknown:
-      "{{count}} líneas de precio son de artículos que este proveedor aún no ha enviado. Importa primero DATANORM.001.",
-    noteUnreadable: "{{count}} líneas ilegibles se omiten: {{lines}}",
+      "Líneas de precio de artículos que este proveedor aún no ha enviado: {{count}}. Importa primero DATANORM.001.",
+    noteUnreadable: "Líneas ilegibles, omitidas: {{count}} ({{lines}})",
     noteKept:
       "Los nombres y precios de venta de tus productos actuales no cambian.",
     unit: "Unidad",
@@ -217,6 +217,8 @@ export const translations: typeof enTranslations = {
         "Los archivos son demasiado grandes o demasiados. Importa menos a la vez.",
       notDatanorm: "No son archivos DATANORM 4 o 5.",
       noArticles: "Los archivos no contienen artículos ni precios.",
+      partial:
+        "La importación se detuvo a medias. Importa otra vez los mismos archivos: nada se añade dos veces.",
       tooMany: "Más de {{max}} artículos. Importa el catálogo por partes.",
     },
   },

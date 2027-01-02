@@ -20,8 +20,8 @@ const file = (name: string, ...lines: string[]): DatanormFile => ({
 const HEADER_4 = `V 111119${"Datenservice DATANORM 4.0".padEnd(115)}04EUR`;
 
 describe("DATANORM", () => {
-  it("reads version 4 articles, texts, groups and discounts", () => {
-    const read = readDatanorm([
+  it("reads version 4 articles, texts, groups and discounts", async () => {
+    const read = await readDatanorm([
       file(
         "DATANORM.001",
         HEADER_4,
@@ -52,8 +52,8 @@ describe("DATANORM", () => {
     expect(read?.deleted).toEqual(new Set(["999"]));
   });
 
-  it("reads a DATPREIS line with three articles", () => {
-    const read = readDatanorm([
+  it("reads a DATPREIS line with three articles", async () => {
+    const read = await readDatanorm([
       file(
         "DATPREIS.001",
         HEADER_4,
@@ -73,8 +73,8 @@ describe("DATANORM", () => {
     expect(read?.prices.size).toBe(3);
   });
 
-  it("reads version 5 articles with graduated prices", () => {
-    const read = readDatanorm([
+  it("reads version 5 articles with graduated prices", async () => {
+    const read = await readDatanorm([
       file(
         "DATANORM.001",
         "V;050;A;20250415;EUR;;;;;;;;;;;",
@@ -94,10 +94,10 @@ describe("DATANORM", () => {
     expect(read?.unreadable).toEqual(["DATANORM.001:4"]);
   });
 
-  it("decodes code page 850 and refuses other files", () => {
+  it("decodes code page 850 and refuses other files", async () => {
     expect(
       decodeDatanorm(new Uint8Array([0x4b, 0x81, 0x68, 0x6c, 0xe1])),
     ).toBe("Kühlß");
-    expect(readDatanorm([file("a.csv", "Artikel,Preis", "1,2")])).toBeNull();
+    expect(await readDatanorm([file("a.csv", "Artikel,Preis", "1,2")])).toBeNull();
   });
 });

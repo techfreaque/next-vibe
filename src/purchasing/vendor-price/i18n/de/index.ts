@@ -187,15 +187,13 @@ export const translations: typeof enTranslations = {
     check: "Das ändert sich",
     nothing: "Es ändert sich nichts.",
     noteDiscount:
-      "{{count}} Artikel haben einen Listenpreis, aber keinen Rabatt (Gruppen: {{groups}}). Neue werden zum Listenpreis gespeichert. Mit der .RAB-Datei erhalten Sie Ihren Einkaufspreis.",
+      "Mit Listenpreis, aber ohne Rabatt, neue werden zum Listenpreis gespeichert: {{count}} (Gruppen: {{groups}}). Mit der .RAB-Datei erhalten Sie Ihren Einkaufspreis.",
     noteListPrice:
-      "{{count}} neue Artikel haben keinen Listenpreis. Ihr Verkaufspreis bleibt 0, bis Sie ihn eintragen.",
-    notePrice:
-      "{{count}} neue Artikel haben keinen Preis und werden ausgelassen.",
+      "Neue Artikel ohne Listenpreis, ihr Verkaufspreis bleibt 0, bis Sie ihn eintragen: {{count}}.",
+    notePrice: "Neue Artikel ohne Preis, ausgelassen: {{count}}.",
     noteUnknown:
-      "{{count}} Preiszeilen gehören zu Artikeln, die dieser Lieferant noch nicht geschickt hat. Importieren Sie zuerst DATANORM.001.",
-    noteUnreadable:
-      "{{count}} Zeilen sind nicht lesbar und werden ausgelassen: {{lines}}",
+      "Preiszeilen zu Artikeln, die dieser Lieferant noch nicht geschickt hat: {{count}}. Importieren Sie zuerst DATANORM.001.",
+    noteUnreadable: "Nicht lesbare Zeilen, ausgelassen: {{count}} ({{lines}})",
     noteKept:
       "Namen und Verkaufspreise vorhandener Produkte bleiben, wie sie sind.",
     unit: "Einheit",
@@ -219,6 +217,8 @@ export const translations: typeof enTranslations = {
         "Die Dateien sind zu groß oder zu viele. Importieren Sie weniger auf einmal.",
       notDatanorm: "Das sind keine DATANORM-4- oder -5-Dateien.",
       noArticles: "Die Dateien enthalten weder Artikel noch Preise.",
+      partial:
+        "Der Import ist mittendrin abgebrochen. Importieren Sie dieselben Dateien noch einmal: Es wird nichts doppelt angelegt.",
       tooMany:
         "Mehr als {{max}} Artikel. Importieren Sie den Katalog in Teilen.",
     },

@@ -188,13 +188,13 @@ export const translations: typeof enTranslations = {
     check: "Ce qui va changer",
     nothing: "Rien ne change.",
     noteDiscount:
-      "{{count}} articles ont un prix catalogue mais aucune remise (groupes : {{groups}}). Les nouveaux sont enregistrés au prix catalogue. Ajoutez le fichier .RAB pour obtenir votre prix.",
+      "Avec prix catalogue mais sans remise, les nouveaux sont enregistrés au prix catalogue : {{count}} (groupes : {{groups}}). Ajoutez le fichier .RAB pour obtenir votre prix.",
     noteListPrice:
-      "{{count}} nouveaux articles n'ont pas de prix catalogue. Leur prix de vente reste à 0 tant que vous ne le fixez pas.",
-    notePrice: "{{count}} nouveaux articles sans prix sont laissés de côté.",
+      "Nouveaux articles sans prix catalogue, leur prix de vente reste à 0 tant que vous ne le fixez pas : {{count}}.",
+    notePrice: "Nouveaux articles sans prix, laissés de côté : {{count}}.",
     noteUnknown:
-      "{{count}} lignes de prix concernent des articles que ce fournisseur n'a pas encore envoyés. Importez d'abord DATANORM.001.",
-    noteUnreadable: "{{count}} lignes illisibles sont ignorées : {{lines}}",
+      "Lignes de prix pour des articles que ce fournisseur n'a pas encore envoyés : {{count}}. Importez d'abord DATANORM.001.",
+    noteUnreadable: "Lignes illisibles, ignorées : {{count}} ({{lines}})",
     noteKept:
       "Les noms et prix de vente de vos produits existants restent inchangés.",
     unit: "Unité",
@@ -218,6 +218,8 @@ export const translations: typeof enTranslations = {
         "Fichiers trop gros ou trop nombreux. Importez-en moins à la fois.",
       notDatanorm: "Ce ne sont pas des fichiers DATANORM 4 ou 5.",
       noArticles: "Les fichiers ne contiennent ni article ni prix.",
+      partial:
+        "L’import s’est arrêté en cours de route. Importez à nouveau les mêmes fichiers : rien n’est ajouté deux fois.",
       tooMany:
         "Plus de {{max}} articles. Importez le catalogue en plusieurs parties.",
     },

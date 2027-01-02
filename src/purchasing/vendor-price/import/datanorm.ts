@@ -14,12 +14,12 @@ export function decodeDatanorm(bytes: Uint8Array): string {
     // Some programs write version 5 as UTF-8.
     return new TextDecoder("utf-8", { fatal: true }).decode(bytes);
   } catch {
-    let text = "";
-    for (const byte of bytes) {
-      text +=
-        byte < 128 ? String.fromCharCode(byte) : (CP850[byte - 128] ?? "?");
-    }
-    return text;
+    return Buffer.from(bytes)
+      .toString("latin1")
+      .replace(
+        /[\u0080-\u00FF]/g,
+        (char) => CP850[char.charCodeAt(0) - 128] ?? "?",
+      );
   }
 }
 
@@ -303,8 +303,13 @@ function record(line: string, result: Datanorm): boolean {
   return /^[CDEGJK]$/.test(type ?? "");
 }
 
+/** A whole catalogue is read in slices, so other requests are served. */
+const LINES_PER_TURN = 20_000;
+
 /** All files of one delivery read together. Null: none of them is DATANORM. */
-export function readDatanorm(files: readonly DatanormFile[]): Datanorm | null {
+export async function readDatanorm(
+  files: readonly DatanormFile[],
+): Promise<Datanorm | null> {
   const parts = files.map(({ name, bytes }) => {
     const lines = decodeDatanorm(bytes).split(/\r?\n/);
     return { name, lines, head: header(lines[0] ?? "") };
@@ -330,6 +335,11 @@ export function readDatanorm(files: readonly DatanormFile[]): Datanorm | null {
   };
   for (const part of parts) {
     for (const [index, line] of part.lines.entries()) {
+      if (index % LINES_PER_TURN === LINES_PER_TURN - 1) {
+        await new Promise((resolve) => {
+          setImmediate(resolve);
+        });
+      }
       // The header, the DOS end of file mark and empty lines.
       if (
         (index === 0 && part.head) ||

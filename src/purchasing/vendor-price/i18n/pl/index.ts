@@ -213,6 +213,8 @@ export const translations: typeof enTranslations = {
       tooLarge: "Pliki są za duże lub jest ich za dużo. Importuj mniej naraz.",
       notDatanorm: "To nie są pliki DATANORM 4 ani 5.",
       noArticles: "W plikach nie ma artykułów ani cen.",
+      partial:
+        "Import przerwał się w połowie. Zaimportuj te same pliki jeszcze raz: nic nie zostanie dodane podwójnie.",
       tooMany: "Ponad {{max}} artykułów. Importuj katalog w częściach.",
     },
   },

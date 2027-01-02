@@ -182,13 +182,13 @@ export const translations: typeof enTranslations = {
     check: "Yang akan berubah",
     nothing: "Tidak ada yang berubah.",
     noteDiscount:
-      "{{count}} artikel punya harga daftar tanpa diskon (grup: {{groups}}). Artikel baru disimpan dengan harga daftar. Tambahkan berkas .RAB untuk mendapat harga Anda.",
+      "Ada harga daftar tanpa diskon, artikel baru disimpan dengan harga daftar: {{count}} (grup: {{groups}}). Tambahkan berkas .RAB untuk mendapat harga Anda.",
     noteListPrice:
-      "{{count}} artikel baru tanpa harga daftar. Harga jualnya 0 sampai Anda mengisinya.",
-    notePrice: "{{count}} artikel baru tanpa harga dilewati.",
+      "Artikel baru tanpa harga daftar, harga jualnya 0 sampai Anda mengisinya: {{count}}.",
+    notePrice: "Artikel baru tanpa harga, dilewati: {{count}}.",
     noteUnknown:
-      "{{count}} baris harga milik artikel yang belum dikirim pemasok ini. Impor DATANORM.001 dulu.",
-    noteUnreadable: "{{count}} baris tak terbaca dilewati: {{lines}}",
+      "Baris harga untuk artikel yang belum dikirim pemasok ini: {{count}}. Impor DATANORM.001 dulu.",
+    noteUnreadable: "Baris tak terbaca, dilewati: {{count}} ({{lines}})",
     noteKept: "Nama dan harga jual produk yang sudah ada tidak berubah.",
     unit: "Satuan",
     listPrice: "Harga daftar",
@@ -211,6 +211,8 @@ export const translations: typeof enTranslations = {
         "Berkas terlalu besar atau terlalu banyak. Impor lebih sedikit sekaligus.",
       notDatanorm: "Ini bukan berkas DATANORM 4 atau 5.",
       noArticles: "Berkas tidak berisi artikel atau harga.",
+      partial:
+        "Impor berhenti di tengah jalan. Impor lagi file yang sama: tidak ada yang ditambahkan dua kali.",
       tooMany: "Lebih dari {{max}} artikel. Impor katalog secara bertahap.",
     },
   },
