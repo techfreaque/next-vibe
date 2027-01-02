@@ -82,9 +82,16 @@ void mock.module(
     ...card,
     OutOfCreditsCard: ({
       onRetry,
+      lighterModel,
     }: {
       onRetry?: () => void;
-    }): JSX.Element => <p>{onRetry ? "retry offered" : "no retry"}</p>,
+      lighterModel?: null;
+    }): JSX.Element => (
+      <p>
+        {onRetry ? "retry offered" : "no retry"}
+        {lighterModel === null ? ", no lighter model" : ""}
+      </p>
+    ),
   }),
 );
 
@@ -133,5 +140,45 @@ describe("ErrorMessageBubble on the server", () => {
     );
 
     expect(html).toContain("retry offered");
+  });
+
+  it("knows the failed turn's attachment when the answer used a tool", async () => {
+    const { ErrorMessageBubble } = await import("./error-message-bubble");
+    const { ErrorRetryContext } = await import("./error-retry-context");
+    const user: ChatMessage = {
+      ...row("user", null, ChatMessageRole.USER),
+      metadata: {
+        attachments: [
+          {
+            id: "file",
+            url: "https://example.com/picture.png",
+            filename: "picture.png",
+            mimeType: "image/png",
+            size: 1,
+          },
+        ],
+      },
+    };
+    const answer = row("answer", "user", ChatMessageRole.ASSISTANT);
+    const tool = row("tool", "answer", ChatMessageRole.TOOL);
+    const refusal = row("refusal", "tool", ChatMessageRole.ERROR, "402");
+
+    const html = renderToStaticMarkup(
+      <ErrorRetryContext.Provider
+        value={{
+          retryMessage: async (): Promise<void> => undefined,
+          continueAfterError: async (): Promise<void> => undefined,
+          threadMessages: [user, answer, tool, refusal],
+        }}
+      >
+        <ErrorMessageBubble
+          message={refusal}
+          messages={[answer, tool, refusal]}
+          rootFolderId={DefaultFolderId.PRIVATE}
+        />
+      </ErrorRetryContext.Provider>,
+    );
+
+    expect(html).toContain("retry offered, no lighter model");
   });
 });
