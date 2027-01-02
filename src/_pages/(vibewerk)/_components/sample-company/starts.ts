@@ -78,6 +78,8 @@ interface SampleStartScreen {
     navigation: Pick<UseNavigationStackReturn, "push">,
     company: SampleCompany,
   ) => void;
+  /** The field the note is about, by its name. Otherwise the first one. */
+  field?: string;
 }
 
 /**
@@ -233,6 +235,7 @@ export const JOB_STARTS: Partial<Record<SampleJob, SampleStartScreen>> = {
   },
   price: {
     list: products,
+    field: "fields.basePrice",
     open: ({ push }, company) => {
       const urlPathParams = { productId: GOODS.socket };
       if (company.isDone("price")) {
@@ -263,6 +266,7 @@ export const JOB_STARTS: Partial<Record<SampleJob, SampleStartScreen>> = {
   },
   newNumber: {
     list: contacts,
+    field: "phone",
     open: ({ push }, company) => {
       const urlPathParams = { partnerId: PARTNERS.kabel };
       if (company.isDone("newNumber")) {

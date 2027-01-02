@@ -59,8 +59,8 @@ const SIZES = {
     className: "md:w-[min(50rem,calc(100vw-4rem))]",
   },
   table: {
-    width: 1120,
-    className: "md:w-[min(70rem,calc(100vw-4rem))]",
+    width: 1280,
+    className: "md:w-[min(80rem,calc(100vw-4rem))]",
   },
 } as const;
 /** What the app says stands at the foot of the window, not in a far corner. */

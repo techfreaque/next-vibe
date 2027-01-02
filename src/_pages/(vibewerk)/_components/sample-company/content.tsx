@@ -249,9 +249,14 @@ function useTrail(
 }
 
 /** A form is ready to type in. On a phone its keyboard would cover the form. */
-function useFirstField({ stack }: UseNavigationStackReturn): void {
+function useFirstField(
+  { stack }: UseNavigationStackReturn,
+  /** The field the job is about, in the form the job opens. */
+  wanted: string | undefined,
+): void {
   const logger = useLogger();
   const page = stack.at(-1);
+  const own = stack.length === 1 ? wanted : undefined;
   useEffect(() => {
     if (
       !page ||
@@ -264,7 +269,9 @@ function useFirstField({ stack }: UseNavigationStackReturn): void {
     let given: HTMLElement | null = null;
     const timer = setInterval(() => {
       tries += 1;
-      const field = querySelector<HTMLElement>(FIRST_FIELD);
+      const field = querySelector<HTMLElement>(
+        own ? `[data-sample-stage] [name="${own}"]` : FIRST_FIELD,
+      );
       // Fields that come later may stand above the first one found. Whoever has
       // moved on already stays where they are.
       if (given && !given.matches(":focus")) {
@@ -278,7 +285,7 @@ function useFirstField({ stack }: UseNavigationStackReturn): void {
       }
     }, FIELD_EVERY_MS);
     return (): void => clearInterval(timer);
-  }, [logger, page]);
+  }, [logger, own, page]);
 }
 
 function StartScreen({
@@ -293,7 +300,10 @@ function StartScreen({
   const list = listOf(start);
   const navigation = useSampleNavigation(company);
   const trail = useTrail(navigation, list, locale);
-  useFirstField(navigation);
+  useFirstField(
+    navigation,
+    "job" in start ? JOB_STARTS[start.job]?.field : undefined,
+  );
   const openRecord = "job" in start ? JOB_STARTS[start.job]?.open : undefined;
   const open = useCallback(
     (stack: UseNavigationStackReturn): void => openRecord?.(stack, company),

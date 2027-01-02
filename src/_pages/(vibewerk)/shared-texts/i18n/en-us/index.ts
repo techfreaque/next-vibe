@@ -192,7 +192,7 @@ export const translations = {
         },
       },
       tax: {
-        question: "How much sales tax do you owe?",
+        question: "Do you owe any sales tax?",
         answer: "Sales tax straight from your own books, added up by rate.",
         things: {
           first: {
