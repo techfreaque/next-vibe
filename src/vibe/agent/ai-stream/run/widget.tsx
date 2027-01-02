@@ -1041,19 +1041,21 @@ function AiRunCliView(): JSX.Element {
     ({ path, downloadUrl }) => downloadUrl ?? path,
   );
 
-  if (!responseData?.text) {
+  if (!responseData) {
     return (
       <Div>
-        <Span className="opacity-50">
-          {responseData?.endedEarly ?? t("widget.noResponse")}
-        </Span>
+        <Span className="opacity-50">{t("widget.noResponse")}</Span>
       </Div>
     );
   }
+  // A run without an answer may still have written files, or failed to.
+  const answer =
+    responseData.text ||
+    (responseData.endedEarly ? undefined : t("widget.noResponse"));
 
   if (isMcp) {
     // Compact AI-parseable output
-    const lines: string[] = [responseData.text];
+    const lines: string[] = answer ? [answer] : [];
     if (responseData.endedEarly) {
       lines.push(responseData.endedEarly);
     }
@@ -1103,7 +1105,7 @@ function AiRunCliView(): JSX.Element {
 
   return (
     <Div className="flex flex-col gap-1">
-      <P>{responseData.text}</P>
+      {answer && <P>{answer}</P>}
       {responseData.endedEarly && <P>{responseData.endedEarly}</P>}
       {files?.map((file) => (
         <P key={file}>{file}</P>
