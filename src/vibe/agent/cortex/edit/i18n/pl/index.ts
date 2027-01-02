@@ -68,13 +68,13 @@ export const translations: typeof enTranslations = {
         title: "Nie znaleziono",
         description: "Plik nie istnieje",
         noSuchName:
-          "Nic nie zostało zmienione: {{path}} nie istnieje, a w {{roots}} żaden plik nie nazywa się {{name}}. Żeby go utworzyć, wywołaj {{writeTool}} z tą ścieżką i całą treścią. Żeby znaleźć istniejący plik, wywołaj {{listTool}}.",
+          "Nic nie zostało zmienione: {{path}} nie istnieje, a w {{roots}} żaden plik nie nazywa się {{name}}.\n\nŻeby go utworzyć, wywołaj {{writeTool}} z tą ścieżką i całą treścią. Żeby znaleźć istniejący plik, wywołaj {{listTool}}.",
         existingFiles:
           "Pliki znajdujące się w pobliżu. Aby edytować jeden z nich, skopiuj jego dokładną ścieżkę.\n{{files}}",
         findPath:
-          "Nic nie zostało zmienione: plik nie istnieje. Znajdź go za pomocą {{listTool}} i spróbuj ponownie z pełną ścieżką.",
+          "Nic nie zostało zmienione: plik nie istnieje.\n\nZnajdź go za pomocą {{listTool}} i spróbuj ponownie z pełną ścieżką.",
         candidates:
-          "Nic nie zostało zmienione: {{path}} nie istnieje. Pliki o tej samej nazwie w innych miejscach: {{candidates}}. Jeśli chodzi o jeden z nich, edytuj go, podając pełną ścieżkę. Żeby utworzyć {{path}}, wywołaj {{writeTool}} z całą treścią.",
+          "Nic nie zostało zmienione: {{path}} nie istnieje.\n\nPliki o tej samej nazwie w innych miejscach: {{candidates}}. Jeśli chodzi o jeden z nich, edytuj go, podając pełną ścieżkę. Żeby utworzyć {{path}}, wywołaj {{writeTool}} z całą treścią.",
       },
       findNotFoundFile:
         "Nie znaleziono tekstu: „{{snippet}}” w {{path}}. Nic nie zostało zmienione. Obecna treść pliku:\n{{text}}\nSkopiuj stąd do find tekst, który chcesz zmienić.",

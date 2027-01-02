@@ -69,13 +69,13 @@ export const translations: typeof enTranslations = {
         title: "Introuvable",
         description: "Le fichier n'existe pas",
         noSuchName:
-          "Rien n'a été modifié : {{path}} n'existe pas et aucun fichier de {{roots}} ne s'appelle {{name}}. Pour le créer, appelle {{writeTool}} avec ce chemin et le contenu complet. Pour trouver un fichier existant, appelle {{listTool}}.",
+          "Rien n'a été modifié : {{path}} n'existe pas et aucun fichier de {{roots}} ne s'appelle {{name}}.\n\nPour le créer, appelle {{writeTool}} avec ce chemin et le contenu complet. Pour trouver un fichier existant, appelle {{listTool}}.",
         existingFiles:
           "Fichiers existants dans les dossiers voisins. Pour en modifier un, copiez son chemin exact.\n{{files}}",
         findPath:
-          "Rien n'a été modifié : le fichier n'existe pas. Cherche-le avec {{listTool}}, puis réessaie avec le chemin complet.",
+          "Rien n'a été modifié : le fichier n'existe pas.\n\nCherche-le avec {{listTool}}, puis réessaie avec le chemin complet.",
         candidates:
-          "Rien n'a été modifié : {{path}} n'existe pas. Fichiers du même nom ailleurs : {{candidates}}. Si tu penses à l'un d'eux, modifie-le avec son chemin complet. Pour créer {{path}}, appelle {{writeTool}} avec le contenu complet.",
+          "Rien n'a été modifié : {{path}} n'existe pas.\n\nFichiers du même nom ailleurs : {{candidates}}. Si tu penses à l'un d'eux, modifie-le avec son chemin complet. Pour créer {{path}}, appelle {{writeTool}} avec le contenu complet.",
       },
       findNotFoundFile:
         "Texte introuvable : « {{snippet}} » dans {{path}}. Rien n'a été modifié. Contenu actuel du fichier :\n{{text}}\nCopiez d'ici dans find le texte à modifier.",

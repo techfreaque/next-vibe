@@ -69,13 +69,13 @@ export const translations: typeof enTranslations = {
         title: "Tidak ditemukan",
         description: "Berkas tidak ada",
         noSuchName:
-          "Tidak ada yang diubah: {{path}} tidak ada, dan tidak ada file bernama {{name}} di {{roots}}. Untuk membuatnya, panggil {{writeTool}} dengan path ini dan isi lengkapnya. Untuk mencari file yang sudah ada, panggil {{listTool}}.",
+          "Tidak ada yang diubah: {{path}} tidak ada, dan tidak ada file bernama {{name}} di {{roots}}.\n\nUntuk membuatnya, panggil {{writeTool}} dengan path ini dan isi lengkapnya. Untuk mencari file yang sudah ada, panggil {{listTool}}.",
         existingFiles:
           "Berkas yang tersedia di sekitar lokasi ini. Untuk mengedit berkas yang sudah ada, salin jalurnya yang persis.\n{{files}}",
         findPath:
-          "Tidak ada yang diubah: file tidak ada. Cari dengan {{listTool}}, lalu coba lagi dengan jalur lengkap.",
+          "Tidak ada yang diubah: file tidak ada.\n\nCari dengan {{listTool}}, lalu coba lagi dengan jalur lengkap.",
         candidates:
-          "Tidak ada yang diubah: {{path}} tidak ada. File dengan nama yang sama di tempat lain: {{candidates}}. Jika salah satunya yang dimaksud, edit dengan jalur lengkapnya. Untuk membuat {{path}}, panggil {{writeTool}} dengan isi lengkapnya.",
+          "Tidak ada yang diubah: {{path}} tidak ada.\n\nFile dengan nama yang sama di tempat lain: {{candidates}}. Jika salah satunya yang dimaksud, edit dengan jalur lengkapnya. Untuk membuat {{path}}, panggil {{writeTool}} dengan isi lengkapnya.",
       },
       findNotFoundFile:
         'Teks tidak ditemukan: "{{snippet}}" di {{path}}. Tidak ada yang diubah. Isi file saat ini:\n{{text}}\nSalin teks yang ingin diubah dari sini ke find.',

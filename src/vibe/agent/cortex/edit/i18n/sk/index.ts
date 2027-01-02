@@ -69,13 +69,13 @@ export const translations: typeof enTranslations = {
         title: "Nenašlo sa",
         description: "Súbor neexistuje",
         noSuchName:
-          "Nič sa nezmenilo: {{path}} neexistuje a v {{roots}} sa žiadny súbor nevolá {{name}}. Ak ho chceš vytvoriť, zavolaj {{writeTool}} s touto cestou a celým obsahom. Existujúci súbor nájdeš cez {{listTool}}.",
+          "Nič sa nezmenilo: {{path}} neexistuje a v {{roots}} sa žiadny súbor nevolá {{name}}.\n\nAk ho chceš vytvoriť, zavolaj {{writeTool}} s touto cestou a celým obsahom. Existujúci súbor nájdeš cez {{listTool}}.",
         existingFiles:
           "Existujúce súbory v blízkych priečinkoch. Ak chcete niektorý upraviť, skopírujte jeho presnú cestu.\n{{files}}",
         findPath:
-          "Nič sa nezmenilo: súbor neexistuje. Vyhľadaj ho pomocou {{listTool}} a skús to znova s celou cestou.",
+          "Nič sa nezmenilo: súbor neexistuje.\n\nVyhľadaj ho pomocou {{listTool}} a skús to znova s celou cestou.",
         candidates:
-          "Nič sa nezmenilo: {{path}} neexistuje. Súbory s rovnakým názvom inde: {{candidates}}. Ak myslíš jeden z nich, uprav ho s celou cestou. Ak chceš vytvoriť {{path}}, zavolaj {{writeTool}} s celým obsahom.",
+          "Nič sa nezmenilo: {{path}} neexistuje.\n\nSúbory s rovnakým názvom inde: {{candidates}}. Ak myslíš jeden z nich, uprav ho s celou cestou. Ak chceš vytvoriť {{path}}, zavolaj {{writeTool}} s celým obsahom.",
       },
       findNotFoundFile:
         "Text sa nenašiel: „{{snippet}}“ v {{path}}. Nič sa nezmenilo. V súbore je teraz:\n{{text}}\nSkopíruj odtiaľto do find text, ktorý chceš zmeniť.",

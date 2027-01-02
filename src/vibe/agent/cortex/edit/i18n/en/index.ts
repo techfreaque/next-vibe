@@ -61,13 +61,13 @@ export const translations = {
         title: "Not Found",
         description: "File doesn't exist",
         noSuchName:
-          "Nothing was changed: {{path}} does not exist, and no file in {{roots}} is named {{name}}. To create it, call {{writeTool}} with this path and the whole content. To find an existing file, call {{listTool}}.",
+          "Nothing was changed: {{path}} does not exist, and no file in {{roots}} is named {{name}}.\n\nTo create it, call {{writeTool}} with this path and the whole content. To find an existing file, call {{listTool}}.",
         existingFiles:
           "Existing files nearby. To edit an existing file, copy its exact path.\n{{files}}",
         findPath:
-          "Nothing was changed: the file does not exist. Use {{listTool}} to locate it, then retry with the full path.",
+          "Nothing was changed: the file does not exist.\n\nUse {{listTool}} to locate it, then retry with the full path.",
         candidates:
-          "Nothing was changed: {{path}} does not exist. Files of the same name elsewhere: {{candidates}}. If you mean one of them, edit it with its full path. To create {{path}}, call {{writeTool}} with the whole content.",
+          "Nothing was changed: {{path}} does not exist.\n\nFiles of the same name elsewhere: {{candidates}}. If you mean one of them, edit it with its full path. To create {{path}}, call {{writeTool}} with the whole content.",
       },
       findNotFoundFile:
         'Text not found: "{{snippet}}" in {{path}}. Nothing was changed. The whole file now:\n{{text}}\nCopy the text you want to change from here into find.',

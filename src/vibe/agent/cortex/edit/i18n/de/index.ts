@@ -65,13 +65,13 @@ export const translations: typeof enTranslations = {
         title: "Nicht gefunden",
         description: "Datei existiert nicht",
         noSuchName:
-          "Es wurde nichts geändert: {{path}} existiert nicht, und in {{roots}} heißt keine Datei {{name}}. Zum Anlegen rufst du {{writeTool}} mit diesem Pfad und dem ganzen Inhalt auf. Eine vorhandene Datei findest du mit {{listTool}}.",
+          "Es wurde nichts geändert: {{path}} existiert nicht, und in {{roots}} heißt keine Datei {{name}}.\n\nZum Anlegen rufst du {{writeTool}} mit diesem Pfad und dem ganzen Inhalt auf. Eine vorhandene Datei findest du mit {{listTool}}.",
         existingFiles:
           "Vorhandene Dateien in der Nähe. Kopiere den genauen Pfad der Datei, die du ändern möchtest.\n{{files}}",
         findPath:
-          "Es wurde nichts geändert: Die Datei existiert nicht. Suche sie mit {{listTool}} und versuche es erneut mit dem vollständigen Pfad.",
+          "Es wurde nichts geändert: Die Datei existiert nicht.\n\nSuche sie mit {{listTool}} und versuche es erneut mit dem vollständigen Pfad.",
         candidates:
-          "Es wurde nichts geändert: {{path}} existiert nicht. Gleichnamige Dateien an anderer Stelle: {{candidates}}. Meinst du eine davon, bearbeite sie mit ihrem vollen Pfad. Zum Anlegen von {{path}} rufst du {{writeTool}} mit dem ganzen Inhalt auf.",
+          "Es wurde nichts geändert: {{path}} existiert nicht.\n\nGleichnamige Dateien an anderer Stelle: {{candidates}}. Meinst du eine davon, bearbeite sie mit ihrem vollen Pfad. Zum Anlegen von {{path}} rufst du {{writeTool}} mit dem ganzen Inhalt auf.",
       },
       findNotFoundFile:
         "Text nicht gefunden: „{{snippet}}“ in {{path}}. Es wurde nichts geändert. So steht es jetzt in der Datei:\n{{text}}\nÜbernimm den Text, den du ändern willst, von hier in find.",

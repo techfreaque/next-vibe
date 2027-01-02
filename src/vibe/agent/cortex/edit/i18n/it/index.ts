@@ -72,13 +72,13 @@ export const translations: typeof enTranslations = {
         title: "Non trovato",
         description: "Il file non esiste",
         noSuchName:
-          "Non è stato modificato nulla: {{path}} non esiste e in {{roots}} nessun file si chiama {{name}}. Per crearlo, chiama {{writeTool}} con questo percorso e il contenuto completo. Per trovare un file esistente, chiama {{listTool}}.",
+          "Non è stato modificato nulla: {{path}} non esiste e in {{roots}} nessun file si chiama {{name}}.\n\nPer crearlo, chiama {{writeTool}} con questo percorso e il contenuto completo. Per trovare un file esistente, chiama {{listTool}}.",
         existingFiles:
           "File esistenti nelle cartelle vicine. Per modificarne uno, copiane il percorso esatto.\n{{files}}",
         findPath:
-          "Non è stato modificato nulla: il file non esiste. Cercalo con {{listTool}} e riprova con il percorso completo.",
+          "Non è stato modificato nulla: il file non esiste.\n\nCercalo con {{listTool}} e riprova con il percorso completo.",
         candidates:
-          "Non è stato modificato nulla: {{path}} non esiste. File con lo stesso nome altrove: {{candidates}}. Se intendi uno di questi, modificalo con il suo percorso completo. Per creare {{path}}, chiama {{writeTool}} con il contenuto completo.",
+          "Non è stato modificato nulla: {{path}} non esiste.\n\nFile con lo stesso nome altrove: {{candidates}}. Se intendi uno di questi, modificalo con il suo percorso completo. Per creare {{path}}, chiama {{writeTool}} con il contenuto completo.",
       },
       findNotFoundFile:
         'Testo non trovato: "{{snippet}}" in {{path}}. Non è stato modificato nulla. Il file ora contiene:\n{{text}}\nCopia da qui in find il testo da modificare.',
