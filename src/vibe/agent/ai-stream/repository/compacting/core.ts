@@ -1268,6 +1268,7 @@ async function runSummary(
   let lastPartType: TextStreamPart<ToolSet>["type"] | null = null;
   let reasoningDeltaCount = 0;
   let reasoningChars = 0;
+  let droppedSummaryChars = 0;
   let toolCallCount = 0;
   let textDeltaChars = 0;
   const requestStartedAt = Date.now();
@@ -1718,6 +1719,7 @@ async function runSummary(
       if (part.type === "raw") {
         // The dropped attempt's text and receipt must leave the summary.
         if (attemptReplacedMarkerSchema.safeParse(part.rawValue).success) {
+          droppedSummaryChars += compactedSummary.length;
           compactedSummary = "";
           providerTiming.providerRequestId = undefined;
           inlineThink = new InlineThinkSplitter();
@@ -1979,6 +1981,10 @@ async function runSummary(
     // looping summary until the 600 s deadline). The request is the vendor's.
     providerTiming.sdkProviderMs ??= providerTiming.elapsedMs;
     providerTiming.summaryChars = compactedSummary.length;
+    if (providerTiming.summaryRetries !== undefined) {
+      providerTiming.resentWrittenChars =
+        droppedSummaryChars + compactedSummary.length + reasoningChars;
+    }
     try {
       await settleWireCharge();
       if (emptyCharge) {

@@ -14,6 +14,23 @@ import type {
  */
 export const STEADY_OUTPUT_TOKENS_PER_SECOND = 10;
 
+/** Streamed chars per output token, for output no usage report covers. */
+export const CHARS_PER_OUTPUT_TOKEN = 4;
+
+/**
+ * Tokens written over a call whose usage report misses a part: a dropped
+ * stream has none, a re-sent one reports the re-send only.
+ */
+export function writtenOutputTokens(
+  reported: number | undefined,
+  streamedChars: number,
+): number {
+  return Math.max(
+    reported ?? 0,
+    Math.floor(streamedChars / CHARS_PER_OUTPUT_TOKEN),
+  );
+}
+
 export type SteadyGeneration = {
   phase: "provider-stream" | "compaction" | "step-compaction";
   stepIndex?: number;
@@ -154,7 +171,10 @@ export function steadyCompaction(
   );
   return steadyOutput({
     providerMs: sample.sdkProviderMs,
-    outputTokens: sample.outputTokens,
+    outputTokens:
+      sample.resentWrittenChars === undefined
+        ? sample.outputTokens
+        : writtenOutputTokens(sample.outputTokens, sample.resentWrittenChars),
     firstOutputMs:
       sample.sdkTimeToFirstOutputMs ??
       (firstOutputs.length ? Math.min(...firstOutputs) : undefined),

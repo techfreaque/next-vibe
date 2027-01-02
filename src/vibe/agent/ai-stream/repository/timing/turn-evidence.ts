@@ -88,6 +88,8 @@ export type CompactionProviderTiming = {
   longestSummaryGapMs?: number;
   /** Provider attempts replaced mid-summary by the wrapper's retry. */
   summaryRetries?: number;
+  /** All chars streamed when a retry ran: usage counts the last attempt. */
+  resentWrittenChars?: number;
   midStreamPartition?: {
     triggerTokens: number;
     fixedContextTokens: number;

@@ -12,13 +12,12 @@ import {
 } from "./expected-times";
 import { dominantSlowVendors, type SlowPhases } from "./slow-phases";
 import {
+  CHARS_PER_OUTPUT_TOKEN,
   STEADY_OUTPUT_TOKENS_PER_SECOND,
   steadyOutput,
+  writtenOutputTokens,
 } from "./steady-generation";
 import type { Attempt, Step, TurnEvidence } from "./turn-evidence";
-
-/** Streamed chars per output token, for a dropped stream without usage. */
-const CHARS_PER_OUTPUT_TOKEN = 4;
 
 /**
  * Smallest average tool-input event that shows an upstream flushing buffered
@@ -268,14 +267,11 @@ function readStepWriting(
   const resent = (timedStep?.attempts.length ?? 0) > 1;
   const writtenTokens =
     (dropped || resent) && streamedChars
-      ? Math.max(
-          completion?.outputTokens ?? 0,
-          Math.floor(
-            (streamedChars.text +
-              streamedChars.reasoning +
-              streamedChars.toolInput) /
-              CHARS_PER_OUTPUT_TOKEN,
-          ),
+      ? writtenOutputTokens(
+          completion?.outputTokens,
+          streamedChars.text +
+            streamedChars.reasoning +
+            streamedChars.toolInput,
         )
       : completion?.outputTokens;
   const steadyWriting =

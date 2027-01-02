@@ -3897,3 +3897,47 @@ it("rates a re-sent step by the chars of both requests, not by the re-send's usa
     expect.objectContaining({ slowPhase: "provider-stream" }),
   );
 });
+
+it("rates a re-sent compaction summary by the chars of both attempts", () => {
+  // The re-send's usage covers 525 tokens of a 60 s phase (agUTYEGd's shape).
+  const run = (resentWrittenChars: number): ReturnType<typeof mock> => {
+    let now = 0;
+    const clock = spyOn(performance, "now").mockImplementation(() => now);
+    try {
+      const timing = new TurnTiming(now);
+      const stop = timing.phase("compaction");
+      timing.recordCompactionProvider({
+        apiProvider: "venice-ai",
+        providerModel: "fixture-model",
+        estimatedInputTokens: 38_926,
+        inputMessageCount: 39,
+        requestedReasoningEffort: null,
+        elapsedMs: 60_000,
+        sdkProviderMs: 60_000,
+        firstSummaryMs: 2_000,
+        outputTokens: 525,
+        summaryChars: 2_100,
+        summaryRetries: 1,
+        resentWrittenChars,
+        finishReason: "stop",
+      });
+      now = 60_100;
+      stop();
+      const warn = mock<typeof logger.warn>(() => undefined);
+      timing.log(
+        { ...logger, warn, info: mock<typeof logger.info>(() => undefined) },
+        ChatModelId.CLAUDE_SONNET_5_5,
+        "venice-ai",
+        undefined,
+      );
+      return warn;
+    } finally {
+      clock.mockRestore();
+    }
+  };
+  expect(run(20_000)).not.toHaveBeenCalled();
+  expect(run(2_100)).toHaveBeenCalledWith(
+    "[AI Stream] Slow upstream wait: venice-ai",
+    expect.objectContaining({ slowPhase: "compaction" }),
+  );
+});
