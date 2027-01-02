@@ -805,7 +805,8 @@ const { GET } = createEndpoint({
         description: "get.rootFolderId.description" as const,
         columns: 6,
         options: rootFolderIdOptions,
-        schema: z.enum(DefaultFolderId),
+        // The thread row names its folder; only a browser-only chat needs it.
+        schema: z.enum(DefaultFolderId).optional(),
         includeInCacheKey: true,
       }),
       leafMessageId: requestField(scopedTranslation, {
