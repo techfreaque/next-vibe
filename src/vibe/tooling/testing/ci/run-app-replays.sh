@@ -145,7 +145,8 @@ suite_log="$fixture_root/suite.log"
 run_suite() { # <file>
   local try
   for try in first repeat; do
-    if timeout 1800 bun test --isolate --timeout=20000 "./$1" > "$suite_log" 2>&1; then
+    # Playwright answers TERM by closing its browser and the run goes on.
+    if timeout --kill-after=10 1800 bun test --isolate --timeout=20000 "./$1" > "$suite_log" 2>&1; then
       grep -qE '^ *[1-9][0-9]* pass$' "$suite_log" && return
       echo "(fail) $1 ran no test" >> "$suite_log"
       return 1
