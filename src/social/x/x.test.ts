@@ -12,6 +12,7 @@ import {
   expect,
   it,
   mock,
+  spyOn,
 } from "bun:test";
 import { eq } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/pglite";
@@ -356,6 +357,14 @@ describe("x", () => {
     expect(await post({ text: "A" })).toContain("Duplicate content.");
     expect(await post({ text: "A" })).toBe(t("failure.credits"));
     expect(sent(await post({ text: "A" })).post.state).toBe(XPostState.SENT);
+  });
+
+  it("refuses a post without a connected account and logs no error", async () => {
+    await database.delete(xAccount);
+    const errors = spyOn(logger, "error");
+    expect(await post({ text: "Nobody" })).toBe(t("failure.signedOut"));
+    expect(errors).not.toHaveBeenCalled();
+    expect(sentPosts()).toHaveLength(0);
   });
 
   it("reads new replies once and shows the whole conversation", async () => {

@@ -143,6 +143,11 @@ export class XRepository {
     logger: EndpointLogger,
     t: XT,
   ): ReturnType<typeof fail> {
+    // No account connected is a missing setup step the caller is told, not a
+    // failure. A login X revoked carries its reason and stays an error.
+    if (failure.kind === "signedOut" && !failure.detail) {
+      return XRepository.refusal(XRepository.explain(failure, t));
+    }
     logger.error(`X ${action}: ${failure.kind}`, { detail: failure.detail });
     return fail({
       message: XRepository.explain(failure, t),
