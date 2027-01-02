@@ -54,12 +54,12 @@ export function Window({
         className,
       )}
     >
-      <Div className="flex min-h-12 flex-wrap items-center gap-x-5 border-b border-border bg-muted px-4 py-2">
+      <Div className="flex min-h-12 items-center gap-x-3 sm:gap-x-5 border-b border-border bg-muted px-4 py-2">
         <Span className="inline-flex shrink-0 items-center gap-2.5 text-base font-semibold">
           {icon}
           {name}
         </Span>
-        <Span className="ml-auto shrink-0 text-xs text-muted-foreground">
+        <Span className="ml-auto min-w-0 text-right text-xs leading-tight text-balance text-muted-foreground">
           {note}
         </Span>
         {end}
