@@ -309,7 +309,8 @@ export class ExpenseReportListRepository {
             reimbursableTotal: fromCents(toCents(row.report.reimbursableTotal)),
             openAmount:
               !row.report.paidAt &&
-              (row.report.status === ExpenseReportStatus.APPROVED ||
+              (row.report.status === ExpenseReportStatus.SUBMITTED ||
+                row.report.status === ExpenseReportStatus.APPROVED ||
                 row.report.status === ExpenseReportStatus.POSTED)
                 ? fromCents(toCents(row.report.reimbursableTotal))
                 : null,
