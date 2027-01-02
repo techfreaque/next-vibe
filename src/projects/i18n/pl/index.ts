@@ -28,11 +28,11 @@ export const translations: typeof enTranslations = {
       fixedPrice: "Cena ryczałtowa",
     },
     taskStatus: {
-      backlog: "Backlog",
+      backlog: "Na później",
       todo: "Do zrobienia",
       inProgress: "W toku",
       review: "Do sprawdzenia",
-      waitingDeploy: "Czeka na wdrożenie",
+      waitingDeploy: "Czeka na odbiór",
       waitingDecision: "Czeka na decyzję",
       done: "Gotowe",
       cancelled: "Anulowane",
@@ -46,7 +46,7 @@ export const translations: typeof enTranslations = {
     inbox: {
       overdue: "Po terminie",
       all: "Wszystkie zadania",
-      newFromPeople: "Nowe od ludzi",
+      newFromPeople: "Nowe od zespołu",
       open: "Otwarte zadania",
     },
     taskPriority: {
@@ -429,7 +429,7 @@ export const translations: typeof enTranslations = {
     billedPeriod: "Okres ujęty na fakturze",
     activityId: "Komentarz",
     statusCounts: "Zadania na etap",
-    newFromPeople: "Nowe od ludzi",
+    newFromPeople: "Nowe od zespołu",
     lastActivityAt: "Ostatnia zmiana",
     linkTarget: "Link",
     linkLabel: "Etykieta",

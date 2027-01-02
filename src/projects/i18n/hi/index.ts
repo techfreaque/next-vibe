@@ -28,11 +28,11 @@ export const translations: typeof enTranslations = {
       fixedPrice: "तय कीमत",
     },
     taskStatus: {
-      backlog: "बैकलॉग",
+      backlog: "बाद में",
       todo: "करना है",
       inProgress: "चल रहा है",
       review: "जांच में",
-      waitingDeploy: "डिप्लॉय का इंतज़ार",
+      waitingDeploy: "सौंपना बाकी",
       waitingDecision: "फ़ैसले का इंतज़ार",
       done: "पूरा",
       cancelled: "रद्द",
@@ -46,7 +46,7 @@ export const translations: typeof enTranslations = {
     inbox: {
       overdue: "समय सीमा पार",
       all: "सभी टास्क",
-      newFromPeople: "लोगों से नया",
+      newFromPeople: "टीम से नया",
       open: "खुले टास्क",
     },
     taskPriority: {
@@ -420,7 +420,7 @@ export const translations: typeof enTranslations = {
     billedPeriod: "बिल में शामिल अवधि",
     activityId: "कमेंट",
     statusCounts: "हर स्टेज में टास्क",
-    newFromPeople: "लोगों से नया",
+    newFromPeople: "टीम से नया",
     lastActivityAt: "आख़िरी बदलाव",
     linkTarget: "लिंक",
     linkLabel: "नाम",

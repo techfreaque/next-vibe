@@ -28,11 +28,11 @@ export const translations: typeof enTranslations = {
       fixedPrice: "A corpo",
     },
     taskStatus: {
-      backlog: "Backlog",
+      backlog: "Più avanti",
       todo: "Da fare",
       inProgress: "In corso",
-      review: "In revisione",
-      waitingDeploy: "In attesa di rilascio",
+      review: "Da controllare",
+      waitingDeploy: "Da consegnare",
       waitingDecision: "In attesa di decisione",
       done: "Fatto",
       cancelled: "Annullato",
@@ -46,7 +46,7 @@ export const translations: typeof enTranslations = {
     inbox: {
       overdue: "In ritardo",
       all: "Tutte le attività",
-      newFromPeople: "Novità dalle persone",
+      newFromPeople: "Novità dal team",
       open: "Attività aperte",
     },
     taskPriority: {
@@ -434,7 +434,7 @@ export const translations: typeof enTranslations = {
     billedPeriod: "Periodo fatturato",
     activityId: "Commento",
     statusCounts: "Attività per fase",
-    newFromPeople: "Novità dalle persone",
+    newFromPeople: "Novità dal team",
     lastActivityAt: "Ultima modifica",
     linkTarget: "Link",
     linkLabel: "Etichetta",

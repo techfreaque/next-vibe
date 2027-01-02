@@ -28,11 +28,11 @@ export const translations: typeof enTranslations = {
       fixedPrice: "Harga tetap",
     },
     taskStatus: {
-      backlog: "Backlog",
+      backlog: "Nanti",
       todo: "Akan dikerjakan",
       inProgress: "Sedang dikerjakan",
-      review: "Ditinjau",
-      waitingDeploy: "Menunggu deploy",
+      review: "Sedang diperiksa",
+      waitingDeploy: "Menunggu serah terima",
       waitingDecision: "Menunggu keputusan",
       done: "Selesai",
       cancelled: "Dibatalkan",
@@ -46,7 +46,7 @@ export const translations: typeof enTranslations = {
     inbox: {
       overdue: "Lewat tenggat",
       all: "Semua tugas",
-      newFromPeople: "Baru dari orang",
+      newFromPeople: "Baru dari tim",
       open: "Tugas terbuka",
     },
     taskPriority: {
@@ -433,7 +433,7 @@ export const translations: typeof enTranslations = {
     billedPeriod: "Periode yang ditagihkan",
     activityId: "Komentar",
     statusCounts: "Tugas per tahap",
-    newFromPeople: "Baru dari orang",
+    newFromPeople: "Baru dari tim",
     lastActivityAt: "Perubahan terakhir",
     linkTarget: "Tautan",
     linkLabel: "Nama",

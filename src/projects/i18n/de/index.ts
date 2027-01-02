@@ -31,8 +31,8 @@ export const translations: typeof enTranslations = {
       backlog: "Vorgemerkt",
       todo: "Offen",
       inProgress: "In Arbeit",
-      review: "In Prüfung",
-      waitingDeploy: "Wartet auf Veröffentlichung",
+      review: "Wird geprüft",
+      waitingDeploy: "Wartet auf Übergabe",
       waitingDecision: "Wartet auf Entscheidung",
       done: "Erledigt",
       cancelled: "Abgebrochen",
@@ -46,7 +46,7 @@ export const translations: typeof enTranslations = {
     inbox: {
       overdue: "Überfällig",
       all: "Alle Aufgaben",
-      newFromPeople: "Neue Änderungen",
+      newFromPeople: "Neues vom Team",
       open: "Offene Aufgaben",
     },
     taskPriority: {
@@ -433,7 +433,7 @@ export const translations: typeof enTranslations = {
     billedPeriod: "Zeitraum der enthaltenen Stunden",
     activityId: "Kommentar",
     statusCounts: "Aufgaben je Phase",
-    newFromPeople: "Neue Änderungen",
+    newFromPeople: "Neues vom Team",
     lastActivityAt: "Letzte Änderung",
     linkTarget: "Link",
     linkLabel: "Bezeichnung",

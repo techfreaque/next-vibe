@@ -26,11 +26,11 @@ export const translations = {
       fixedPrice: "Fixed price",
     },
     taskStatus: {
-      backlog: "Backlog",
+      backlog: "Later",
       todo: "To do",
       inProgress: "In progress",
-      review: "In review",
-      waitingDeploy: "Waiting for deploy",
+      review: "Being checked",
+      waitingDeploy: "Waiting for handover",
       waitingDecision: "Waiting for decision",
       done: "Done",
       cancelled: "Cancelled",
@@ -44,7 +44,7 @@ export const translations = {
     inbox: {
       overdue: "Overdue",
       all: "All tasks",
-      newFromPeople: "New from people",
+      newFromPeople: "New from the team",
       open: "Open tasks",
     },
     taskPriority: {
@@ -424,7 +424,7 @@ export const translations = {
     billedPeriod: "Billed period",
     activityId: "Comment",
     statusCounts: "Tasks per stage",
-    newFromPeople: "New from people",
+    newFromPeople: "New from the team",
     lastActivityAt: "Last change",
     linkTarget: "Link",
     linkLabel: "Label",

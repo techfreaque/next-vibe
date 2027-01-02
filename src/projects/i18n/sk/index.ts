@@ -28,11 +28,11 @@ export const translations: typeof enTranslations = {
       fixedPrice: "Pevná cena",
     },
     taskStatus: {
-      backlog: "Zásobník",
+      backlog: "Na neskôr",
       todo: "Na spracovanie",
       inProgress: "Rozpracované",
       review: "Na kontrolu",
-      waitingDeploy: "Čaká na nasadenie",
+      waitingDeploy: "Čaká na odovzdanie",
       waitingDecision: "Čaká na rozhodnutie",
       done: "Hotové",
       cancelled: "Zrušené",
@@ -46,7 +46,7 @@ export const translations: typeof enTranslations = {
     inbox: {
       overdue: "Po termíne",
       all: "Všetky úlohy",
-      newFromPeople: "Nové od ľudí",
+      newFromPeople: "Nové od tímu",
       open: "Otvorené úlohy",
     },
     taskPriority: {
@@ -427,7 +427,7 @@ export const translations: typeof enTranslations = {
     billedPeriod: "Fakturované obdobie",
     activityId: "Komentár",
     statusCounts: "Úlohy podľa fázy",
-    newFromPeople: "Nové od ľudí",
+    newFromPeople: "Nové od tímu",
     lastActivityAt: "Posledná zmena",
     linkTarget: "Odkaz",
     linkLabel: "Názov",
