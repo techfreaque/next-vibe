@@ -33,6 +33,12 @@ restores the previous files. The stock Caddy variant requires an explicit
 carrier have their own deployment steps. Preserve the rest of the Caddy
 configuration on hosts with additional sites.
 
+`bash ha/edge-lb/build-caddy.sh <out dir>` builds both binaries from upstream
+Caddy and every patch, after the patches' tests. Besides the listener option,
+the HTTP/3 drain fix and the WebSocket close record, they look up a certificate
+token only for a path a CA can send (RFC 8555): a scanner's
+`/.well-known/acme-challenge/x.php` is an ordinary 404 and stays on its node.
+
 For local verification:
 
 ```bash

@@ -1,5 +1,6 @@
 """Build S2's Caddy config from its labels with the real label proxy and check
-that a certificate token of the peer is relayed, not answered with 404, and
+that a certificate token of the peer is relayed, not answered with 404, that a
+path no authority can ask for stays on this node, and
 that the second domain shows its website, and redirects while that is away.
 
 The label proxy writes sibling blocks sorted by their text. The number in
@@ -22,6 +23,7 @@ HERE = Path(__file__).resolve().parent
 NAME = f"s2-labels-{os.getpid()}"
 PREFIX = f"s2labels{os.getpid()}"
 CHALLENGE = "/.well-known/acme-challenge/"
+TOKEN = "evaGxfADs6pSRb2LAv9IZf17Dt3juxGJ-PCt92wr-oA"
 FIXTURE = {
     "HA_DOMAIN": "example.test", "HA_S1_PUBLIC": "192.0.2.1", "HA_S1_WG": f"{NAME}-peer",
     "HA_S2_EDGE": f"{NAME}-edge", "HA_REDIRECT_DOMAIN": "forward.test",
@@ -96,11 +98,16 @@ def run(image, compose, work):
     address = json.loads(docker("inspect", f"{NAME}-caddy"))[0]["NetworkSettings"]["Networks"][NAME]["IPAddress"]
     time.sleep(1)
     for host in ("example.test", "www.example.test", "forward.test", "www.forward.test"):
-        found = fetch(address, CHALLENGE + "peer-token", host)
+        found = fetch(address, CHALLENGE + TOKEN, host)
         assert found[:2] == (200, f"peer fwd=1 host={host}"), f"{host}: peer token not relayed: {found}"
         # The peer asked us: we do not know it either, and it must not go back.
-        found = fetch(address, CHALLENGE + "peer-token", host, {"X-HA-Acme-Fwd": "1"})
+        found = fetch(address, CHALLENGE + TOKEN, host, {"X-HA-Acme-Fwd": "1"})
         assert found[0] == 404, f"{host}: relayed token looped: {found}"
+        # No CA can ask for these: neither relayed to the peer nor redirected.
+        for path in ("install.php", "", "short"):
+            for headers in (None, {"X-HA-Acme-Fwd": "1"}):
+                found = fetch(address, CHALLENGE + path, host, headers)
+                assert (found[0], found[1]) == (404, ""), f"{host}: {path!r} {headers}: {found}"
         found = fetch(address, "/page?a=1", host)
         assert (found[0], found[2]) == (308, f"https://{host}/page?a=1"), f"{host}: redirect: {found}"
 

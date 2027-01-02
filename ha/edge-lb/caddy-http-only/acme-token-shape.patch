@@ -1,0 +1,29 @@
+--- a/modules/caddytls/tls.go
++++ b/modules/caddytls/tls.go
+@@ -22,6 +22,7 @@
+ 	"log"
+ 	"net"
+ 	"net/http"
++	"regexp"
+ 	"runtime/debug"
+ 	"slices"
+ 	"strings"
+@@ -759,12 +760,17 @@
+ 	alpnValues map[string]struct{}
+ }
+ 
++// RFC 8555 section 8.3: a token is base64url with at least 128 bits, so 22
++// characters or more.
++var acmeTokenPath = regexp.MustCompile(`^/\.well-known/acme-challenge/[A-Za-z0-9_-]{22,128}$`)
++
+ // HandleHTTPChallenge ensures that the ACME HTTP challenge or ZeroSSL HTTP
+ // validation request is handled for the certificate named by r.Host, if it
+ // is an HTTP challenge request. It requires that the automation policy for
+ // r.Host has an issuer that implements GetACMEIssuer() or is a *ZeroSSLIssuer.
+ func (t *TLS) HandleHTTPChallenge(w http.ResponseWriter, r *http.Request) bool {
+-	acmeChallenge := certmagic.LooksLikeHTTPChallenge(r)
++	// A path no CA can ask for is an ordinary request: routes answer it.
++	acmeChallenge := certmagic.LooksLikeHTTPChallenge(r) && acmeTokenPath.MatchString(r.URL.Path)
+ 	zerosslValidation := certmagic.LooksLikeZeroSSLHTTPValidation(r)
+ 
+ 	// no-op if it's not an ACME challenge request

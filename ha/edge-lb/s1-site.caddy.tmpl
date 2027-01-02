@@ -27,6 +27,8 @@ http://:19382 {
 (unbottled_http_edge) {
 	@acme_to_peer {
 		path /.well-known/acme-challenge/*
+		# Only a token a CA can send (RFC 8555) goes on; path keeps this handle first.
+		path_regexp ^/\.well-known/acme-challenge/[A-Za-z0-9_-]{22,128}$
 		not header X-HA-Acme-Fwd *
 	}
 	handle @acme_to_peer {

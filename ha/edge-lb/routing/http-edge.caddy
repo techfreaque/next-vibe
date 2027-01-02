@@ -3,6 +3,8 @@
 # own before any route runs; an unknown one goes to the peer once.
 @acme_to_peer {
 	path /.well-known/acme-challenge/*
+	# Only a token a CA can send (RFC 8555) goes on; path keeps this handle first.
+	path_regexp ^/\.well-known/acme-challenge/[A-Za-z0-9_-]{22,128}$
 	not header X-HA-Acme-Fwd *
 }
 handle @acme_to_peer {

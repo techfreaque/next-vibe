@@ -111,6 +111,8 @@ services:
 
       caddy_internal_13: "http://${HA_DOMAIN:?set HA_DOMAIN}, http://www.${HA_DOMAIN:?set HA_DOMAIN}"
       caddy_internal_13.@acme_to_peer.path: "/.well-known/acme-challenge/*"
+      # Only a token a CA can send (RFC 8555) goes to the peer.
+      caddy_internal_13.@acme_to_peer.path_regexp: '^/\.well-known/acme-challenge/[A-Za-z0-9_-]{22,128}$$'
       caddy_internal_13.@acme_to_peer.not.header: "X-HA-Acme-Fwd *"
       # Docker Proxy writes the handle blocks sorted by their text, whatever
       # the number, so both cases exclude each other instead of relying on order.
@@ -124,7 +126,12 @@ services:
       caddy_internal_13.handle_0.reverse_proxy.header_up_1: "X-HA-Acme-Fwd 1"
       caddy_internal_13.handle_1: "@acme_from_peer"
       caddy_internal_13.handle_1.respond: "404"
-      caddy_internal_13.handle_2.redir: "https://{host}{uri} 308"
+      caddy_internal_13.@acme_no_token.path: "/.well-known/acme-challenge/*"
+      caddy_internal_13.@acme_no_token.not_0.header: "X-HA-Acme-Fwd *"
+      caddy_internal_13.@acme_no_token.not_1.path_regexp: '^/\.well-known/acme-challenge/[A-Za-z0-9_-]{22,128}$$'
+      caddy_internal_13.handle_2: "@acme_no_token"
+      caddy_internal_13.handle_2.respond: "404"
+      caddy_internal_13.handle_3.redir: "https://{host}{uri} 308"
 
 networks:
   caddy_internal:
