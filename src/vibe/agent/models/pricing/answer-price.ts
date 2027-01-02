@@ -4,12 +4,12 @@
  * of them (credits/answer-averages-repository.ts), otherwise estimated with
  * the tokens real answers take and moved by what the measured models show.
  *
- * The middle answer, not the mean: a few very long chats triple the mean, and
- * half of all people would never see such a charge. How far a price spreads is
- * in the kinds: it depends on the chat, not on the model.
+ * The price is the most a typical person pays: it covers 80 % of the answers,
+ * each person counting once. Not the middle, which half of all charges exceed,
+ * and not the mean, which a few very long chats triple. How far a price
+ * spreads is in the kinds: it depends on the chat, not on the model.
  */
 
-import { DEFAULT_INPUT_TOKENS, DEFAULT_OUTPUT_TOKENS } from "../constants";
 import {
   calculateCreditCost,
   type CreditCostInput,
@@ -22,7 +22,7 @@ import type { PaidTokenPrices } from "./token-prices";
 export const ANSWER_KINDS = ["usual", "short", "long", "tools"] as const;
 export type AnswerKind = (typeof ANSWER_KINDS)[number];
 
-/** Credits of the middle answer; a kind without enough answers is missing. */
+/** Credits that cover a typical person's answers; a kind without enough answers is missing. */
 export type MeasuredAnswer = { usual: number } & Partial<
   Record<Exclude<AnswerKind, "usual">, number>
 >;
@@ -45,33 +45,34 @@ interface AnswerTokens {
 }
 
 /**
- * Tokens of all steps of one answer, instructions included. Shapes that hit
- * the charge of 40 models (production ledger, 14 days until 2026-12-31: middle
- * estimate / charge 1.0). An installation with data corrects them by itself.
+ * Tokens of all steps of one answer, instructions included, shaped so that the
+ * listed price of 40 models meets what the ledger says (production, 7 days
+ * until 2027-01-02: middle measured / listed price 1.0 for every kind). An
+ * installation with data corrects them by itself.
  */
 export const ANSWER_TOKENS: Readonly<Record<AnswerKind, AnswerTokens>> = {
   usual: {
-    inputTokens: DEFAULT_INPUT_TOKENS,
-    cachedInputTokens: 6_000,
-    outputTokens: 800,
+    inputTokens: 26_500,
+    cachedInputTokens: 10_000,
+    outputTokens: 1_350,
     requests: 1,
   },
   short: {
-    inputTokens: 9_000,
+    inputTokens: 13_500,
     cachedInputTokens: 0,
-    outputTokens: 600,
+    outputTokens: 950,
     requests: 1,
   },
   long: {
-    inputTokens: 54_000,
-    cachedInputTokens: 26_500,
-    outputTokens: DEFAULT_OUTPUT_TOKENS,
+    inputTokens: 115_000,
+    cachedInputTokens: 50_000,
+    outputTokens: 2_500,
     requests: 1,
   },
   tools: {
-    inputTokens: 35_000,
-    cachedInputTokens: 14_000,
-    outputTokens: DEFAULT_OUTPUT_TOKENS,
+    inputTokens: 65_000,
+    cachedInputTokens: 26_000,
+    outputTokens: 1_900,
     requests: 2,
   },
 };
@@ -94,16 +95,6 @@ export function setMeasuredAnswers(answers: MeasuredAnswers | null): void {
 
 export function getMeasuredAnswers(): MeasuredAnswers | null {
   return measured.current;
-}
-
-/** From here on whole credits are shown. */
-export const WHOLE_CREDITS_FROM = 9.95;
-
-/** The price as people read it: 0.31, 2.4, 26. */
-export function roundAnswerPrice(credits: number): number {
-  return credits < WHOLE_CREDITS_FROM
-    ? Number(credits.toPrecision(2))
-    : Math.round(credits);
 }
 
 /** True where every answer costs the same, however long it is. */

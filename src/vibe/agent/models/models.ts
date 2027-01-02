@@ -1844,7 +1844,7 @@ export function isModelProviderAvailable(
   return isApiProviderAvailable(model.apiProvider, availability);
 }
 
-/** The total of a media or fixed-price use, as shown and as charged. */
+/** The total of a media or fixed-price use, as shown and as charged, and every shown price of an answer. */
 export function roundMediaCost(credits: number): number {
   return toLedgerCredits(roundPrice(credits));
 }

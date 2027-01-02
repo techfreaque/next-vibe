@@ -21,6 +21,7 @@ import { averageUses } from "./answer-averages";
 import { createAnswerAverageReader } from "./answer-averages-reader";
 import {
   ENOUGH_ANSWERS,
+  ENOUGH_FOR_PRICE,
   ENOUGH_PEOPLE,
   measureAnswerAverages,
   measureTokenPrices,
@@ -219,7 +220,7 @@ describe("what an answer really costs", () => {
     expect((await measureAnswerAverages(NOW))["one-fan"]).toBeCloseTo(10, 6);
   });
 
-  it("takes the middle answer of everybody and keeps the kinds apart", async () => {
+  it("prices an answer at what covers a typical person, each kind apart", async () => {
     const turn = (step: number, tokens: number) => ({
       turnTiming: {
         attempts: [{ step: 0 }, { step }],
@@ -253,12 +254,44 @@ describe("what an answer really costs", () => {
     });
     const { models } = await measureUsualAnswers(NOW);
     expect(models["middle"]).toEqual({
-      usual: 6,
+      usual: 9,
       short: 2,
       long: 6,
       tools: 9,
     });
     expect(models["one-person"]).toBeUndefined();
+  });
+
+  // Production, 2026-12-28: 276 answers of two people made "Smart & cheap"
+  // show 0.0059 credits while everybody else paid about 0.07.
+  it("never shows less than most people pay when two of them write most", async () => {
+    await answers("flooded", 276, 2, { credits: 0.0057 });
+    const people = 20;
+    const paid: number[] = [];
+    for (let person = 3; person < 3 + people; person++) {
+      for (const credits of [0.055, 0.068, 0.09]) {
+        paid.push(credits);
+        await add({ model: "flooded", person, credits });
+      }
+    }
+    const shown = (await measureUsualAnswers(NOW)).models["flooded"]?.usual;
+    const covered = paid.filter((credits) => credits <= (shown ?? 0)).length;
+    expect(covered / paid.length).toBeGreaterThan(0.5);
+    expect(shown).toBe(0.09);
+  });
+
+  it("never shows less than the middle of all answers", async () => {
+    await answers("long-chats", 20, 20, { credits: 1 });
+    await answers("long-chats", 60, 2, { credits: 5 });
+    const { models } = await measureUsualAnswers(NOW);
+    expect(models["long-chats"]?.usual).toBe(5);
+  });
+
+  it("drops an old price once enough new answers are there", async () => {
+    await answers("new-host", 500, 50, { credits: 1, at: WEEKS_AGO });
+    await answers("new-host", ENOUGH_FOR_PRICE, 20, { credits: 3 });
+    const { models } = await measureUsualAnswers(NOW);
+    expect(models["new-host"]?.usual).toBe(3);
   });
 
   it("knows today's markup as a step of the price history", () => {

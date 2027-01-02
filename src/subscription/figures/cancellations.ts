@@ -4,7 +4,6 @@ import "server-only";
 
 import { and, desc, gte, lte } from "drizzle-orm";
 import { findModelName } from "next-vibe/agent/models/all-models";
-import { roundAnswerPrice } from "next-vibe/agent/models/pricing/answer-price";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import { db } from "next-vibe/database";
 import {
@@ -14,6 +13,7 @@ import {
   textColumn,
 } from "next-vibe/dataflow/dashboard/figures";
 
+import { roundPrice } from "@/credits/precision";
 import { USERS_VIEW_ALIAS } from "@/users/view/constants";
 import { scopedTranslation as userViewTranslation } from "@/users/view/i18n";
 
@@ -152,7 +152,7 @@ export async function cancellationFigures(
               cells: {
                 model: findModelName(id) ?? id,
                 count: paid.length,
-                paid: roundAnswerPrice(
+                paid: roundPrice(
                   paid.reduce((sum, one) => sum + one, 0) / paid.length,
                 ),
               },

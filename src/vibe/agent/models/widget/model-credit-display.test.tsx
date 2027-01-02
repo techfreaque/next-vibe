@@ -102,7 +102,7 @@ test("token-priced chat badges identify the message price as an estimate", () =>
   );
   expect(contextual).toMatch(/~[\d.,]+ credits · this chat/);
   // The last charge, grown with the prompt.
-  expect(contextual).toContain("~3.8 credits");
+  expect(contextual).toContain("~3.75 credits");
 });
 
 test("chat picker shows the price per answer under the shared basis", () => {
@@ -128,15 +128,15 @@ test("chat picker shows the price per answer under the shared basis", () => {
   expect(html).toMatch(/>~[\d.]+ credits? per answer<\/span>/);
 });
 
-test("the price beside a model name has two digits and the right plural", () => {
+test("the price beside a model name has three digits, never less, and the right plural", () => {
   expect(formatAnswerPriceLabel(0, "en-US")).toBe("Free");
-  expect(formatAnswerPriceLabel(0.3142, "en-US")).toBe("~0.31 credits per answer");
-  expect(formatAnswerPriceLabel(0.3142, "de-DE")).toBe("ca. 0,31 Credits pro Antwort");
+  expect(formatAnswerPriceLabel(0.3142, "en-US")).toBe("~0.315 credits per answer");
+  expect(formatAnswerPriceLabel(0.3142, "de-DE")).toBe("ca. 0,315 Credits pro Antwort");
   expect(formatAnswerPriceLabel(0.0059, "en-US")).toBe("~0.0059 credits per answer");
   expect(formatAnswerPriceLabel(1, "en-US")).toBe("~1 credit per answer");
-  expect(formatAnswerPriceLabel(2.43, "en-US")).toBe("~2.4 credits per answer");
-  expect(formatAnswerPriceLabel(9.97, "en-US")).toBe("~10 credits per answer");
-  expect(formatAnswerPriceLabel(26.4, "de-DE")).toBe("ca. 26 Credits pro Antwort");
+  expect(formatAnswerPriceLabel(2.43, "en-US")).toBe("~2.43 credits per answer");
+  expect(formatAnswerPriceLabel(9.97, "en-US")).toBe("~9.97 credits per answer");
+  expect(formatAnswerPriceLabel(26.4, "de-DE")).toBe("ca. 26,4 Credits pro Antwort");
   expect(formatAnswerPriceLabel(3, "pl-PL")).toBe("ok. 3 kredyty za odpowiedź");
   expect(formatAnswerPriceLabel(5, "pl-PL")).toBe("ok. 5 kredytów za odpowiedź");
   expect(formatAnswerPriceLabel(2.4, "pl-PL")).toBe("ok. 2,4 kredytu za odpowiedź");

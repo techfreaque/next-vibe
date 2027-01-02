@@ -18,7 +18,6 @@ import {
   ANSWER_TOKENS,
   answerPrice,
   listedAnswerPrice,
-  roundAnswerPrice,
 } from "next-vibe/agent/models/pricing/answer-price";
 import {
   answeringRoute,
@@ -34,6 +33,7 @@ import { db } from "next-vibe/database";
 import { creditTransactions, creditWallets } from "@/credits/db";
 import { CreditHistoryUsageKind } from "@/credits/enum";
 import { usageKindCondition } from "@/credits/history/filters";
+import { roundPrice } from "@/credits/precision";
 
 import type { CancellationAnswerGetResponseOutput } from "./definition";
 
@@ -109,7 +109,7 @@ export async function readSpending(
             {
               id,
               name,
-              creditsPerAnswer: roundAnswerPrice(credits / answers),
+              creditsPerAnswer: roundPrice(credits / answers),
             },
           ]
         : [];
@@ -204,7 +204,7 @@ export async function withCheaperModels(
         const route = answeringRoute(id, availability);
         const credits = route ? scale * priceOf(route, held) : Infinity;
         return credits < model.creditsPerAnswer * CLEARLY_CHEAPER
-          ? [{ name, credits: roundAnswerPrice(credits) }]
+          ? [{ name, credits: roundPrice(credits) }]
           : [];
       });
     return { ...model, cheaper };

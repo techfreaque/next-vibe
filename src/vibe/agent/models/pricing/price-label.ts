@@ -11,33 +11,25 @@ import {
 } from "@/products/credit-money";
 
 import { scopedTranslation } from "../i18n";
-import { WHOLE_CREDITS_FROM } from "./answer-price";
+import { roundMediaCost } from "../models";
 
-/** Two digits tell 0.31 from 0.38; from 10 on whole credits do. */
-function answerDigits(credits: number): Intl.NumberFormatOptions {
-  return credits < WHOLE_CREDITS_FROM
-    ? { maximumSignificantDigits: 2 }
-    : { maximumFractionDigits: 0 };
-}
+/** Every digit the rounding keeps. */
+const ALL_DIGITS = { maximumFractionDigits: 20 } as const;
 
-const answerFormats = new Map<string, Intl.NumberFormat>();
+const answerFormats = new Map<CountryLanguage, Intl.NumberFormat>();
 
-/** The price of an answer as a bare number: "0.31", "2.4", "26". */
+/** The price of an answer as a bare number: "0.314", "2.41", "26.3". */
 export function formatAnswerCredits(
   credits: number,
   locale: CountryLanguage,
 ): string {
   // Building a formatter is slow, and a page of comparisons needs thousands.
-  const key = `${locale} ${credits < WHOLE_CREDITS_FROM}`;
-  let formatter = answerFormats.get(key);
+  let formatter = answerFormats.get(locale);
   if (!formatter) {
-    formatter = new Intl.NumberFormat(
-      stableIntlLocale(locale),
-      answerDigits(credits),
-    );
-    answerFormats.set(key, formatter);
+    formatter = new Intl.NumberFormat(stableIntlLocale(locale), ALL_DIGITS);
+    answerFormats.set(locale, formatter);
   }
-  return formatter.format(credits);
+  return formatter.format(roundMediaCost(credits));
 }
 
 /** One currency-free label for the price of a single chat request. */
@@ -90,7 +82,7 @@ export function formatPriceAndBalance(
   };
 }
 
-/** What an answer usually costs, beside a model name, with its unit. */
+/** What an answer costs at most for a typical person, beside a model name, with its unit. */
 export function formatAnswerPriceLabel(
   credits: number,
   locale: CountryLanguage,
@@ -101,8 +93,8 @@ export function formatAnswerPriceLabel(
   }
   const rule = new Intl.PluralRules(
     getLanguageFromLocale(locale),
-    answerDigits(credits),
-  ).select(credits);
+    ALL_DIGITS,
+  ).select(roundMediaCost(credits));
   // Polish and Slovak have a form for 2 to 4 and one for decimals.
   return t(
     `creditDisplay.badge.perAnswer.${rule === "one" || rule === "few" || rule === "many" ? rule : "other"}`,
