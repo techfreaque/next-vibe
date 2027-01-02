@@ -188,16 +188,6 @@ class EndpointsMetaGenerator {
       await writeGeneratedFile(defaultPinsFile, defaultPinsContent);
       filesWritten++;
 
-      const aiToolPolicyFile = join(outputDir, "ai-tool-policy.ts");
-      await writeGeneratedFile(
-        aiToolPolicyFile,
-        EndpointsMetaGenerator.renderAiToolPolicy(
-          loadedEndpoints,
-          aiToolPolicyFile,
-        ),
-      );
-      filesWritten++;
-
       await writeGeneratedFile(
         join(outputDir, "admin-tool-count.ts"),
         EndpointsMetaGenerator.renderAdminToolCount(loadedEndpoints),
@@ -218,12 +208,20 @@ class EndpointsMetaGenerator {
 
       // ── 5. Generate one file per locale ─────────────────────────────────
 
-      filesWritten += await EndpointsMetaGenerator.writeLocales(
+      const catalog = await EndpointsMetaGenerator.writeLocales(
         loadedEndpoints,
         outputDir,
         EndpointsMetaGenerator.GENERATE_LOCALES,
         logger,
       );
+      filesWritten += EndpointsMetaGenerator.GENERATE_LOCALES.length;
+
+      const aiToolPolicyFile = join(outputDir, "ai-tool-policy.ts");
+      await writeGeneratedFile(
+        aiToolPolicyFile,
+        EndpointsMetaGenerator.renderAiToolPolicy(catalog, aiToolPolicyFile),
+      );
+      filesWritten++;
 
       // ── 6. The apps the public pages present ────────────────────────────
       filesWritten += await EndpointsMetaGenerator.writeShown(
@@ -270,13 +268,13 @@ class EndpointsMetaGenerator {
     return valid ?? [];
   }
 
-  /** One file per locale. Returns how many were written. */
+  /** One file per locale. Returns the English catalog. */
   private static async writeLocales(
     loaded: LoadedEndpoint[],
     dir: string,
     locales: readonly CountryLanguage[],
     logger: EndpointLogger,
-  ): Promise<number> {
+  ): Promise<EndpointMeta[]> {
     let english: EndpointMeta[] | undefined;
     for (const locale of locales) {
       const fileName =
@@ -302,7 +300,7 @@ class EndpointsMetaGenerator {
       english ??= entries;
       logger.debug(`Wrote ${entries.length} entries → ${outputFile}`);
     }
-    return locales.length;
+    return english ?? [];
   }
 
   /**
@@ -342,7 +340,7 @@ class EndpointsMetaGenerator {
         languages === undefined ||
         languages.includes(getLanguageFromLocale(locale)),
     );
-    const files = await EndpointsMetaGenerator.writeLocales(
+    await EndpointsMetaGenerator.writeLocales(
       loaded,
       join(outputDir, "shown"),
       locales,
@@ -371,7 +369,8 @@ ${cases.join("\n")}
 }
 `,
     );
-    return files + 1;
+    // The locale files and the loader.
+    return locales.length + 1;
   }
 
   /**
@@ -643,6 +642,9 @@ ${cases.join("\n")}
         ...(definition.requiresConfirmation || asksFirst(definition)
           ? { requiresConfirmation: true }
           : {}),
+        ...(definition.allowedInPublicChat
+          ? { allowedInPublicChat: true as const }
+          : {}),
         ...(definition.defaultAiPinned
           ? {
               defaultAiPinned: [
@@ -893,23 +895,24 @@ export const endpointsMeta: EndpointMeta[] = translateEndpointsMeta(english, ${j
 `;
   }
 
+  /** The few fields of the catalog that the server reads to run a tool. */
   private static renderAiToolPolicy(
-    loaded: Array<{ definition: CreateApiEndpointAny }>,
+    catalog: readonly EndpointMeta[],
     outputFile: string,
   ): string {
-    const entries = loaded.map(({ definition }) => {
-      const aiEnabled = definition.navigation?.aiEnabled;
-      const configuredWhen = definition.admin?.configuredWhen;
-      return {
-        toolName: getPreferredToolName(definition),
-        category: definition.category,
-        ...(aiEnabled === undefined ? {} : { navigation: { aiEnabled } }),
-        ...(configuredWhen === undefined ? {} : { admin: { configuredWhen } }),
-        ...(definition.allowedInPublicChat
-          ? { allowedInPublicChat: true as const }
-          : {}),
-      };
-    });
+    const entries = catalog.map(
+      ({ toolName, category, navigation, admin, allowedInPublicChat }) => ({
+        toolName,
+        category,
+        ...(navigation?.aiEnabled === undefined
+          ? {}
+          : { navigation: { aiEnabled: navigation.aiEnabled } }),
+        ...(admin?.configuredWhen === undefined
+          ? {}
+          : { admin: { configuredWhen: admin.configuredWhen } }),
+        ...(allowedInPublicChat ? { allowedInPublicChat } : {}),
+      }),
+    );
     const header = generateFileHeader(
       "AUTO-GENERATED FILE - DO NOT EDIT",
       "generators/endpoints-meta",

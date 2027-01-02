@@ -33,16 +33,19 @@ const tool: EndpointMeta = {
 describe("tool navigation preferences", () => {
   it("keeps the compact AI policy catalog in sync with the endpoint catalog", () => {
     expect(aiToolPolicy).toEqual(
-      endpointsMeta.map(({ toolName, category, navigation, admin }) => ({
-        toolName,
-        category,
-        ...(navigation?.aiEnabled === undefined
-          ? {}
-          : { navigation: { aiEnabled: navigation.aiEnabled } }),
-        ...(admin?.configuredWhen === undefined
-          ? {}
-          : { admin: { configuredWhen: admin.configuredWhen } }),
-      })),
+      endpointsMeta.map(
+        ({ toolName, category, navigation, admin, allowedInPublicChat }) => ({
+          toolName,
+          category,
+          ...(navigation?.aiEnabled === undefined
+            ? {}
+            : { navigation: { aiEnabled: navigation.aiEnabled } }),
+          ...(admin?.configuredWhen === undefined
+            ? {}
+            : { admin: { configuredWhen: admin.configuredWhen } }),
+          ...(allowedInPublicChat ? { allowedInPublicChat } : {}),
+        }),
+      ),
     );
   });
 
