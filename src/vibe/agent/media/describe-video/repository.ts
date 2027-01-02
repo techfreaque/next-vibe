@@ -251,6 +251,7 @@ export class DescribeVideoRepository {
     let downloadMs = 0;
     let transcodeMs = 0;
     let videoProbeMs: number | undefined;
+    let encodeSource: string | undefined;
     let workspaceWaitMs: number | undefined;
     const attempts: MediaProviderAttempt[] = [];
     const signal = toolExecutionContext.abortSignal;
@@ -416,6 +417,7 @@ export class DescribeVideoRepository {
       );
       transcodeMs = compacted.transcodeMs;
       videoProbeMs = compacted.videoProbeMs;
+      encodeSource = compacted.encodeSource;
       workspaceWaitMs = compacted.workspaceWaitMs;
       if (signal.aborted) {
         return cancelled();
@@ -728,6 +730,7 @@ export class DescribeVideoRepository {
         ...(transcodeMs > 0 ? { transcodeMs } : {}),
         videoProbeMs,
         workspaceWaitMs,
+        encodeSource,
         attempts,
       });
     }

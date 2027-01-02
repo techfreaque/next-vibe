@@ -180,6 +180,7 @@ export type MediaToolTiming =
       transcodeMs?: number;
       videoProbeMs?: number;
       workspaceWaitMs?: number;
+      encodeSource?: string;
       attempts: MediaProviderAttempt[];
     }
   | {

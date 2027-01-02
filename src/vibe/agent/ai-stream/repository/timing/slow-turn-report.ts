@@ -458,6 +458,7 @@ function occurrenceEvidence({
       bridgeVideoEncodeMs: bridge.videoPreparation?.encodeMs,
       bridgeEncoderWaitMs: bridge.videoPreparation?.encoderWaitMs,
       bridgeVideoBytes: bridge.videoPreparation?.inputBytes,
+      bridgeVideoSource: bridge.videoPreparation?.encodeSource,
     }),
     ...((media?.tool === "generate_image" ||
       media?.tool === "generate_video") && {
@@ -472,6 +473,7 @@ function occurrenceEvidence({
       videoDownloadMs: media.downloadMs,
       videoTranscodeMs: media.transcodeMs,
       videoProbeMs: media.videoProbeMs,
+      videoSource: media.encodeSource,
       videoWorkspaceWaitMs: media.workspaceWaitMs,
     }),
     // A queue of our own runs and one long program look the same from outside.

@@ -39,6 +39,7 @@ export type BridgeVideoPreparation = {
   encoderWaitMs: number;
   inputBytes: number;
   outputBytes: number;
+  encodeSource?: string;
 };
 
 /**

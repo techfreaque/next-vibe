@@ -11,12 +11,14 @@ import type { EndpointLogger } from "next-vibe/logger/types";
 import * as ffmpeg from "../shared/ffmpeg";
 import type { FfmpegWorkspace, MediaProbe } from "../shared/ffmpeg";
 import {
+  chooseKeptFrames,
   compactVideoForVision,
   DESCRIBE_VIDEO_MAX_DECODED_RGB_BYTES,
   DESCRIBE_VIDEO_MAX_DIMENSION,
   DESCRIBE_VIDEO_MAX_RAW_BYTES,
   estimateDecodedVideoRgbBytes,
   isVideoTooShortForModel,
+  keyframesCoverRate,
   planVideoCompaction,
   QWEN_VIDEO_MIN_DURATION_SECONDS,
 } from "./compact-video";
@@ -40,6 +42,44 @@ function makeProbe(overrides: Partial<MediaProbe> = {}): MediaProbe {
     ...overrides,
   };
 }
+
+describe("keyframesCoverRate", () => {
+  it("decodes keyframes only when they are as dense as the kept frames", () => {
+    const everySecond = [0, 1.001, 2.002, 3.003];
+    expect(keyframesCoverRate(everySecond, 4, 1)).toBe(true);
+    expect(keyframesCoverRate(everySecond, 4, 2)).toBe(false);
+    // A long tail without a keyframe would lose the end of the video.
+    expect(keyframesCoverRate(everySecond, 9, 1)).toBe(false);
+    // A stream may start later than zero.
+    expect(keyframesCoverRate([1.4, 2.4], 2, 1)).toBe(true);
+    expect(keyframesCoverRate([], 4, 1)).toBe(false);
+  });
+});
+
+describe("chooseKeptFrames", () => {
+  const everySecond = Array.from({ length: 420 }, (_, index) => index);
+
+  it("keeps one keyframe a second of a clip already below the full rate", () => {
+    expect(chooseKeptFrames(everySecond, 420, 1.4)).toEqual({
+      fps: 1,
+      keyframesOnly: true,
+    });
+  });
+
+  it("leaves a short clip at the full rate and decodes it", () => {
+    expect(chooseKeptFrames(everySecond, 420, 2)).toEqual({
+      fps: 2,
+      keyframesOnly: false,
+    });
+  });
+
+  it("keeps the rate when keyframes are too far apart", () => {
+    expect(chooseKeptFrames([0, 8, 16], 20, 1.4)).toEqual({
+      fps: 1.4,
+      keyframesOnly: false,
+    });
+  });
+});
 
 describe("planVideoCompaction", () => {
   it("skips compaction for small clips within both byte and decoded RGB budgets", () => {

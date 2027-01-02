@@ -27,6 +27,7 @@ import type { EndpointLogger } from "next-vibe/logger/types";
 import {
   isStillImageProbe,
   type MediaProbe,
+  probeKeyframeTimes,
   probeMedia,
   probeMediaBytes,
   withFfmpegWorkspace,
@@ -51,6 +52,7 @@ export const DESCRIBE_VIDEO_MAX_DECODED_RGB_BYTES = 512 * 1024 * 1024;
 export const DESCRIBE_VIDEO_MAX_DIMENSION = 480;
 const DESCRIBE_VIDEO_MIN_FPS = 0.5;
 const DESCRIBE_VIDEO_MAX_FPS = 2;
+const DESCRIBE_VIDEO_LONG_CLIP_FPS = 1;
 const FALLBACK_ASSUMED_FPS = 24;
 
 /**
@@ -58,6 +60,31 @@ const FALLBACK_ASSUMED_FPS = 24;
  * not decoded: reference frames are still closer together than the kept ones.
  */
 const SKIP_DECODE_MIN_FRAME_RATIO = 12;
+
+/**
+ * Keyframes this much further apart than the kept frames still count as dense
+ * enough: a 1 s camera interval at 29.97 fps is 1.001 s.
+ */
+const KEYFRAME_GAP_TOLERANCE_SECONDS = 0.05;
+
+/**
+ * True when every kept frame has a keyframe at most one kept interval old, so
+ * all other frames need no decoding (a tenth of the encode time on 1080p30).
+ */
+export function keyframesCoverRate(
+  keyframesSeconds: readonly number[],
+  durationSeconds: number,
+  targetFps: number,
+): boolean {
+  const first = keyframesSeconds[0];
+  if (first === undefined || !(durationSeconds > 0) || !(targetFps > 0)) {
+    return false;
+  }
+  const maxGap = 1 / targetFps + KEYFRAME_GAP_TOLERANCE_SECONDS;
+  return [...keyframesSeconds.slice(1), first + durationSeconds].every(
+    (next, index) => next - (keyframesSeconds[index] ?? first) <= maxGap,
+  );
+}
 
 const NATIVE_WEB_VIDEO_MIMES: ReadonlySet<string> = new Set([
   "video/mp4",
@@ -68,6 +95,29 @@ const NATIVE_WEB_VIDEO_MIMES: ReadonlySet<string> = new Set([
 export function isNativeWebVideoMime(mimeType: string | undefined): boolean {
   const normalized = mimeType?.split(";", 1)[0]?.trim().toLowerCase() ?? "";
   return normalized === "" || NATIVE_WEB_VIDEO_MIMES.has(normalized);
+}
+
+/**
+ * Rate and decode mode of an encode. A clip too long for the full rate drops to
+ * one frame a second when the file's own keyframes can supply it.
+ */
+export function chooseKeptFrames(
+  keyframesSeconds: readonly number[],
+  durationSeconds: number,
+  targetFps: number,
+): { fps: number; keyframesOnly: boolean } {
+  const reducedFps = Math.min(targetFps, DESCRIBE_VIDEO_LONG_CLIP_FPS);
+  return targetFps < DESCRIBE_VIDEO_MAX_FPS &&
+    keyframesCoverRate(keyframesSeconds, durationSeconds, reducedFps)
+    ? { fps: reducedFps, keyframesOnly: true }
+    : {
+        fps: targetFps,
+        keyframesOnly: keyframesCoverRate(
+          keyframesSeconds,
+          durationSeconds,
+          targetFps,
+        ),
+      };
 }
 
 export type VideoCompactionPlan =
@@ -157,6 +207,8 @@ export interface CompactVideoResult {
   readonly workspaceWaitMs?: number;
   /** Probed video duration in seconds, when ffprobe reported one. */
   readonly durationSeconds?: number;
+  /** What an encode read and decoded, so a slow one explains itself. */
+  readonly encodeSource?: string;
   /** The returned video is known to exceed the inline vision budget. */
   readonly inlineLimitExceeded?: true;
   /** The encoder stopped at the byte limit: this video never fits. */
@@ -363,17 +415,30 @@ async function encodeVideoForVision(
       onProgress?.("video-encode");
       const inputPath = await workspace.writeInput("input.media", rawBytes);
       const outputPath = workspace.file("compact.mp4");
-      // Drop frames before scaling so only frames sent to vision are resized.
-      const videoFilter = `fps=${String(plan.targetFps)},scale='min(${String(plan.maxDimension)},iw)':'min(${String(plan.maxDimension)},ih)':force_original_aspect_ratio=decrease:force_divisible_by=2`;
       const audioArgs = probe?.audio
         ? ["-c:a", "aac", "-b:a", "64k", "-ac", "1"]
         : ["-an"];
       const sourceFps = probe?.video?.avgFps || probe?.video?.fps || 0;
+      const keyframes =
+        sourceFps > plan.targetFps
+          ? await probeKeyframeTimes(inputPath, logger)
+          : null;
+      const kept = chooseKeptFrames(
+        keyframes?.keyframesSeconds ?? [],
+        rawDurationSeconds ?? 0,
+        plan.targetFps,
+      );
+      const skipFrame = kept.keyframesOnly
+        ? "nokey"
+        : sourceFps >= kept.fps * SKIP_DECODE_MIN_FRAME_RATIO
+          ? "noref"
+          : null;
+      const encodeSource = `${probe?.video?.codec ?? "?"} ${String(probe?.video?.width ?? 0)}x${String(probe?.video?.height ?? 0)} ${String(Math.round(sourceFps))}fps ${String(Math.round(rawDurationSeconds ?? 0))}s, kept ${String(kept.fps)}fps, skip ${skipFrame ?? "none"}, keyframes ${String(keyframes?.keyframesSeconds?.length ?? "unread")}`;
+      // Drop frames before scaling so only frames sent to vision are resized.
+      const videoFilter = `fps=${String(kept.fps)},scale='min(${String(plan.maxDimension)},iw)':'min(${String(plan.maxDimension)},ih)':force_original_aspect_ratio=decrease:force_divisible_by=2`;
       const run = await workspace.ffmpeg(
         [
-          ...(sourceFps >= plan.targetFps * SKIP_DECODE_MIN_FRAME_RATIO
-            ? ["-skip_frame", "noref"]
-            : []),
+          ...(skipFrame ? ["-skip_frame", skipFrame] : []),
           "-i",
           inputPath,
           "-vf",
@@ -421,6 +486,7 @@ async function encodeVideoForVision(
             videoProbeMs,
             workspaceWaitMs,
             ...durationMeta,
+            encodeSource,
             inlineLimitExceeded: true,
             encodeOverLimit: true,
           };
@@ -440,6 +506,7 @@ async function encodeVideoForVision(
           videoProbeMs,
           workspaceWaitMs,
           ...durationMeta,
+          encodeSource,
           ...(originalOverBudget && { inlineLimitExceeded: true }),
         };
       }
@@ -453,6 +520,7 @@ async function encodeVideoForVision(
           videoProbeMs,
           workspaceWaitMs,
           ...durationMeta,
+          encodeSource,
           ...(originalOverBudget && { inlineLimitExceeded: true }),
         };
       }
@@ -463,10 +531,11 @@ async function encodeVideoForVision(
           originalBytes: rawBytes.byteLength,
           compactBytes: compactBytes.byteLength,
           estimatedDecodedRgbBytes: plan.estimatedDecodedRgbBytes,
-          targetFps: plan.targetFps,
+          targetFps: kept.fps,
           maxDimension: plan.maxDimension,
           transcodeMs,
           workspaceWaitMs,
+          encodeSource,
         },
       );
       const exceedsRawBudget =
@@ -484,6 +553,7 @@ async function encodeVideoForVision(
         videoProbeMs,
         workspaceWaitMs,
         ...durationMeta,
+        encodeSource,
         ...((exceedsRawBudget || exceedsDecodedBudget) && {
           inlineLimitExceeded: true,
         }),

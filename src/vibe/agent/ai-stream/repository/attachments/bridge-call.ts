@@ -2611,6 +2611,7 @@ export class BridgeCall {
         encoderWaitMs: compacted.workspaceWaitMs ?? 0,
         inputBytes: inlineVideoBytes.byteLength,
         outputBytes: compacted.bytes.byteLength,
+        encodeSource: compacted.encodeSource,
       });
       if (params.abortSignal.aborted) {
         return null;
