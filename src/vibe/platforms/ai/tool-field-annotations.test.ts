@@ -60,6 +60,14 @@ describe("model argument annotations", () => {
     expect(
       withoutBlankFieldAnnotations(known, { query: "trains", query2: "" }),
     ).toEqual({ query: "trains" });
+    // Logged shape of LMnxsNR_: an empty "urls" beside the address.
+    expect(
+      withoutBlankFieldAnnotations(() => ["url", "query"], {
+        url: "https://a.test/",
+        query: "price",
+        urls: "",
+      }),
+    ).toEqual({ url: "https://a.test/", query: "price" });
     const second = { query: "trains", query2: "buses" };
     expect(withoutBlankFieldAnnotations(known, second)).toBe(second);
     const alone = { query_comment: "" };

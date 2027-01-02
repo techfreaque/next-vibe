@@ -760,7 +760,8 @@ const savedChatSchema = z.object({
 /**
  * An empty annotation beside an actual, declared argument adds no instruction
  * (DeepSeek sent aspectRatio_note: "" beside aspectRatio, prod efLshwn8), nor
- * does an empty second one (query2: "" beside query, prod I0cQevpi).
+ * does an empty second or plural one (query2: "" beside query, urls: "" beside
+ * url, prod I0cQevpi, LMnxsNR_).
  * Keep nonblank notes, declared fields, and other unknown keys for validation.
  */
 export function withoutBlankFieldAnnotations(
@@ -776,7 +777,7 @@ export function withoutBlankFieldAnnotations(
       return [];
     }
     const field =
-      annotatedToolField(key) ?? /^(.*[a-z])_?[2-9]$/i.exec(key)?.[1];
+      annotatedToolField(key) ?? /^(.*[a-z])(?:_?[2-9]|s)$/i.exec(key)?.[1];
     if (!field || !Object.hasOwn(input, field) || input[field] === undefined) {
       return [];
     }
