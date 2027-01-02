@@ -1,4 +1,5 @@
 // The docs pages share the public site chrome (navbar + footer) with /story.
+// No route config: each page sets its own (see the story layout).
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import type { JSX, ReactNode } from "react";
 
@@ -7,8 +8,6 @@ import {
   tanstackLoader as storyLayoutLoader,
   TanstackPage as StoryLayoutPage,
 } from "@/_pages/(unbottled)/story/layout";
-
-export const dynamic = "force-dynamic";
 
 export type DocsLayoutData = SiteLayoutData;
 

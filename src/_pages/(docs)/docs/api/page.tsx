@@ -102,6 +102,7 @@ export async function tanstackLoader({
   };
 }
 
+export const dynamic = "force-static";
 export const revalidate = 3600;
 
 /** Developer guides that go deeper than the reference. */

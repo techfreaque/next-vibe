@@ -13,12 +13,17 @@ const READS_THE_REQUEST =
  * cached page is made again every hour.
  */
 it("renders a public page per request only when it reads the request", () => {
-  const dynamicPages = ["(unbottled)/models", "(unbottled)/story"].flatMap((area) =>
+  const dynamicPages = [
+    "(docs)",
+    "(unbottled)/models",
+    "(unbottled)/story",
+  ].flatMap((area) =>
     readdirSync(join(import.meta.dir, area), {
       recursive: true,
       encoding: "utf8",
     })
-      .filter((file) => file.endsWith("page.tsx"))
+      // A layout's setting counts for every page below it.
+      .filter((file) => /(?:page|layout)\.tsx$/.test(file))
       .map((file) => join(area, file))
       .filter((file) => {
         const source = readFileSync(join(import.meta.dir, file), "utf8");
