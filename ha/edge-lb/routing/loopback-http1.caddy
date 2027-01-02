@@ -1,7 +1,11 @@
 # Internal origin and peer relay listeners use HTTP/1 on both Caddy builds.
+# Full duplex: without it Go reads an unsent request body before it writes the
+# response, so the app's answer to a stalled upload (408) never left this hop.
 servers 127.0.0.1:19381 {
 	protocols h1
+	enable_full_duplex
 }
 servers 127.0.0.1:19382 {
 	protocols h1
+	enable_full_duplex
 }

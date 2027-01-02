@@ -57,6 +57,13 @@ class App(BaseHTTPRequestHandler):
 
     def respond(self):
         server = self.server
+        if self.path == "/api/en-US/stalled-upload":
+            # The app gives up on a silent upload: it answers with the rest unread.
+            self.close_connection = True
+            self.send_response(408)
+            self.send_header("Content-Length", "0")
+            self.end_headers()
+            return
         if urlsplit(self.path).path == "/ws/events":
             # The HTTP event stream (fallback for a blocked WebSocket upgrade):
             # the first event must reach the browser while the stream is open.
@@ -369,6 +376,7 @@ def run(caddy, work):
     config.write_text(f"""{{ 
     admin off
     auto_https off
+    import {work}/loopback-http1.caddy
 }}
 http://:{origin} {{
     import {work}/origin.caddy {local_app} {local_app} {local_app} fixture-warm
@@ -477,6 +485,9 @@ https://:{h2_ingress} {{
     handle /api/en-US/upstream-rst {{
         reverse_proxy 127.0.0.1:{rst_port}
     }}
+    handle /api/en-US/stalled-upload {{
+        reverse_proxy {address(origin)}
+    }}
     handle /api/en-US/stalled-body {{
         reverse_proxy 127.0.0.1:{hang_port}
     }}
@@ -511,6 +522,60 @@ https://:{h2_ingress} {{
                 assert response.status == 405 and "GET" in response.getheader("Allow", ""), (method, response.status)
             assert not own.calls and not peer.calls
             print("PASS: the edge refuses a method the app's HTTP parser cannot read instead of reporting a failed origin.")
+            def h2_connect():
+                ctx = ssl.create_default_context()
+                ctx.check_hostname = False
+                ctx.verify_mode = ssl.CERT_NONE
+                ctx.set_alpn_protocols(["h2"])
+                raw = socket.create_connection(("127.0.0.1", h2_ingress), timeout=3)
+                raw.setsockopt(socket.SOL_SOCKET, socket.SO_LINGER, struct.pack("ii", 1, 0))
+                tls = ctx.wrap_socket(raw, server_hostname="localhost")
+                assert tls.selected_alpn_protocol() == "h2"
+                tls.sendall(b"PRI * HTTP/2.0\r\n\r\nSM\r\n\r\n")
+                tls.sendall(b"\x00\x00\x00\x04\x00\x00\x00\x00\x00")
+                tls.settimeout(0.2)
+                try:
+                    tls.recv(4096)
+                except OSError:
+                    pass
+                tls.sendall(b"\x00\x00\x00\x04\x01\x00\x00\x00\x00")
+                return raw, tls
+
+            def hpack_lit(name, value):
+                nb, vb = name.encode(), value.encode()
+                return bytes([0x00, len(nb)]) + nb + bytes([len(vb)]) + vb
+
+            def send_h2_post(tls, sid, path, content_length):
+                hpack = (
+                    b"\x83\x87"
+                    + hpack_lit(":path", path)
+                    + hpack_lit(":authority", "localhost")
+                    + hpack_lit("content-length", str(content_length))
+                    + hpack_lit("content-type", "application/json")
+                )
+                tls.sendall(struct.pack("!I", len(hpack))[1:] + bytes([0x01, 0x04]) + struct.pack("!I", sid) + hpack)
+
+            # The app's answer to an upload that stopped arriving has to reach
+            # the browser: an HTTP/1 hop between them would first wait for the
+            # rest of the body.
+            raw, tls = h2_connect()
+            send_h2_post(tls, 1, "/api/en-US/stalled-upload", 100000)
+            tls.sendall(struct.pack("!I", 1000)[1:] + bytes([0x00, 0x00]) + struct.pack("!I", 1) + b"z" * 1000)
+            deadline = time.monotonic() + 5
+            answered = False
+            while not answered and time.monotonic() < deadline:
+                answered = any(
+                    event.get("status") == 408
+                    for event in map(json.loads, (work / "caddy.log").read_text().splitlines())
+                    if event.get("request", {}).get("uri") == "/api/en-US/stalled-upload"
+                    and event.get("request", {}).get("proto") == "HTTP/2.0"
+                )
+                time.sleep(0.05)
+            tls.close()
+            raw.close()
+            assert answered, "the stalled upload's 408 never reached the HTTP/2 client's hop"
+            print("PASS: the answer to a stalled upload passes the HTTP/1 origin hop while the body is still unsent.")
+
             upgraded_ws = "00000000-0000-4000-8000-000000000001"
             rejected_ws = "00000000-0000-4000-8000-000000000002"
             ws_headers = {
@@ -1455,39 +1520,6 @@ https://:{h2_ingress} {{
             warm.ready = True
             response, body = request("/_ha/admit?fixture=readiness-recovered", port=peer_ingress, headers=tagged_relay)
             assert response.status == 200 and body == b""
-            def h2_connect():
-                ctx = ssl.create_default_context()
-                ctx.check_hostname = False
-                ctx.verify_mode = ssl.CERT_NONE
-                ctx.set_alpn_protocols(["h2"])
-                raw = socket.create_connection(("127.0.0.1", h2_ingress), timeout=3)
-                raw.setsockopt(socket.SOL_SOCKET, socket.SO_LINGER, struct.pack("ii", 1, 0))
-                tls = ctx.wrap_socket(raw, server_hostname="localhost")
-                assert tls.selected_alpn_protocol() == "h2"
-                tls.sendall(b"PRI * HTTP/2.0\r\n\r\nSM\r\n\r\n")
-                tls.sendall(b"\x00\x00\x00\x04\x00\x00\x00\x00\x00")
-                tls.settimeout(0.2)
-                try:
-                    tls.recv(4096)
-                except OSError:
-                    pass
-                tls.sendall(b"\x00\x00\x00\x04\x01\x00\x00\x00\x00")
-                return raw, tls
-
-            def hpack_lit(name, value):
-                nb, vb = name.encode(), value.encode()
-                return bytes([0x00, len(nb)]) + nb + bytes([len(vb)]) + vb
-
-            def send_h2_post(tls, sid, path, content_length):
-                hpack = (
-                    b"\x83\x87"
-                    + hpack_lit(":path", path)
-                    + hpack_lit(":authority", "localhost")
-                    + hpack_lit("content-length", str(content_length))
-                    + hpack_lit("content-type", "application/json")
-                )
-                tls.sendall(struct.pack("!I", len(hpack))[1:] + bytes([0x01, 0x04]) + struct.pack("!I", sid) + hpack)
-
             # Abrupt HTTP/2 client disconnect with pending request bodies must
             # not be reported as 502/503 edge failures (reclassified to 499).
             raw, tls = h2_connect()
