@@ -30,6 +30,7 @@ import { signChatFileUrl } from "../../../storage/signed-file-url";
 import {
   buildStorageFilePath,
   isStorageThreadUuid,
+  knownMediaExtension,
   parseStorageFileRef,
 } from "../../../storage/storage-url";
 import { findChatFileMention } from "../../../storage/thread-orphan-sweep/references";
@@ -51,6 +52,9 @@ const ANSWERING_DENIALS: ReadonlySet<string> = new Set([
   "attachment-signed-out",
   "attachment-studio-reference",
 ]);
+
+/** Enough to trace a row, without listing a whole page of links. */
+const MAX_REPORTED_CHATS = 3;
 
 export class SignedChatFileUrlsRepository {
   private static classifyUnsignedReason(denialCode: string): string {
@@ -94,6 +98,23 @@ export class SignedChatFileUrlsRepository {
       counts[mention] = (counts[mention] ?? 0) + 1;
     }
     return counts;
+  }
+
+  /** The chats and file types of the links, without file names. */
+  private static chatsOf(
+    paths: readonly string[],
+  ): Array<{ threadId: string; extension: string | null }> {
+    return paths.slice(0, MAX_REPORTED_CHATS).flatMap((path) => {
+      const ref = parseStorageFileRef(path);
+      return ref
+        ? [
+            {
+              threadId: ref.threadId,
+              extension: knownMediaExtension(ref.filename),
+            },
+          ]
+        : [];
+    });
   }
 
   static async sign(
@@ -209,6 +230,9 @@ export class SignedChatFileUrlsRepository {
             ...refusalDetail,
             ...(missingFilesNamedBy && { missingFilesNamedBy }),
           },
+          // Without the chat a lost link cannot be traced (prod N4BrfHEV).
+          missingInChats:
+            SignedChatFileUrlsRepository.chatsOf(neverStoredPaths),
         });
       if (neverStoredPaths.length > 0) {
         // The row needs this search, the person waiting for the page does not.

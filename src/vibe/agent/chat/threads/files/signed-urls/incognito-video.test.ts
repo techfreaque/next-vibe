@@ -181,7 +181,8 @@ test("missing UUID file via signed-urls still records attachmentTargetTag and re
 });
 
 test("an unsigned result records the internal denial without including storage paths", async () => {
-  const path = buildStorageFilePath(crypto.randomUUID(), "fixture.mp3");
+  const threadId = crypto.randomUUID();
+  const path = buildStorageFilePath(threadId, "fixture.mp3");
   const lookup = spyOn(ChatFileRepository, "getFileSourceWithReason").mockResolvedValue({
     source: null,
     denialCode: "attachment-thread-has-no-matching-file",
@@ -218,6 +219,7 @@ test("an unsigned result records the internal denial without including storage p
             denialCodes: { "attachment-thread-has-no-matching-file": 1 },
             missingFilesNamedBy: { "answer-text": 1 },
           },
+          missingInChats: [{ threadId, extension: ".mp3" }],
         },
       ],
     ]);

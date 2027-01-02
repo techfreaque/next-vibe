@@ -85,6 +85,7 @@ import {
 import { findDeletedThreadNamespaces } from "../../../../storage/storage-purge/thread-deletion";
 import {
   buildStorageFilePath,
+  knownMediaExtension,
   parseStorageFileRef,
 } from "../../../../storage/storage-url";
 import { THREAD_TOMBSTONES_LIVE_AT } from "../../../../storage/thread-orphan-sweep/constants";
@@ -386,15 +387,6 @@ function attachmentNoticePage(
         "default-src 'none'; style-src 'unsafe-inline'",
     },
   });
-}
-
-/** Media extension of a stored filename, or null (never free text). */
-function knownFileExtension(filename: string): string | null {
-  return (
-    /^\.(?:png|jpe?g|webp|gif|svg|mp4|webm|mp3|wav|pcm)$/i
-      .exec(path.extname(filename))?.[0]
-      ?.toLowerCase() ?? null
-  );
 }
 
 /** File id: the filename up to its first dot (how metadata is keyed). */
@@ -902,10 +894,10 @@ export class ChatFileRepository {
               otherExtensions: [
                 ...new Set(
                   namespaceFiles
-                    .map((file) => knownFileExtension(file.filename))
+                    .map((file) => knownMediaExtension(file.filename))
                     .filter(
                       (ext) =>
-                        ext !== knownFileExtension(data.filename) &&
+                        ext !== knownMediaExtension(data.filename) &&
                         ext !== null,
                     ),
                 ),
@@ -954,7 +946,7 @@ export class ChatFileRepository {
                 {
                   storageType: agentEnv.CHAT_STORAGE_TYPE,
                   isPublic: user.isPublic,
-                  fileExtension: knownFileExtension(data.filename),
+                  fileExtension: knownMediaExtension(data.filename),
                 },
               );
             } else if (isInProcessUnknownCallerFile) {
@@ -985,7 +977,7 @@ export class ChatFileRepository {
                           ? "failed"
                           : "completed",
                     inProcessCaller: boundedCaller,
-                    fileExtension: knownFileExtension(data.filename),
+                    fileExtension: knownMediaExtension(data.filename),
                   },
                 },
               );
@@ -1026,7 +1018,7 @@ export class ChatFileRepository {
                           ),
                         }
                       : { inProcessCaller: boundedCaller }),
-                    fileExtension: knownFileExtension(data.filename),
+                    fileExtension: knownMediaExtension(data.filename),
                   },
                 },
               );

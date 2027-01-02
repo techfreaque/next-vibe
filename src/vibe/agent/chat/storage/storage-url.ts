@@ -372,3 +372,12 @@ export function withMediaMarkdownLink(value: ToolResultValue): ToolResultValue {
   }
   return value;
 }
+
+/** Media extension of a stored filename, or null (never free text). */
+export function knownMediaExtension(filename: string): string | null {
+  return (
+    /\.(?:png|jpe?g|webp|gif|svg|mp4|webm|mp3|wav|pcm)$/i
+      .exec(filename)?.[0]
+      .toLowerCase() ?? null
+  );
+}
