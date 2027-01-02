@@ -54,6 +54,16 @@ export function resolveModelIdIfNeeded(_params: {
   return Promise.resolve(null);
 }
 
+/** No remote connections, so no other instance offers anything. */
+// eslint-disable-next-line @typescript-eslint/no-unused-vars -- seam parity: the signature must match ./orchestration
+export function instancesOffering(_params: {
+  toolName: string;
+  user: JwtPayloadType;
+  toolExecutionContext: RouteExecuteContext["toolExecutionContext"];
+}): Promise<string[]> {
+  return Promise.resolve([]);
+}
+
 /**
  * No non-local branches. Always null → ./index.ts runs the local WAIT path.
  *

@@ -104,6 +104,10 @@ export const translations: typeof enTranslations = {
           title:
             '{{error}} Dein Aufruf hatte kein input. Die Argumente für {{toolName}} gehören in input: {"toolName": "{{toolName}}", "input": { ... }}.',
         },
+        onConnectedInstance: {
+          title:
+            '{{error}} Deine verbundene Instanz {{instanceId}} hat dieses Werkzeug. Ruf es dort auf: {"toolName": "{{instanceId}}__{{toolName}}", "input": { ... }}.',
+        },
         notFound: {
           title: "Tool nicht gefunden",
           description: "Kein registriertes Tool mit diesem Namen gefunden",

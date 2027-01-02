@@ -104,6 +104,10 @@ export const translations: typeof enTranslations = {
           title:
             '{{error}} Su llamada no tenía el campo input. Ponga los argumentos de {{toolName}} dentro de input: {"toolName": "{{toolName}}", "input": { ... }}.',
         },
+        onConnectedInstance: {
+          title:
+            '{{error}} Su instancia conectada {{instanceId}} tiene esta herramienta. Llámela allí: {"toolName": "{{instanceId}}__{{toolName}}", "input": { ... }}.',
+        },
         notFound: {
           title: "Herramienta no encontrada",
           description:

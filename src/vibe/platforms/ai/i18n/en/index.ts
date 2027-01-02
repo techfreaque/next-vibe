@@ -102,6 +102,10 @@ export const translations = {
           title:
             '{{error}} Your call sent no input. Put the arguments of {{toolName}} inside input: {"toolName": "{{toolName}}", "input": { ... }}.',
         },
+        onConnectedInstance: {
+          title:
+            '{{error}} Your connected instance {{instanceId}} has this tool. Call it there: {"toolName": "{{instanceId}}__{{toolName}}", "input": { ... }}.',
+        },
         notFound: {
           title: "Tool Not Found",
           description: "No registered tool matches the given toolName",

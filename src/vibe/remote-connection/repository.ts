@@ -828,6 +828,30 @@ export class RemoteConnectionRepository {
     };
   }
 
+  /** The user's active connections whose capability snapshot lists the tool. */
+  static async getInstancesOffering(
+    userId: string,
+    toolName: string,
+  ): Promise<string[]> {
+    const rows = await db
+      .select({ instanceId: remoteConnections.instanceId })
+      .from(remoteConnections)
+      .where(
+        and(
+          eq(remoteConnections.userId, userId),
+          eq(remoteConnections.isActive, true),
+          remoteConnectionOwnerActive,
+          sql`/* remote-capability-offering */ EXISTS (
+            SELECT 1
+            FROM jsonb_array_elements(COALESCE(${remoteConnections.capabilities}, '[]'::jsonb)) AS elem
+            WHERE elem->>'toolName' = ${toolName}
+          )`,
+        ),
+      )
+      .orderBy(remoteConnections.instanceId);
+    return rows.map((row) => row.instanceId);
+  }
+
   /** Distinguish a missing target from a saved connection that cannot dispatch. */
   static async describeUnavailableDispatchTarget(
     userId: string,

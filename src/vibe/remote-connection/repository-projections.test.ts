@@ -230,6 +230,21 @@ describe("remote_connections narrow projections and SQL capability lookups", () 
       ),
     ).toBeNull();
 
+    expect(
+      await RemoteConnectionRepository.getInstancesOffering(
+        userId,
+        "beta_tool",
+      ),
+    ).toEqual(["hermes"]);
+    for (const [owner, tool] of [
+      [userId, "missing_tool"],
+      [crypto.randomUUID(), "beta_tool"],
+    ] as const) {
+      expect(
+        await RemoteConnectionRepository.getInstancesOffering(owner, tool),
+      ).toEqual([]);
+    }
+
     const filtered = await RemoteConnectionRepository.getCapabilitiesForTools(
       userId,
       "hermes",

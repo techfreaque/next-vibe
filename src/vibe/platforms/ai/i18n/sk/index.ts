@@ -104,6 +104,10 @@ export const translations: typeof enTranslations = {
           title:
             '{{error}} Volanie neobsahovalo pole input. Argumenty pre {{toolName}} patria do input: {"toolName": "{{toolName}}", "input": { ... }}.',
         },
+        onConnectedInstance: {
+          title:
+            '{{error}} Vaša pripojená inštancia {{instanceId}} má tento nástroj. Zavolajte ho tam: {"toolName": "{{instanceId}}__{{toolName}}", "input": { ... }}.',
+        },
         notFound: {
           title: "Nástroj sa nenašiel",
           description:

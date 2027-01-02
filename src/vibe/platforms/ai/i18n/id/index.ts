@@ -104,6 +104,10 @@ export const translations: typeof enTranslations = {
           title:
             '{{error}} Panggilan Anda tidak mengirim input. Letakkan argumen {{toolName}} di dalam input: {"toolName": "{{toolName}}", "input": { ... }}.',
         },
+        onConnectedInstance: {
+          title:
+            '{{error}} Instans Anda yang terhubung, {{instanceId}}, punya alat ini. Panggil di sana: {"toolName": "{{instanceId}}__{{toolName}}", "input": { ... }}.',
+        },
         notFound: {
           title: "Alat tidak ditemukan",
           description:

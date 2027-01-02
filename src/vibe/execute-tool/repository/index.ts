@@ -40,7 +40,10 @@ import { parseError } from "../../core/utils/parse-error";
 import { isAgentAccessSuspended } from "../../identity/auth/account-access";
 import { scopedTranslation as authTranslation } from "../../identity/auth/i18n";
 import type { JwtPayloadType } from "../../identity/auth/types";
-import { withRouteFailureSource } from "../../logger/security-event";
+import {
+  httpFailureSource,
+  withRouteFailureSource,
+} from "../../logger/security-event";
 import type { EndpointLogger } from "../../logger/types";
 import type { AiT } from "../../platforms/ai/i18n";
 import { CLI_BYPASS_USER_ID } from "../../platforms/cli/auth/cli-bypass-user";
@@ -58,7 +61,11 @@ import { logToolLine } from "./log-line";
 // and the model cascade they need. A local-only deployment (CLI + MCP, no task
 // system, no remote instances) points this single import at ./orchestration-local
 // and drops orchestration.ts + remote.ts + completion.ts + local-async.ts.
-import { orchestrateNonLocal, resolveModelIdIfNeeded } from "./orchestration";
+import {
+  instancesOffering,
+  orchestrateNonLocal,
+  resolveModelIdIfNeeded,
+} from "./orchestration";
 import type { RouteExecuteDispatchContext } from "./types-dispatch";
 
 /** A tool without request fields is not missing its input. */
@@ -297,6 +304,43 @@ export class RouteExecuteRepository {
             }),
             errorType: waitResult.errorType,
           });
+          recordToolRefusal(refusal, {
+            toolName,
+            dispatch: stage,
+            isPublic: user.isPublic,
+            platform,
+          });
+          return refusal;
+        }
+        // A model that knows the tool from a connected instance drops the
+        // instance, or puts it inside input where browser tools read it as a
+        // tab label (prod 2026-12-31 PT15fcu: browser-eval, three times).
+        // Only for a tool switched off here: one the person's own settings deny
+        // must not be suggested somewhere else.
+        const denialCode = httpFailureSource(waitResult)?.denialCode;
+        const offeredBy =
+          platform === Platform.AI && denialCode?.startsWith("platformDenied:")
+            ? (
+                await instancesOffering({
+                  toolName,
+                  user,
+                  toolExecutionContext,
+                })
+              )[0]
+            : undefined;
+        if (offeredBy) {
+          const refusal = withRouteFailureSource(
+            fail({
+              message: t("executeTool.post.errors.onConnectedInstance.title", {
+                error: waitResult.message,
+                instanceId: offeredBy,
+                toolName,
+              }),
+              errorType: waitResult.errorType,
+            }),
+            "endpoint-access",
+            denialCode,
+          );
           recordToolRefusal(refusal, {
             toolName,
             dispatch: stage,

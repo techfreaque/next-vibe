@@ -69,6 +69,33 @@ export async function resolveModelIdIfNeeded(params: {
 }
 
 /**
+ * The caller's connected instances that offer a tool this installation has
+ * switched off. Empty where the chat may not reach another instance.
+ */
+export async function instancesOffering(params: {
+  toolName: string;
+  user: JwtPayloadType;
+  toolExecutionContext: RouteExecuteDispatchContext["toolExecutionContext"];
+}): Promise<string[]> {
+  const { toolName, user, toolExecutionContext } = params;
+  const { FOLDER_ALLOWS_REMOTE_TOOLS } =
+    await import("../../agent/chat/config");
+  if (
+    user.isPublic ||
+    toolExecutionContext.projectFolder ||
+    FOLDER_ALLOWS_REMOTE_TOOLS[toolExecutionContext.rootFolderId] === false
+  ) {
+    return [];
+  }
+  const { RemoteConnectionRepository } =
+    await import("../../remote-connection/repository");
+  return await RemoteConnectionRepository.getInstancesOffering(
+    user.id,
+    toolName,
+  );
+}
+
+/**
  * Run the non-local branches. Returns a response to short-circuit, or null when
  * the call is a plain local WAIT and ./index.ts should execute it inline.
  */

@@ -104,6 +104,10 @@ export const translations: typeof enTranslations = {
           title:
             '{{error}} Votre appel n\'avait pas de champ input. Placez les arguments de {{toolName}} dans input : {"toolName": "{{toolName}}", "input": { ... }}.',
         },
+        onConnectedInstance: {
+          title:
+            '{{error}} Votre instance connectée {{instanceId}} propose cet outil. Appelez-le là-bas : {"toolName": "{{instanceId}}__{{toolName}}", "input": { ... }}.',
+        },
         notFound: {
           title: "Outil introuvable",
           description:

@@ -103,6 +103,10 @@ export const translations: typeof enTranslations = {
           title:
             '{{error}} आपकी कॉल में कोई इनपुट नहीं गया। {{toolName}} के आर्ग्युमेंट input के अंदर रखें: {"toolName": "{{toolName}}", "input": { ... }}।',
         },
+        onConnectedInstance: {
+          title:
+            '{{error}} आपके कनेक्टेड इंस्टेंस {{instanceId}} में यह टूल है। इसे वहीं कॉल करें: {"toolName": "{{instanceId}}__{{toolName}}", "input": { ... }}।',
+        },
         notFound: {
           title: "टूल नहीं मिला",
           description: "दिए गए toolName से कोई रजिस्टर्ड टूल मैच नहीं करता",
