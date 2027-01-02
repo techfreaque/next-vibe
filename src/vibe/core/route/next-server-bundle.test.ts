@@ -8,6 +8,7 @@ import { PHASE_PRODUCTION_BUILD } from "next/constants.js";
 
 import getNextConfig from "../../../../next.config";
 import packageJson from "../../../../package.json";
+import { registries } from "./next-server-registry-loader.cjs";
 
 const ROOT = join(import.meta.dir, "../../../..");
 const ROUTES = join(ROOT, "src/generated/routes");
@@ -64,7 +65,7 @@ test("finds each form of createRequire that webpack drops", () => {
 
 // The Next.js build takes twenty minutes to report an import it cannot resolve.
 // This bundles the same pages and route tables with the same exceptions in seconds.
-test("the pages and route handlers of the Next.js server resolve without generators or build tools", async () => {
+async function bundleServer(): Promise<Bun.BuildOutput> {
   const external = (
     getNextConfig(PHASE_PRODUCTION_BUILD).serverExternalPackages ?? []
   ).flatMap((name) => [name, `${name}/*`]);
@@ -76,7 +77,7 @@ test("the pages and route handlers of the Next.js server resolve without generat
       absolute: true,
     }),
   ];
-  const result = await Bun.build({
+  return Bun.build({
     entrypoints: [ENTRY],
     files: {
       [ENTRY]: entries.map((file) => `import(${JSON.stringify(file)});`).join("\n"),
@@ -106,7 +107,14 @@ test("the pages and route handlers of the Next.js server resolve without generat
       },
     ],
   });
+}
 
+const bundle = bundleServer();
+
+const isCode = (file: string): boolean => /\.[cm]?[jt]sx?$/.test(file);
+
+test("the pages and route handlers of the Next.js server resolve without generators or build tools", async () => {
+  const result = await bundle;
   expect(
     result.logs
       .filter((log) => log.level === "error")
@@ -122,8 +130,7 @@ test("the pages and route handlers of the Next.js server resolve without generat
   const sources = await Promise.all(
     files
       .filter(
-        (file) =>
-          /\.[cm]?[jt]sx?$/.test(file) && file !== relative(ROOT, ENTRY),
+        (file) => isCode(file) && file !== relative(ROOT, ENTRY),
       )
       .map(async (file) => ({
         file,
@@ -141,3 +148,104 @@ test("the pages and route handlers of the Next.js server resolve without generat
     ),
   ).toEqual([]);
 }, 60_000);
+
+/** A route that reaches more of all definitions than this has found a way around the bridge. */
+const MAX_DEFINITION_SHARE = 0.25;
+
+// Each API route is compiled with everything it reaches. Twice one import let
+// nearly all of them reach every definition, and the build ran out of memory
+// or died after half an hour (2026-12-27, 2026-12-30 to 2027-01-02).
+test("no API route of the Next.js server reaches all tool definitions", async () => {
+  const inputs = (await bundle).metafile?.inputs ?? {};
+  const files = Object.keys(inputs);
+  const idOf = new Map(files.map((file, id) => [file, id]));
+  const bridged = new Set(
+    Object.values(registries).map(({ file }) => relative(ROOT, file)),
+  );
+  // The compiler leaves the server's graph at each client module.
+  const edges = await Promise.all(
+    files.map(async (file) => {
+      const source =
+        file.startsWith("src/") && isCode(file)
+          ? await Bun.file(join(ROOT, file)).text()
+          : "";
+      return bridged.has(file) ||
+        /^(?:\s|\/\/.*\n|\/\*[^*]*\*+(?:[^/*][^*]*\*+)*\/)*["']use client["']/.test(
+          source,
+        )
+        ? []
+        : (inputs[file]?.imports ?? []).flatMap(({ path }) => {
+            const id = idOf.get(path);
+            return id === undefined ? [] : [id];
+          });
+    }),
+  );
+  const isDefinition = files.map((file) =>
+    /^src\/.*\/definition\.tsx?$/.test(file),
+  );
+  const limit =
+    isDefinition.filter(Boolean).length * MAX_DEFINITION_SHARE;
+  const routes = files.filter((file) =>
+    /^src\/app\/.*\/route\.tsx?$/.test(file),
+  );
+  expect(routes.length).toBeGreaterThan(1000);
+  expect(limit).toBeGreaterThan(200);
+
+  const chains = new Map<string, number>();
+  for (const route of routes) {
+    const start = idOf.get(route) ?? 0;
+    const importer = new Int32Array(files.length).fill(-1);
+    importer[start] = start;
+    const queue = [start];
+    const brought = new Map<number, number>();
+    let definitions = 0;
+    for (const id of queue) {
+      for (const next of edges[id] ?? []) {
+        if (importer[next] !== -1) {
+          continue;
+        }
+        importer[next] = id;
+        queue.push(next);
+        if (isDefinition[next]) {
+          definitions++;
+          brought.set(id, (brought.get(id) ?? 0) + 1);
+        }
+      }
+    }
+    if (definitions <= limit) {
+      continue;
+    }
+    const [hub = start] =
+      [...brought].toSorted(([, a], [, b]) => b - a)[0] ?? [];
+    const chain = [hub];
+    while (chain[0] !== start) {
+      chain.unshift(importer[chain[0] ?? start] ?? start);
+    }
+    // The route's own file differs each time, the shared end is the cause.
+    const shown = chain
+      .slice(-5)
+      .map((id) => files[id])
+      .join("\n  imports ");
+    chains.set(shown, (chains.get(shown) ?? 0) + 1);
+  }
+  const report = [...chains]
+    .toSorted(([, a], [, b]) => b - a)
+    .slice(0, 5)
+    .map(
+      ([chain, count]) =>
+        `${count} API routes reach more than ${Math.floor(limit)} definitions through\n  ${chain}\n` +
+        "Cut the last import: move what needs it into a file that only its own route loads, " +
+        "or add the registry to next-server-registry-loader.cjs.",
+    );
+  expect(report).toEqual([]);
+}, 60_000);
+
+test("the bridge exports what each registry exports", async () => {
+  const transpiler = new Bun.Transpiler({ loader: "ts" });
+  for (const { file, exports } of Object.values(registries)) {
+    const names = transpiler.scan(await Bun.file(file).text()).exports;
+    expect(transpiler.scan(`export { ${exports} } from "x";`).exports).toEqual(
+      names,
+    );
+  }
+});

@@ -7,6 +7,10 @@ import {
 } from "next/constants.js";
 
 import { MAX_REQUEST_BODY_BYTES } from "./src/vibe/core/route/body-limit";
+import {
+  ENTRY_QUERY,
+  registries,
+} from "./src/vibe/core/route/next-server-registry-loader.cjs";
 import { proxyTimingHeader } from "./src/vibe/realtime/core/proxy-timing";
 import { restrictImageRouteTracing } from "./src/vibe/tooling/builder/repository/next-image-route-tracing";
 import { NEXT_DEV_DIR, NEXT_PROD_DIST_DIR } from "./src/vibe/working-paths";
@@ -31,7 +35,7 @@ interface WebpackRule extends WebpackLoader {
   use?: string | WebpackLoader | (string | WebpackLoader)[];
   oneOf?: WebpackRule[];
   enforce?: "pre" | "post";
-  issuerLayer?: string;
+  issuerLayer?: string | { not: string[] };
   resourceQuery?: { not: RegExp[] };
 }
 
@@ -388,16 +392,21 @@ const nextConfig: NextConfig = {
         restrictImageRouteTracing(config.plugins ?? [], nextBuildConfig);
       }
 
-      // Only the handler entry owns these lazy imports. Its runtime and layer
-      // match the App Router server entries so their modules are shared.
+      // Only these entries own the lazy imports of the registries. Runtime and
+      // layer match the App Router server entries so their modules are shared.
       const entries = config.entry;
       config.entry = async (): Promise<WebpackEntries> => ({
         ...(await entries()),
-        "vibe-route-handlers": {
-          import: `${path.join(__dirname, "src/generated/routes/handlers.ts")}?vibe-route-handlers`,
-          layer: "rsc",
-          runtime: "webpack-runtime",
-        },
+        ...Object.fromEntries(
+          Object.entries(registries).map(([name, { file }]) => [
+            name,
+            {
+              import: `${file}${ENTRY_QUERY}`,
+              layer: "rsc",
+              runtime: "webpack-runtime",
+            },
+          ]),
+        ),
       });
       config.resolve.alias = {
         ...config.resolve.alias,
@@ -408,12 +417,14 @@ const nextConfig: NextConfig = {
       };
       config.module.rules.push(
         {
-          test: /[\\/]src[\\/]generated[\\/]routes[\\/]handlers\.ts$/,
-          resourceQuery: { not: [/^\?vibe-route-handlers$/] },
+          test: /[\\/]src[\\/]generated[\\/](?:routes[\\/]handlers|endpoints[\\/]endpoint(?:-dev)?)\.ts$/,
+          resourceQuery: { not: [/^\?vibe-server-entry$/] },
+          // Widgets rendered on the server need the definitions of their layer.
+          issuerLayer: { not: ["ssr"] },
           enforce: "pre",
           loader: path.join(
             __dirname,
-            "src/vibe/core/route/next-handler-bridge-loader.cjs",
+            "src/vibe/core/route/next-server-registry-loader.cjs",
           ),
         },
         // Keep non-English server translations out of initial route chunks and
@@ -534,7 +545,7 @@ const nextConfig: NextConfig = {
         },
       );
       // Keep definition imports grouped by domain. Handler imports resolve
-      // independently from the separate Node.js server entry.
+      // independently from their own server entry.
       if (!dev) {
         config.module.rules.push({
           test: /[\\/]src[\\/]generated[\\/]endpoints[\\/]endpoint(?:-dev)?\.ts$/,
