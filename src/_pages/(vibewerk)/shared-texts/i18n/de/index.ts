@@ -559,6 +559,54 @@ export const translations = {
         "Die Eingangsrechnungen dieses Lieferanten finden Sie unter Belege.",
       mainAddressHint:
         "Diese Adresse steht auf Ihren Kundenrechnungen, wenn Sie keine eigene Rechnungsadresse hinterlegen.",
+      nextFirstSale:
+        "Der Kontakt ist angelegt. Sie können jetzt ein Angebot schreiben.",
+      emptyHint:
+        "Legen Sie Ihren ersten Kunden oder Lieferanten an. Angebote und Rechnungen greifen auf diese Kontakte zu.",
+    },
+    fields: {
+      name: {
+        required: "Tragen Sie den Namen ein.",
+        description:
+          "Tragen Sie den vollständigen Namen der Person oder Firma ein.",
+      },
+      code: {
+        description:
+          "Ihre interne Kunden- oder Lieferantennummer. Vergeben Sie jede Nummer pro Unternehmen nur einmal.",
+      },
+      vatNumber: {
+        description:
+          "Tragen Sie die EU-Umsatzsteuernummer so ein, wie sie auf den Unterlagen des Kontakts steht.",
+      },
+      taxId: {
+        description: "Die Nummer, die das Finanzamt dem Kontakt gegeben hat.",
+      },
+      country: {
+        description: "Wählen Sie das Land, in dem die Adresse liegt.",
+      },
+      isCustomer: {
+        description: "An diesen Kontakt verkaufen Sie.",
+      },
+      isVendor: {
+        description: "Bei diesem Kontakt kaufen Sie ein.",
+      },
+      vendorPaymentTermsDays: {
+        description:
+          "So viele Tage haben Sie Zeit, die Rechnungen dieses Lieferanten zu bezahlen.",
+      },
+      notes: {
+        description: "Nur für Ihr Team sichtbar.",
+      },
+    },
+    create: {
+      description:
+        "Tragen Sie den Namen ein. E-Mail, Telefon und Adresse können Sie gleich oder später ergänzen.",
+    },
+    archive: {
+      success: {
+        description:
+          "Der Kontakt steht nicht mehr zur Auswahl. Sie können ihn jederzeit wiederherstellen.",
+      },
     },
   },
   contracts: {
@@ -578,51 +626,415 @@ export const translations = {
         "Erfassen Sie Leistungen oder Zahlungsschritte, um sie im Blick zu behalten.",
       noDocumentsHint:
         "Verknüpfen Sie Ausgangs- und Eingangsrechnungen mit dem Vertrag, um den Gewinn zu sehen.",
+      noPricesHint:
+        "Tragen Sie die vereinbarten Preise unter „Vereinbarungen ändern“ ein. Die Rechnungsprüfung gleicht sie mit den Rechnungen ab.",
     },
     milestone: {
       actionHint:
         "Bekommen Sie Geld, können Sie aus einem Schritt mit Betrag eine Rechnung erstellen. Zahlen Sie Geld, verknüpfen Sie die Eingangsrechnung des Lieferanten.",
+      invoiceNext:
+        "Prüfen Sie den Entwurf unter „Rechnungen“ und verschicken Sie ihn.",
     },
     documents: {
       description:
         "Verknüpfte Rechnungen zählen zu Ihren Einnahmen und Ausgaben für diesen Vertrag. Die Beträge werden mit den vereinbarten Preisen verglichen.",
+      billHint:
+        "Eine Eingangsrechnung. Bei einem Vertrag, aus dem Sie Geld bekommen, zählt sie als direkte Kosten.",
     },
     profitability: {
       revenue: "Was Sie in Rechnung gestellt haben",
       billCost: "Rechnungen, die Sie erhalten haben",
+      description:
+        "Sehen Sie, was Sie pro Vertrag berechnet haben und was er Sie gekostet hat. Gutschriften mindern den berechneten Betrag. Zu den Kosten zählen verknüpfte Eingangsrechnungen und die erfassten Stunden des Projekts.",
+    },
+    fields: {
+      partnerHint:
+        "Wählen Sie die Person oder Firma, mit der Sie den Vertrag geschlossen haben.",
+      endDateHint:
+        "Lassen Sie das Feld frei, wenn der Vertrag unbefristet ist.",
+      noticeDaysHint:
+        "So viele Tage vor dem Vertragsende müssen Sie spätestens kündigen.",
+      currencyHint: "Ohne Auswahl gilt die Währung Ihres Unternehmens.",
+      termsHint:
+        "Halten Sie fest, was Sie vereinbart haben, etwa Leistungen oder Zahlungsfristen.",
+      taxRateHint:
+        "Lassen Sie das Feld leer, wenn der Regelsteuersatz Ihres Landes gilt.",
+    },
+    list: {
+      emptyMessage:
+        "Legen Sie Ihren ersten Vertrag an. Wir erinnern Sie rechtzeitig, bevor die Kündigungsfrist abläuft.",
+    },
+    create: {
+      description:
+        "Tragen Sie ein, mit wem Sie den Vertrag haben, was Sie zahlen oder bekommen und wie lange er läuft.",
+      next: "Öffnen Sie den Vertrag. Sobald er unterschrieben und aktiviert ist, können Sie Erinnerungen bekommen.",
+    },
+    terms: {
+      pricesHint:
+        "Diese Liste ersetzt alle vereinbarten Preise. Wenn ein Preis entfällt, entfernen Sie die Zeile.",
     },
   },
   crm: {
     opportunityList: {
       description: "Ihre Anfragen, mögliche Einnahmen und der nächste Schritt.",
+      success: {
+        description: "Ihre Anfragen sind aktuell.",
+      },
+      widget: {
+        emptyHint: "Legen Sie Ihre erste Anfrage an.",
+      },
     },
     activityList: {
       description: "Anrufe, E-Mails, Termine und Aufgaben zu Ihren Anfragen.",
+      success: {
+        description: "Ihre Aufgaben sind aktuell.",
+      },
+    },
+    inquiry: {
+      inquiryNext: "Öffnen Sie die Anfrage, um den nächsten Anruf zu planen.",
+      callNote: "Was haben Sie besprochen?",
+      nextCallHint:
+        "Lassen Sie das Feld frei, wenn kein weiterer Anruf nötig ist.",
+    },
+    fields: {
+      companyId: {
+        description: "Ihre Firma, bei der die Anfrage eingegangen ist.",
+      },
+      mine: {
+        description: "Zeigt nur, was Ihnen zugewiesen ist.",
+      },
+      contactName: {
+        description: "Mit wem Sie sprechen.",
+      },
+      phone: {
+        description: "Unter dieser Nummer erreichen Sie die Person.",
+      },
+      expectedRevenue: {
+        description:
+          "Preis ohne Umsatzsteuer, falls Sie ihn schon ungefähr kennen.",
+      },
+      expectedCloseDate: {
+        description: "Wann Sie mit der Entscheidung rechnen.",
+      },
+      assignedUserId: {
+        description:
+          "Wer übernimmt die Aufgabe? Bleibt das Feld leer, übernehmen Sie sie selbst.",
+      },
+    },
+    stageList: {
+      description:
+        "Die Spalten Ihrer Anfragen mit Reihenfolge und Abschlusswahrscheinlichkeit.",
+      success: {
+        description: "Die Phasen Ihrer Anfragen sind aktuell.",
+      },
+    },
+    opportunityCreate: {
+      success: {
+        description: "Sie erscheint jetzt in Ihrer Übersicht.",
+      },
+    },
+    opportunityGet: {
+      widget: {
+        nextQuote:
+          "Schicken Sie dem Kunden ein Angebot. Kontakt und Titel sind schon eingetragen.",
+      },
+    },
+    opportunityUpdate: {
+      description:
+        "Ändern Sie den Kontakt, den Betrag oder die Angaben zur Anfrage.",
+      success: {
+        description: "Ihre Änderungen sind gespeichert.",
+      },
+    },
+    opportunityMove: {
+      description:
+        "Verschieben Sie die Anfrage in eine andere Phase. Die Wahrscheinlichkeit der neuen Phase gilt, bis Sie einen eigenen Wert eingeben.",
+    },
+    opportunityLost: {
+      widget: {
+        consequence:
+          "Die Anfrage verschwindet aus der Liste der offenen Chancen. Sie können sie später wieder öffnen.",
+      },
+    },
+    opportunityQuote: {
+      widget: {
+        consequence:
+          "Erstellt einen Angebotsentwurf für den Kunden. Öffnen Sie das Angebot, um Positionen hinzuzufügen und es zu verschicken.",
+      },
+    },
+    activityCreate: {
+      success: {
+        description: "Die Aufgabe steht bei der Anfrage und in Ihren Aufgaben.",
+      },
+    },
+    activityUpdate: {
+      success: {
+        description: "Ihre Änderungen sind gespeichert.",
+      },
+    },
+    pipelineReport: {
+      figures: "Zahlen zu Ihren Anfragen",
+      description:
+        "Sehen Sie, wen Sie anrufen sollten und wie viel Ihnen offene Anfragen einbringen könnten.",
+      success: {
+        description: "Die Zahlen stammen aus Ihren Anfragen.",
+      },
     },
   },
   documents: {
     list: {
       description:
         "Legen Sie Ihre Dateien ab und finden Sie sie über ihren Namen oder Ordner.",
+      widget: {
+        emptyHint:
+          "Legen Sie eine Datei ab. Sie können sie mit einem Kunden oder Vorgang verknüpfen.",
+      },
+    },
+    linkCustomer: {
+      description: "Wählen Sie den Kunden, zu dem diese Datei gehört.",
+      customerMissing: "Wählen Sie einen Kunden aus diesem Unternehmen.",
+    },
+    filing: {
+      duplicateNext:
+        "Wählen Sie eine andere Datei oder gehen Sie zurück zu den Dokumenten und suchen Sie nach dem genannten Dateinamen.",
+      folderHelp:
+        "Geben Sie den Namen eines vorhandenen oder neuen Ordners ein.",
+      afterCopy:
+        "Schicken Sie die Adresse an Kollegen, die diese Datei bereits öffnen dürfen.",
+      copyError: "Versuchen Sie noch einmal, die Dateiadresse zu kopieren.",
+      keepExtension: "Lassen Sie die ursprüngliche Dateiendung stehen.",
+    },
+    fields: {
+      recordType: {
+        description: "Wählen Sie, wozu die Datei gehört.",
+      },
+    },
+    upload: {
+      description:
+        "Legen Sie eine Datei in einem Ordner ab oder verknüpfen Sie sie mit einem Kunden oder Vorgang.",
+      success: {
+        description: "Ihre Datei ist abgelegt.",
+      },
+      widget: {
+        chooseTypeHint:
+          "Legen Sie eine Datei ab. Sie können sie mit einem Kunden oder Vorgang verknüpfen.",
+      },
+    },
+    download: {
+      success: {
+        description: "Sie können die Datei ansehen oder herunterladen.",
+      },
+      widget: {
+        webOnly: "Öffnen Sie die Web-App, um diese Datei herunterzuladen.",
+      },
+    },
+    delete: {
+      description:
+        "Entfernen Sie eine Datei. Belege, die Sie aufbewahren müssen, bleiben erhalten.",
     },
   },
   expenses: {
-    enums: { reportScope: { toApprove: "Wartet auf Sie" } },
+    enums: {
+      reportScope: {
+        toApprove: "Wartet auf Sie",
+      },
+    },
     widget: {
       nothingToApprove: "Keine Abrechnung wartet auf Ihre Genehmigung.",
       nothingToPost: "Sie haben keine genehmigten Auslagen für die Bücher.",
       approvalQueue:
         "Hier sehen Sie die Auslagen, die Sie genehmigen können. Ihre eigenen finden Sie unter „{{mine}}“.",
+      unnamedApprover:
+        "Jemand mit Freigaberecht kann den Beleg prüfen. Fragen Sie in Ihrer Firma, wer die Auslagen freigibt.",
+      noApprover:
+        "Zurzeit kann niemand anderes diese Auslage genehmigen. Bitten Sie Ihr Unternehmen, einer weiteren Person das Recht zur Genehmigung zu geben.",
+      addEmployeeHint:
+        "Legen Sie einen aktiven Mitarbeiter an, bevor Sie eine Auslage erfassen.",
+      noLines: "Tragen Sie zuerst ein, wofür und wie viel Sie bezahlt haben.",
+      receiptsMissing:
+        "Hängen Sie einen Beleg an. Danach können Sie die Auslage einreichen.",
     },
     list: {
       description:
         "Belege einreichen, Auslagen freigeben und sehen, wem die Firma noch Geld schuldet.",
+    },
+    fields: {
+      employeeId: {
+        description:
+          "Wer hat das Geld ausgelegt? Lassen Sie das Feld leer, wenn Sie für sich selbst abrechnen.",
+      },
+      title: {
+        label: "Wofür haben Sie bezahlt?",
+      },
+      amount: {
+        description: "Tragen Sie den vollen Betrag ein, den Sie bezahlt haben.",
+      },
+      paidBy: {
+        description:
+          "Wählen Sie privat, wenn Sie Ihr eigenes Geld zurückbekommen sollen.",
+      },
+      postingDate: {
+        description:
+          "Wählen Sie, unter welchem Datum die Ausgabe in den Büchern steht. Ohne Auswahl gilt heute.",
+      },
+    },
+    create: {
+      description:
+        "Tragen Sie ein, was Sie bezahlt haben, und hängen Sie den Beleg an.",
+      widget: {
+        receiptRequired: "Fügen Sie ein Foto oder PDF vom Beleg hinzu.",
+        titleHelp: "Schreiben Sie kurz, wofür Sie bezahlt haben.",
+        amountHelp: "Geben Sie einen Betrag von mindestens 0,01 ein.",
+        taxHelp: "Geben Sie einen Steuersatz von 0 bis 100 % ein.",
+        receiptTooLarge: "Wählen Sie eine kleinere Datei.",
+        receiptUnreadable: "Wählen Sie ein lesbares Foto oder eine PDF-Datei.",
+        savedForTrip:
+          "Der Beleg liegt bei der Reise. Er wird zusammen mit den Pauschalen ausgezahlt, sobald Sie die Reise abrechnen.",
+        savedReady:
+          "Ihr Beleg ist dabei. Sie können die Auslage jetzt einreichen.",
+        savedNeedsAmount:
+          "Ihr Beleg ist dabei. Tragen Sie den Betrag ein, bevor Sie die Auslage einreichen.",
+        savedNeedsReceipt:
+          "Hängen Sie den Beleg an, bevor Sie die Auslage einreichen.",
+      },
+    },
+    submit: {
+      success: {
+        description: "Ihre Auslage wartet auf Genehmigung.",
+      },
+      widget: {
+        consequence:
+          "Reichen Sie die Auslage zur Prüfung ein. Wenn sie zurückkommt, können Sie sie ändern.",
+      },
+    },
+    approve: {
+      success: {
+        description:
+          "Die Auslage ist freigegeben. Jetzt können Sie sie in den Büchern erfassen. Eine Rückzahlung steht noch aus, wenn jemand privat bezahlt hat.",
+      },
+      widget: {
+        consequence:
+          "Prüfen Sie, wer bezahlt hat und wie viel Geld zurückgezahlt werden muss.",
+      },
+    },
+    refuse: {
+      widget: {
+        consequence:
+          "Der Mitarbeiter bekommt die Abrechnung mit Ihrer Begründung zurück.",
+      },
+    },
+    post: {
+      description:
+        "Tragen Sie die genehmigte Ausgabe in die Bücher ein. Privat bezahltes Geld bleibt zur Rückzahlung offen.",
+      success: {
+        description:
+          "Die Auslage steht in den Büchern. Privat bezahltes Geld können Sie jetzt als zurückgezahlt erfassen.",
+      },
+      widget: {
+        companyPaidHint:
+          "Einige Positionen hat das Unternehmen bezahlt. Wählen Sie das Karten-, Bank- oder Kassenkonto.",
+      },
+    },
+    reimburse: {
+      description:
+        "Halten Sie fest, von welchem Konto Sie das Geld zurückgezahlt haben.",
+      widget: {
+        consequence:
+          "Erfassen Sie die Rückzahlung, nachdem Sie das Geld überwiesen oder ausgezahlt haben.",
+      },
+    },
+    repayment: {
+      explain:
+        "Markieren Sie den Betrag erst, wenn Sie ihn überwiesen oder ausgezahlt haben. Das Datum wird gespeichert. Den Eintrag für die Bücher können Sie getrennt erfassen.",
+      changed:
+        "Der offene Betrag hat sich geändert. Öffnen Sie die Liste erneut und prüfen Sie den neuen Betrag.",
     },
   },
   "finance/bank": {
     ui: {
       allMatchedHint:
         "Alle importierten Umsätze dieses Bankkontos sind abgestimmt. Unter „Alle“ stehen die Zuordnungen.",
+      csvHelp:
+        "Wählen Sie einen Bankexport oder ordnen Sie die CSV-Spalten zu. Buchungsdatum und Betrag mit Vorzeichen sind Pflicht.",
+      chooseBankAccount: "Wählen Sie ein Bankkonto",
+      chooseBankAccountHint:
+        "Öffnen Sie ein Konto, um die Umsätze zu sehen, die Sie noch zuordnen müssen.",
+      chooseScope: "Wählen Sie ein Unternehmen und ein aktives Bankkonto.",
+      chooseScopeHint:
+        "Wählen Sie oben ein Unternehmen und ein Bankkonto oder verbinden Sie eine Bank, um Kontoauszüge abzurufen.",
+      chooseScopeHintImport:
+        "Hier ordnen Sie Kontoumsätze Rechnungen und Belegen zu. Wählen Sie oben das Konto und laden Sie den Kontoauszug Ihrer Bank als CSV, CAMT.053, MT940 oder PDF hoch.",
+      pickLineHint:
+        "Öffnen Sie die Bankumsätze und wählen Sie einen offenen Umsatz aus.",
+      noAccountsHint:
+        "Richten Sie zuerst Ihre Buchhaltung ein oder fügen Sie dort ein Bankkonto hinzu. Danach können Sie einen Kontoauszug importieren.",
+      noCandidatesHint: "Prüfen Sie Bankkonto, Währung und Betrag der Buchung.",
+    },
+    workList: {
+      confirmOne:
+        "Prüfen Sie den Umsatz und die vorgeschlagene Zuordnung. Wenn die Buchung schon existiert, wird sie verknüpft.",
+      confirmSummary:
+        "Jeder markierte Umsatz wird mit dem gezeigten Eintrag verknüpft. Was schon gebucht ist, wird nicht noch einmal gebucht. Entfernen Sie den Haken, wo es nicht passt. Sie können es direkt danach rückgängig machen.",
+    },
+    adjustment: {
+      followupHint:
+        "Prüfen Sie den vorläufigen Rechnungsentwurf oder lösen Sie eine bestätigte Zuordnung.",
+      settingsHint:
+        "Legen Sie fest, wann ein Bankumsatz und eine Rechnung als dieselbe Zahlung gelten.",
+      invalidSettings:
+        "Prüfen Sie Währungspaar, Grenzen und aktive Konten dieses Unternehmens.",
+      unavailable:
+        "Die Ausgleichsbuchung ist fehlgeschlagen. Prüfen Sie das Datum, die offene Buchungsperiode und die Konten.",
+      otherCurrencyHint:
+        "Nur nötig, wenn Sie Rechnungen in einer anderen Währung als der Ihres Kontos bezahlen.",
+    },
+    statement: {
+      textColumnHint:
+        "Wählen Sie die Spalte mit dem Zahler oder dem Verwendungszweck. Ohne sie lassen sich Zahlungen keiner Rechnung zuordnen.",
+      dropHint:
+        "Ziehen Sie einen Kontoauszug Ihrer Bank hierher: CSV, CAMT.053, MT940 oder PDF. Das Format wird automatisch erkannt.",
+    },
+    balances: {
+      differenceHint:
+        "Die Abweichung ist der Banksaldo abzüglich des Hauptbuchsaldos. Weicht schon der Anfangssaldo ab, prüfen Sie frühere Buchungen.",
+    },
+    check: {
+      balanceDetails:
+        "Prüfen Sie Datum und Währung im Auszug. Die Saldenprüfung braucht vollständige Buchungstage.",
+      balanceMismatch:
+        "Anfangssaldo und gebuchte Umsätze ergeben nicht den Endsaldo. Prüfen Sie, ob im Originalauszug Zeilen fehlen oder doppelt vorkommen.",
+      journalMatch:
+        "Wählen Sie eine offene Buchungszeile mit demselben Bankkonto, demselben Betrag und derselben Währung.",
+      splitTargetInvalid:
+        "Prüfen Sie, ob alle Ausgangsrechnungen, Eingangsrechnungen und Konten zum Unternehmen und zur Zahlungsrichtung passen.",
+    },
+    autoMatch: {
+      undoChanged:
+        "Einer dieser Umsätze wurde inzwischen geändert. Es wurde nichts zurückgenommen. Öffnen Sie den Umsatz und lösen Sie die Zuordnung dort.",
+      description:
+        "Diese Bankumsätze passen eindeutig zu einer Rechnung, Eingangsrechnung oder Buchung. Prüfen Sie die Liste und übernehmen Sie dann alle zusammen.",
+    },
+    split: {
+      description:
+        "Eine Zahlung für mehrere Rechnungen? Tragen Sie ein, welcher Teil wofür war.",
+      missing: {
+        target: "Wählen Sie in jeder Zeile aus, wofür das Geld war.",
+        amount: "Tragen Sie in jeder Zeile einen Betrag ein.",
+      },
+    },
+    list: {
+      description:
+        "Prüfen Sie die importierten Bankumsätze und gleichen Sie sie mit den Buchungen ab.",
+    },
+    reconcile: {
+      splitWhy:
+        "Das lässt sich nicht in einem Schritt zuordnen. Beim Aufteilen steht dieser Treffer schon drin, Sie ergänzen den Rest.",
+      noSuggestionHint:
+        "In Ihrer Buchhaltung gibt es noch keine passende Buchung. Worum ging es bei diesem Umsatz?",
+      chooseCategory:
+        "Wählen Sie, wofür die Zahlung war. Dann können Sie sie buchen.",
+      suggestedCategory:
+        "Der Zahlungstext passt zu dieser Kategorie. Sie können sie ändern.",
     },
   },
   "finance/payroll-import": {
@@ -719,12 +1131,112 @@ export const translations = {
     requestList: {
       description: "Wer frei hat, und welche Anträge auf Ihr Ja warten.",
     },
+    fields: {
+      workWeek: {
+        description:
+          "Wählen Sie die üblichen Arbeitstage. Wenn Sie alle abwählen, zählen nur einzeln eingetragene Schichten.",
+      },
+      extraWorkDays: {
+        description:
+          "Tragen Sie die Arbeitstage ein, die vom regulären Wochenplan abweichen.",
+      },
+      daysOff: {
+        description: "Tragen Sie freie Tage ein, auch arbeitsfreie Feiertage.",
+      },
+      employeeNumber: {
+        description: "Ihre interne Personalnummer. Pro Firma eindeutig.",
+      },
+      employmentType: {
+        description: "Wählen Sie, was im Vertrag steht.",
+      },
+      country: {
+        description: "Wählen Sie das Land, in dem die Person arbeitet.",
+      },
+      createDimension: {
+        description:
+          "Legt in der Buchhaltung eine passende Kostenstelle an, auf die Sie Kosten und Auslagen buchen können.",
+      },
+      allocationAmount: {
+        description:
+          "Zahl der Tage oder Stunden. Mit einem Minus korrigieren Sie einen früheren Eintrag.",
+      },
+      requestEmployee: {
+        description: "Wählen Sie die Person, die frei hat.",
+      },
+      scope: {
+        description: "Alle Anträge, Ihre eigenen oder die, die auf Sie warten.",
+      },
+    },
+    figures: {
+      ownTeamOnly: "Nur Sie und die Personen, die Sie führen.",
+    },
+    employeeCreate: {
+      description:
+        "Tragen Sie den Namen, den ersten Arbeitstag und die Wochenstunden ein.",
+    },
+    employeeUpdate: {
+      description:
+        "Hier können Sie Angaben zur Arbeit, zur Anmeldung und vertrauliche Daten ändern.",
+    },
+    departmentCreate: {
+      description:
+        "Legen Sie eine Abteilung an, auf Wunsch innerhalb einer anderen.",
+      success: {
+        description: "Sie können ihr jetzt Mitarbeiter zuordnen.",
+      },
+    },
+    typeCreate: {
+      description:
+        "Legen Sie einen Abwesenheitsgrund an, z. B. Weiterbildung oder Elternzeit.",
+    },
+    typeList: {
+      description:
+        "Welche Abwesenheiten Ihre Firma anbietet und nach welchen Regeln.",
+    },
+    requestCreate: {
+      description: "Tragen Sie ein, wann die Person frei hat und warum.",
+    },
+    balance: {
+      search: "Nach einem Namen suchen",
+    },
+    workflow: {
+      recordedMessage:
+        "Die Abwesenheit ist genehmigt. Sie müssen nichts weiter tun.",
+      employeeReady:
+        "{{name}} steht in Ihrer Mitarbeiterliste. Sie können jetzt freie Tage für die Person eintragen.",
+    },
+    widget: {
+      emptyEmployeesHint:
+        "Erfassen Sie die Personen, die für Sie arbeiten, auf Wunsch mit Zugang zur App.",
+      emptyDepartmentsHint:
+        "Legen Sie Abteilungen an, um Mitarbeiter und Kosten zu gruppieren.",
+      emptyAllocationsHint:
+        "Legen Sie fest, wie viel freie Zeit eine Person im Jahr nehmen kann.",
+      nothingToApprove: "Nichts wartet auf Ihre Genehmigung",
+    },
+    holidays: {
+      regionUnknown:
+        "Feiertage Ihres Bundeslands zählen erst, wenn es in der Firmenadresse steht.",
+      national:
+        "Bekannt sind nur landesweite Feiertage. Tragen Sie regionale als freie Tage im Arbeitsplan ein.",
+      missing:
+        "Für dieses Land gibt es keinen Feiertagskalender. Tragen Sie Feiertage als freie Tage im Arbeitsplan ein.",
+    },
+    team: {
+      description:
+        "Wählen Sie einen Tag und sehen Sie, wer da ist und wer fehlt.",
+      day: {
+        description: "Der Tag, den Sie wissen wollen. Ohne Angabe: heute.",
+      },
+    },
   },
   inventory: {
     stockList: {
       get: {
         description: "Was liegt wo, und was wird knapp.",
-        response: { warehouseName: "Lagerort" },
+        response: {
+          warehouseName: "Lagerort",
+        },
         widget: {
           defaultLowStockRule: "Mindestbestand: {{threshold}}",
           reorderPointRule: "Mindestbestand: {{threshold}}",
@@ -735,13 +1247,110 @@ export const translations = {
         },
       },
     },
+    warehouseCreate: {
+      post: {
+        code: {
+          description:
+            "Lassen Sie das Feld frei, wenn das Kürzel automatisch vergeben werden soll.",
+        },
+      },
+    },
+    warehouseList: {
+      get: {
+        widget: {
+          subtitle:
+            "Hier liegt Ihr Bestand. Öffnen Sie ein Lager für Bestand und Wert.",
+          emptyHint:
+            "Legen Sie Ihr erstes Lager an, um Ihre Bestände zu verwalten.",
+        },
+        search: {
+          empty: "Zu Ihrer Suche passen keine Lager.",
+        },
+      },
+    },
+    warehouseGet: {
+      get: {
+        widget: {
+          select: "Wählen Sie ein Lager",
+        },
+      },
+    },
+    valuation: {
+      quantityOnly:
+        "Die Menge ist gespeichert. Ohne Einkaufspreis ändert sich der Wert in Ihrer Buchhaltung nicht.",
+      booked: "Der Warenwert steht auch in Ihrer Buchhaltung",
+      notBooked:
+        "Die Menge ist gespeichert. Der Wert in Ihrer Buchhaltung ist noch offen.",
+      fields: {
+        counterAccountId: {
+          description:
+            "Lassen Sie das Feld frei, wenn Sie den Einkauf oder Verlust wie üblich in Ihrer Buchhaltung erfassen wollen.",
+        },
+      },
+    },
+    stockReceive: {
+      post: {
+        description:
+          "Tragen Sie ein, wie viel angekommen ist. Wenn Sie den Einkaufspreis kennen, können Sie ihn dazuschreiben.",
+        unitCost: {
+          description:
+            "Den Preis finden Sie auf der Rechnung Ihres Lieferanten.",
+        },
+      },
+    },
+    breakage: {
+      quantityError:
+        "Geben Sie eine Menge über 0 ein, die Sie auf Lager haben.",
+    },
+    transferCreate: {
+      post: {
+        widget: {
+          pickSource: "Wählen Sie das Quelllager, um seinen Bestand zu sehen.",
+          itemsRequired: "Geben Sie für mindestens ein Produkt eine Menge ein.",
+        },
+      },
+    },
+    transferList: {
+      get: {
+        widget: {
+          emptyHint:
+            "Legen Sie eine Umlagerung an, um Ware von einem Lager ins andere zu bringen.",
+        },
+      },
+    },
+    transferGet: {
+      get: {
+        widget: {
+          noItemsHint:
+            "Fügen Sie beim Anlegen der Umlagerung die Produkte hinzu, die Sie bewegen wollen. Ohne Positionen können Sie sie nicht versenden.",
+          select: "Wählen Sie eine Umlagerung",
+        },
+      },
+    },
   },
   "inventory/replenishment": {
     order: {
       description: "Sie bekommen einen Bestellentwurf je Lieferant und Lager.",
       consequence:
         "Es wird noch nichts verschickt. Prüfen und versenden Sie den Entwurf im Einkauf.",
-      success: { description: "Prüfen und versenden Sie sie im Einkauf." },
+      success: {
+        description: "Prüfen und versenden Sie sie im Einkauf.",
+      },
+    },
+    fields: {
+      companyId: {
+        description: "Das Unternehmen, für das Sie Ware nachbestellen.",
+      },
+    },
+    reorderRuleList: {
+      widget: {
+        empty:
+          "Noch keine Mindestbestände. Legen Sie einen an, damit das Programm weiß, wann es nachbestellen soll.",
+      },
+    },
+    reorderRuleSet: {
+      description:
+        "Legen Sie Mindestbestand und Bestellmenge für ein Produkt im Lager fest.",
     },
   },
   "payment/estimate/[estimateId]/get": {
@@ -791,6 +1400,29 @@ export const translations = {
         description:
           "Lassen Sie das Feld frei, wenn das Zahlungsziel des Auftrags gelten soll.",
       },
+      returnWarehouseId: {
+        description:
+          "Bleibt das Feld leer, geht die Ware in das Lager, aus dem sie kam.",
+      },
+      partnerId: {
+        description: "Wählen Sie den Kunden aus Ihren Kontakten.",
+      },
+      deliveryPartnerId: {
+        description:
+          "Wählen Sie eine andere Lieferadresse des Kunden. Bleibt das Feld leer, gilt die Kundenadresse.",
+      },
+      currency: {
+        description:
+          "Wählen Sie die Währung für Preise und Rechnungen. Bleibt das Feld leer, gilt die Firmenwährung.",
+      },
+      paymentTermsDays: {
+        description:
+          "Geben Sie an, in wie vielen Tagen die Rechnungen fällig sind. Bleibt das Feld leer, gilt das Zahlungsziel des Kunden.",
+      },
+      unitPrice: {
+        description:
+          "Nettopreis pro Einheit vor Rabatt. Lassen Sie das Feld nach der Artikelwahl leer, wenn der Preis aus der Preisliste des Kunden gelten soll.",
+      },
     },
     orderInvoice: {
       success: {
@@ -801,12 +1433,62 @@ export const translations = {
         downPaymentHint:
           "Geben Sie einen Prozentsatz oder einen festen Nettobetrag ein. Die Steuer kommt nach den Steuersätzen des Auftrags hinzu.",
       },
+      description:
+        "Erstellen Sie einen Rechnungsentwurf für gelieferte Mengen, eine Anzahlung oder ausgewählte Mengen. Anzahlungen werden in der Schlussrechnung verrechnet.",
     },
     orderGet: {
       widget: {
         nextInvoice:
           "Der Auftrag ist erledigt. Jetzt können Sie die Rechnung schreiben.",
         nextPayment: "Der Kunde schuldet Ihnen noch {{amount}}.",
+        nextConfirm:
+          "Bestätigen Sie den Auftrag. Danach können Sie liefern und abrechnen.",
+        nextAddLine: "Fügen Sie die erste Position hinzu.",
+        noLines:
+          "Noch keine Positionen. Fügen Sie den ersten Artikel oder die erste Leistung hinzu.",
+      },
+    },
+    orderCreate: {
+      description:
+        "Erfassen Sie, was der Kunde bestellt hat, mit Preisen, Rabatten und Umsatzsteuer. Der Auftrag bleibt ein Entwurf, bis Sie ihn bestätigen.",
+    },
+    orderList: {
+      description:
+        "Sehen Sie sich Aufträge nach Kunde, Lieferstatus und Abrechnungsstatus an.",
+    },
+    orderUpdate: {
+      description:
+        "Ändern Sie den Kunden, die Termine, die Konditionen oder die Notizen eines Auftragsentwurfs.",
+      success: {
+        description: "Ihre Änderungen sind gespeichert.",
+      },
+    },
+    orderLineAdd: {
+      description:
+        "Fügen Sie einem Auftragsentwurf einen Artikel oder eine Leistung hinzu.",
+    },
+    orderLineRemove: {
+      description: "Entfernen Sie eine Position aus einem Auftragsentwurf.",
+    },
+    orderConfirm: {
+      description:
+        "Bestätigen Sie einen Auftragsentwurf. Die Positionen sind danach gesperrt. Dann können Sie den Auftrag liefern und abrechnen.",
+      success: {
+        description: "Sie können den Auftrag jetzt liefern und abrechnen.",
+      },
+      widget: {
+        consequence:
+          "Positionen und Preise stehen danach fest. Ab dann können Sie liefern und abrechnen.",
+      },
+    },
+    orderReturn: {
+      description:
+        "Nehmen Sie gelieferte Ware zurück. Sie geht wieder ins Lager, und der Kunde bekommt eine Gutschrift oder Ersatz.",
+      widget: {
+        nothingOpen:
+          "Der Kunde hat keine Ware aus diesem Auftrag, die Sie zurücknehmen können.",
+        consequenceReplace:
+          "Die Ware geht zurück ins Lager. Im Auftrag ist sie wieder offen, damit Sie Ersatz liefern können.",
       },
     },
   },
@@ -822,6 +1504,18 @@ export const translations = {
       taxRate: {
         description:
           "Der Steuersatz in Prozent, zum Beispiel 19 für 19 %. Bleibt das Feld leer, gilt der Standardsatz Ihres Unternehmens.",
+      },
+      tags: {
+        description:
+          "Mit Schlagwörtern finden Sie ähnliche Aufgaben schneller.",
+      },
+      agent: {
+        description:
+          "Name des KI-Assistenten, der die Aufgabe ändert. Lassen Sie das Feld leer, wenn Sie selbst ändern.",
+      },
+      entryEmployee: {
+        description:
+          "Wählen Sie die Person, die gearbeitet hat. Für Ihre eigene Zeit lassen Sie „Ich selbst“ stehen.",
       },
     },
     projectList: {
@@ -863,6 +1557,44 @@ export const translations = {
     widget: {
       commentPlaceholder:
         "Schreiben Sie einen Kommentar. Mit Strg und Eingabe senden Sie ihn.",
+      minutesHelp:
+        "Geben Sie ein, wie viele Minuten Sie gearbeitet haben, zum Beispiel 45.",
+      taskAdded:
+        "„{{title}}“ angelegt. Sie können direkt die nächste Aufgabe eingeben.",
+      timeSaved:
+        "Die Zeit ist gespeichert. Sie können zur Aufgabe oder zur Liste der Zeiten wechseln.",
+      emptyProjectsHint:
+        "Legen Sie ein Projekt für einen Kunden an, um Aufgaben zu planen und Stunden zu erfassen.",
+      emptyTasksHint:
+        "Geben Sie der ersten Aufgabe einen Namen. Einen eigenen Termin können Sie in den weiteren Angaben festlegen.",
+    },
+    projectCreate: {
+      description:
+        "Geben Sie Ihrem Projekt einen Namen. Wenn Sie einen Termin haben, tragen Sie ihn gleich ein.",
+      success: {
+        description:
+          "Sie können jetzt die Aufgaben für dieses Projekt anlegen.",
+      },
+    },
+    projectUpdate: {
+      description:
+        "Ändern Sie den Kunden, die Projektleitung, Preise, geplante Stunden oder Termine.",
+    },
+    projectArchive: {
+      widget: {
+        consequence:
+          "Auf ein abgeschlossenes Projekt kann niemand mehr Stunden erfassen. Sie können es wieder öffnen, indem Sie seinen Status ändern.",
+      },
+    },
+    taskComment: {
+      description:
+        "Schreibt einen Kommentar in den Verlauf der Aufgabe. Mit einer Phase verschieben Sie die Aufgabe im selben Schritt.",
+    },
+    taskCreate: {
+      success: {
+        description:
+          "Sie können die Aufgabe öffnen oder in der Liste die nächste anlegen.",
+      },
     },
   },
   purchasing: {
@@ -873,6 +1605,91 @@ export const translations = {
         "Die Zusage des Lieferanten ist gespeichert. Tragen Sie die Lieferung ein, sobald die Ware da ist.",
       sentRecorded:
         "Sie haben die Bestellung als verschickt erfasst. Tragen Sie die Lieferung ein, sobald die Ware da ist.",
+      quantityTooHigh: "Geben Sie eine Menge von 0 bis {{maximum}} ein.",
+      quantityPrecision: "Geben Sie höchstens vier Nachkommastellen ein.",
+    },
+    bankCounterpartyNames: {
+      description:
+        "So steht dieser Lieferant auf Ihren Kontoauszügen. Ein Umsatz mit einem dieser Namen gehört zu diesem Lieferanten.",
+    },
+    defaultTaxRate: {
+      description:
+        "Die Umsatzsteuer, die der Lieferant auf seinen Rechnungen ausweist und die in Ihrer Zahlung schon steckt. Leer lassen, wenn er keine berechnet.",
+    },
+    vendorCreate: {
+      post: {
+        description: "Einen neuen Lieferanten für Ihre Firma anlegen.",
+      },
+      partnerId: {
+        nameRequired:
+          "Geben Sie den Namen des Lieferanten ein oder wählen Sie einen Kontakt.",
+      },
+    },
+    vendorList: {
+      get: {
+        widget: {
+          subtitle: "Bei wem Sie einkaufen, wie viel und wann zuletzt.",
+          emptyHint:
+            "Legen Sie an, bei wem Sie einkaufen. In Bestellungen und Eingangsrechnungen wählen Sie dann nach Namen.",
+        },
+      },
+    },
+    vendorDeactivate: {
+      post: {
+        widget: {
+          reactivateHint:
+            "Wollen Sie wieder bestellen, öffnen Sie den Lieferanten, wählen Sie „Lieferant bearbeiten“ und stellen Sie ihn auf aktiv.",
+        },
+      },
+    },
+    orderCreate: {
+      post: {
+        widget: {
+          subtitle:
+            "Bei wem Sie bestellen, was und wohin. Bis zum Versand bleibt es ein Entwurf.",
+        },
+      },
+    },
+    orderUpdate: {
+      patch: {
+        description: "Ändern Sie Daten und Positionen des Bestellentwurfs.",
+        widget: {
+          lockedMessage:
+            "Diese Bestellung ist schon versendet. Um Lieferant, Währung oder Lieferung zu ändern, stornieren Sie sie und legen Sie eine neue an.",
+        },
+      },
+    },
+    orderSend: {
+      post: {
+        widget: {
+          consequence:
+            "Bestellen Sie per E-Mail oder wie gewohnt beim Lieferanten. Sobald Sie bestellt haben, halten Sie es hier fest.",
+          noLines: "Fügen Sie vor dem Versand mindestens eine Position hinzu.",
+        },
+        success: {
+          description: "Tragen Sie die Lieferung ein, sobald die Ware da ist.",
+        },
+      },
+    },
+    orderConfirm: {
+      post: {
+        widget: {
+          consequence:
+            "Halten Sie fest, dass Ihr Lieferant zugesagt hat. Sobald die Ware da ist, können Sie die Lieferung eintragen.",
+        },
+        success: {
+          description:
+            "Die Zusage ist gespeichert. Tragen Sie die Lieferung ein, sobald die Ware da ist.",
+        },
+      },
+    },
+    orderLineRemove: {
+      post: {
+        widget: {
+          unavailable:
+            "Öffnen Sie den Bestellentwurf noch einmal und wählen Sie die Position, die weg soll.",
+        },
+      },
     },
   },
   "vibe/agent/chat/threads/[threadId]/messages": {
@@ -897,5 +1714,169 @@ export const translations = {
       "Wählen Sie Ihre Sprache und Ihr Land für Steuer und Rechnungen.",
     regionHint: "Zeigt, was in Ihrem Land gilt.",
     noResults: "Kein Land gefunden. Bitte versuchen Sie einen anderen Namen.",
+  },
+  "products/catalog/[productId]/update": {
+    patch: {
+      purchasePrice: {
+        description:
+          "Tragen Sie ein, was Sie pro Einheit ohne Umsatzsteuer zahlen. Damit schätzen wir fehlende Einkaufskosten in der Rangliste.",
+        invalid: "Geben Sie einen gültigen Einkaufspreis ab null ein.",
+      },
+      sku: {
+        description: "Ihre eigene Nummer für das Produkt",
+      },
+      categoryId: {
+        description: "Gruppiert Ihre Produkte in Listen",
+      },
+    },
+  },
+  "products/catalog/create": {
+    variants: {
+      nameError: "Geben Sie jeder Größe einen eigenen Namen.",
+      priceError: "Geben Sie einen Preis ab 0 ein.",
+      saved:
+        "{{count}} Größen sind gespeichert, jede mit ihrem eigenen Verkaufspreis. Jetzt können Sie den Bestand je Größe eintragen.",
+    },
+    opening: {
+      warehouseError:
+        "Der Anfangsbestand braucht ein aktives Lager in Ihrem Unternehmen.",
+      quantityError:
+        "Geben Sie eine Menge ab 0 mit höchstens vier Nachkommastellen ein.",
+    },
+    post: {
+      description:
+        "Fügen Sie Ihrem Katalog ein Produkt oder eine Dienstleistung hinzu.",
+      sku: {
+        description: "Ihre eigene Nummer für das Produkt",
+      },
+      type: {
+        label: "Was verkaufen Sie?",
+      },
+      currency: {
+        description: "Währung, in der Sie den Preis angeben",
+      },
+      categoryId: {
+        description: "Gruppiert Ihre Produkte in Listen",
+      },
+      success: {
+        description: "Ihr Produkt ist jetzt im Katalog.",
+      },
+    },
+  },
+  "products/catalog/list": {
+    sales: {
+      description:
+        "Sehen Sie, mit welchem Produkt Sie nach dem Einkauf am meisten verdienen.",
+    },
+    get: {
+      description:
+        "Alle Produkte in Ihrem Katalog, nach Gruppe, Typ oder Status.",
+      success: {
+        description: "Unten finden Sie die Produkte aus Ihrem Katalog.",
+      },
+      widget: {
+        emptyMessage:
+          "Hier finden Sie die Produkte und Leistungen, die Sie verkaufen. Rechnungen, Kasse und Einkauf übernehmen Preis, Einheit und Steuersatz.",
+      },
+    },
+  },
+  "payment/invoice/[invoiceId]/record-payment": {
+    post: {
+      description:
+        "Tragen Sie ein, wie viel Geld Sie für diese Rechnung bekommen haben.",
+    },
+    amount: {
+      description:
+        "Bei einer Teilzahlung geben Sie nur ein, was Sie bekommen haben.",
+    },
+    receiptKey: {
+      description:
+        "Nehmen Sie für dieselbe Zahlung denselben Schlüssel und für eine weitere Zahlung einen neuen.",
+    },
+    accountNodeId: {
+      description:
+        "Wählen Sie das Bank- oder Kassenkonto, auf dem die Zahlung eingegangen ist.",
+    },
+    widget: {
+      defaultAccount:
+        "Wenn Sie hier nichts auswählen, steht der Zahlungseingang auf „{{name}}“.",
+      notOpenMessage:
+        "Sie können nur Zahlungen zu ausgestellten, offenen Rechnungen erfassen. Stellen Sie die Rechnung zuerst aus oder öffnen Sie die richtige.",
+    },
+    overpaymentAsAdvance: {
+      description:
+        "Der Betrag über dem offenen Saldo wird als erhaltene Anzahlung gebucht. Sie können sie mit der nächsten Rechnung dieses Kunden verrechnen.",
+    },
+    paymentAmount: {
+      description:
+        "Betrag, der Ihrem Konto in der Zahlungswährung gutgeschrieben wurde.",
+    },
+  },
+  "payment/bill/[billId]/pay": {
+    post: {
+      widget: {
+        fxHint:
+          "Füllen Sie das Feld nur aus, wenn Sie in einer anderen Währung als der Rechnungswährung bezahlt haben.",
+      },
+    },
+    reference: {
+      description:
+        "Der Text der Überweisung. Er steht in der Buchung, damit Sie die Zahlung wiederfinden.",
+    },
+    paymentCurrency: {
+      description:
+        "Falls Sie in einer anderen Währung bezahlt haben, tragen Sie sie hier ein. Ohne Angabe gilt die Rechnungswährung.",
+    },
+    paymentAmount: {
+      description:
+        "Betrag, der in der Zahlungswährung von Ihrem Konto abgebucht wurde.",
+    },
+    requestKey: {
+      description:
+        "Wenn Sie die Anfrage wiederholen, verwenden Sie denselben Schlüssel. So wird nur einmal gebucht. Nehmen Sie für die nächste Buchung einen neuen Schlüssel.",
+    },
+  },
+  "payment/bill/[billId]/get": {
+    widget: {
+      creditNext:
+        "Ihre Zahlung ist erfasst. Wenn Ihnen der Lieferant eine Gutschrift geschickt hat, erfassen Sie sie hier.",
+      supplierOwedTotal:
+        "Sie schulden diesem Lieferanten insgesamt noch {{amount}}.",
+      draftNext:
+        "Ihr Entwurf ist gespeichert. Vergleichen Sie ihn mit der Rechnung und geben Sie ihn frei.",
+      existingBooking: {
+        choose:
+          "Mehrere gebuchte Bankzahlungen passen, die nächste am {{date}} ({{amount}}). Die richtige wählen Sie bei der Freigabe.",
+      },
+      lineReviewRequired:
+        "Die Summe der Positionen weicht vom erfassten Rechnungsbetrag ab. Prüfen Sie den Originalbeleg, bevor Sie die Rechnung bearbeiten oder freigeben.",
+      taxPending:
+        "Der Steuerbetrag des Lieferanten ist noch ungeklärt. Bestätigen Sie ihn anhand des Belegs, bevor Sie die Rechnung als eingegangen markieren oder buchen.",
+      bankDocumentTaxReview:
+        "Der Lieferantenbeleg wurde erst nach der Buchung verknüpft. Prüfen Sie, ob eine steuerliche oder buchhalterische Umbuchung nötig ist. Die ursprüngliche Buchung bleibt bestehen.",
+      reverseCharge: "Umsatzsteuer, die Sie selbst abführen",
+    },
+  },
+  "payment/bill/list": {
+    duplicates: {
+      chooseCompany:
+        "Wählen Sie ein Unternehmen, um seine Eingangsrechnungen zu prüfen.",
+    },
+    widget: {
+      empty: {
+        hint: "Erfassen Sie die Rechnung, sobald Sie sie vom Lieferanten bekommen.",
+      },
+    },
+  },
+  "payment/invoice/list": {
+    widget: {
+      noInvoicesHint: "Schreiben Sie Ihre erste Rechnung.",
+    },
+  },
+  "vibe/unified-ui/templates/control-panel": {
+    noRecordsHint:
+      "Entfernen Sie einen Filter oder suchen Sie nach etwas anderem.",
+    nothingInViewHint:
+      "In anderen Ansichten finden Sie vielleicht, was Sie suchen.",
   },
 } satisfies OwnScopeTexts<SharedScopes>;

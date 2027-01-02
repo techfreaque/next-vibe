@@ -26,7 +26,7 @@ export const translations: typeof enTranslations = {
       name: {
         label: "Name",
         description: "Beschreibender Name des Steuersatzes",
-        placeholder: "z.B. MwSt. 20%",
+        placeholder: "z. B. USt 20 %",
       },
       code: {
         label: "Kürzel",
@@ -242,7 +242,7 @@ export const translations: typeof enTranslations = {
       name: {
         label: "Name",
         description: "Aktualisierter Name des Steuersatzes",
-        placeholder: "z.B. MwSt. 20%",
+        placeholder: "z. B. USt 20 %",
       },
       rate: {
         label: "Satz",
@@ -509,9 +509,9 @@ export const translations: typeof enTranslations = {
       purchases: "Eingangsrechnungen",
     },
     taxType: {
-      vat: "MwSt.",
+      vat: "Umsatzsteuer",
       gst: "GST",
-      sales: "Umsatzsteuer",
+      sales: "Sales Tax (USA)",
       withholding: "Quellensteuer",
       none: "Steuerfrei / Befreit",
     },

@@ -21,7 +21,7 @@ export const translations: typeof enTranslations = {
       title: "Einkaufspreis",
       label: "Einkaufspreis pro Einheit",
       description:
-        "Trag ein, was du pro Einheit ohne Mehrwertsteuer zahlst. Damit schätzen wir fehlende Einkaufskosten in der Rangliste.",
+        "Trag ein, was du pro Einheit ohne Umsatzsteuer zahlst. Damit schätzen wir fehlende Einkaufskosten in der Rangliste.",
       invalid: "Gib einen gültigen Einkaufspreis ab null ein.",
       currencyChanged:
         "Die Währung des Produkts hat sich geändert. Öffne die Auswertung erneut und trag den Preis noch einmal ein.",
@@ -66,7 +66,7 @@ export const translations: typeof enTranslations = {
     },
     basePrice: {
       label: "Preis netto",
-      description: "Ohne MwSt., je Einheit",
+      description: "Ohne Umsatzsteuer, je Einheit",
       placeholder: "150,00",
     },
     currency: {
@@ -75,7 +75,7 @@ export const translations: typeof enTranslations = {
       placeholder: "EUR",
     },
     defaultTaxRate: {
-      label: "MwSt.",
+      label: "Umsatzsteuer",
       description:
         "Steht so auf neuen Angeboten und Rechnungen. Als Dezimalzahl: 0,19 für 19 %",
       placeholder: "0,19",

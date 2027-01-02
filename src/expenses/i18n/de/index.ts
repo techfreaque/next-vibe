@@ -90,7 +90,7 @@ export const translations: typeof enTranslations = {
       description: "Trag den vollen Betrag ein, den du bezahlt hast.",
     },
     taxRate: {
-      label: "Mehrwertsteuer in %",
+      label: "Umsatzsteuer in %",
       description:
         "Steuersatz auf dem Beleg, z. B. 19 oder 7. 0, wenn keine Steuer ausgewiesen ist.",
     },
@@ -175,8 +175,8 @@ export const translations: typeof enTranslations = {
     status: "Status",
     currency: "Währung",
     total: "Gesamt",
-    taxAmount: "Mehrwertsteuer im Betrag",
-    netAmount: "Betrag ohne Mehrwertsteuer",
+    taxAmount: "Umsatzsteuer im Betrag",
+    netAmount: "Betrag ohne Umsatzsteuer",
     reimbursableTotal: "Privat bezahlt",
     companyPaidTotal: "Vom Unternehmen bezahlt",
     firstExpenseDate: "Datum",
@@ -454,7 +454,7 @@ export const translations: typeof enTranslations = {
     colDescription: "Beschreibung",
     colAccount: "Art der Ausgabe",
     colPaidBy: "Bezahlt von",
-    colTax: "Mehrwertsteuer",
+    colTax: "Umsatzsteuer",
     colAmount: "Betrag",
     refusedTitle: "Abgelehnt",
     receiptsMissing:

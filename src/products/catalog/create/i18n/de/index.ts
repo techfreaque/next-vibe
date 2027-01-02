@@ -37,7 +37,7 @@ export const translations: typeof enTranslations = {
       "Der Anfangsbestand braucht ein aktives Lager in deinem Unternehmen.",
     quantityError:
       "Gib eine Menge ab 0 mit höchstens vier Nachkommastellen ein.",
-    priceHint: "Pro Stück, ohne Mehrwertsteuer",
+    priceHint: "Pro Stück, ohne Umsatzsteuer",
     nameExample: "z. B. Keramikbecher",
   },
   post: {
@@ -78,7 +78,7 @@ export const translations: typeof enTranslations = {
     },
     basePrice: {
       label: "Verkaufspreis",
-      description: "Preis pro Einheit, ohne Mehrwertsteuer",
+      description: "Preis pro Einheit, ohne Umsatzsteuer",
       placeholder: "150,00",
     },
     currency: {
@@ -87,7 +87,7 @@ export const translations: typeof enTranslations = {
       placeholder: "Währung wählen",
     },
     defaultTaxRate: {
-      label: "Mehrwertsteuer",
+      label: "Umsatzsteuer",
       description:
         "Steht so auf neuen Angeboten und Rechnungen. Als Dezimalzahl: 0,19 für 19 %",
       placeholder: "0,19",

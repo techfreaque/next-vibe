@@ -20,13 +20,21 @@ import type { translations as replenishment } from "@/inventory/replenishment/i1
 import type { translations as greeting } from "@/messenger/greeting/i18n/en";
 import type { translations as mailFrame } from "@/messenger/providers/email/smtp-client/i18n/en";
 import type { translations as notifications } from "@/notifications/i18n/en";
+import type { translations as billRecord } from "@/payment/bill/[billId]/get/i18n/en";
+import type { translations as billPay } from "@/payment/bill/[billId]/pay/i18n/en";
+import type { translations as billList } from "@/payment/bill/list/i18n/en";
 import type { translations as documentMail } from "@/payment/document-delivery/i18n/en";
 import type { translations as quoteRecord } from "@/payment/estimate/[estimateId]/get/i18n/en";
 import type { translations as quoteSend } from "@/payment/estimate/[estimateId]/send/i18n/en";
 import type { translations as invoiceRecord } from "@/payment/invoice/[invoiceId]/get/i18n/en";
 import type { translations as invoicePage } from "@/payment/invoice/[invoiceId]/public-view/i18n/en";
+import type { translations as recordPayment } from "@/payment/invoice/[invoiceId]/record-payment/i18n/en";
 import type { translations as invoiceMail } from "@/payment/invoice/[invoiceId]/send/i18n/en";
+import type { translations as invoiceList } from "@/payment/invoice/list/i18n/en";
 import type { translations as invoiceReminder } from "@/payment/invoice/reminders/i18n/en";
+import type { translations as productUpdate } from "@/products/catalog/[productId]/update/i18n/en";
+import type { translations as productCreate } from "@/products/catalog/create/i18n/en";
+import type { translations as productList } from "@/products/catalog/list/i18n/en";
 import type { translations as projects } from "@/projects/i18n/en";
 import type { translations as purchasing } from "@/purchasing/i18n/en";
 import type { translations as sales } from "@/sales/i18n/en";
@@ -42,6 +50,7 @@ import type { translations as createUser } from "@/users/create/i18n/en";
 import type { translations as chatMessages } from "@/vibe/agent/chat/threads/[threadId]/messages/i18n/en";
 import type { translations as localePicker } from "@/vibe/ui/locale-picker/i18n/en";
 import type { translations as formErrors } from "@/vibe/unified-ui/hooks/i18n/en";
+import type { translations as controlPanel } from "@/vibe/unified-ui/templates/control-panel/i18n/en";
 
 /** The shared texts this site may replace, by the name of their scope. */
 export interface SharedScopes {
@@ -90,4 +99,13 @@ export interface SharedScopes {
   "vibe/agent/chat/threads/[threadId]/messages": typeof chatMessages;
   "vibe/ui/locale-picker": typeof localePicker;
   "vibe/unified-ui/hooks": typeof formErrors;
+  "products/catalog/[productId]/update": typeof productUpdate;
+  "products/catalog/create": typeof productCreate;
+  "products/catalog/list": typeof productList;
+  "payment/invoice/[invoiceId]/record-payment": typeof recordPayment;
+  "payment/bill/[billId]/pay": typeof billPay;
+  "payment/bill/[billId]/get": typeof billRecord;
+  "payment/bill/list": typeof billList;
+  "payment/invoice/list": typeof invoiceList;
+  "vibe/unified-ui/templates/control-panel": typeof controlPanel;
 }

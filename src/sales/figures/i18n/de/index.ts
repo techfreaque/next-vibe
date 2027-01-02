@@ -31,7 +31,7 @@ export const translations: typeof enTranslations = {
           "Noch lässt sich kein Produkt einordnen. Trag unten die fehlenden Einkaufspreise ein.",
         description:
           "Oben steht je Währung, womit du am meisten verdient hast. Wo erfasste Kosten fehlen, rechnen wir mit deinem Einkaufspreis pro Einheit. Produkte ohne Ergebnis stehen darunter. Miete und Löhne sind nicht abgezogen.",
-        sales: "Verkäufe ohne Mehrwertsteuer",
+        sales: "Verkäufe ohne Umsatzsteuer",
         cost: "Erfasste Einkaufskosten",
         missing: "Einkaufspreis fehlt",
         amount: "Was übrig bleibt",
