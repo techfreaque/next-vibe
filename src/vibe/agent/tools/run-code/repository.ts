@@ -75,6 +75,7 @@ import {
   sandboxGap,
   sandboxGapCaller,
   sandboxGapNote,
+  scriptWebAddresses,
 } from "./script-outcome";
 import {
   idleCallEvidence,
@@ -415,7 +416,7 @@ export class RunCodeRepository {
           message: RunCodeRepository.failureMessage(
             outcome.kind,
             t,
-            Math.round(outcome.wallMs / 1000),
+            outcome,
             printedTail,
           ),
           errorType:
@@ -508,8 +509,9 @@ export class RunCodeRepository {
     if (gap !== null && result.error !== null) {
       // Python's own words ("Host is unreachable") read like an outage to retry.
       const programs = gap.kind === "process" ? programEvidence(code) : "";
-      notes.push(
-        t(`post.notes.gap.${sandboxGapNote(gap, withoutCortex, programs)}`, {
+      const note = t(
+        `post.notes.gap.${sandboxGapNote(gap, withoutCortex, programs)}`,
+        {
           tools: [
             VIDEO_TRIM_ALIAS,
             VIDEO_CONCAT_ALIAS,
@@ -517,7 +519,13 @@ export class RunCodeRepository {
             VIDEO_AUDIO_EXTRACT_ALIAS,
             AUDIO_TRIM_ALIAS,
           ].join(", "),
-        }),
+        },
+      );
+      const addresses = gap.kind === "network" ? scriptWebAddresses(code) : [];
+      notes.push(
+        addresses.length > 0
+          ? `${note} ${t("post.notes.gap.networkAddress", { address: addresses.join(", ") })}`
+          : note,
       );
       logger.error(`${LOG_TAG} The sandbox lacks what a script needed`, {
         gap: gap.kind,
@@ -605,7 +613,7 @@ export class RunCodeRepository {
   private static failureMessage(
     kind: SandboxFailureKind,
     t: RunCodeT,
-    wallSeconds?: number,
+    used?: { cpuSeconds: number; peakMemoryMb: number; wallMs: number },
     printedTail = "",
   ): ReturnType<RunCodeT> {
     // A limit stop names every limit, how to split the work and how far the
@@ -623,17 +631,21 @@ export class RunCodeRepository {
     switch (kind) {
       case "cpu-limit":
         return t("post.errors.cpuLimit", {
+          used: Math.round(used?.cpuSeconds ?? RUN_CODE_LIMITS.cpuSeconds),
           seconds: RUN_CODE_LIMITS.cpuSeconds,
           limits,
         });
       case "memory-limit":
         return t("post.errors.memoryLimit", {
+          used: Math.round(used?.peakMemoryMb ?? RUN_CODE_LIMITS.memoryMb),
           megabytes: RUN_CODE_LIMITS.memoryMb,
           limits,
         });
       case "wall-limit":
         return t("post.errors.wallLimit", {
-          seconds: wallSeconds ?? RUN_CODE_LIMITS.wallSeconds,
+          seconds: used
+            ? Math.round(used.wallMs / 1000)
+            : RUN_CODE_LIMITS.wallSeconds,
           limits,
         });
       case "output-limit":

@@ -18,6 +18,7 @@ import {
   sandboxGap,
   sandboxGapCaller,
   sandboxGapNote,
+  scriptWebAddresses,
   scriptCause,
 } from "./script-outcome";
 
@@ -206,4 +207,15 @@ describe("run_code script outcome", () => {
       dimensionedOutcomeKey(outcome, "script: free text, some-model"),
     ).toBeNull();
   });
+});
+
+it("names the web addresses a script wrote out whole, and no fragments", () => {
+  expect(
+    scriptWebAddresses(
+      'import urllib.request\nurl = "https://example.com/a?b=1"\n' +
+        "urllib.request.urlopen('https://example.com/a?b=1')\n" +
+        'urllib.request.urlopen(f"https://example.com/{page}")\n',
+    ),
+  ).toEqual(["https://example.com/a?b=1"]);
+  expect(scriptWebAddresses("print(1)")).toEqual([]);
 });

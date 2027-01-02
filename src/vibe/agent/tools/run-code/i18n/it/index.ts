@@ -5,6 +5,8 @@ export const translations: typeof enTranslations = {
     title: "Esegui Python",
     titleShort: "Python",
     description:
+      "Trasforma i tuoi dati in fogli di calcolo, documenti, PDF o grafici, e ordinali o ripuliscili con Python.",
+    aiDescription:
       "Esegue Python 3 in una sandbox sui file Cortex dell'utente. Serve a creare o convertire file (Excel .xlsx, Word .docx, PDF, CSV, JSON, grafici in PNG) e a pulire, filtrare, unire, ordinare o riassumere dati. Pronti da importare: pandas, numpy, scipy, openpyxl, xlsxwriter, python-docx (import docx), pypdf, matplotlib, lxml, pillow, cryptography, pycryptodome (import Crypto), reportlab (PDF). Niente shell, sottoprocessi o thread. Niente ffmpeg: qui non si elaborano audio e video. Non ci sono font di sistema: in Pillow usa ImageFont.load_default(size=24) e in reportlab registra matplotlib.get_data_path()/fonts/ttf/DejaVuSans.ttf per le lettere polacche, slovacche, greche o cirilliche. Niente rete e niente pip: scarica prima i dati con fetch-url (saveTo), poi leggili qui. File: il Cortex compare ai suoi percorsi abituali. Ogni file di testo sotto /documents e /memories è presente. I file archiviati (xlsx, pdf...) e i percorsi /uploads/... e /gens/... vengono caricati quando il codice li cita come stringa letterale o quando li elenchi in files (una cartella porta con sé i suoi file). Salva i risultati sotto /documents/ (ad es. /documents/exports/report.xlsx): i file nuovi o modificati lì vengono salvati nel Cortex e restituiti con un link per il download. Tutto ciò che viene scritto altrove (cartella di lavoro /work, /tmp) va perso. Crea prima una nuova cartella: os.makedirs(\"/documents/exports\", exist_ok=True). Nelle chat pubbliche e in incognito, e con la memoria disattivata, il Cortex è disattivato: passa i tuoi URL di file in files (compaiono sotto /inputs/) e scrivi i risultati in /outputs/. Ogni chiamata usa un interprete nuovo (nessuno stato tra le chiamate). Le chiamate vengono eseguite una dopo l'altra, anche se le invii insieme: riunisci in un solo script i passaggi che non richiedono di vedere un risultato precedente. Limiti per esecuzione: 120 secondi di CPU, 1,5 GB di memoria, 5 minuti, 50 file di output da massimo 50 MB ciascuno. Attese e sleep contano nei 5 minuti. Un'esecuzione fermata non salva file e restituisce solo la fine di ciò che ha stampato: dividi il lavoro che può superare un limite in più chiamate che salvano ciascuna un risultato intermedio in /documents/. stdout e stderr vengono restituiti (un output lungo viene tagliato al centro; per leggere il testo di un file usa cortex-read, che lo restituisce a pagine), un errore Python torna come error con il traceback. Link di download: mostra sempre ogni link come link markdown [nome file](url), mai tra backtick o in un blocco di codice. Il link funziona nel browser con la sessione dell'utente (cookie), con un clic o in una nuova scheda; non è pensato per strumenti fetch o altre sessioni.",
     dynamicTitle: "Python: {{path}}",
     status: {
@@ -87,6 +89,7 @@ export const translations: typeof enTranslations = {
           "La sandbox non ha rete, neanche riprovando. Scarica prima i dati con fetch-url e saveTo, poi leggi qui il file salvato.",
         networkWithoutCortex:
           "La sandbox non ha rete, neanche riprovando. Scarica prima i dati con fetch-url e saveTo, metti in files il link ottenuto e leggi il file in /inputs/.",
+        networkAddress: "Usa fetch-url per questo indirizzo: {{address}}",
       },
     },
     widget: {
@@ -143,9 +146,9 @@ export const translations: typeof enTranslations = {
       limitsLine:
         "Limiti per esecuzione: {{cpuSeconds}} secondi di CPU, {{memoryMb}} MB di memoria, {{wallSeconds}} secondi in totale (attese e sleep contano), nessuna rete. Ogni chiamata avvia un interprete nuovo: dividi il lavoro lungo in più chiamate che salvano il risultato intermedio in /documents/ e leggono quello precedente.",
       cpuLimit:
-        "Fermato dopo {{seconds}} secondi di CPU. Qui Python gira in WebAssembly, circa alla metà della velocità di un computer normale. Sostituisci i cicli Python su byte o righe con operazioni su array di numpy o pandas, oppure elabora meno dati per esecuzione. {{limits}}",
+        "Fermato: questa esecuzione ha usato {{used}} secondi di CPU e ogni esecuzione può usarne {{seconds}}. Qui Python gira in WebAssembly, circa alla metà della velocità di un computer normale. Sostituisci i cicli Python su byte o righe con operazioni su array di numpy o pandas, oppure elabora meno dati per esecuzione. {{limits}}",
       memoryLimit:
-        "Fermato a {{megabytes}} MB di memoria. Leggi solo le colonne che ti servono o dividi i dati in parti. {{limits}}",
+        "Fermato: questa esecuzione ha usato {{used}} MB di memoria e ogni esecuzione può usarne {{megabytes}}. Leggi solo le colonne che ti servono o dividi i dati in parti. {{limits}}",
       wallLimit:
         "Fermato dopo {{seconds}} secondi. Il codice è rimasto in attesa o ha impiegato troppo. {{limits}}",
       outputLimit:

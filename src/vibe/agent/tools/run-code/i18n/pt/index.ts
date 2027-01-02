@@ -5,6 +5,8 @@ export const translations: typeof enTranslations = {
     title: "Executar Python",
     titleShort: "Python",
     description:
+      "Transforme seus dados em planilhas, documentos, PDFs ou gráficos, e organize ou limpe tudo com Python.",
+    aiDescription:
       'Executa Python 3 num sandbox sobre os arquivos do Cortex do usuário. Use para criar ou converter arquivos (Excel .xlsx, Word .docx, PDF, CSV, JSON, gráficos em PNG) e para limpar, filtrar, juntar, ordenar ou resumir dados. Prontos para importar: pandas, numpy, scipy, openpyxl, xlsxwriter, python-docx (import docx), pypdf, matplotlib, lxml, pillow, cryptography, pycryptodome (import Crypto), reportlab (PDF). Sem shell, subprocessos ou threads. Sem ffmpeg: áudio e vídeo não são processados aqui. Não há fontes do sistema: no Pillow, use ImageFont.load_default(size=24) e, no reportlab, registre matplotlib.get_data_path()/fonts/ttf/DejaVuSans.ttf para letras polonesas, eslovacas, gregas ou cirílicas. Sem rede e sem pip: baixe os dados antes com fetch-url (saveTo) e depois leia aqui. Arquivos: o Cortex aparece nos caminhos de sempre. Todo arquivo de texto em /documents e /memories está lá. Arquivos armazenados (xlsx, pdf...) e caminhos /uploads/... e /gens/... são carregados quando o código os cita como literal de string ou quando você os lista em files (uma pasta traz os arquivos dela). Salve os resultados em /documents/ (ex.: /documents/exports/report.xlsx): arquivos novos ou alterados ali são salvos no Cortex e voltam com um link de download. Tudo o que for gravado em outro lugar (diretório de trabalho /work, /tmp) é descartado. Crie primeiro uma pasta nova: os.makedirs("/documents/exports", exist_ok=True). Em chats públicos e anônimos, e com a memória desligada, o Cortex fica desligado: passe as URLs dos seus arquivos em files (elas aparecem em /inputs/) e grave os resultados em /outputs/. Cada chamada usa um interpretador novo (nenhum estado entre chamadas). As chamadas rodam uma após a outra, mesmo quando enviadas juntas: reúna em um só script as etapas que não dependem de ver um resultado anterior. Limites por execução: 120 segundos de CPU, 1,5 GB de memória, 5 minutos, 50 arquivos de saída de até 50 MB cada. Esperas e sleep contam para os 5 minutos. Uma execução interrompida não salva arquivos e devolve só o final do que imprimiu: divida trabalhos que possam passar de um limite em várias chamadas que salvem cada uma um resultado intermediário em /documents/. stdout e stderr são devolvidos (saída longa é cortada no meio; para ler o texto de um arquivo, use cortex-read, que o devolve em páginas), um erro de Python volta como error com o traceback. Links de download: mostre sempre cada um como link markdown [nome do arquivo](url), nunca entre crases nem em bloco de código. O link funciona no navegador com a sessão do usuário (cookie), ao clicar ou numa nova aba; não serve para ferramentas fetch nem outras sessões.',
     dynamicTitle: "Python: {{path}}",
     status: {
@@ -87,6 +89,7 @@ export const translations: typeof enTranslations = {
           "O sandbox não tem rede, e repetir não muda isso. Baixe antes os dados com fetch-url e saveTo e leia aqui o arquivo salvo.",
         networkWithoutCortex:
           "O sandbox não tem rede, e repetir não muda isso. Baixe antes os dados com fetch-url e saveTo, passe em files o link recebido e leia o arquivo em /inputs/.",
+        networkAddress: "Use fetch-url para este endereço: {{address}}",
       },
     },
     widget: {
@@ -143,9 +146,9 @@ export const translations: typeof enTranslations = {
       limitsLine:
         "Limites por execução: {{cpuSeconds}} segundos de CPU, {{memoryMb}} MB de memória, {{wallSeconds}} segundos no total (esperas e sleep contam), sem rede. Cada chamada inicia um interpretador novo: divida trabalhos longos em várias chamadas que salvem o resultado intermediário em /documents/ e leiam o anterior.",
       cpuLimit:
-        "Interrompido após {{seconds}} segundos de CPU. Aqui o Python roda em WebAssembly, com cerca de metade da velocidade de um computador comum. Troque loops em Python sobre bytes ou linhas por operações de array com numpy ou pandas, ou processe menos dados por execução. {{limits}}",
+        "Interrompido: esta execução usou {{used}} segundos de CPU, e cada execução pode usar {{seconds}}. Aqui o Python roda em WebAssembly, com cerca de metade da velocidade de um computador comum. Troque loops em Python sobre bytes ou linhas por operações de array com numpy ou pandas, ou processe menos dados por execução. {{limits}}",
       memoryLimit:
-        "Interrompido em {{megabytes}} MB de memória. Leia só as colunas necessárias ou divida os dados em partes. {{limits}}",
+        "Interrompido: esta execução usou {{used}} MB de memória, e cada execução pode usar {{megabytes}} MB. Leia só as colunas necessárias ou divida os dados em partes. {{limits}}",
       wallLimit:
         "Interrompido após {{seconds}} segundos. O código ficou esperando ou demorou demais. {{limits}}",
       outputLimit:

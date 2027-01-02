@@ -171,6 +171,18 @@ export function sandboxGap(error: string | null): SandboxGap | null {
   };
 }
 
+/**
+ * The web addresses a script writes out as whole quoted strings, so the answer
+ * can name what to fetch. For the model that wrote them only, never for a log.
+ */
+export function scriptWebAddresses(code: string): string[] {
+  const literals = code.matchAll(/(["'])(https?:\/\/[^\s"'{}]+)\1/g);
+  return [...new Set(Array.from(literals, (match) => match[2] ?? ""))].slice(
+    0,
+    3,
+  );
+}
+
 /** The note that tells the model what to do instead. */
 export function sandboxGapNote(
   gap: SandboxGap,

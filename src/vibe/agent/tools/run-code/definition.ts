@@ -47,6 +47,7 @@ export const { POST } = createEndpoint({
   title: "post.title" as const,
   titleShort: "post.titleShort" as const,
   description: "post.description" as const,
+  aiDescription: "post.aiDescription" as const,
   dynamicTitle: ({ response }) => {
     const first = response?.outputFiles?.[0];
     if (first) {

@@ -5,6 +5,8 @@ export const translations: typeof enTranslations = {
     title: "Python चलाएँ",
     titleShort: "Python",
     description:
+      "अपने डेटा से स्प्रेडशीट, दस्तावेज़, PDF या चार्ट बनाएँ और Python से उसे छाँटें या साफ़ करें।",
+    aiDescription:
       'यूज़र की Cortex फ़ाइलों पर एक सैंडबॉक्स में Python 3 चलाता है। इससे फ़ाइलें बनाएँ या बदलें (Excel .xlsx, Word .docx, PDF, CSV, JSON, PNG में चार्ट) और डेटा को साफ़ करें, फ़िल्टर करें, जोड़ें, सॉर्ट करें या उसका सार निकालें। सीधे import के लिए तैयार: pandas, numpy, scipy, openpyxl, xlsxwriter, python-docx (import docx), pypdf, matplotlib, lxml, pillow, cryptography, pycryptodome (import Crypto), reportlab (PDF)। शेल, सबप्रोसेस और थ्रेड नहीं चलते। ffmpeg नहीं है: ऑडियो और वीडियो यहाँ प्रोसेस नहीं होते। सिस्टम फ़ॉन्ट नहीं हैं: Pillow में ImageFont.load_default(size=24) इस्तेमाल करें, और reportlab में पोलिश, स्लोवाक, ग्रीक या सिरिलिक अक्षरों के लिए matplotlib.get_data_path()/fonts/ttf/DejaVuSans.ttf रजिस्टर करें। नेटवर्क नहीं और pip नहीं: पहले fetch-url (saveTo) से डेटा डाउनलोड करें, फिर उसे यहाँ पढ़ें। फ़ाइलें: Cortex अपने सामान्य पाथ पर मिलता है। /documents और /memories के नीचे हर टेक्स्ट फ़ाइल मौजूद है। सेव की गई फ़ाइलें (xlsx, pdf...) और /uploads/... व /gens/... पाथ तब लोड होते हैं जब आपका कोड उन्हें string literal के रूप में लिखता है या आप उन्हें files में देते हैं (फ़ोल्डर देने पर उसकी सारी फ़ाइलें आती हैं)। नतीजे /documents/ के नीचे सेव करें (जैसे /documents/exports/report.xlsx): वहाँ नई या बदली हुई फ़ाइलें Cortex में सेव होती हैं और डाउनलोड लिंक के साथ लौटती हैं। कहीं और लिखा गया सब कुछ (वर्किंग डायरेक्टरी /work, /tmp) हटा दिया जाता है। नया फ़ोल्डर पहले बनाएं: os.makedirs("/documents/exports", exist_ok=True). सार्वजनिक और इनकॉग्निटो चैट में, और मेमोरी बंद होने पर, Cortex बंद रहता है: अपनी फ़ाइलों के URL files में दें (वे /inputs/ के नीचे दिखते हैं) और नतीजे /outputs/ में लिखें। हर कॉल नए interpreter में चलती है (कॉल के बीच कोई स्टेट नहीं रहती)। कॉल एक के बाद एक चलती हैं, एक साथ भेजी गई कॉल भी: जिन चरणों के लिए पिछला नतीजा देखना ज़रूरी नहीं, उन्हें एक ही स्क्रिप्ट में रखें। हर रन की सीमा: 120 CPU सेकंड, 1.5 GB मेमोरी, 5 मिनट, 50 आउटपुट फ़ाइलें, हर एक अधिकतम 50 MB। इंतज़ार और sleep भी 5 मिनट में गिने जाते हैं। रोका गया रन कोई फ़ाइल सेव नहीं करता और सिर्फ़ अपने प्रिंट किए आउटपुट का आख़िरी हिस्सा लौटाता है: जो काम किसी सीमा से आगे जा सकता है, उसे कई कॉल में बाँटें, और हर कॉल अपना बीच का नतीजा /documents/ में सेव करे। stdout और stderr वापस आते हैं (लंबा आउटपुट बीच से काटा जाता है; किसी फ़ाइल का टेक्स्ट पढ़ने के लिए cortex-read का इस्तेमाल करें, वह उसे पेज-दर-पेज देता है), Python error traceback के साथ error में लौटता है। डाउनलोड लिंक: हर लिंक हमेशा markdown लिंक [फ़ाइल नाम](url) के रूप में दिखाओ, कभी backticks या कोड ब्लॉक में नहीं। लिंक उपयोगकर्ता के साइन-इन ब्राउज़र (cookie लॉगिन) में क्लिक करने या नए टैब में खोलने पर काम करता है; यह fetch टूल या दूसरे सत्रों के लिए नहीं है।',
     dynamicTitle: "Python: {{path}}",
     status: {
@@ -87,6 +89,7 @@ export const translations: typeof enTranslations = {
           "सैंडबॉक्स में नेटवर्क नहीं है, दोबारा चलाने पर भी नहीं होगा। वेब का डेटा पहले fetch-url और saveTo से डाउनलोड करें, फिर सहेजी गई फ़ाइल यहाँ पढ़ें।",
         networkWithoutCortex:
           "सैंडबॉक्स में नेटवर्क नहीं है, दोबारा चलाने पर भी नहीं होगा। वेब का डेटा पहले fetch-url और saveTo से डाउनलोड करें, मिला हुआ लिंक files में दें और फ़ाइल /inputs/ में पढ़ें।",
+        networkAddress: "इस पते के लिए fetch-url इस्तेमाल करें: {{address}}",
       },
     },
     widget: {
@@ -140,9 +143,9 @@ export const translations: typeof enTranslations = {
       limitsLine:
         "हर रन की सीमा: {{cpuSeconds}} CPU सेकंड, {{memoryMb}} MB मेमोरी, कुल {{wallSeconds}} सेकंड (इंतज़ार और sleep भी गिने जाते हैं), कोई नेटवर्क नहीं। हर कॉल नया interpreter शुरू करती है: लंबे काम को कई कॉल में बाँटें, जो अपना बीच का नतीजा /documents/ में सेव करें और पिछला नतीजा पढ़ें।",
       cpuLimit:
-        "{{seconds}} CPU सेकंड के बाद रोका गया। यहाँ Python WebAssembly में चलता है, सामान्य मशीन से लगभग आधी गति पर। bytes या rows पर चलने वाले Python loops की जगह numpy या pandas के array operations इस्तेमाल करें, या एक रन में कम डेटा प्रोसेस करें। {{limits}}",
+        "रोका गया: इस रन ने {{used}} CPU सेकंड इस्तेमाल किए, एक रन में {{seconds}} की सीमा है। यहाँ Python WebAssembly में चलता है, सामान्य मशीन से लगभग आधी गति पर। bytes या rows पर चलने वाले Python loops की जगह numpy या pandas के array operations इस्तेमाल करें, या एक रन में कम डेटा प्रोसेस करें। {{limits}}",
       memoryLimit:
-        "{{megabytes}} MB मेमोरी पर रोका गया। सिर्फ़ ज़रूरी कॉलम पढ़ें या डेटा को हिस्सों में बाँटें। {{limits}}",
+        "रोका गया: इस रन ने {{used}} MB मेमोरी इस्तेमाल की, एक रन में {{megabytes}} MB की सीमा है। सिर्फ़ ज़रूरी कॉलम पढ़ें या डेटा को हिस्सों में बाँटें। {{limits}}",
       wallLimit:
         "{{seconds}} सेकंड के बाद रोका गया। कोड इंतज़ार करता रहा या बहुत देर तक चला। {{limits}}",
       outputLimit:

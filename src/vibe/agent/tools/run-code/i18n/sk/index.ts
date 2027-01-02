@@ -5,6 +5,8 @@ export const translations: typeof enTranslations = {
     title: "Spustiť Python",
     titleShort: "Python",
     description:
+      "Premeň svoje dáta na tabuľky, dokumenty, PDF alebo grafy a zoraď či vyčisti ich v Pythone.",
+    aiDescription:
       'Spúšťa Python 3 v sandboxe nad súbormi používateľa v Cortexe. Slúži na vytváranie a konverziu súborov (Excel .xlsx, Word .docx, PDF, CSV, JSON, grafy ako PNG) a na čistenie, filtrovanie, spájanie, triedenie a sumarizáciu dát. Pripravené na import: pandas, numpy, scipy, openpyxl, xlsxwriter, python-docx (import docx), pypdf, matplotlib, lxml, pillow, cryptography, pycryptodome (import Crypto), reportlab (PDF). Bez shellu, podprocesov a vlákien. Nie je tu ffmpeg: zvuk ani video sa tu nespracujú. Systémové písma tu nie sú: v Pillow použi ImageFont.load_default(size=24) a v reportlab zaregistruj matplotlib.get_data_path()/fonts/ttf/DejaVuSans.ttf pre slovenské, poľské, grécke písmená alebo cyriliku. Bez siete a bez pip: dáta najprv stiahni cez fetch-url (saveTo), potom ich načítaj tu. Súbory: Cortex je dostupný na svojich bežných cestách. Každý textový súbor v /documents a /memories je k dispozícii. Uložené súbory (xlsx, pdf...) a cesty /uploads/... a /gens/... sa načítajú, keď ich kód uvádza ako reťazcový literál alebo ich zadáš vo files (priečinok načíta všetky svoje súbory). Výsledky ukladaj do /documents/ (napr. /documents/exports/report.xlsx): nové alebo zmenené súbory sa tam uložia do Cortexu a vrátia sa s odkazom na stiahnutie. Všetko zapísané inde (pracovný adresár /work, /tmp) sa zahodí. Nový priečinok najprv vytvorte: os.makedirs("/documents/exports", exist_ok=True). Vo verejných a inkognito chatoch a pri vypnutej pamäti je Cortex vypnutý: zadaj vlastné URL súborov vo files (objavia sa v /inputs/) a výsledky zapisuj do /outputs/. Každé volanie beží v novom interpreteri (medzi volaniami sa nič nezachováva). Volania bežia jedno po druhom, aj tie poslané naraz: kroky, ktoré nepotrebujú vidieť skorší výsledok, daj do jedného skriptu. Limity na jedno spustenie: 120 sekúnd CPU, 1,5 GB pamäte, 5 minút, 50 výstupných súborov s veľkosťou najviac 50 MB. Čakanie aj sleep sa rátajú do 5 minút. Zastavené spustenie neuloží súbory a vráti len koniec toho, čo vypísalo: prácu, ktorá môže prekročiť limit, rozdeľ na viac volaní, z ktorých každé uloží medzivýsledok do /documents/. stdout a stderr sa vrátia (dlhý výstup sa skráti v strede; text súboru čítajte cez cortex-read, po stránkach), chyba Pythonu sa vráti ako error s tracebackom. Odkazy na stiahnutie: vždy ich uvádzaj ako markdown odkaz [názov súboru](url), nikdy v spätných apostrofoch ani v bloku kódu. Odkaz funguje v prehliadači prihláseného používateľa (cookie), po kliknutí alebo v novej karte; nie je určený pre nástroje fetch ani iné relácie.',
     dynamicTitle: "Python: {{path}}",
     status: {
@@ -87,6 +89,7 @@ export const translations: typeof enTranslations = {
           "Sandbox nemá sieť, ani na ďalší pokus. Dáta z webu najprv stiahni cez fetch-url so saveTo a potom tu prečítaj uložený súbor.",
         networkWithoutCortex:
           "Sandbox nemá sieť, ani na ďalší pokus. Dáta z webu najprv stiahni cez fetch-url so saveTo, získaný odkaz daj do files a súbor čítaj z /inputs/.",
+        networkAddress: "Túto adresu stiahni cez fetch-url: {{address}}",
       },
     },
     widget: {
@@ -143,9 +146,9 @@ export const translations: typeof enTranslations = {
       limitsLine:
         "Limity na jedno spustenie: {{cpuSeconds}} sekúnd CPU, {{memoryMb}} MB pamäte, spolu {{wallSeconds}} sekúnd (čakanie aj sleep sa rátajú), bez siete. Každé volanie spúšťa nový interpreter: rozdeľ dlhšiu prácu na viac volaní, ktoré uložia medzivýsledok do /documents/ a načítajú ten predchádzajúci.",
       cpuLimit:
-        "Zastavené po {{seconds}} sekundách CPU. Python tu beží vo WebAssembly, približne dvakrát pomalšie ako na bežnom počítači. Cykly v Pythone cez bajty alebo riadky nahraď operáciami s poľami z numpy alebo pandas, prípadne spracuj menej dát naraz. {{limits}}",
+        "Zastavené: tento beh spotreboval {{used}} sekúnd CPU a jeden beh môže spotrebovať {{seconds}}. Python tu beží vo WebAssembly, približne dvakrát pomalšie ako na bežnom počítači. Cykly v Pythone cez bajty alebo riadky nahraď operáciami s poľami z numpy alebo pandas, prípadne spracuj menej dát naraz. {{limits}}",
       memoryLimit:
-        "Zastavené pri {{megabytes}} MB pamäte. Načítaj len potrebné stĺpce alebo rozdeľ dáta na časti. {{limits}}",
+        "Zastavené: tento beh zabral {{used}} MB pamäte a jeden beh môže zabrať {{megabytes}} MB. Načítaj len potrebné stĺpce alebo rozdeľ dáta na časti. {{limits}}",
       wallLimit:
         "Zastavené po {{seconds}} sekundách. Kód čakal alebo bežal príliš dlho. {{limits}}",
       outputLimit:

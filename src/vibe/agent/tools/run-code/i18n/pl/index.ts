@@ -5,6 +5,8 @@ export const translations: typeof enTranslations = {
     title: "Uruchom Pythona",
     titleShort: "Python",
     description:
+      "Zamień swoje dane w arkusze, dokumenty, PDF-y lub wykresy, a Python je posortuje i uporządkuje.",
+    aiDescription:
       'Uruchamia Pythona 3 w piaskownicy na plikach użytkownika z Cortexu. Służy do tworzenia i konwertowania plików (Excel .xlsx, Word .docx, PDF, CSV, JSON, wykresy jako PNG) oraz do czyszczenia, filtrowania, łączenia, sortowania i podsumowywania danych. Gotowe do importu: pandas, numpy, scipy, openpyxl, xlsxwriter, python-docx (import docx), pypdf, matplotlib, lxml, pillow, cryptography, pycryptodome (import Crypto), reportlab (PDF). Bez powłoki, podprocesów i wątków. Nie ma ffmpeg: dźwięku i wideo tu nie przetworzysz. Nie ma czcionek systemowych: w Pillow użyj ImageFont.load_default(size=24), a w reportlab zarejestruj matplotlib.get_data_path()/fonts/ttf/DejaVuSans.ttf dla liter polskich, słowackich, greckich i cyrylicy. Bez sieci i bez pip: najpierw pobierz dane przez fetch-url (saveTo), potem wczytaj je tutaj. Pliki: Cortex jest dostępny pod swoimi zwykłymi ścieżkami. Każdy plik tekstowy z /documents i /memories jest na miejscu. Zapisane pliki (xlsx, pdf...) oraz ścieżki /uploads/... i /gens/... wczytują się, gdy kod podaje je jako literał tekstowy albo gdy wymienisz je w files (folder wczytuje wszystkie swoje pliki). Wyniki zapisuj w /documents/ (np. /documents/exports/report.xlsx): nowe lub zmienione pliki trafiają tam do Cortexu i wracają z linkiem do pobrania. Wszystko zapisane gdzie indziej (katalog roboczy /work, /tmp) przepada. Nowy folder najpierw utwórz: os.makedirs("/documents/exports", exist_ok=True). W czatach publicznych i incognito oraz przy wyłączonej pamięci Cortex jest wyłączony: podaj własne adresy URL plików w files (pojawią się w /inputs/) i zapisuj wyniki w /outputs/. Każde wywołanie to nowy interpreter (bez stanu między wywołaniami). Wywołania działają jedno po drugim, także te wysłane razem: kroki, które nie wymagają wglądu we wcześniejszy wynik, umieść w jednym skrypcie. Limity na jedno uruchomienie: 120 sekund CPU, 1,5 GB pamięci, 5 minut, 50 plików wyjściowych po maksymalnie 50 MB. Czekanie i sleep wliczają się do 5 minut. Zatrzymane uruchomienie nie zapisuje plików i zwraca tylko końcówkę tego, co wypisało: pracę, która może przekroczyć limit, podziel na kilka wywołań, z których każde zapisuje wynik pośredni w /documents/. stdout i stderr wracają (długi wynik jest przycinany w środku; tekst pliku czytaj przez cortex-read, strona po stronie), błąd Pythona wraca jako error z tracebackiem. Linki do pobrania: zawsze podawaj każdy jako link markdown [nazwa pliku](url), nigdy w backtickach ani w bloku kodu. Link działa w przeglądarce zalogowanego użytkownika (logowanie cookie), po kliknięciu lub w nowej karcie; nie jest przeznaczony dla narzędzi fetch ani innych sesji.',
     dynamicTitle: "Python: {{path}}",
     status: {
@@ -87,6 +89,7 @@ export const translations: typeof enTranslations = {
           "Sandbox nie ma dostępu do sieci, ponowna próba nic nie da. Najpierw pobierz dane przez fetch-url z saveTo, a potem odczytaj tutaj zapisany plik.",
         networkWithoutCortex:
           "Sandbox nie ma dostępu do sieci, ponowna próba nic nie da. Najpierw pobierz dane przez fetch-url z saveTo, podaj otrzymany link w files i odczytaj plik z /inputs/.",
+        networkAddress: "Ten adres pobierz przez fetch-url: {{address}}",
       },
     },
     widget: {
@@ -143,9 +146,9 @@ export const translations: typeof enTranslations = {
       limitsLine:
         "Limity na jedno uruchomienie: {{cpuSeconds}} sekund CPU, {{memoryMb}} MB pamięci, łącznie {{wallSeconds}} sekund (czekanie i sleep też się liczą), bez sieci. Każde wywołanie startuje nowy interpreter: podziel dłuższą pracę na kilka wywołań, które zapisują wynik pośredni w /documents/ i wczytują poprzedni.",
       cpuLimit:
-        "Zatrzymano po {{seconds}} sekundach CPU. Python działa tu w WebAssembly, mniej więcej dwa razy wolniej niż na zwykłym komputerze. Zamiast pętli w Pythonie po bajtach lub wierszach użyj operacji na tablicach z numpy albo pandas, lub przetwarzaj mniej danych na raz. {{limits}}",
+        "Zatrzymano: to uruchomienie zużyło {{used}} sekund CPU, a jedno może zużyć {{seconds}}. Python działa tu w WebAssembly, mniej więcej dwa razy wolniej niż na zwykłym komputerze. Zamiast pętli w Pythonie po bajtach lub wierszach użyj operacji na tablicach z numpy albo pandas, lub przetwarzaj mniej danych na raz. {{limits}}",
       memoryLimit:
-        "Zatrzymano przy {{megabytes}} MB pamięci. Wczytuj tylko potrzebne kolumny albo podziel dane na części. {{limits}}",
+        "Zatrzymano: to uruchomienie zajęło {{used}} MB pamięci, a jedno może zająć {{megabytes}} MB. Wczytuj tylko potrzebne kolumny albo podziel dane na części. {{limits}}",
       wallLimit:
         "Zatrzymano po {{seconds}} sekundach. Kod czekał albo działał za długo. {{limits}}",
       outputLimit:

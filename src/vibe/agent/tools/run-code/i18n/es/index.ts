@@ -5,6 +5,8 @@ export const translations: typeof enTranslations = {
     title: "Ejecutar Python",
     titleShort: "Python",
     description:
+      "Convierte tus datos en hojas de cálculo, documentos, PDF o gráficos, y ordénalos o límpialos con Python.",
+    aiDescription:
       'Ejecuta Python 3 en un sandbox sobre los archivos del Cortex del usuario. Sirve para crear o convertir archivos (Excel .xlsx, Word .docx, PDF, CSV, JSON, gráficos en PNG) y para limpiar, filtrar, combinar, ordenar o resumir datos. Listos para importar: pandas, numpy, scipy, openpyxl, xlsxwriter, python-docx (import docx), pypdf, matplotlib, lxml, pillow, cryptography, pycryptodome (import Crypto), reportlab (PDF). Sin shell, subprocesos ni hilos. Sin ffmpeg: aquí no se procesa audio ni vídeo. No hay fuentes del sistema: en Pillow usa ImageFont.load_default(size=24), y en reportlab registra matplotlib.get_data_path()/fonts/ttf/DejaVuSans.ttf para letras polacas, eslovacas, griegas o cirílicas. Sin red y sin pip: descarga primero los datos con fetch-url (saveTo) y luego léelos aquí. Archivos: el Cortex aparece en sus rutas habituales. Todos los archivos de texto de /documents y /memories están ahí. Los archivos almacenados (xlsx, pdf...) y las rutas /uploads/... y /gens/... se cargan cuando tu código los nombra como literal de cadena o los indicas en files (una carpeta trae sus archivos). Guarda los resultados en /documents/ (p. ej. /documents/exports/report.xlsx): los archivos nuevos o modificados ahí se guardan en el Cortex y vuelven con un enlace de descarga. Todo lo que se escriba en otro sitio (directorio de trabajo /work, /tmp) se descarta. Crea primero una carpeta nueva: os.makedirs("/documents/exports", exist_ok=True). En los chats públicos y de incógnito, y con la memoria desactivada, el Cortex está desactivado: pasa tus propias URL de archivos en files (aparecen en /inputs/) y escribe los resultados en /outputs/. Cada llamada usa un intérprete nuevo (sin estado entre llamadas). Las llamadas se ejecutan una tras otra, también las que envías a la vez: reúne en un solo script los pasos que no dependen de ver un resultado anterior. Límites por ejecución: 120 segundos de CPU, 1,5 GB de memoria, 5 minutos, 50 archivos de salida de hasta 50 MB cada uno. Las esperas y sleep cuentan para los 5 minutos. Una ejecución detenida no guarda archivos y solo devuelve el final de lo que imprimió: reparte el trabajo que pueda superar un límite en varias llamadas que guarden cada una un resultado intermedio en /documents/. stdout y stderr se devuelven (una salida larga se recorta por el medio; para leer el texto de un archivo usa cortex-read, que lo devuelve por páginas), un error de Python vuelve como error con el traceback. Enlaces de descarga: muestra siempre cada uno como enlace markdown [nombre del archivo](url), nunca entre comillas invertidas ni en un bloque de código. El enlace funciona en el navegador con la sesión iniciada del usuario (cookie), al hacer clic o en una pestaña nueva; no sirve para herramientas fetch ni otras sesiones.',
     dynamicTitle: "Python: {{path}}",
     status: {
@@ -87,6 +89,7 @@ export const translations: typeof enTranslations = {
           "El sandbox no tiene red y repetirlo no cambia nada. Descarga antes los datos con fetch-url y saveTo y lee aquí el archivo guardado.",
         networkWithoutCortex:
           "El sandbox no tiene red y repetirlo no cambia nada. Descarga antes los datos con fetch-url y saveTo, pasa en files el enlace que devuelve y léelo en /inputs/.",
+        networkAddress: "Usa fetch-url para esta dirección: {{address}}",
       },
     },
     widget: {
@@ -143,9 +146,9 @@ export const translations: typeof enTranslations = {
       limitsLine:
         "Límites por ejecución: {{cpuSeconds}} segundos de CPU, {{memoryMb}} MB de memoria, {{wallSeconds}} segundos en total (las esperas y sleep cuentan), sin red. Cada llamada arranca un intérprete nuevo: reparte el trabajo largo en varias llamadas que guarden su resultado intermedio en /documents/ y lean el anterior.",
       cpuLimit:
-        "Detenido tras {{seconds}} segundos de CPU. Aquí Python se ejecuta en WebAssembly, a la mitad de velocidad que en un equipo normal, aproximadamente. Sustituye los bucles de Python sobre bytes o filas por operaciones de arrays con numpy o pandas, o procesa menos datos por ejecución. {{limits}}",
+        "Detenido: esta ejecución usó {{used}} segundos de CPU y cada ejecución puede usar {{seconds}}. Aquí Python se ejecuta en WebAssembly, a la mitad de velocidad que en un equipo normal, aproximadamente. Sustituye los bucles de Python sobre bytes o filas por operaciones de arrays con numpy o pandas, o procesa menos datos por ejecución. {{limits}}",
       memoryLimit:
-        "Detenido al llegar a {{megabytes}} MB de memoria. Lee solo las columnas que necesitas o divide los datos en partes. {{limits}}",
+        "Detenido: esta ejecución usó {{used}} MB de memoria y cada ejecución puede usar {{megabytes}} MB. Lee solo las columnas que necesitas o divide los datos en partes. {{limits}}",
       wallLimit:
         "Detenido tras {{seconds}} segundos. El código se quedó esperando o tardó demasiado. {{limits}}",
       outputLimit:

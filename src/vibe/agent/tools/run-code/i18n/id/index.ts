@@ -5,6 +5,8 @@ export const translations: typeof enTranslations = {
     title: "Jalankan Python",
     titleShort: "Python",
     description:
+      "Ubah data Anda jadi spreadsheet, dokumen, PDF, atau grafik, lalu urutkan atau rapikan dengan Python.",
+    aiDescription:
       'Menjalankan Python 3 di sandbox pada file Cortex milik pengguna. Gunakan untuk membuat atau mengonversi file (Excel .xlsx, Word .docx, PDF, CSV, JSON, grafik sebagai PNG) dan untuk membersihkan, memfilter, menggabungkan, mengurutkan, atau meringkas data. Siap di-import: pandas, numpy, scipy, openpyxl, xlsxwriter, python-docx (import docx), pypdf, matplotlib, lxml, pillow, cryptography, pycryptodome (import Crypto), reportlab (PDF). Tanpa shell, subproses, atau thread. Tanpa ffmpeg: audio dan video tidak diproses di sini. Tidak ada font sistem: di Pillow gunakan ImageFont.load_default(size=24), dan di reportlab daftarkan matplotlib.get_data_path()/fonts/ttf/DejaVuSans.ttf untuk huruf Polandia, Slowakia, Yunani, atau Kiril. Tanpa jaringan dan tanpa pip: unduh data dulu dengan fetch-url (saveTo), lalu baca di sini. File: Cortex tersedia di path biasanya. Setiap file teks di /documents dan /memories sudah ada. File tersimpan (xlsx, pdf...) serta path /uploads/... dan /gens/... dimuat jika kode Anda menyebutnya sebagai string literal atau Anda mencantumkannya di files (folder ikut membawa file di dalamnya). Simpan hasil di /documents/ (misalnya /documents/exports/report.xlsx): file baru atau yang berubah di sana disimpan ke Cortex dan dikembalikan dengan tautan unduhan. Semua yang ditulis di tempat lain (direktori kerja /work, /tmp) dibuang. Buat folder baru terlebih dahulu: os.makedirs("/documents/exports", exist_ok=True). Di chat publik dan chat penyamaran, dan saat memori dimatikan, Cortex nonaktif: berikan URL file Anda sendiri di files (muncul di /inputs/) dan tulis hasil ke /outputs/. Setiap panggilan memakai interpreter baru (tidak ada state antar panggilan). Panggilan berjalan satu per satu, juga yang dikirim bersamaan: gabungkan langkah yang tidak perlu melihat hasil sebelumnya ke dalam satu skrip. Batas per run: 120 detik CPU, 1,5 GB memori, 5 menit, 50 file output masing-masing hingga 50 MB. Menunggu dan sleep ikut dihitung dalam 5 menit. Run yang dihentikan tidak menyimpan file dan hanya mengembalikan bagian akhir output-nya: bagi pekerjaan yang bisa melewati batas ke beberapa panggilan yang masing-masing menyimpan hasil antara di /documents/. stdout dan stderr dikembalikan (output panjang dipotong di bagian tengah; untuk membaca teks sebuah file, panggil cortex-read, yang memberikannya per halaman), error Python dikembalikan sebagai error beserta traceback. Tautan unduhan: selalu tampilkan setiap tautan sebagai tautan markdown [nama file](url), jangan pernah dalam backtick atau blok kode. Tautan berfungsi di browser pengguna yang sudah masuk (cookie) saat diklik atau dibuka di tab baru; tidak ditujukan untuk alat fetch atau sesi lain.',
     dynamicTitle: "Python: {{path}}",
     status: {
@@ -87,6 +89,7 @@ export const translations: typeof enTranslations = {
           "Sandbox tidak punya jaringan, diulang pun tetap gagal. Unduh dulu data web dengan fetch-url dan saveTo, lalu baca file yang tersimpan di sini.",
         networkWithoutCortex:
           "Sandbox tidak punya jaringan, diulang pun tetap gagal. Unduh dulu data web dengan fetch-url dan saveTo, masukkan tautan hasilnya ke files, lalu baca di /inputs/.",
+        networkAddress: "Gunakan fetch-url untuk alamat ini: {{address}}",
       },
     },
     widget: {
@@ -142,9 +145,9 @@ export const translations: typeof enTranslations = {
       limitsLine:
         "Batas per run: {{cpuSeconds}} detik CPU, {{memoryMb}} MB memori, total {{wallSeconds}} detik (menunggu dan sleep ikut dihitung), tanpa jaringan. Setiap panggilan memulai interpreter baru: bagi pekerjaan panjang ke beberapa panggilan yang menyimpan hasil antara di /documents/ dan membaca hasil sebelumnya.",
       cpuLimit:
-        "Dihentikan setelah {{seconds}} detik CPU. Di sini Python berjalan di WebAssembly, kira-kira setengah secepat di komputer biasa. Ganti loop Python atas byte atau baris dengan operasi array numpy atau pandas, atau proses lebih sedikit data per run. {{limits}}",
+        "Dihentikan: run ini memakai {{used}} detik CPU, sedangkan satu run boleh memakai {{seconds}}. Di sini Python berjalan di WebAssembly, kira-kira setengah secepat di komputer biasa. Ganti loop Python atas byte atau baris dengan operasi array numpy atau pandas, atau proses lebih sedikit data per run. {{limits}}",
       memoryLimit:
-        "Dihentikan di {{megabytes}} MB memori. Baca hanya kolom yang diperlukan atau bagi data menjadi beberapa bagian. {{limits}}",
+        "Dihentikan: run ini memakai {{used}} MB memori, sedangkan satu run boleh memakai {{megabytes}} MB. Baca hanya kolom yang diperlukan atau bagi data menjadi beberapa bagian. {{limits}}",
       wallLimit:
         "Dihentikan setelah {{seconds}} detik. Kode menunggu atau berjalan terlalu lama. {{limits}}",
       outputLimit:

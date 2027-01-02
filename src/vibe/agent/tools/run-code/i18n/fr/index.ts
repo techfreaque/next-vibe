@@ -5,6 +5,8 @@ export const translations: typeof enTranslations = {
     title: "Exécuter du Python",
     titleShort: "Python",
     description:
+      "Transformez vos données en tableaux, documents, PDF ou graphiques, et triez-les ou nettoyez-les avec Python.",
+    aiDescription:
       "Exécute Python 3 dans un bac à sable sur les fichiers Cortex de l'utilisateur. Sert à créer ou convertir des fichiers (Excel .xlsx, Word .docx, PDF, CSV, JSON, graphiques en PNG) et à nettoyer, filtrer, fusionner, trier ou résumer des données. Prêts à importer : pandas, numpy, scipy, openpyxl, xlsxwriter, python-docx (import docx), pypdf, matplotlib, lxml, pillow, cryptography, pycryptodome (import Crypto), reportlab (PDF). Pas de shell, de sous-processus ni de threads. Pas de ffmpeg : ni audio ni vidéo ne sont traités ici. Aucune police système : avec Pillow, utilisez ImageFont.load_default(size=24) ; dans reportlab, enregistrez matplotlib.get_data_path()/fonts/ttf/DejaVuSans.ttf pour les lettres polonaises, slovaques, grecques ou cyrilliques. Pas de réseau ni de pip : téléchargez d'abord les données avec fetch-url (saveTo), puis lisez-les ici. Fichiers : le Cortex apparaît à ses chemins habituels. Chaque fichier texte sous /documents et /memories est présent. Les fichiers stockés (xlsx, pdf...) et les chemins /uploads/... et /gens/... sont chargés quand votre code les cite comme littéral de chaîne ou que vous les listez dans files (un dossier apporte ses fichiers). Enregistrez les résultats sous /documents/ (par ex. /documents/exports/report.xlsx) : les fichiers nouveaux ou modifiés y sont enregistrés dans le Cortex et renvoyés avec un lien de téléchargement. Tout ce qui est écrit ailleurs (répertoire de travail /work, /tmp) est supprimé. Créez d'abord un nouveau dossier : os.makedirs(\"/documents/exports\", exist_ok=True). Dans les chats publics et incognito, et quand la mémoire est désactivée, le Cortex est désactivé : passez vos propres URL de fichiers dans files (elles apparaissent sous /inputs/) et écrivez les résultats dans /outputs/. Chaque appel démarre un interpréteur neuf (aucun état entre les appels). Les appels s'exécutent l'un après l'autre, même envoyés ensemble : regroupez dans un seul script les étapes qui ne demandent pas de voir un résultat précédent. Limites par exécution : 120 secondes CPU, 1,5 Go de mémoire, 5 minutes, 50 fichiers de sortie de 50 Mo maximum chacun. Les attentes et sleep comptent dans les 5 minutes. Une exécution arrêtée n'enregistre aucun fichier et ne renvoie que la fin de son affichage : découpez un traitement qui risque de dépasser une limite en plusieurs appels qui enregistrent chacun un résultat intermédiaire sous /documents/. stdout et stderr sont renvoyés (une sortie longue est coupée au milieu ; pour lire le texte d'un fichier, appelez cortex-read, qui le renvoie page par page), une erreur Python revient dans error avec la trace (traceback). Liens de téléchargement : présente toujours chaque lien comme un lien markdown [nom du fichier](url), jamais entre accents graves ni dans un bloc de code. Le lien fonctionne dans le navigateur connecté de l'utilisateur (cookie), au clic ou dans un nouvel onglet ; il n'est pas prévu pour les outils fetch ni d'autres sessions.",
     dynamicTitle: "Python : {{path}}",
     status: {
@@ -87,6 +89,7 @@ export const translations: typeof enTranslations = {
           "Le bac à sable n'a pas de réseau, réessayer n'y change rien. Téléchargez d'abord les données avec fetch-url et saveTo, puis lisez ici le fichier enregistré.",
         networkWithoutCortex:
           "Le bac à sable n'a pas de réseau, réessayer n'y change rien. Téléchargez d'abord les données avec fetch-url et saveTo, mettez le lien obtenu dans files et lisez le fichier sous /inputs/.",
+        networkAddress: "Utilisez fetch-url pour cette adresse : {{address}}",
       },
     },
     widget: {
@@ -143,9 +146,9 @@ export const translations: typeof enTranslations = {
       limitsLine:
         "Limites par exécution : {{cpuSeconds}} secondes CPU, {{memoryMb}} Mo de mémoire, {{wallSeconds}} secondes au total (attente et sleep comprises), pas de réseau. Chaque appel démarre un interpréteur neuf : découpez un long traitement en plusieurs appels qui enregistrent leur résultat intermédiaire sous /documents/ et relisent le précédent.",
       cpuLimit:
-        "Arrêté après {{seconds}} secondes CPU. Ici, Python s'exécute en WebAssembly, environ deux fois moins vite que sur une machine ordinaire. Remplacez les boucles Python sur des octets ou des lignes par des opérations sur tableaux avec numpy ou pandas, ou traitez moins de données par exécution. {{limits}}",
+        "Arrêté : cette exécution a utilisé {{used}} secondes CPU, et une exécution a droit à {{seconds}}. Ici, Python s'exécute en WebAssembly, environ deux fois moins vite que sur une machine ordinaire. Remplacez les boucles Python sur des octets ou des lignes par des opérations sur tableaux avec numpy ou pandas, ou traitez moins de données par exécution. {{limits}}",
       memoryLimit:
-        "Arrêté à {{megabytes}} Mo de mémoire. Ne lisez que les colonnes utiles ou découpez les données en plusieurs parties. {{limits}}",
+        "Arrêté : cette exécution a utilisé {{used}} Mo de mémoire, et une exécution a droit à {{megabytes}} Mo. Ne lisez que les colonnes utiles ou découpez les données en plusieurs parties. {{limits}}",
       wallLimit:
         "Arrêté après {{seconds}} secondes. Le code a attendu ou a tourné trop longtemps. {{limits}}",
       outputLimit:
