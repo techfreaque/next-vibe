@@ -204,4 +204,15 @@ describe("clientOccurrenceEvidence", () => {
     expect(clientOccurrenceEvidence([upload], refusal)).toEqual(refusal);
     expect(clientOccurrenceEvidence([upload, refusal])).toBeNull();
   });
+
+  it("names the report's own request, so a POST delivered twice shows (OFwxBfZl5s88rvMl)", () => {
+    const reportId = "00000000-0000-4000-8000-000000000005";
+    const badge = [{ resource: "/images/badges/a.svg", durationMs: 3852 }];
+    expect(clientOccurrenceEvidence(badge, null, reportId)).toEqual({
+      ...badge[0],
+      reportRequestId: reportId,
+    });
+    expect(clientOccurrenceEvidence(badge, null, "not an id")).toEqual(badge[0]);
+    expect(clientOccurrenceEvidence([], null, reportId)).toBeNull();
+  });
 });

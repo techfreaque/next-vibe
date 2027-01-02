@@ -188,6 +188,7 @@ function correlationId(value: LoggerMetadata): string | null {
 export function clientOccurrenceEvidence(
   metadata: readonly LoggerMetadata[],
   requestReceipt?: Readonly<Record<string, LoggerMetadata>> | null,
+  reportRequestId?: string | null,
 ): Record<string, string | number | boolean> | null {
   const evidence: Record<string, string | number | boolean> = {};
   for (const key of EVIDENCE_KEYS) {
@@ -320,5 +321,14 @@ export function clientOccurrenceEvidence(
       evidence["pendingHandshakeIngressRequestId"] = ingressId;
     }
   }
-  return Object.keys(evidence).length > 0 ? evidence : null;
+  if (Object.keys(evidence).length === 0) {
+    return null;
+  }
+  // The report's own request: two entries with one id are one POST delivered
+  // twice, two ids are two POSTs of the page.
+  const reportId = correlationId(reportRequestId);
+  if (reportId) {
+    evidence["reportRequestId"] = reportId;
+  }
+  return evidence;
 }

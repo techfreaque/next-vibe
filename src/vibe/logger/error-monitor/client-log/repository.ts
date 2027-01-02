@@ -36,6 +36,7 @@ import {
 import { parseReceivedScripts } from "../../received-scripts";
 import { securityClientIp } from "../../security-event";
 import type { EndpointLogger } from "../../types";
+import { REQUEST_ID_HEADER_NAME } from "../../with-log-context";
 import { recordOperationalOutcome } from "../operational-outcome-counter";
 import { classifyAutomatedClient } from "./automated-client";
 import { CLIENT_LOG_OCCURRENCES_KEY } from "./constants";
@@ -324,7 +325,11 @@ export class ClientLogRepository {
         : []),
     ];
 
-    const occurrence = clientOccurrenceEvidence(metadata, requestReceipt);
+    const occurrence = clientOccurrenceEvidence(
+      metadata,
+      requestReceipt,
+      request?.headers.get(REQUEST_ID_HEADER_NAME),
+    );
     const persisted = occurrence
       ? [...metadata, { [OCCURRENCE_EVIDENCE_LOG_KEY]: occurrence }]
       : metadata;
