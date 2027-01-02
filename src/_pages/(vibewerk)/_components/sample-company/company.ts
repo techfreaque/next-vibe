@@ -30,6 +30,8 @@ export interface SampleCompany {
   isDone: (job: SampleJob) => boolean;
   /** Says that a job is done, each time somebody does it. */
   finish: (job: SampleJob) => void;
+  /** The visitor took it back, so it waits again. */
+  reopen: (job: SampleJob) => void;
   onFinish: (listener: (job: SampleJob) => void) => () => void;
 }
 
@@ -89,6 +91,7 @@ export function createSampleCompany(
         listener(job);
       }
     },
+    reopen: (job) => done.delete(job),
     onFinish: (listener) => {
       listeners.add(listener);
       return () => listeners.delete(listener);

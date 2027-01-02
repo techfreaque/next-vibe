@@ -1,7 +1,5 @@
 import { afterAll, beforeAll, expect, mock, test } from "bun:test";
 import type { CreateApiEndpointAny } from "next-vibe/core/definition/endpoint-base";
-import type { ResponseType } from "next-vibe/core/route/response.schema";
-import { createEndpointLogger } from "next-vibe/logger/server";
 
 import candidates from "@/finance/bank/candidates/definition";
 import followup from "@/finance/bank/followup/definition";
@@ -57,11 +55,11 @@ import {
 } from "../samples/app-samples";
 import { SCREENS } from "../app-facts";
 import { FIELDS } from "../fields";
+import { ask } from "./ask.test-helper";
 import { createSampleCompany, type SampleCompany } from "./company";
 import { COMPANY_JOBS } from "./jobs";
 import { SCREEN_ENDPOINTS } from "./screens";
 
-const logger = createEndpointLogger(false, "de-DE");
 const originalFetch = globalThis.fetch;
 const sent = mock(() => Promise.reject(new Error("asked the server")));
 
@@ -74,31 +72,6 @@ afterAll(() => {
   globalThis.fetch = originalFetch;
   expect(sent).not.toHaveBeenCalled();
 });
-
-/** One call of the app, the way its screens make it. */
-async function ask<T extends CreateApiEndpointAny>(
-  company: SampleCompany,
-  endpoint: T,
-  data: T["types"]["RequestOutput"],
-  urlPathParams?: T["types"]["UrlVariablesOutput"],
-): Promise<T["types"]["ResponseOutput"]> {
-  const { callApi } =
-    await import("next-vibe/unified-ui/hooks/call-api");
-  const response: ResponseType<T["types"]["ResponseOutput"]> = await callApi(
-    endpoint,
-    logger,
-    company.user,
-    company.locale,
-    data,
-    urlPathParams,
-  );
-  if (!response.success) {
-    expect.unreachable(response.message);
-  }
-  // What a screen gets has to be what the server could have sent.
-  expect(endpoint.responseSchema.safeParse(response.data).error).toBeUndefined();
-  return response.data;
-}
 
 test.each(FIELDS)("%s: the money of a customer pays its invoice, and undoing opens it again", async (field) => {
   const company = createSampleCompany(field, "de-DE");

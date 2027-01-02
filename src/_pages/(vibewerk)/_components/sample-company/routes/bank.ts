@@ -7,6 +7,7 @@ import { scopedTranslation } from "@/finance/bank/i18n";
 import list, { type BankListResponse } from "@/finance/bank/list/definition";
 import split from "@/finance/bank/split/definition";
 
+import { REST_LINE_ID } from "../../samples/app-samples";
 import { invoicesFor } from "../../samples/settled";
 import type { SampleCompany } from "../company";
 import { found, pageOf, sampleAnswer } from "./answer";
@@ -209,8 +210,19 @@ export const bankAnswers = [
     for (const { targetType, targetId, amount } of data.allocations) {
       if (targetType === "invoice") {
         settleInvoice(company, targetId, Number(amount), line.bookedDate);
-        company.finish("payment");
       }
+    }
+    // Money of somebody else, or on the invoice of somebody else, is another job.
+    if (
+      line.id === REST_LINE_ID &&
+      data.allocations.some(({ targetId }) =>
+        invoices.invoices.some(
+          ({ id, customerName }) =>
+            id === targetId && customerName === line.counterparty,
+        ),
+      )
+    ) {
+      company.finish("payment");
     }
     return {
       selectedAccountId: line.accountId ?? "",
@@ -225,6 +237,9 @@ export const bankAnswers = [
       return undefined;
     }
     linksOf(company).delete(data.lineId);
+    if (data.lineId === REST_LINE_ID) {
+      company.reopen("payment");
+    }
     changeLine(company, data.lineId, {
       isMatched: false,
       matchKind: undefined,

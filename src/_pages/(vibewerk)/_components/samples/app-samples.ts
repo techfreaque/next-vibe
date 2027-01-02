@@ -111,6 +111,13 @@ export const PROJECTS = {
   greens: id(7109),
 } as const;
 
+/** The transfer without a number, for the rest of the invoice of the guest house. */
+export const REST_LINE_ID = id(3999);
+/** The order that is delivered and not billed yet. */
+export const DELIVERED_ORDER_ID = id(218);
+/** The holiday somebody has to decide on. */
+export const HOLIDAY_REQUEST_ID = id(1900);
+
 /** What is bought and sold, by its key in the books. */
 export const GOODS: Record<Good, string> = {
   wallbox: id(1410),
@@ -396,7 +403,7 @@ function bank(own: Business): AppSamples["bank"] {
     lines: rows.map(
       ([bookedDate, amount, counterparty, description, isOpen], index) => ({
         accountId,
-        id: id(3100 + index),
+        id: isOpen ? REST_LINE_ID : id(3100 + index),
         transactionId: `sample-${index}`,
         bookedDate,
         accountName,

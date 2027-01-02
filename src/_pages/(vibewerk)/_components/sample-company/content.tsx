@@ -34,6 +34,7 @@ import { APP_FACTS } from "../app-facts";
 import { ReminderSample } from "../sample-chat";
 import { scopedTranslation as samplesTranslation } from "../samples/i18n";
 import { createSampleCompany, type SampleCompany } from "./company";
+import type { SampleJob } from "./jobs";
 import { openCompany } from "./open-companies";
 import { answeredEndpoints, isAnswered, isToLookAt } from "./routes";
 import { SCREEN_ENDPOINTS, type ScreenEndpoint } from "./screens";
@@ -99,16 +100,26 @@ export default function SampleStageContent({
     [logger],
   );
 
+  const ownJob = "job" in start ? start.job : undefined;
   useEffect((): (() => void) => {
     let timer: ReturnType<typeof setTimeout> | undefined;
-    const release = company.onFinish((job) => {
+    const tell = (job: SampleJob): void => {
       timer = setTimeout(() => onDone?.(job), SEEN_MS);
+    };
+    const release = company.onFinish((job) => {
+      if (!ownJob || job === ownJob) {
+        tell(job);
+      }
     });
+    // Somebody may have done it in the app itself before they took the note.
+    if (ownJob && company.isDone(ownJob)) {
+      tell(ownJob);
+    }
     return () => {
       release();
       clearTimeout(timer);
     };
-  }, [company, onDone]);
+  }, [company, onDone, ownJob]);
 
   // What turns on the full lists of the program, with search and filters.
   const frame = useMemo(() => {
@@ -224,7 +235,7 @@ function StartScreen({
   const trail = useTrail(navigation, list, locale);
   const openRecord = "job" in start ? JOB_STARTS[start.job]?.open : undefined;
   const open = useCallback(
-    (stack: UseNavigationStackReturn): void => openRecord?.(company, stack),
+    (stack: UseNavigationStackReturn): void => openRecord?.(stack, company),
     [company, openRecord],
   );
   const [opened, setOpened] = useState(!openRecord);
