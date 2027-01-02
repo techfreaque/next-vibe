@@ -125,8 +125,8 @@ export const projectAnswers = [
   }),
 
   // The sample company added no fields of its own.
-  sampleAnswer(ownFields.GET, (_, { data }) => ({
-    record: data,
+  sampleAnswer(ownFields.GET, ({ companyId }, { data }) => ({
+    record: { ...data, companyId },
     canEdit: false,
     canManage: false,
     fields: [],

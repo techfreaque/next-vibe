@@ -45,7 +45,7 @@ export const translations = {
   },
   mails: {
     company: "office@whitfield.example",
-    huber: "office@harbourhouse.example",
+    huber: "office@harbour.example",
     lindner: "workshop@lindley.example",
     sommer: "hello@sunrise.example",
     vogel: "practice@marsh.example",
