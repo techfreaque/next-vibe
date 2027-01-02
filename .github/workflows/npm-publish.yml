@@ -137,14 +137,14 @@ jobs:
 
     permissions:
       contents: read
-      id-token: write # npm provenance, and the login of the MCP registry
+      id-token: write # the login at npm and at the MCP registry
 
     steps:
-      - name: Set up Node.js (npm publish with provenance)
+      # npm signs in through GitHub (trusted publishing): needs npm 11.5.1, so Node 24, and no token.
+      - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: 22
-          registry-url: https://registry.npmjs.org/
+          node-version: 24
 
       - name: Skip when this version is already on npm
         id: published
@@ -171,8 +171,6 @@ jobs:
         # "./" matters: without it npm parses npm-package/<file>.tgz as a
         # GitHub shorthand (git repo) spec instead of a local tarball.
         run: npm publish ./npm-package/*.tgz --access public --provenance
-        env:
-          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
 
       # Also when npm has the version already: a rerun after a failure here ends the release.
       - name: Publish to the MCP registry
