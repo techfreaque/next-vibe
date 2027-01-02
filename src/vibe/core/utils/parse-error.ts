@@ -1,5 +1,8 @@
 import type { TranslatedKeyType } from "../i18n/core/scoped-translation";
-import type { ErrorResponseType } from "../route/response.schema";
+import {
+  type ErrorResponseType,
+  ErrorResponseTypes,
+} from "../route/response.schema";
 
 /**
  * Custom error class that preserves the error type alongside the message.
@@ -52,6 +55,30 @@ export function isErrorResponseType(
 export function isBrowserNetworkLossMessage(message: string): boolean {
   return /load failed|failed to fetch|networkerror|network connection was lost/i.test(
     message,
+  );
+}
+
+/**
+ * The same question for a failed endpoint call. callApi's `message` is the
+ * translated text for the person ("Your connection dropped"), so the browser's
+ * own words are in `cause`. A refusal the server answered for credits whose
+ * body got lost is no network failure: its status decided the outcome.
+ */
+export function isBrowserNetworkLossFailure({
+  message,
+  cause,
+  errorType,
+}: {
+  message: string;
+  cause?: { message: string };
+  errorType: { errorCode: number };
+}): boolean {
+  if (errorType.errorCode === ErrorResponseTypes.PAYMENT_REQUIRED.errorCode) {
+    return false;
+  }
+  return (
+    isBrowserNetworkLossMessage(message) ||
+    (cause !== undefined && isBrowserNetworkLossMessage(cause.message))
   );
 }
 

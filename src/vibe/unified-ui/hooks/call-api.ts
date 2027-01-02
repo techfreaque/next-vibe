@@ -2173,6 +2173,7 @@ function reportApiFailure(
             // The browser could not read the user's picked file, so it could
             // not send it: the caller told the user to select it again.
             logger.info(OperationalOutcome.CHAT_ATTACHMENT_FILE_GONE, settled);
+            onTransportFailureReported?.(diag.requestId);
             return;
           }
           if (settlement.settledBy === "left-to-next-page") {
@@ -2180,6 +2181,7 @@ function reportApiFailure(
               OperationalOutcome.HTTP_WRITE_LEFT_TO_NEXT_PAGE,
               settled,
             );
+            onTransportFailureReported?.(diag.requestId);
             return;
           }
           if (

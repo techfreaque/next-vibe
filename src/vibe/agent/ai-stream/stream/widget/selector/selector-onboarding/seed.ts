@@ -2,7 +2,7 @@
 
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import {
-  isBrowserNetworkLossMessage,
+  isBrowserNetworkLossFailure,
   parseError,
 } from "next-vibe/core/utils/parse-error";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
@@ -131,11 +131,7 @@ function isRetryableFavoriteFailure(failure: {
   cause?: { message: string };
 }): boolean {
   return (
-    isBrowserNetworkLossMessage(failure.message) ||
-    // callApi shows apiUtils.errors.connectionLost and keeps the browser's
-    // own message ("Failed to fetch") as the cause.
-    (failure.cause !== undefined &&
-      isBrowserNetworkLossMessage(failure.cause.message)) ||
+    isBrowserNetworkLossFailure(failure) ||
     failure.errorType.errorKey === "errorTypes.http_error" ||
     failure.errorType.errorCode >= 500
   );

@@ -306,6 +306,59 @@ describe("request id propagation", () => {
     );
   });
 
+  it("tells the caller that a send lost with its closing page is already counted", async () => {
+    // Prod FSXtwp72UB1zSOoB: the send hook logged the same loss again.
+    const { callApi } = await import("./call-api");
+    const { armLostWriteHold, settleLostWrite } =
+      await import("./lost-write-report");
+    const rows: LogRow[] = [];
+    const reportedIds: string[] = [];
+    const previousBrowser = platform.isBrowser;
+    const currentPath = spyOn(location, "getCurrentPathname").mockReturnValue(
+      "/en-US/threads/incognito/new",
+    );
+    const currentOrigin = spyOn(location, "getCurrentOrigin").mockReturnValue(
+      new URL(coreClientEnv.NEXT_PUBLIC_APP_URL).origin,
+    );
+    platform.isBrowser = true;
+    fetchFailures = 1;
+    const { signal } = new AbortController();
+    armLostWriteHold(signal);
+    try {
+      await callApi<CreateApiEndpointAny>(
+        aiStreamDefinition.POST,
+        recordingLogger(rows),
+        {
+          isPublic: true,
+          leadId: "00000000-0000-4000-8000-000000000004",
+          roles: [],
+        },
+        "en-GLOBAL",
+        {},
+        undefined,
+        undefined,
+        {
+          signal,
+          onTransportFailureReported: (id) => {
+            reportedIds.push(id);
+          },
+        },
+      );
+      expect(reportedIds).toEqual([]);
+      settleLostWrite(signal, {
+        recovered: false,
+        settledBy: "left-to-next-page",
+      });
+      expect(reportedIds).toHaveLength(1);
+      expect(rows.filter((row) => row.level === "error")).toEqual([]);
+    } finally {
+      platform.isBrowser = previousBrowser;
+      currentPath.mockRestore();
+      currentOrigin.mockRestore();
+      fetchFailures = 0;
+    }
+  });
+
   it("leaves a browser chat start POST at its original URL on an HTTP redirect", async () => {
     const { callApi } = await import("./call-api");
     const previousBrowser = platform.isBrowser;

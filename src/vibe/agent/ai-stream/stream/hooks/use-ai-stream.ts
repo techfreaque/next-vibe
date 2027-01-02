@@ -18,6 +18,7 @@ import {
   type ResponseType,
 } from "next-vibe/core/route/response.schema";
 import {
+  isBrowserNetworkLossFailure,
   isBrowserNetworkLossMessage,
   parseError,
 } from "next-vibe/core/utils/parse-error";
@@ -1372,7 +1373,7 @@ export function useAIStream(): UseAIStreamReturn {
         // user's network (a server outage looks the same) - warn. Anything
         // else (timeout, malformed response, server rejection) stays an error.
         const isBrowserNetworkLoss =
-          giveUp.signal.aborted || isBrowserNetworkLossMessage(failMessage);
+          giveUp.signal.aborted || isBrowserNetworkLossFailure(result);
         if (
           errorType.errorKey ===
           ErrorResponseTypes.PUBLIC_RULES_CONSENT_REQUIRED.errorKey
@@ -1425,7 +1426,8 @@ export function useAIStream(): UseAIStreamReturn {
           ? t("post.toolConfirmation.errors.olderPage")
           : giveUp.signal.aborted
             ? t("post.errors.connectionGone.description")
-            : isBrowserNetworkLoss
+            : // callApi's own words stay, only the browser's are replaced.
+              isBrowserNetworkLossMessage(failMessage)
               ? t("post.errors.network.description")
               : failMessage;
         // Only a request that never got a response is a "network error"; a
