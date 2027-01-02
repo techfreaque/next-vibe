@@ -87,6 +87,7 @@ describe("OpenRouter price limit", () => {
       sort: "price",
       allow_fallbacks: true,
       max_price: LIMIT,
+      preferred_max_latency: { p90: 20 },
     });
   });
 
@@ -329,7 +330,12 @@ describe("a pinned host that is gone", () => {
     return { status: response.status, sent };
   }
 
-  const free = { sort: "price", allow_fallbacks: true, max_price: LIMIT };
+  const free = {
+    sort: "price",
+    allow_fallbacks: true,
+    max_price: LIMIT,
+    preferred_max_latency: { p90: 20 },
+  };
   const pinned = { only: [pin], allow_fallbacks: true };
 
   it("is answered by another host under the price limit, and one error names it", async () => {

@@ -14,6 +14,12 @@
  * request goes out again at its full length without a limit, and the model
  * skips the refused step for a while, or every request would be refused once
  * first (prod 2026-12-28: 14 of 15 Kimi K3 requests, 0.8 s each).
+ *
+ * The first step also asks for a host that answers before we would call it
+ * slow: price order alone sent turns to hosts that held them 30 to 55 s before
+ * the first token (prod pCAPoQ1y). It is a preference, so it refuses nothing,
+ * and every host it moves up costs at most the shown price. The wider steps
+ * drop it: there it would pick a dearer host over a cheaper one.
  */
 
 import "server-only";
@@ -22,6 +28,7 @@ import type { EndpointLogger } from "next-vibe/logger/types";
 import { z } from "zod";
 
 import type { ModelOptionTokenBased } from "../../../models/models";
+import { SLOW_PHASE_MS } from "../../repository/timing/expected-times";
 import {
   bindProviderRequestBody,
   readProviderRequestBody,
@@ -62,7 +69,11 @@ function wider(
   if (!isJsonRecord(provider)) {
     return null;
   }
-  const { max_price: limit, ...rest } = provider;
+  const {
+    max_price: limit,
+    preferred_max_latency: firstStepOnly,
+    ...rest
+  } = provider;
   if (
     !isJsonRecord(limit) ||
     typeof limit["prompt"] !== "number" ||
@@ -109,6 +120,7 @@ export function applyPriceLimit(body: JsonRecord, price: ShownPrice): void {
       prompt: price.inputTokenCost,
       completion: price.outputTokenCost,
     },
+    preferred_max_latency: { p90: SLOW_PHASE_MS / 1000 },
   };
 }
 
