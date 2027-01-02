@@ -78,8 +78,8 @@ const { POST } = createEndpoint({
       date: requestField(scopedTranslation, {
         type: WidgetType.FORM_FIELD,
         fieldType: FieldDataType.DATE,
-        label: "plan.fields.date.label" as const,
-        description: "plan.fields.date.description" as const,
+        label: "plan.fields.fromDate.label" as const,
+        description: "plan.fields.fromDate.description" as const,
         columns: 6,
         schema: projectsDateSchema,
       }),

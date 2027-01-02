@@ -142,6 +142,10 @@ export const translations: typeof enTranslations = {
         description: "सप्ताह का कोई भी दिन। खाली हो तो: यह सप्ताह।",
       },
       date: {
+        label: "दिन",
+        description: "काम का दिन।",
+      },
+      fromDate: {
         label: "कब से",
         description: "काम का पहला दिन।",
       },
@@ -180,6 +184,8 @@ export const translations: typeof enTranslations = {
       copied: "कॉपी हुए काम",
     },
     widget: {
+      timesHint:
+        "समय खाली छोड़ें तो इस प्रोजेक्ट का पिछला समय लगेगा, नहीं तो व्यक्ति का सामान्य समय।",
       nothingPlanned: "कुछ भी तय नहीं हुआ",
       planFor: "{{day}} को {{name}} के लिए काम तय करें",
       jobs: "काम: {{count}}",

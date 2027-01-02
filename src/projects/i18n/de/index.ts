@@ -146,6 +146,10 @@ export const translations: typeof enTranslations = {
         description: "Ein beliebiger Tag der Woche. Ohne Angabe: diese Woche.",
       },
       date: {
+        label: "Tag",
+        description: "Der Tag des Einsatzes.",
+      },
+      fromDate: {
         label: "Von",
         description: "Der erste Tag des Einsatzes.",
       },
@@ -185,6 +189,8 @@ export const translations: typeof enTranslations = {
       copied: "Kopierte Einsätze",
     },
     widget: {
+      timesHint:
+        "Ohne Uhrzeiten gelten die letzten Zeiten dieses Projekts, sonst die übliche Arbeitszeit der Person.",
       nothingPlanned: "Nichts eingeplant",
       planFor: "Einsatz für {{name}} am {{day}} planen",
       jobs: "Einsätze: {{count}}",

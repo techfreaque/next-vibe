@@ -145,6 +145,10 @@ export const translations: typeof enTranslations = {
         description: "Hari apa saja di minggu itu. Tanpa pilihan: minggu ini.",
       },
       date: {
+        label: "Hari",
+        description: "Hari pekerjaan.",
+      },
+      fromDate: {
         label: "Dari",
         description: "Hari pertama pekerjaan.",
       },
@@ -184,6 +188,8 @@ export const translations: typeof enTranslations = {
       copied: "Pekerjaan disalin",
     },
     widget: {
+      timesHint:
+        "Jam dikosongkan: dipakai jam terakhir proyek ini, atau jam biasa orang tersebut.",
       nothingPlanned: "Tidak ada yang dijadwalkan",
       planFor: "Jadwalkan pekerjaan untuk {{name}} pada {{day}}",
       jobs: "Pekerjaan: {{count}}",

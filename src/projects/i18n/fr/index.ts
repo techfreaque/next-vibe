@@ -146,6 +146,10 @@ export const translations: typeof enTranslations = {
           "N’importe quel jour de la semaine. Sans choix : cette semaine.",
       },
       date: {
+        label: "Jour",
+        description: "Le jour de l’intervention.",
+      },
+      fromDate: {
         label: "Du",
         description: "Le premier jour de l’intervention.",
       },
@@ -185,6 +189,8 @@ export const translations: typeof enTranslations = {
       copied: "Interventions copiées",
     },
     widget: {
+      timesHint:
+        "Sans horaires : les derniers de ce projet, sinon les horaires habituels de la personne.",
       nothingPlanned: "Rien n’a été planifié",
       planFor: "Planifier une intervention pour {{name}} le {{day}}",
       jobs: "Interventions : {{count}}",

@@ -142,6 +142,10 @@ export const translations = {
         description: "Any day of the week. Without one: this week.",
       },
       date: {
+        label: "Day",
+        description: "The day of the job.",
+      },
+      fromDate: {
         label: "From",
         description: "The first day of the job.",
       },
@@ -181,6 +185,8 @@ export const translations = {
       copied: "Copied jobs",
     },
     widget: {
+      timesHint:
+        "Times left empty: the last times of this project, else the person’s usual hours.",
       nothingPlanned: "Nothing planned",
       planFor: "Plan a job for {{name}} on {{day}}",
       jobs: "Jobs: {{count}}",

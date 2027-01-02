@@ -144,6 +144,10 @@ export const translations: typeof enTranslations = {
         description: "Qualquer dia da semana. Sem escolha: esta semana.",
       },
       date: {
+        label: "Dia",
+        description: "O dia do serviço.",
+      },
+      fromDate: {
         label: "De",
         description: "O primeiro dia do trabalho.",
       },
@@ -183,6 +187,8 @@ export const translations: typeof enTranslations = {
       copied: "Serviços copiados",
     },
     widget: {
+      timesHint:
+        "Sem horários, valem os últimos deste projeto ou, se não houver, os habituais da pessoa.",
       nothingPlanned: "Nada foi planejado",
       planFor: "Planejar um serviço para {{name}} em {{day}}",
       jobs: "Serviços: {{count}}",

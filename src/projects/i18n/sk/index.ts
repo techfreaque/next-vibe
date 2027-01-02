@@ -144,6 +144,10 @@ export const translations: typeof enTranslations = {
         description: "Ľubovoľný deň týždňa. Bez výberu: tento týždeň.",
       },
       date: {
+        label: "Deň",
+        description: "Deň práce.",
+      },
+      fromDate: {
         label: "Od",
         description: "Prvý deň zákazky.",
       },
@@ -182,6 +186,8 @@ export const translations: typeof enTranslations = {
       copied: "Skopírované práce",
     },
     widget: {
+      timesHint:
+        "Bez časov použijeme posledné z tohto projektu, inak obvyklý pracovný čas osoby.",
       nothingPlanned: "Nič sa nenaplánovalo",
       planFor: "Naplánovať prácu: {{name}}, {{day}}",
       jobs: "Práce: {{count}}",

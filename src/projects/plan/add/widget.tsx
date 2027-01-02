@@ -137,6 +137,9 @@ export function PlanAddWidget({
         />
         <TimeFieldWidget fieldName="startTime" field={c.startTime} />
         <TimeFieldWidget fieldName="endTime" field={c.endTime} />
+        <P className="text-sm text-muted-foreground @lg:col-span-2">
+          {t("plan.widget.timesHint")}
+        </P>
         <EntityPickerFieldWidget
           fieldName="projectId"
           field={c.projectId}

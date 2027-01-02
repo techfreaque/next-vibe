@@ -87,6 +87,7 @@ export async function loadPlanWeek({
     .orderBy(
       asc(projectAssignments.workDate),
       asc(projectAssignments.startTime),
+      asc(hrEmployees.name),
     );
   const shifts = rows.map((row) => ({
     ...row,
