@@ -194,6 +194,7 @@ export function SalesOrderCreateWidget({
           expanded={Boolean(
             errors?.deliveryPartnerId ??
             errors?.warehouseId ??
+            errors?.projectId ??
             errors?.paymentTermsDays ??
             errors?.notes,
           )}
@@ -201,6 +202,11 @@ export function SalesOrderCreateWidget({
           <EntityPickerFieldWidget
             fieldName="deliveryPartnerId"
             field={field.children.deliveryPartnerId}
+            listData={companyId ? { companyId } : undefined}
+          />
+          <EntityPickerFieldWidget
+            fieldName="projectId"
+            field={field.children.projectId}
             listData={companyId ? { companyId } : undefined}
           />
           <EntityPickerFieldWidget

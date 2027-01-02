@@ -198,6 +198,11 @@ export const translations = {
         "Ship to a different address of the customer. Empty ships to the customer.",
       placeholder: "Same as customer",
     },
+    projectId: {
+      label: "Project",
+      description: "The job this belongs to",
+      placeholder: "Choose a project",
+    },
     warehouseId: {
       label: "Ship from",
       description: "The warehouse that delivers stocked goods.",
@@ -339,6 +344,7 @@ export const translations = {
     total: "Total",
     createdAt: "Created",
     customerReference: "Customer reference",
+    projectName: "Project",
     warehouseName: "Ships from",
     deliveryPartnerName: "Delivery address",
     paymentTermsDays: "Payment terms (days)",

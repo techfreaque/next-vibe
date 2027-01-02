@@ -106,6 +106,19 @@ const { PATCH } = createEndpoint({
         columns: 6,
         schema: z.uuid().nullable().optional(),
       }),
+      projectId: requestField(scopedTranslation, {
+        type: WidgetType.FORM_FIELD,
+        fieldType: FieldDataType.ENTITY_PICKER,
+        listEndpoint: async (): Promise<CreateApiEndpointAny> =>
+          (await import("@/projects/project/list/definition")).default.GET,
+        labelField: "name",
+        label: "fields.projectId.label" as const,
+        description: "fields.projectId.description" as const,
+        placeholder: "fields.projectId.placeholder" as const,
+        emptyLabel: "fields.projectId.placeholder" as const,
+        columns: 6,
+        schema: z.uuid().nullable().optional(),
+      }),
       warehouseId: requestField(scopedTranslation, {
         type: WidgetType.FORM_FIELD,
         fieldType: FieldDataType.ENTITY_PICKER,

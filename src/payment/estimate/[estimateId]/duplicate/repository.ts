@@ -94,6 +94,7 @@ export class EstimateDuplicateRepository {
             customerEmail: source.customerEmail ?? null,
             customerName: source.customerName ?? null,
             currency: source.currency,
+            projectId: source.projectId,
             metadata: getLineSettlementPolicy(source.currency, source.metadata)
               ? { lineSettlement: LINE_SETTLEMENT_V1 }
               : null,

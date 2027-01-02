@@ -204,6 +204,11 @@ export const translations: typeof enTranslations = {
         "Livrer à une autre adresse du client. Vide : livraison à l'adresse du client.",
       placeholder: "Identique au client",
     },
+    projectId: {
+      label: "Projet",
+      description: "Le chantier auquel il se rattache",
+      placeholder: "Choisir un projet",
+    },
     warehouseId: {
       label: "Expédié depuis",
       description: "L'entrepôt qui livre les articles stockés.",
@@ -348,6 +353,7 @@ export const translations: typeof enTranslations = {
     total: "TTC",
     createdAt: "Créée le",
     customerReference: "Référence client",
+    projectName: "Projet",
     warehouseName: "Expédié depuis",
     deliveryPartnerName: "Adresse de livraison",
     paymentTermsDays: "Délai de paiement (jours)",

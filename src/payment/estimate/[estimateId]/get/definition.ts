@@ -144,6 +144,17 @@ const { GET } = createEndpoint({
         label: "post.response.success" as const,
         schema: z.string().nullable(),
       }),
+      projectId: responseField(scopedTranslation, {
+        type: WidgetType.TEXT,
+        label: "projectName" as const,
+        hidden: true,
+        schema: z.uuid().nullable(),
+      }),
+      projectName: responseField(scopedTranslation, {
+        type: WidgetType.TEXT,
+        label: "projectName" as const,
+        schema: z.string().nullable(),
+      }),
       currency: responseField(scopedTranslation, {
         type: WidgetType.TEXT,
         label: "post.response.success" as const,
@@ -360,6 +371,8 @@ const { GET } = createEndpoint({
         status: EstimateStatus.ACCEPTED,
         customerId: null,
         customerEmail: null,
+        projectId: null,
+        projectName: null,
         customerName: "Atlas Print Studio",
         currency: "EUR",
         validUntil: "2026-12-12T00:00:00.000Z",

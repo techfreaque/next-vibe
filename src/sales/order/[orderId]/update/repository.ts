@@ -70,6 +70,7 @@ export class SalesOrderUpdateRepository {
               partnerId,
               deliveryPartnerId: data.deliveryPartnerId,
               warehouseId: data.warehouseId,
+              projectId: data.projectId,
               productIds: data.lines?.map((line) => line.productId),
             }))
           ) {
@@ -118,6 +119,9 @@ export class SalesOrderUpdateRepository {
                 : {}),
               ...(data.warehouseId !== undefined
                 ? { warehouseId: data.warehouseId }
+                : {}),
+              ...(data.projectId !== undefined
+                ? { projectId: data.projectId }
                 : {}),
               ...(data.commitmentDate !== undefined
                 ? { commitmentDate: data.commitmentDate }

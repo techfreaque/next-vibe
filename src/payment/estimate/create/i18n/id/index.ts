@@ -115,6 +115,10 @@ export const translations: typeof enTranslations = {
     onlyDrafts:
       "Penawaran ini sudah dikirim. Duplikat jika Anda ingin mengubahnya.",
   },
+  projectId: {
+    label: "Proyek",
+    description: "Pekerjaan yang terkait",
+  },
   partnerId: {
     label: "Pelanggan",
     description:

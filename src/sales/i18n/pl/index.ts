@@ -203,6 +203,11 @@ export const translations: typeof enTranslations = {
         "Wysyłka na inny adres klienta. Puste pole oznacza wysyłkę na adres klienta.",
       placeholder: "Jak adres klienta",
     },
+    projectId: {
+      label: "Projekt",
+      description: "Zlecenie, do którego to należy",
+      placeholder: "Wybierz projekt",
+    },
     warehouseId: {
       label: "Wysyłka z",
       description: "Magazyn, z którego wychodzą towary magazynowe.",
@@ -345,6 +350,7 @@ export const translations: typeof enTranslations = {
     total: "Brutto",
     createdAt: "Utworzono",
     customerReference: "Numer zamówienia klienta",
+    projectName: "Projekt",
     warehouseName: "Wysyłka z",
     deliveryPartnerName: "Adres dostawy",
     paymentTermsDays: "Termin płatności (dni)",

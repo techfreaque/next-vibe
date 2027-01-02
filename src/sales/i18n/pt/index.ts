@@ -202,6 +202,11 @@ export const translations: typeof enTranslations = {
         "Entregar em outro endereço do cliente. Em branco, entrega no endereço do cliente.",
       placeholder: "Mesmo do cliente",
     },
+    projectId: {
+      label: "Projeto",
+      description: "O trabalho a que pertence",
+      placeholder: "Escolha um projeto",
+    },
     warehouseId: {
       label: "Sai do depósito",
       description: "O depósito que entrega os itens estocáveis.",
@@ -347,6 +352,7 @@ export const translations: typeof enTranslations = {
     total: "Total",
     createdAt: "Criado em",
     customerReference: "Referência do cliente",
+    projectName: "Projeto",
     warehouseName: "Sai do depósito",
     deliveryPartnerName: "Endereço de entrega",
     paymentTermsDays: "Prazo de pagamento (dias)",

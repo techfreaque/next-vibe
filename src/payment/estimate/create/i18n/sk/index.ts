@@ -114,6 +114,10 @@ export const translations: typeof enTranslations = {
     onlyDrafts:
       "Táto ponuka je už odoslaná. Ak chcete niečo zmeniť, vytvorte jej kópiu.",
   },
+  projectId: {
+    label: "Projekt",
+    description: "Zákazka, ku ktorej to patrí",
+  },
   partnerId: {
     label: "Odberateľ",
     description: "Vyberte odberateľa z kontaktov. Názov a e-mail sa prevezmú.",

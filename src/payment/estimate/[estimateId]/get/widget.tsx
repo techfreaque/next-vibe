@@ -399,6 +399,15 @@ export function EstimateGetWidget({
           },
         ]
       : []),
+    ...(data.projectName
+      ? [
+          {
+            key: "project",
+            label: t("projectName"),
+            value: data.projectName,
+          },
+        ]
+      : []),
     ...(data.validUntil
       ? [
           {

@@ -85,6 +85,18 @@ export const estimateDraftFields = {
     schema: z.string().max(200).optional(),
   }),
 
+  projectId: requestField(scopedTranslation, {
+    type: WidgetType.FORM_FIELD,
+    fieldType: FieldDataType.ENTITY_PICKER,
+    label: "projectId.label" as const,
+    description: "projectId.description" as const,
+    columns: 6,
+    schema: z.uuid().optional(),
+    listEndpoint: async () =>
+      (await import("@/projects/project/list/definition")).default.GET,
+    labelField: "name",
+  }),
+
   currency: requestField(scopedTranslation, {
     type: WidgetType.FORM_FIELD,
     fieldType: FieldDataType.SELECT,

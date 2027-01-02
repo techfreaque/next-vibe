@@ -718,6 +718,11 @@ export function SalesOrderGetWidget({
                   : null,
               },
               {
+                id: "project",
+                label: t("response.projectName"),
+                value: order.projectName,
+              },
+              {
                 id: "warehouse",
                 label: t("response.warehouseName"),
                 value: order.warehouseName,

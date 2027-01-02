@@ -57,6 +57,7 @@ export function EstimateUpdateWidget({
   useFillFromSaved(form, estimate, (fill, record) => {
     fill("partnerId", record.partnerId ?? undefined);
     fill("customerId", record.customerId ?? undefined);
+    fill("projectId", record.projectId ?? undefined);
     if (!record.partnerId) {
       fill("customerName", record.customerName ?? undefined);
       fill("customerEmail", record.customerEmail ?? undefined);

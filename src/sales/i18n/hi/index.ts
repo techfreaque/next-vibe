@@ -195,6 +195,11 @@ export const translations: typeof enTranslations = {
         "ग्राहक के किसी दूसरे पते पर भेजें। खाली छोड़ने पर ग्राहक के पते पर जाएगा।",
       placeholder: "ग्राहक वाला पता",
     },
+    projectId: {
+      label: "प्रोजेक्ट",
+      description: "यह किस काम का हिस्सा है",
+      placeholder: "प्रोजेक्ट चुनें",
+    },
     warehouseId: {
       label: "यहाँ से भेजें",
       description: "वह वेयरहाउस जो स्टॉक वाला माल भेजता है।",
@@ -333,6 +338,7 @@ export const translations: typeof enTranslations = {
     total: "कुल",
     createdAt: "बनाया गया",
     customerReference: "ग्राहक रेफ़रेंस",
+    projectName: "प्रोजेक्ट",
     warehouseName: "यहाँ से भेजा",
     deliveryPartnerName: "डिलीवरी पता",
     paymentTermsDays: "पेमेंट की अवधि (दिन)",

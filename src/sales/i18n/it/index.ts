@@ -204,6 +204,11 @@ export const translations: typeof enTranslations = {
         "Scegli un altro indirizzo di consegna del cliente. Se lasci il campo vuoto, vale l'indirizzo del cliente.",
       placeholder: "Come il cliente",
     },
+    projectId: {
+      label: "Progetto",
+      description: "Il lavoro a cui appartiene",
+      placeholder: "Scegli un progetto",
+    },
     warehouseId: {
       label: "Spedito da",
       description: "Il magazzino da cui parte la merce.",
@@ -348,6 +353,7 @@ export const translations: typeof enTranslations = {
     total: "Totale",
     createdAt: "Creato il",
     customerReference: "Riferimento cliente",
+    projectName: "Progetto",
     warehouseName: "Spedito da",
     deliveryPartnerName: "Indirizzo di consegna",
     paymentTermsDays: "Termini di pagamento (giorni)",

@@ -27,6 +27,7 @@ import { lineShape } from "@/finance/line-shape";
 import { warehouses } from "@/inventory/db";
 import { paymentInvoices } from "@/payment/db";
 import { InvoiceStatus } from "@/payment/enum";
+import { companyProject } from "@/projects/shared/company-project";
 
 import {
   salesDeliveries,
@@ -175,6 +176,9 @@ export class SalesOrderGetRepository {
         ? await shippingWarehouses(db, order.companyId, [...physical])
         : [];
 
+      const project = order.projectId
+        ? await companyProject(db, order.projectId, order.companyId)
+        : null;
       const [warehouse] = order.warehouseId
         ? await db
             .select({ name: warehouses.name })
@@ -202,6 +206,8 @@ export class SalesOrderGetRepository {
           : [],
         warehouseId: order.warehouseId,
         warehouseName: warehouse?.name ?? null,
+        projectId: project?.id ?? null,
+        projectName: project?.name ?? null,
         estimateId: order.estimateId,
         currency: order.currency,
         orderDate: order.orderDate,

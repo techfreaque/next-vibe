@@ -114,6 +114,10 @@ export const translations: typeof enTranslations = {
     onlyDrafts:
       "Ta oferta jest już u klienta. Chcesz coś zmienić? Zduplikuj ją.",
   },
+  projectId: {
+    label: "Projekt",
+    description: "Zlecenie, do którego to należy",
+  },
   partnerId: {
     label: "Klient",
     description:

@@ -25,6 +25,7 @@ import {
   getDocumentCompanies,
 } from "@/finance/document-company-scope";
 import { lineShape } from "@/finance/line-shape";
+import { companyProject } from "@/projects/shared/company-project";
 import { salesOrders } from "@/sales/db";
 import { SalesOrderStatus } from "@/sales/enum";
 import { getLineSettlementPolicy } from "@/tax/line-settlement";
@@ -103,6 +104,10 @@ export class EstimateGetRepository {
             .limit(1)
         : [];
 
+      const project = estimate.projectId
+        ? await companyProject(db, estimate.projectId, estimate.companyId)
+        : null;
+
       const [order] = await db
         .select({ id: salesOrders.id })
         .from(salesOrders)
@@ -128,6 +133,8 @@ export class EstimateGetRepository {
         customerEmail: estimate.customerEmail ?? partner?.email ?? null,
         partnerId: estimate.partnerId,
         orderId: order?.id ?? null,
+        projectId: project?.id ?? null,
+        projectName: project?.name ?? null,
         customerName: partner?.name ?? estimate.customerName ?? null,
         currency: estimate.currency,
         lineSettlement: getLineSettlementPolicy(

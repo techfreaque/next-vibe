@@ -1,6 +1,7 @@
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
+  projectName: "Proyecto",
   lineShape: {
     positionNumber: "Posición",
     section: "Apartado",

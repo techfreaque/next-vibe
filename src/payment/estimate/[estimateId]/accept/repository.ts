@@ -203,6 +203,7 @@ export class EstimateAcceptRepository {
               pricelistId: paymentEstimates.pricelistId,
               currency: paymentEstimates.currency,
               notes: paymentEstimates.notes,
+              projectId: paymentEstimates.projectId,
             });
           if (!updated) {
             return fail({
@@ -257,6 +258,7 @@ export class EstimateAcceptRepository {
                 paymentTermsDays: null,
                 notes: updated.notes,
                 estimateId: updated.id,
+                projectId: updated.projectId,
                 // The quote's prices were made with its pricelist.
                 pricelistId: updated.pricelistId,
                 createdByUserId: userId,

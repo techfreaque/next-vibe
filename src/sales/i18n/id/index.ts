@@ -200,6 +200,11 @@ export const translations: typeof enTranslations = {
         "Kirim ke alamat lain milik pelanggan. Jika kosong, dikirim ke alamat pelanggan.",
       placeholder: "Sama dengan pelanggan",
     },
+    projectId: {
+      label: "Proyek",
+      description: "Pekerjaan yang terkait",
+      placeholder: "Pilih proyek",
+    },
     warehouseId: {
       label: "Dikirim dari",
       description: "Gudang yang mengirim barang stok.",
@@ -342,6 +347,7 @@ export const translations: typeof enTranslations = {
     total: "Total",
     createdAt: "Dibuat",
     customerReference: "Referensi pelanggan",
+    projectName: "Proyek",
     warehouseName: "Dikirim dari",
     deliveryPartnerName: "Alamat pengiriman",
     paymentTermsDays: "Termin pembayaran (hari)",

@@ -116,6 +116,10 @@ export const translations: typeof enTranslations = {
     onlyDrafts:
       "Este orçamento já foi enviado. Duplique-o se quiser mudar algo.",
   },
+  projectId: {
+    label: "Projeto",
+    description: "O trabalho a que pertence",
+  },
   partnerId: {
     label: "Cliente",
     description: "Escolha o cliente nos seus contatos. Nome e e-mail vêm dele.",

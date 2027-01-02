@@ -1,4 +1,5 @@
 export const translations = {
+  projectName: "Project",
   lineShape: {
     positionNumber: "Position",
     section: "Section",

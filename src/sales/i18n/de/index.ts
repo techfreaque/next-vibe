@@ -211,6 +211,11 @@ export const translations: typeof enTranslations = {
         "Wähle eine andere Lieferadresse des Kunden. Lässt du das Feld leer, gilt die Kundenadresse.",
       placeholder: "Wie Kundenadresse",
     },
+    projectId: {
+      label: "Projekt",
+      description: "Der Auftrag, zu dem das gehört",
+      placeholder: "Projekt wählen",
+    },
     warehouseId: {
       label: "Versand ab",
       description: "Das Lager, aus dem Lagerware geliefert wird.",
@@ -355,6 +360,7 @@ export const translations: typeof enTranslations = {
     total: "Gesamt",
     createdAt: "Angelegt",
     customerReference: "Kundenreferenz",
+    projectName: "Projekt",
     warehouseName: "Versand ab",
     deliveryPartnerName: "Lieferadresse",
     paymentTermsDays: "Zahlungsziel (Tage)",

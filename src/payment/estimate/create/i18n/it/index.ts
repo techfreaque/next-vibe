@@ -115,6 +115,10 @@ export const translations: typeof enTranslations = {
     onlyDrafts:
       "Questo preventivo è già stato inviato. Duplicalo se vuoi cambiare qualcosa.",
   },
+  projectId: {
+    label: "Progetto",
+    description: "Il lavoro a cui appartiene",
+  },
   partnerId: {
     label: "Cliente",
     description:

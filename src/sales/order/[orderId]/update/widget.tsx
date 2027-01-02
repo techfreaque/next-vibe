@@ -79,6 +79,7 @@ export function SalesOrderUpdateWidget({
       opts,
     );
     form.setValue("warehouseId", order.warehouseId ?? undefined, opts);
+    form.setValue("projectId", order.projectId ?? undefined, opts);
     form.setValue("commitmentDate", order.commitmentDate ?? undefined, opts);
     form.setValue(
       "paymentTermsDays",
@@ -241,6 +242,12 @@ export function SalesOrderUpdateWidget({
             fieldName="deliveryPartnerId"
             field={field.children.deliveryPartnerId}
             listData={listData}
+          />
+          <EntityPickerFieldWidget
+            fieldName="projectId"
+            field={field.children.projectId}
+            listData={listData}
+            selectedLabel={order?.projectName ?? undefined}
           />
           <EntityPickerFieldWidget
             fieldName="warehouseId"

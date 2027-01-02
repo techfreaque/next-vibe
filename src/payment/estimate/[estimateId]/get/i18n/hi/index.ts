@@ -1,6 +1,7 @@
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
+  projectName: "प्रोजेक्ट",
   lineShape: {
     positionNumber: "क्रमांक",
     section: "खंड",

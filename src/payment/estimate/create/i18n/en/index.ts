@@ -112,6 +112,10 @@ export const translations = {
     onlyDrafts:
       "This quote is already sent. Duplicate it if you want to change something.",
   },
+  projectId: {
+    label: "Project",
+    description: "The job this belongs to",
+  },
   partnerId: {
     label: "Customer",
     description:

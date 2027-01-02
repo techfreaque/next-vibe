@@ -111,6 +111,10 @@ export const translations: typeof enTranslations = {
     notFound: "यह कोटेशन अब मौजूद नहीं है।",
     onlyDrafts: "यह कोटेशन भेजा जा चुका है। कुछ बदलना हो तो इसकी कॉपी बनाएँ।",
   },
+  projectId: {
+    label: "प्रोजेक्ट",
+    description: "यह किस काम का हिस्सा है",
+  },
   partnerId: {
     label: "ग्राहक",
     description: "अपने संपर्कों से ग्राहक चुनें। नाम और ईमेल उसी से आते हैं।",

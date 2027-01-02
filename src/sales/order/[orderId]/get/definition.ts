@@ -221,6 +221,17 @@ const { GET } = createEndpoint({
         label: "response.orderDate" as const,
         schema: dateSchema,
       }),
+      projectId: responseField(scopedTranslation, {
+        type: WidgetType.TEXT,
+        label: "response.projectName" as const,
+        hidden: true,
+        schema: z.uuid().nullable(),
+      }),
+      projectName: responseField(scopedTranslation, {
+        type: WidgetType.TEXT,
+        label: "response.projectName" as const,
+        schema: z.string().nullable(),
+      }),
       commitmentDate: responseField(scopedTranslation, {
         type: WidgetType.TEXT,
         fieldType: FieldDataType.DATE,
@@ -319,6 +330,8 @@ const { GET } = createEndpoint({
         shipToAddress: ["Hauptstraße 1", "10115 Berlin", "Germany"],
         warehouseId: SALES_EXAMPLE_IDS.warehouse,
         warehouseName: "Main warehouse",
+        projectId: null,
+        projectName: null,
         estimateId: null,
         currency: "EUR",
         orderDate: new Date("2026-12-07T09:00:00.000Z"),

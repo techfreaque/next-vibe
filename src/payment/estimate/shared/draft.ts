@@ -16,6 +16,7 @@ import { resolveDocumentCustomer } from "@/contacts/partner/shared/document-cust
 import { canNameUserAsCustomer } from "@/finance/document-company-scope";
 import { type LineShape, lineShape } from "@/finance/line-shape";
 import { catalogProducts } from "@/products/db";
+import { companyProject } from "@/projects/shared/company-project";
 import { resolveOrderLineUnitPrice } from "@/sales/pricelist/shared/pricing";
 import { TaxCalculator } from "@/tax/calculator";
 import {
@@ -207,6 +208,12 @@ export async function prepareEstimateDraft(
     return notFound;
   }
   if (
+    data.projectId &&
+    !(await companyProject(tx, data.projectId, companyId))
+  ) {
+    return notFound;
+  }
+  if (
     data.customerId &&
     !(await canNameUserAsCustomer(tx, {
       companyId,
@@ -274,6 +281,7 @@ export async function prepareEstimateDraft(
       // New lines without a price take it from this pricelist.
       pricelistId: partner?.pricelistId ?? null,
       customerId: data.customerId ?? null,
+      projectId: data.projectId ?? null,
       customerEmail: data.customerEmail ?? partner?.email ?? null,
       customerName: data.customerName ?? partner?.name ?? null,
       validUntil: data.validUntil ? new Date(data.validUntil) : null,

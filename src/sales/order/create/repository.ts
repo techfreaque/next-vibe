@@ -86,6 +86,7 @@ export class SalesOrderCreateRepository {
               partnerId,
               deliveryPartnerId: data.deliveryPartnerId,
               warehouseId: data.warehouseId,
+              projectId: data.projectId,
               productIds: data.lines.map((line) => line.productId),
             }))
           ) {
@@ -131,6 +132,7 @@ export class SalesOrderCreateRepository {
             paymentTermsDays: data.paymentTermsDays ?? null,
             notes: data.notes || null,
             estimateId: null,
+            projectId: data.projectId ?? null,
             createdByUserId: userId,
             confirmed: false,
             lines,

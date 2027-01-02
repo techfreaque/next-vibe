@@ -114,6 +114,10 @@ export const translations: typeof enTranslations = {
     notFound: "Ce devis n'existe plus.",
     onlyDrafts: "Ce devis est déjà envoyé. Dupliquez-le pour le modifier.",
   },
+  projectId: {
+    label: "Projet",
+    description: "Le chantier auquel il se rattache",
+  },
   partnerId: {
     label: "Client",
     description:

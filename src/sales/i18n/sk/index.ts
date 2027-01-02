@@ -200,6 +200,11 @@ export const translations: typeof enTranslations = {
         "Doručenie na inú adresu odberateľa. Prázdne pole znamená adresu odberateľa.",
       placeholder: "Rovnaká ako odberateľ",
     },
+    projectId: {
+      label: "Projekt",
+      description: "Zákazka, ku ktorej to patrí",
+      placeholder: "Vyberte projekt",
+    },
     warehouseId: {
       label: "Expedícia zo skladu",
       description: "Sklad, z ktorého sa dodáva skladový tovar.",
@@ -343,6 +348,7 @@ export const translations: typeof enTranslations = {
     total: "Spolu",
     createdAt: "Vytvorené",
     customerReference: "Číslo objednávky odberateľa",
+    projectName: "Projekt",
     warehouseName: "Expedícia zo skladu",
     deliveryPartnerName: "Dodacia adresa",
     paymentTermsDays: "Splatnosť (dni)",

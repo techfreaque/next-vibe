@@ -33,6 +33,7 @@ import { InvoiceStatus } from "@/payment/enum";
 import { calculateInvoiceLine } from "@/payment/invoice/line/shared/amounts";
 import { catalogProducts } from "@/products/db";
 import { ProductType } from "@/products/enum";
+import { companyProject } from "@/projects/shared/company-project";
 import { TaxCalculator } from "@/tax/calculator";
 import {
   LINE_SETTLEMENT_V1,
@@ -232,6 +233,7 @@ export async function validSalesReferences(
     partnerId?: string | null;
     deliveryPartnerId?: string | null;
     warehouseId?: string | null;
+    projectId?: string | null;
     productIds?: readonly (string | null | undefined)[];
   },
 ): Promise<boolean> {
@@ -269,6 +271,12 @@ export async function validSalesReferences(
     if (!warehouse) {
       return false;
     }
+  }
+  if (
+    refs.projectId &&
+    !(await companyProject(tx, refs.projectId, companyId))
+  ) {
+    return false;
   }
   const ids = [
     ...new Set(
@@ -615,6 +623,7 @@ export async function insertSalesOrder(
     paymentTermsDays: number | null;
     notes: string | null;
     estimateId: string | null;
+    projectId: string | null;
     /** The quote's pricelist; else the partner's. */
     pricelistId?: string | null;
     createdByUserId: string;
@@ -645,6 +654,7 @@ export async function insertSalesOrder(
         ? SalesOrderStatus.CONFIRMED
         : SalesOrderStatus.DRAFT,
       estimateId: values.estimateId,
+      projectId: values.projectId,
       currency: values.currency,
       commitmentDate: values.commitmentDate,
       warehouseId: values.warehouseId,
