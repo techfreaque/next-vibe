@@ -2209,6 +2209,23 @@ const MEDIA_CAPTIONS = ["title", "description"] as const;
 /** A picture file type, as an extension or a MIME type. */
 const RASTER_FORMAT = /^(?:image\/)?(?:png|jpe?g|webp)$/i;
 
+const MEDIA_MODEL_KINDS: readonly (readonly [string, string])[] = [
+  [IMAGE_GEN_ALIAS, "image"],
+  [VIDEO_GEN_ALIAS, "video"],
+  [MUSIC_GEN_ALIAS, "audio"],
+];
+
+/** What the media generation tools take, to read a second input level. */
+const MEDIA_GEN_FIELDS: readonly string[] = [
+  "prompt",
+  "model",
+  "aspectRatio",
+  "inputMediaUrl",
+  "frameReferences",
+  "duration",
+  "resolution",
+];
+
 /**
  * Sizes and filters a model carries over from a neighbouring tool. The tool
  * answers with all of it anyway, so the call means the same without them.
@@ -2569,6 +2586,28 @@ export function renameToolFieldAliases(
       result = without(result, label);
     }
   }
+  // No value asks for nothing. Models carry a field over from the tool next
+  // door as an empty list (generate_image with frameReferences, uncensored-lm,
+  // prod 2027-01-02 QJfeWaVS) and the picture was refused for it.
+  for (const [key, value] of isMediaGeneration ? Object.entries(result) : []) {
+    const empty =
+      value === null || (Array.isArray(value) && value.length === 0);
+    if (empty && !schemaFields?.includes(key)) {
+      result = without(result, key);
+    }
+  }
+  // The kind of model the tool runs anyway (prod 2026-12-30 QJfeWaVS:
+  // generate_image with modelType). Another kind asks for another tool.
+  const kind = MEDIA_MODEL_KINDS.find(
+    ([tool]) => toolName === tool || toolName.endsWith(`__${tool}`),
+  )?.[1];
+  if (
+    kind &&
+    !schemaFields?.includes("modelType") &&
+    result["modelType"] === kind
+  ) {
+    result = without(result, "modelType");
+  }
   const remarked = isMediaGeneration
     ? Object.keys(result).filter((key) => {
         const field = /^(.+?)_?note$/i.exec(key)?.[1];
@@ -2627,22 +2666,28 @@ export function renameToolFieldAliases(
     // wish means the longest one (uncensored-lm, 300: prod pEKhxGjK).
     result = { ...result, duration: VIDEO_DURATION_MAX_SECONDS };
   }
-  const repeatedRename = result["input"];
+  const nested = result["input"];
+  const nestable =
+    toolName === THREAD_RENAME_ALIAS
+      ? ["title", "description", "userRequested"]
+      : isMediaGeneration
+        ? MEDIA_GEN_FIELDS
+        : null;
   if (
-    toolName === THREAD_RENAME_ALIAS &&
-    isRecord(repeatedRename) &&
+    nestable &&
+    isRecord(nested) &&
     // A dispatch mode still here conflicts with the outer one.
     !Object.hasOwn(result, "callbackMode") &&
-    Object.keys(repeatedRename).length > 0 &&
-    Object.entries(repeatedRename).every(
+    Object.keys(nested).length > 0 &&
+    Object.entries(nested).every(
       ([key, value]) =>
-        ["title", "description", "userRequested"].includes(key) &&
+        nestable.includes(key) &&
         (result[key] === undefined || result[key] === value),
     )
   ) {
-    // One rename written across two levels. Two different titles or previews
-    // stay for validation (prod 2026-12-27 zijjnLxH).
-    result = { ...without(result, "input"), ...repeatedRename };
+    // One call written across two levels. Two different values for a field
+    // stay for validation (prod 2026-12-27 zijjnLxH, 2026-12-29 QJfeWaVS).
+    result = { ...without(result, "input"), ...nested };
   }
   if (toolName === THREAD_RENAME_ALIAS && typeof result["title"] === "string") {
     result = withoutRenameExtras(result, schemaFields);

@@ -279,6 +279,41 @@ describe("normalizeExecuteToolArgs", () => {
     }
   });
 
+  it("drops an empty field of another media tool (prod QJfeWaVS)", () => {
+    const input = { prompt: "A kite.", model: "flux-3-klein" };
+    expect(
+      normalizeExecuteToolArgs({
+        toolName: "generate_image",
+        input: { ...input, frameReferences: [] },
+      }),
+    ).toEqual({ toolName: "generate_image", input });
+    // A filled one asks for something the tool cannot do and is refused.
+    const filled = { ...input, frameReferences: [{ url: "a.png" }] };
+    expect(
+      normalizeExecuteToolArgs({ toolName: "generate_image", input: filled }),
+    ).toEqual({ toolName: "generate_image", input: filled });
+  });
+
+  it("reads a restated kind and a second input level (prod QJfeWaVS)", () => {
+    const read = (input: Record<string, string | Record<string, string>>) =>
+      normalizeExecuteToolArgs({ toolName: "generate_image", input });
+    expect(read({ prompt: "A kite.", modelType: "image" })).toEqual({
+      toolName: "generate_image",
+      input: { prompt: "A kite." },
+    });
+    expect(
+      read({ prompt: "A kite.", input: { inputMediaUrl: "a.png" } }),
+    ).toEqual({
+      toolName: "generate_image",
+      input: { prompt: "A kite.", inputMediaUrl: "a.png" },
+    });
+    // Another kind, or two different values, are refused.
+    const kind = { prompt: "A kite.", modelType: "video" };
+    expect(read(kind)).toEqual({ toolName: "generate_image", input: kind });
+    const twice = { prompt: "A kite.", input: { prompt: "A boat." } };
+    expect(read(twice)).toEqual({ toolName: "generate_image", input: twice });
+  });
+
   it("unwraps a complete local call sent inside dispatcher arguments", () => {
     const inner = {
       toolName: "generate_image",
