@@ -230,7 +230,7 @@ export const { GET } = createEndpoint({
   scopedTranslation,
   method: Methods.GET,
   path: ["vibe", "logger", "error-monitor", "logs"],
-  aliases: [ERROR_LOGS_ALIAS],
+  aliases: [ERROR_LOGS_ALIAS, "error-log"],
   title: "get.title",
   titleShort: "get.titleShort",
   description: "get.description",

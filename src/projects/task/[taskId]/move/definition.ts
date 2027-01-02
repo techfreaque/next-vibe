@@ -41,7 +41,7 @@ const { POST } = createEndpoint({
   scopedTranslation,
   method: Methods.POST,
   path: ["projects", "task", "[taskId]", "move"],
-  aliases: ["projects-task-move", "project-task-move"],
+  aliases: ["projects-task-move", "project-task-move", "task-move"],
   title: "taskMove.title" as const,
   titleShort: "taskMove.titleShort" as const,
   description: "taskMove.description" as const,

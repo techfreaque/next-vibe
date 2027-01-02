@@ -35,7 +35,12 @@ const { GET } = createEndpoint({
   scopedTranslation,
   method: Methods.GET,
   path: ["messenger", "system-mailbox", "message"],
-  aliases: ["system-mail-read", "mail-read", "mail-get"] as const,
+  aliases: [
+    "system-mail-read",
+    "mail-read",
+    "mail-get",
+    "mail-message",
+  ] as const,
   title: "message.title",
   titleShort: "message.titleShort",
   description: "message.description",

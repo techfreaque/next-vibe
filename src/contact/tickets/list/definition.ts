@@ -94,7 +94,7 @@ const { GET } = createEndpoint({
   scopedTranslation,
   method: Methods.GET,
   path: ["contact", "tickets", "list"],
-  aliases: [SUPPORT_TICKETS_ALIAS],
+  aliases: [SUPPORT_TICKETS_ALIAS, "tickets-list"],
   title: "list.title",
   titleShort: "list.titleShort",
   description: "list.description",
