@@ -3,8 +3,8 @@ import "server-only";
 
 import { EXECUTE_TOOL_ALIAS } from "next-vibe/execute-tool/constants";
 
+import { resolvePromptToolPermissions } from "../../../ai-stream/system-prompt/tool-availability";
 import type { SystemPromptFragment } from "../../../ai-stream/system-prompt/types";
-import { FOLDER_DENIED_TOOL_IDS } from "../../config";
 import { THREAD_RENAME_ALIAS } from "./constants";
 import { getIncognitoRename } from "./incognito-title-cache";
 import { readThreadForRenamePrompt } from "./prompt-access";
@@ -104,14 +104,12 @@ export const threadRenameFragment: SystemPromptFragment = {
         "The user is planning a weekend trip and comparing train routes.",
       ...(row.titleSetByUser ? { userRequested: true } : {}),
     };
-    // Folders that deny execute-tool must call rename-thread
+    // Chats that deny execute-tool must call rename-thread
     // DIRECTLY - routing it through execute-tool there was always rejected
     // ("execute-tool denied by permission cascade"), so those threads never got
     // a title. A direct call has no callbackMode (that is an execute-tool arg).
-    const executeToolDenied =
-      FOLDER_DENIED_TOOL_IDS[params.rootFolderId]?.includes(
-        EXECUTE_TOOL_ALIAS,
-      ) ?? false;
+    const { deniedToolIds } = await resolvePromptToolPermissions(params);
+    const executeToolDenied = deniedToolIds.has(EXECUTE_TOOL_ALIAS);
     // No callbackMode here: models copied an "endLoop" of this example onto
     // other tools, and the turn ended without an answer. The loop closes by
     // itself after a rename that follows the answer (end-loop.ts).
@@ -129,7 +127,9 @@ export const threadRenameFragment: SystemPromptFragment = {
       return `[USER-CHOSEN TITLE] Current title "${row.title}". Keep this title when answering ordinary requests, including when the topic changes. Call the rename tool only when a user rename request applies. ${userTitle} For that request, finish the other work first and then apply the requested title or naming format silently. Example for an explicitly requested rename: ${callShape}. The tool uses the current thread.`;
     }
 
-    const fields = `Example: ${callShape}. ${userTitle} For automatic renames, send only title and description (do not include userRequested or any other keys; this tool always renames the current thread). Replace the example title and description with a title of up to eight words and a one-sentence summary of this conversation (under 300 characters).`;
+    // The automatic case comes first: told about userRequested first, glm set
+    // it on its own renames, which locks the title as the user's.
+    const fields = `Example: ${callShape}. Send only title and description (no other keys; this tool always renames the current thread). One exception: when the user asked for a title or a rename, in this conversation or in a saved preference whose condition is met, apply that wish and add userRequested: true. Replace the example title and description with a title of up to eight words and a one-sentence summary of this conversation (under 300 characters).`;
 
     if (isNew) {
       return `[THREAD TITLE, AFTER YOUR ANSWER] This thread is still named after its first message. ${answerFirst} ${fields}`;
