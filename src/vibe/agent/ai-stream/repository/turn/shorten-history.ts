@@ -112,6 +112,7 @@ export async function shortenHistory({
         },
         logger,
         streamAbortController.signal,
+        timing,
       )
     : null;
   endBackgroundWait();

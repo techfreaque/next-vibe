@@ -3,7 +3,7 @@
  * token for a summary). A summary made after the reply is used only for the
  * exact history it covers, billed when used, and booked as our cost when not.
  */
-import { describe, expect, it, spyOn } from "bun:test";
+import { describe, expect, it, spyOn, mock } from "bun:test";
 import { rootlessToolExecutionContext } from "next-vibe/core/execution-context";
 import { DefaultFolderId } from "next-vibe/core/execution-context";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
@@ -106,6 +106,12 @@ function prepared(): PreparedSummary {
       creditCost: 2.5,
     },
     charges: [{ ...charge, meterMessageId: id }],
+    request: {
+      apiProvider: "openuncensored",
+      providerModel: "kimi-k3.1-pro-uncensored",
+      startedAtMs: 0,
+      endedAtMs: 0,
+    },
   };
 }
 
@@ -155,6 +161,52 @@ describe("background summary use", () => {
     pending.resolve(summary);
     await pending.promise;
     expect(absorbed).toEqual([{ id: summary.id, reason: "cancelled" }]);
+  });
+
+  it("reports the wait for a summary still being written as the supplier's (prod 2027-01-01 r1VohPNv)", async () => {
+    const { store: summaries } = store();
+    const recordCompactionProvider = mock();
+    let now = 1_000;
+    const clock = spyOn(performance, "now").mockImplementation(() => now);
+    try {
+      const pending = Promise.withResolvers<PreparedSummary>();
+      summaries.put(threadId, userId, pending.promise, logger);
+      now = 10_000;
+      const taking = summaries.take(
+        threadId,
+        sameHistory,
+        logger,
+        new AbortController().signal,
+        { recordCompactionProvider },
+      );
+      // Written from 2 s on, done 39 s after the turn began to wait.
+      const summary = prepared();
+      pending.resolve({
+        ...summary,
+        request: { ...summary.request, startedAtMs: 2_000, endedAtMs: 49_000 },
+      });
+      await taking;
+      expect(recordCompactionProvider).toHaveBeenCalledWith(
+        expect.objectContaining({
+          apiProvider: "openuncensored",
+          sdkProviderMs: 39_000,
+        }),
+      );
+
+      // A summary that was ready made the turn wait for nobody.
+      recordCompactionProvider.mockClear();
+      summaries.put(threadId, userId, Promise.resolve(summary), logger);
+      await summaries.take(
+        threadId,
+        sameHistory,
+        logger,
+        new AbortController().signal,
+        { recordCompactionProvider },
+      );
+      expect(recordCompactionProvider).not.toHaveBeenCalled();
+    } finally {
+      clock.mockRestore();
+    }
   });
 
   it("is used for the exact history it covers and billed by the using turn", async () => {

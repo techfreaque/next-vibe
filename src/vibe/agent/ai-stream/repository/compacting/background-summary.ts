@@ -54,6 +54,7 @@ import type { DeductAndEmitCreditsParams } from "../messages/db-writer/credits";
 import type { EmitThreadTitleFn } from "../messages/message-db-writer";
 import { getSlowRouteCap } from "../run-state/constants";
 import { ToolExecutionContextImpl } from "../run-state/stream";
+import type { TurnTiming } from "../timing/turn-timing";
 import { runCompactingLLM } from "./core";
 import { buildSummarizerMessages } from "./pre-stream";
 import { resolveCompactingModel } from "./summarizer-model";
@@ -106,6 +107,13 @@ export interface PreparedSummary {
   codeBlocks?: string[];
   /** Its debits, billed by the using turn. */
   charges: DeductAndEmitCreditsParams[];
+  /** Who wrote it and when (performance.now), for the turn that waits. */
+  request: {
+    apiProvider: string;
+    providerModel: string;
+    startedAtMs: number;
+    endedAtMs: number;
+  };
 }
 
 /** What the turn about to compact sees. */
@@ -317,6 +325,7 @@ export class BackgroundSummaryStore {
     request: PreparedSummaryRequest,
     logger: EndpointLogger,
     signal: AbortSignal,
+    timing?: Pick<TurnTiming, "recordCompactionProvider">,
   ): Promise<PreparedSummary | null> {
     const entry = this.entries.get(threadId);
     if (!entry || signal.aborted) {
@@ -329,6 +338,7 @@ export class BackgroundSummaryStore {
     const cancelled = Promise.withResolvers<null>();
     const onAbort = (): void => cancelled.resolve(null);
     signal.addEventListener("abort", onAbort, { once: true });
+    const waitStartedAt = performance.now();
     const prepared = await Promise.race([
       entry.result,
       cancelled.promise,
@@ -339,6 +349,25 @@ export class BackgroundSummaryStore {
     }
     if (!prepared) {
       return null;
+    }
+    // A summary still being written is the supplier's time for this turn too
+    // (prod 2027-01-01 r1VohPNv: 39 s of it read as our own compaction).
+    const { apiProvider, providerModel, startedAtMs, endedAtMs } =
+      prepared.request;
+    const supplierMs = Math.round(
+      endedAtMs - Math.max(startedAtMs, waitStartedAt),
+    );
+    if (supplierMs > 0) {
+      timing?.recordCompactionProvider({
+        apiProvider,
+        providerModel,
+        estimatedInputTokens: prepared.done.inputTokens,
+        inputMessageCount: prepared.messagesToCompact.length,
+        requestedReasoningEffort: null,
+        elapsedMs: supplierMs,
+        sdkProviderMs: supplierMs,
+        summaryChars: prepared.done.content.length,
+      });
     }
     const verdict = matchPreparedSummary(prepared, request);
     if (verdict !== "use") {
@@ -573,6 +602,7 @@ async function prepareBackgroundSummary(
       },
     },
   });
+  const endedAt = performance.now();
   const done = captured.done;
   const finished =
     outcome.status === "done" ||
@@ -620,5 +650,11 @@ async function prepareBackgroundSummary(
     done,
     codeBlocks: captured.codeBlocks,
     charges,
+    request: {
+      apiProvider: summarizer.modelConfig.apiProvider,
+      providerModel: summarizer.modelConfig.providerModel,
+      startedAtMs: startedAt,
+      endedAtMs: endedAt,
+    },
   };
 }
