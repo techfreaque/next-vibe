@@ -100,6 +100,7 @@ describe("Admin directory permissions", () => {
       expect(companiesResponse.parse(await membership.json()).data).toEqual({
         companies: [],
         total: 0,
+        pageSizeApplied: 20,
       });
       const fullDirectory = companiesResponse.parse(
         await directory.json(),

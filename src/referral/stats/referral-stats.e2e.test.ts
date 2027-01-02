@@ -276,7 +276,7 @@ describe("Authenticated referral statistics", () => {
           await overview;
           const { t: overviewT } = overviewTranslation.scopedT(locale);
           await page
-            .getByText(overviewT("get.titleShort"), { exact: true })
+            .getByText(overviewT("get.title"), { exact: true })
             .filter({ visible: true })
             .last()
             .waitFor();

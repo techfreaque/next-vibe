@@ -7,11 +7,14 @@ import { CheckoutMode, PaymentProvider, PaymentStatus } from "@/payment/enum";
 import { USERS_VIEW_ALIAS } from "@/users/view/constants";
 import { GET as userView } from "@/users/view/definition";
 
+import { scopedTranslation as usersViewTranslation } from "@/users/view/i18n";
+
 import definitions from "./definition";
 import { scopedTranslation } from "./i18n";
 
 const locale = "en-US";
 const { t } = scopedTranslation.scopedT(locale);
+const { t: usersViewT } = usersViewTranslation.scopedT(locale);
 const e2e = useE2E("payments/cancel-crypto-invoice");
 
 e2e.it(
@@ -75,6 +78,11 @@ e2e.it(
     );
     const action = page.getByRole("button", { name: t("action"), exact: true });
     await action.waitFor();
+    // The refund note sits in the expired payment's closed information.
+    await page
+      .getByText(usersViewT("billing.paymentData"), { exact: true })
+      .last()
+      .click();
     await page.getByText(t("refundReview"), { exact: true }).waitFor();
     await action.click();
     const dialog = page.getByRole("dialog");

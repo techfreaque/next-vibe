@@ -125,22 +125,23 @@ describe("Shared ERP form controls", () => {
 
       // The form starts with one line, and the last line can go too.
       const { t: lineT } = productsTranslation.scopedT(E2E_LOCALE);
-      const estimate = await fixtures.open(estimateCreate.POST, {
-        query: { companyId },
-      });
-      const remove = estimate.root.getByRole("button", {
+      const remove = page.getByRole("button", {
         name: lineT("documentLine.remove"),
       });
-      const add = estimate.root.getByRole("button", {
+      const add = page.getByRole("button", {
         name: lineT("documentLine.add"),
       });
-      await remove.waitFor();
+      // The document form has no endpoint fields to wait for: its line does.
+      await fixtures.open(estimateCreate.POST, {
+        query: { companyId },
+        ready: () => remove.waitFor(),
+      });
       await add.click();
       await remove.nth(1).waitFor();
       await remove.last().click();
       await remove.nth(1).waitFor({ state: "detached" });
       await remove.click();
-      await estimate.root
+      await page
         .getByText(lineT("documentLine.empty"), { exact: true })
         .waitFor();
       await expectPhoneFit(page);

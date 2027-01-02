@@ -41,7 +41,6 @@ import {
 import { CreditNoteCreateRepository } from "@/payment/credit-note/create/repository";
 import { paymentInvoiceLines, paymentInvoices } from "@/payment/db";
 import { InvoiceStatus, ManualPaymentMethod } from "@/payment/enum";
-import { scopedTranslation as recordTranslation } from "@/vibe/unified-ui/hooks/i18n";
 
 import invoiceDefinition from "../[invoiceId]/get/definition";
 import { InvoiceRecordPaymentRepository } from "../[invoiceId]/record-payment/repository";
@@ -219,7 +218,6 @@ describe("Manual invoice void on Atlas", () => {
         const { t: invoiceT } =
           invoiceDefinition.GET.scopedTranslation.scopedT(locale);
         const { t } = scopedTranslation.scopedT(locale);
-        const { t: recordT } = recordTranslation.scopedT(locale);
         const short = locale.slice(0, 2);
         await fixture.goto(
           `/tools/payment-invoice-get?arg.invoiceId=${id}`,
@@ -228,15 +226,7 @@ describe("Manual invoice void on Atlas", () => {
         await page
           .locator('#admin-tools-toolbar[data-admin-ready="true"]')
           .waitFor();
-        await page
-          .getByRole("button", {
-            name: recordT("widgets.recordState.moreActions"),
-            exact: true,
-          })
-          .filter({ visible: true })
-          .first()
-          .click();
-        const voidAction = page.getByRole("menuitem", {
+        const voidAction = page.getByRole("button", {
           name: invoiceT("widget.void"),
           exact: true,
         });

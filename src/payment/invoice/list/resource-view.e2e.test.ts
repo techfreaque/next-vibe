@@ -199,9 +199,10 @@ describe("Definition-driven collection pilots", () => {
       const verifyDisplayedTotals = async (
         totals: typeof fullTotals,
       ): Promise<void> => {
-        const footer = page.locator("[data-resource-totals]:visible");
+        // Totals of the whole result are in the summary above the list.
+        const summary = page.locator("[data-sense-block]:visible");
         for (const amount of totals) {
-          await footer
+          await summary
             .getByText(formatResourceSum(amount, E2E_LOCALE), {
               exact: true,
             })
@@ -455,6 +456,7 @@ describe("Definition-driven collection pilots", () => {
       const { open, page } = fixtures;
       await authAtlas(fixtures, await resolveTestAdminUser());
       const { t } = collectionCopy.scopedT(E2E_LOCALE);
+      const { t: emptyT } = controlPanelCopy.scopedT(E2E_LOCALE);
       const list = page.getByRole("button", {
         name: t("listView"),
         exact: true,
@@ -467,7 +469,7 @@ describe("Definition-driven collection pilots", () => {
       }
       if (!response.data.hasData) {
         await page
-          .getByText(t("recordTotal", { count: "0" }), { exact: true })
+          .getByText(emptyT("nothingYet"), { exact: true })
           .first()
           .waitFor();
         return;

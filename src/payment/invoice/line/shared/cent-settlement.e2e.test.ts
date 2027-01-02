@@ -149,6 +149,7 @@ describe("E2E: invoice settlement and partial credits", () => {
       };
       const created = await post("invoice/create", {
         companyId,
+        customerId: userId,
         lineItems: [line, line],
       });
       expect(created.ok).toBe(true);

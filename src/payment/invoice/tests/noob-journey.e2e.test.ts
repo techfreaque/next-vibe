@@ -152,6 +152,9 @@ describe("Fresh-company first invoice browser journey", () => {
         await page.getByRole("option", { name: option }).first().click();
       };
       await choose(companyT("post.country.label"), /Germany/u);
+      await page
+        .getByText(companyT("post.sections.contact"), { exact: true })
+        .click();
       const callingCode = page.getByRole("combobox", {
         name: phoneCopy
           .scopedT(E2E_LOCALE)

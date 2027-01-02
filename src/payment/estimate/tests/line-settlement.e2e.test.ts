@@ -217,7 +217,12 @@ describe("Quote line settlement", () => {
           name: `${invoiceCopy.scopedT(locale).t("widget.openSourceQuote")} ${estimate.estimateNumber}`,
           exact: true,
         });
-        // Converting opens the new draft right away.
+        // Converting opens the new draft right away; the quote link is in its details.
+        await page
+          .getByText(invoiceCopy.scopedT(locale).t("widget.details"), {
+            exact: true,
+          })
+          .click();
         await saveAdminViewMatrix(
           page,
           "businessDocuments",

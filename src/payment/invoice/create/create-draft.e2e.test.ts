@@ -283,11 +283,6 @@ describe("E2E: invoice draft save and retry", () => {
         } finally {
           releaseFailure?.();
         }
-        const retry = page.getByRole("button", {
-          name: t("post.widget.retrySave"),
-          exact: true,
-        });
-        await retry.waitFor();
         await page
           .getByText(t("post.widget.saveFailed"), { exact: true })
           .waitFor();
@@ -300,7 +295,7 @@ describe("E2E: invoice draft save and retry", () => {
             new URL(response.url()).pathname === createPath &&
             response.request().method() === "POST",
         );
-        await retry.click();
+        await save.click();
         expect((await saved).ok()).toBe(true);
         await page.getByText(t("post.widget.draftNext", {
           amount: formatMoney(107.10, "EUR", locale),
