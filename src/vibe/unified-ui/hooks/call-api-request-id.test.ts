@@ -7713,6 +7713,7 @@ describe("request id propagation", () => {
                 fileParts: 1,
                 fileBytes: 7,
                 largestFileBytes: 7,
+                largestFileType: "audio/webm",
                 textParts: expect.any(Number),
                 textChars: expect.any(Number),
               }),

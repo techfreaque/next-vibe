@@ -597,6 +597,8 @@ interface CallDiagnostics {
       fileParts: number;
       fileBytes: number;
       largestFileBytes: number;
+      /** MIME type of the largest file: says whether it could be sent smaller. */
+      largestFileType: string;
       textParts: number;
       textChars: number;
     };
@@ -1393,6 +1395,7 @@ function describeRequestBody(
   let fileParts = 0;
   let fileBytes = 0;
   let largestFileBytes = 0;
+  let largestFileType = "";
   let textParts = 0;
   let textChars = 0;
   try {
@@ -1403,7 +1406,10 @@ function describeRequestBody(
       } else {
         fileParts += 1;
         fileBytes += value.size;
-        largestFileBytes = Math.max(largestFileBytes, value.size);
+        if (value.size > largestFileBytes) {
+          largestFileBytes = value.size;
+          largestFileType = value.type;
+        }
       }
     });
   } catch {
@@ -1413,7 +1419,14 @@ function describeRequestBody(
   return {
     kind: "form-data",
     size: textChars + fileBytes,
-    multipart: { fileParts, fileBytes, largestFileBytes, textParts, textChars },
+    multipart: {
+      fileParts,
+      fileBytes,
+      largestFileBytes,
+      largestFileType,
+      textParts,
+      textChars,
+    },
   };
 }
 
