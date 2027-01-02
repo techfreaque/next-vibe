@@ -57,7 +57,7 @@ import {
   isModelProviderAvailable,
   type ModelOptionTokenBased,
 } from "../../../models/models";
-import { freeOfferEndedMessage } from "../../../models/selection/model-retirement";
+import { retiredChatModelMessage } from "../../../models/selection/model-retirement";
 import { DEFAULT_SKILLS, type SkillVariant } from "../../../skills/config";
 import { NO_SKILL_ID, SKILLS_LIST_ALIAS } from "../../../skills/constants";
 import { ModelSelectionType } from "../../../skills/enum";
@@ -329,7 +329,7 @@ export async function resolveModelSkill(params: {
   // favoriteConfig rides through untouched as downstream context.
   if (model) {
     if (isRetiredChatModel(model)) {
-      return retiredModelError(model, t, locale);
+      return retiredModelError(model, locale, user, availability);
     }
     return success({
       model,
@@ -392,7 +392,7 @@ export async function resolveModelSkill(params: {
         // through to step 3 so the skill still runs.
       } else {
         if (isRetiredChatModel(resolved.model)) {
-          return retiredModelError(resolved.model, t, locale);
+          return retiredModelError(resolved.model, locale, user, availability);
         }
         return success({
           model: resolved.model,
@@ -418,7 +418,7 @@ export async function resolveModelSkill(params: {
       );
       if (resolvedModel) {
         if (isRetiredChatModel(resolvedModel)) {
-          return retiredModelError(resolvedModel, t, locale);
+          return retiredModelError(resolvedModel, locale, user, availability);
         }
         return success({
           model: resolvedModel,
@@ -513,7 +513,7 @@ export async function resolveModelSkill(params: {
     );
     if (resolvedModel) {
       if (isRetiredChatModel(resolvedModel)) {
-        return retiredModelError(resolvedModel, t, locale);
+        return retiredModelError(resolvedModel, locale, user, availability);
       }
       return success({
         model: resolvedModel,
@@ -554,15 +554,12 @@ export async function resolveModelSkill(params: {
 
 function retiredModelError(
   model: ChatModelId,
-  t: AiStreamT,
   locale: CountryLanguage,
+  user: JwtPayloadType,
+  availability: AgentEnvAvailability,
 ): ResponseType<never> {
   return fail({
-    message:
-      freeOfferEndedMessage(model, locale) ??
-      t("errors.modelRetired", {
-        model: chatModelDefinitions[model].name,
-      }),
+    message: retiredChatModelMessage(model, locale, user, availability),
     errorType: ErrorResponseTypes.VALIDATION_ERROR,
   });
 }

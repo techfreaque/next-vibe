@@ -8,6 +8,7 @@ import {
   type ChatModelOption,
   chatModelOptionsPool,
   getBestChatModel,
+  getChatModelSuccessorSuggestion,
   isChatModelId,
   isRetiredChatModel,
 } from "../../ai-stream/models";
@@ -15,6 +16,7 @@ import {
   chatModelDefinitions,
   ChatModelId,
 } from "../../ai-stream/models-definitions";
+import { scopedTranslation as aiStreamTranslation } from "../../ai-stream/stream/i18n";
 import type { AgentEnvAvailability } from "../../availability/env-availability";
 import {
   endedProviderRoute,
@@ -69,6 +71,33 @@ export function freeOfferEndedMessage(
         model: definition.name,
       })
     : undefined;
+}
+
+/**
+ * The refusal of a retired model. It names the replacement, so an API caller can
+ * act on it like the chat's notice does. Nothing moves there on its own.
+ */
+export function retiredChatModelMessage(
+  modelId: ChatModelId,
+  locale: CountryLanguage,
+  user: JwtPayloadType,
+  availability: AgentEnvAvailability,
+  ended?: EndedRoute,
+): TranslatedKeyType {
+  const freeOffer = freeOfferEndedMessage(modelId, locale, ended);
+  if (freeOffer) {
+    return freeOffer;
+  }
+  const { t } = aiStreamTranslation.scopedT(locale);
+  const model = chatModelDefinitions[modelId].name;
+  const successor = getChatModelSuccessorSuggestion(
+    modelId,
+    user,
+    availability,
+  );
+  return successor
+    ? t("modelRetiredNotice", { model, successor: successor.name })
+    : t("errors.modelRetired", { model });
 }
 
 export function availableFreeOfferAlternatives(

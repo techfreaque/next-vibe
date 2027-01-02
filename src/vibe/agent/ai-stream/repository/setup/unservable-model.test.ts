@@ -484,11 +484,40 @@ it("resolves a preloaded setup through its skill variant and refuses its retired
       }),
     ).toMatchObject({
       success: false,
-      message: aiStreamT("errors.modelRetired", {
+      message: aiStreamT("modelRetiredNotice", {
         model: chatModelDefinitions[retired].name,
+        successor: chatModelDefinitions[ChatModelId.GLM_5_3].name,
       }),
     });
   } finally {
     access.mockRestore();
   }
+});
+
+it("names the replacement when a send asks for a retired model", async () => {
+  const id = ChatModelId.HY_4_1_FLASH_UNCENSORED;
+  const result = await runModelCreditPhase({
+    data: request(id),
+    user: customer,
+    userId: customer.id,
+    leadId: customer.leadId,
+    ipAddress: undefined,
+    isIncognito: false,
+    relayReceiver: false,
+    locale: defaultLocale,
+    logger,
+    aiStreamT,
+    availability: prodLike,
+    onCreditRefusal: () => undefined,
+  });
+  expect(result).toMatchObject({
+    success: false,
+    errorType: ErrorResponseTypes.VALIDATION_ERROR,
+    message: aiStreamT("modelRetiredNotice", {
+      model: chatModelDefinitions[id].name,
+      successor:
+        chatModelDefinitions[ChatModelId.DEEPSEEK_V4_1_FLASH_1214_UNCENSORED]
+          .name,
+    }),
+  });
 });

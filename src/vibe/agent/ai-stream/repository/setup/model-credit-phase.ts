@@ -38,7 +38,7 @@ import {
 } from "../../../models/models";
 import {
   endedChatModelRoute,
-  freeOfferEndedMessage,
+  retiredChatModelMessage,
 } from "../../../models/selection/model-retirement";
 import { unavailableModelMessage } from "../../../models/selection/unavailable-model-message";
 import {
@@ -46,7 +46,6 @@ import {
   type ChatModelOption,
   chatModelRoutesForUser,
   findChatModelRouteForUser,
-  getChatModelById,
   getChatModelForUser,
   isChatModelServable,
   isRetiredChatModel,
@@ -282,11 +281,13 @@ export async function runModelCreditPhase(params: {
   const ended = endedChatModelRoute(data.model, availability, user);
   if (isRetiredChatModel(data.model) || ended) {
     return fail({
-      message:
-        freeOfferEndedMessage(data.model, locale, ended) ??
-        aiStreamT("errors.modelRetired", {
-          model: getChatModelById(data.model).name,
-        }),
+      message: retiredChatModelMessage(
+        data.model,
+        locale,
+        user,
+        availability,
+        ended,
+      ),
       errorType: ErrorResponseTypes.VALIDATION_ERROR,
     });
   }
