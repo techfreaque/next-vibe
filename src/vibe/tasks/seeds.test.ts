@@ -54,7 +54,7 @@ beforeAll(async () => {
       run_once boolean DEFAULT false NOT NULL,
       output_mode text DEFAULT 'store_only' NOT NULL,
       notification_targets jsonb DEFAULT '[]' NOT NULL,
-      schedule_valid_from timestamp DEFAULT now(),
+      repeat_rule text, schedule_valid_from timestamp DEFAULT now(),
       last_ran_at timestamp,
       last_skipped_at timestamp,
       last_skip_reason text,

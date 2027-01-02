@@ -59,6 +59,8 @@ export const translations: typeof enTranslations = {
     createCronTask: "Failed to create cron task",
     invalidTaskInput:
       "La entrada de la tarea no coincide con el esquema de solicitud del endpoint",
+    invalidSchedule:
+      'Esto no es un horario. Escribe una línea cron como "0 9 * * 1-5" o "every 2 weeks on sunday at 02:17".',
     endpointNotFound: "Punto final no encontrado para la ruta dada ID",
     targetInstanceForbidden:
       "Sólo los administradores pueden establecer la instancia de destino para tareas",
@@ -253,7 +255,8 @@ export const translations: typeof enTranslations = {
       },
       schedule: {
         label: "Horario",
-        description: "Expresión del horario de Cron",
+        description:
+          'Cuándo se ejecuta: una línea cron en UTC o palabras en inglés: "every 2 weeks on sunday at 02:17", "every 3 months on last monday at 09:00 until 2027-12-31", "every 2 hours on monday-friday between 08:00 and 18:00". Añade "in Europe/Vienna" para la zona horaria',
         placeholder: "*/5 * * * *",
       },
       priority: {

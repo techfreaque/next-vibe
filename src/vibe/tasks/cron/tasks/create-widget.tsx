@@ -28,7 +28,7 @@ import { Textarea } from "next-vibe/ui/components/textarea";
 import { WidgetHeader } from "next-vibe/ui/components/widget-header";
 import { WidgetShell } from "next-vibe/ui/components/widget-shell";
 import type { JSX } from "react";
-import { useCallback, useMemo } from "react";
+import { useCallback, useEffect, useMemo } from "react";
 
 import { getDefaultTimezone } from "../../../core/i18n/core/localization-utils";
 import {
@@ -42,6 +42,7 @@ import {
   useWidgetUser,
   useWidgetValue,
 } from "../../../unified-ui/_shared/use-widget-context";
+import { useViewerTimeZone } from "../../../unified-ui/hooks/viewer-time-zone";
 import { BooleanFieldWidget } from "../../../unified-ui/widgets/form-fields/boolean-field/widget";
 import { NumberFieldWidget } from "../../../unified-ui/widgets/form-fields/number-field/widget";
 import { SelectFieldWidget } from "../../../unified-ui/widgets/form-fields/select-field/widget";
@@ -51,7 +52,7 @@ import { FormAlertWidget } from "../../../unified-ui/widgets/interactive/form-al
 import { NavigateButtonWidget } from "../../../unified-ui/widgets/interactive/navigate-button/widget";
 import { SubmitButtonWidget } from "../../../unified-ui/widgets/interactive/submit-button/widget";
 import { formatCronScheduleShort } from "../../cron-formatter";
-import { ScheduleAutocomplete } from "../[id]/widget/schedule-autocomplete";
+import { newSchedule, ScheduleField } from "../../schedule/schedule-field";
 import { formatTaskInput } from "../task-input-schema";
 import type endpoints from "./definition";
 import type { CronTaskCreateResponseOutput } from "./definition";
@@ -110,6 +111,15 @@ function TaskScheduleField(): JSX.Element {
   const form = useWidgetForm<typeof endpoints.POST>();
   const t = useWidgetTranslation<typeof endpoints.POST>();
   const locale = useWidgetLocale();
+  const { timeZone } = useViewerTimeZone();
+  const schedule = form.watch("schedule");
+
+  // The form sends what the line shows.
+  useEffect(() => {
+    if (!schedule) {
+      form.setValue("schedule", newSchedule(timeZone, new Date()));
+    }
+  }, [form, schedule, timeZone]);
 
   return (
     <FormField
@@ -118,14 +128,12 @@ function TaskScheduleField(): JSX.Element {
       render={({ field }) => (
         <FormItem>
           <FormLabel>{t("post.fields.schedule.label")}</FormLabel>
-          <ScheduleAutocomplete
-            name={field.name}
-            label={t("post.fields.schedule.label")}
+          <ScheduleField
+            inForm
             value={field.value}
             onChange={field.onChange}
             onBlur={field.onBlur}
             locale={locale}
-            timezone="UTC"
           />
           <FormMessage t={t} />
         </FormItem>

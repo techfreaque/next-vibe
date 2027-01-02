@@ -59,6 +59,8 @@ export const translations: typeof enTranslations = {
     createCronTask: "Fehler beim Erstellen der Cron-Aufgabe",
     invalidTaskInput:
       "Task-Eingabe stimmt nicht mit dem Anforderungsschema des Endpunkts überein",
+    invalidSchedule:
+      'Das ist kein Zeitplan. Schreib eine Cron-Zeile wie "0 9 * * 1-5" oder "every 2 weeks on sunday at 02:17".',
     endpointNotFound: "Endpunkt für die angegebene Route-ID nicht gefunden",
     targetInstanceForbidden:
       "Nur Administratoren können die Zielinstanz für Aufgaben festlegen",
@@ -259,7 +261,8 @@ export const translations: typeof enTranslations = {
       },
       schedule: {
         label: "Zeitplan",
-        description: "Cron-Zeitplanausdruck",
+        description:
+          'Wann es läuft: eine Cron-Zeile in UTC oder englische Worte: "every 2 weeks on sunday at 02:17", "every 3 months on last monday at 09:00 until 2027-12-31", "every 2 hours on monday-friday between 08:00 and 18:00". Mit "in Europe/Vienna" gilt eine Zeitzone',
         placeholder: "*/5 * * * *",
       },
       priority: {

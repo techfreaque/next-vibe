@@ -57,14 +57,11 @@ describe("Scheduled task operator workflow", () => {
         .getByRole("textbox", { name: t("post.fields.id.label") })
         .fill(id);
       await createForm
-        .getByRole("button", {
-          name: t("post.fields.schedule.label"),
-          exact: true,
-        })
+        .getByRole("combobox", { name: taskT("cron.field.units.days.every") })
         .click();
       await page
-        .getByRole("button", {
-          name: detailT("widget.schedulePicker.presets.monthlyFirst"),
+        .getByRole("option", {
+          name: taskT("cron.field.units.months.one"),
           exact: true,
         })
         .click();
@@ -82,6 +79,9 @@ describe("Scheduled task operator workflow", () => {
       }
       expect(created.response.data.task.displayName).toBe(name);
       expect(created.response.data.task.enabled).toBe(false);
+      expect(created.response.data.task.schedule).toMatch(
+        /^every 1 month on day 1 at 09:00 from /,
+      );
 
       await fixture.goto(`/tools/${CRON_GET_ALIAS}?id=${id}`, locale);
       const task = page.locator("#admin-tool-cron-get");

@@ -3,8 +3,9 @@ import "server-only";
 import { and, eq, inArray } from "drizzle-orm";
 
 import type { db } from "../../database";
-import { sparseCronExpression } from "../cron-formatter";
+import { isSparseSchedule } from "../cron-formatter";
 import { CronTaskStatus } from "../enum";
+import { scheduleOf } from "../schedule/stored";
 import {
   cronTaskExecutions,
   type CronTaskRow,
@@ -27,7 +28,7 @@ export function scheduledExecutionId(
   return JSON.stringify([
     "scheduled",
     task.id,
-    sparseCronExpression(task.schedule, timezone)
+    isSparseSchedule(scheduleOf(task), timezone)
       ? slot.toISOString()
       : "latest",
   ]);

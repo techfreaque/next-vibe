@@ -135,7 +135,7 @@ beforeAll(async () => {
       task_input jsonb DEFAULT '{}', run_once boolean DEFAULT false, output_mode text,
       notification_targets jsonb DEFAULT '[]', last_executed_at timestamp, last_execution_status text,
       last_execution_duration integer, run_started_at timestamp, run_owner text, next_execution_at timestamp,
-      schedule_valid_from timestamp DEFAULT now(), last_ran_at timestamp, last_skipped_at timestamp, last_skip_reason text,
+      repeat_rule text, schedule_valid_from timestamp DEFAULT now(), last_ran_at timestamp, last_skipped_at timestamp, last_skip_reason text,
       history_interval integer, last_history_logged_at timestamp, execution_count integer DEFAULT 0,
       success_count integer DEFAULT 0, error_count integer DEFAULT 0, average_execution_time integer DEFAULT 0,
       consecutive_failures integer DEFAULT 0, target_instance text, tags jsonb DEFAULT '[]', user_id uuid REFERENCES users(id),

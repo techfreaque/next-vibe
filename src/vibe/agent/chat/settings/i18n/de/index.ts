@@ -213,13 +213,6 @@ export const translations: typeof enTranslations = {
       },
       schedule: {
         label: "Wie oft",
-        own: "Du hast eine eigene Zeit eingestellt, siehe Weitere Einstellungen.",
-        ownTime: "Eigene Zeit",
-        options: {
-          fewDays: "Alle paar Tage",
-          weekly: "Einmal pro Woche",
-          daily: "Jeden Tag",
-        },
       },
       favoriteId: {
         label: "Modell",
@@ -255,13 +248,6 @@ export const translations: typeof enTranslations = {
       },
       schedule: {
         label: "Zeitplan",
-        options: {
-          nightlyAt2: "2:00 Uhr täglich",
-          weekdaysAt2: "2:00 Uhr werktags",
-          weekdaysAt8: "8:00 Uhr werktags",
-          every6h: "Alle 6 Stunden",
-          every12h: "Alle 12 Stunden",
-        },
       },
       favoriteId: {
         label: "Favoriten-Slot",
@@ -290,12 +276,6 @@ export const translations: typeof enTranslations = {
       },
       schedule: {
         label: "Zeitplan",
-        options: {
-          every4h: "Alle 4 Stunden",
-          every6h: "Alle 6 Stunden",
-          every12h: "Alle 12 Stunden",
-          daily: "Täglich um Mitternacht",
-        },
       },
       prompt: {
         label: "Session-Prompt",

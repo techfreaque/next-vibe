@@ -36,47 +36,6 @@ export function staggeredDefaultMinute(userId: string): number {
   return STAGGERED_MINUTE_MIN + (userHash(userId) % STAGGERED_MINUTE_SPAN);
 }
 
-/** How often Dreaming can be chosen to run, in the order it is offered. */
-export const DREAM_CADENCES = ["fewDays", "weekly", "daily"] as const;
-export type DreamCadence = (typeof DREAM_CADENCES)[number];
-
-/**
- * The schedule of a choice, at the time of day the current one has. "daily" is
- * written as 0-6: a plain "* * *" at 2 AM is the former default, which the task
- * seed moves to weekly.
- */
-export function dreamScheduleFor(
-  cadence: DreamCadence,
-  current: string,
-  userId: string,
-): string {
-  const kept = /^(\d+) (\d+) /.exec(current);
-  const minute = kept?.[1] ?? String(staggeredDefaultMinute(userId));
-  const hour = kept?.[2] ?? "2";
-  const day = (userHash(userId) >>> 8) % 7;
-  const days = {
-    fewDays: [day, (day + 3) % 7].toSorted((a, b) => a - b).join(","),
-    weekly: String(day),
-    daily: "0-6",
-  }[cadence];
-  return `${minute} ${hour} * * ${days}`;
-}
-
-/** Which choice a schedule is. Null: a time of the person's own. */
-export function dreamCadenceOf(schedule: string): DreamCadence | null {
-  const days = /^\d+ \d+ \* \* (\S+)$/.exec(schedule)?.[1];
-  if (days === "*" || days === "0-6") {
-    return "daily";
-  }
-  if (days && /^[0-6]$/.test(days)) {
-    return "weekly";
-  }
-  const pair = days ? /^([0-6]),([0-6])$/.exec(days) : null;
-  return pair && [3, 4].includes(Number(pair[2]) - Number(pair[1]))
-    ? "fewDays"
-    : null;
-}
-
 /** A nightly schedule nobody chose: what Dreaming was switched on with before. */
 export function isFormerDreamDefault(schedule: string): boolean {
   return /^(0|[5-9]|[1-4]\d|5[0-4]) 2 \* \* \*$/.test(schedule);
@@ -84,7 +43,8 @@ export function isFormerDreamDefault(schedule: string): boolean {
 
 /** Deterministic per-user default Dreaming schedule: one night a week. */
 export function defaultDreamerScheduleForUser(userId: string): string {
-  return dreamScheduleFor("weekly", "", userId);
+  const day = (userHash(userId) >>> 8) % 7;
+  return `${staggeredDefaultMinute(userId)} 2 * * ${day}`;
 }
 
 /** Deterministic per-user default Autopilot schedule in the 08:05..08:54 UTC weekday window. */

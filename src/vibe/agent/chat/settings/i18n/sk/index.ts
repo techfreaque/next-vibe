@@ -211,13 +211,6 @@ export const translations: typeof enTranslations = {
       },
       schedule: {
         label: "Ako často",
-        own: "Máš nastavený vlastný čas, pozri Ďalšie nastavenia.",
-        ownTime: "Vlastný čas",
-        options: {
-          fewDays: "Každých pár dní",
-          weekly: "Raz týždenne",
-          daily: "Každý deň",
-        },
       },
       favoriteId: {
         label: "Model",
@@ -253,13 +246,6 @@ export const translations: typeof enTranslations = {
       },
       schedule: {
         label: "Harmonogram",
-        options: {
-          nightlyAt2: "Každú noc o 2:00",
-          weekdaysAt2: "V pracovné dni o 2:00",
-          weekdaysAt8: "V pracovné dni o 8:00",
-          every6h: "Každých 6 hodín",
-          every12h: "Každých 12 hodín",
-        },
       },
       favoriteId: {
         label: "Obľúbená položka",
@@ -288,12 +274,6 @@ export const translations: typeof enTranslations = {
       },
       schedule: {
         label: "Harmonogram",
-        options: {
-          every4h: "Každé 4 hodiny",
-          every6h: "Každých 6 hodín",
-          every12h: "Každých 12 hodín",
-          daily: "Denne o polnoci",
-        },
       },
       prompt: {
         label: "Pokyny pre reláciu",

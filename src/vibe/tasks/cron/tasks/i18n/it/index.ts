@@ -59,6 +59,8 @@ export const translations: typeof enTranslations = {
     createCronTask: "Non è riuscito a creare l'attività di cron",
     invalidTaskInput:
       "L'ingresso dell'attività non corrisponde allo schema di richiesta del punto finale",
+    invalidSchedule:
+      'Questo non è un orario. Scrivi una riga cron come "0 9 * * 1-5" o "every 2 weeks on sunday at 02:17".',
     endpointNotFound: "Endpoint non trovato per il dato percorso ID",
     targetInstanceForbidden:
       "Solo gli amministratori possono impostare l'istanza di destinazione per le attività",
@@ -258,7 +260,8 @@ export const translations: typeof enTranslations = {
       },
       schedule: {
         label: "Pianificazione",
-        description: "Cron pianificazione espressione",
+        description:
+          'Quando viene eseguita: una riga cron in UTC o parole inglesi: "every 2 weeks on sunday at 02:17", "every 3 months on last monday at 09:00 until 2027-12-31", "every 2 hours on monday-friday between 08:00 and 18:00". Aggiungi "in Europe/Vienna" per il fuso orario',
         placeholder: "*/5 * * * *",
       },
       priority: {

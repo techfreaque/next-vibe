@@ -59,7 +59,10 @@ export const cronTasks = pgTable("cron_tasks", {
   description: text("description"),
   version: text("version").notNull().default("1.0.0"),
   category: text("category", { enum: TaskCategoryDB }).notNull(),
-  schedule: text("schedule").notNull(), // Cron expression
+  /** Cron line. For a rule the closest one: see schedule/stored.ts. */
+  schedule: text("schedule").notNull(),
+  /** What no cron line can say, as written in schedule/rule.ts. */
+  repeatRule: text("repeat_rule"),
   timezone: text("timezone").default("UTC"),
   enabled: boolean("enabled").notNull().default(true),
   /** When true, task is hidden from AI system prompt and default task list views */

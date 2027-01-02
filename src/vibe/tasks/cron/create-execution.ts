@@ -9,9 +9,10 @@ import {
 import { parseError } from "../../core/utils/parse-error";
 import { db } from "../../database";
 import type { EndpointLogger } from "../../logger/types";
-import { dailyCronExpression } from "../cron-formatter";
+import { isDailySchedule } from "../cron-formatter";
 import { CronTaskStatus } from "../enum";
 import type { TasksT } from "../i18n";
+import { scheduleOf } from "../schedule/stored";
 import {
   type CronTaskExecution,
   cronTaskExecutions,
@@ -27,6 +28,7 @@ export function shouldRecordSuccessfulExecution(
     | "lastExecutionStatus"
     | "lastHistoryLoggedAt"
     | "schedule"
+    | "repeatRule"
   >,
 ): boolean {
   // Daily completion checks need a receipt even if today's run was earlier than yesterday's.
@@ -36,7 +38,7 @@ export function shouldRecordSuccessfulExecution(
     !task.historyInterval ||
     !task.lastHistoryLoggedAt ||
     Date.now() - task.lastHistoryLoggedAt.getTime() >= task.historyInterval ||
-    dailyCronExpression(task.schedule) !== null
+    isDailySchedule(scheduleOf(task))
   );
 }
 

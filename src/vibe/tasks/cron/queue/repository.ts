@@ -28,6 +28,7 @@ import {
   TaskCategoryDB,
   TaskOutputMode,
 } from "../../enum";
+import { scheduleOf, scheduleZone } from "../../schedule/stored";
 import { cronTasks, dbUserIdToOwner } from "../db";
 import { CronTasksRepository } from "../repository";
 import { translateTaskFields } from "../task-names";
@@ -57,8 +58,8 @@ export class CronQueueRepository {
       category: (TaskCategoryDB as readonly string[]).includes(task.category)
         ? task.category
         : TaskCategory.SYSTEM,
-      schedule: task.schedule,
-      timezone: task.timezone ?? null,
+      schedule: scheduleOf(task),
+      timezone: scheduleZone(task),
       enabled: task.enabled,
       hidden: task.hidden,
       priority: task.priority ?? CronTaskPriority.MEDIUM,
@@ -160,6 +161,8 @@ export class CronQueueRepository {
         .select({
           id: cronTasks.id,
           schedule: cronTasks.schedule,
+          repeatRule: cronTasks.repeatRule,
+          scheduleValidFrom: cronTasks.scheduleValidFrom,
           lastExecutedAt: cronTasks.lastExecutedAt,
           runOnce: cronTasks.runOnce,
           createdAt: cronTasks.createdAt,

@@ -28,6 +28,7 @@ import {
   TaskOutputMode,
 } from "../enum";
 import { NOTHING_NEW } from "../cron/history/constants";
+import { type ScheduleColumns, scheduleColumns } from "../schedule/stored";
 import { TASK_WATCHDOG_SELF_ID } from "../watchdog/config";
 import { TASK_WATCHDOG_SWEEP_ALIAS } from "../watchdog/constants";
 import { pulseExecutions, pulseHealth } from "./db";
@@ -55,6 +56,7 @@ async function failedForumRun() {
     isIncognito: true,
     headlessThreadMode: "none",
     preCallResults: [],
+    files: undefined,
     logger,
     t: streamTranslation.scopedT(defaultLocale).t,
   });
@@ -179,7 +181,7 @@ beforeAll(async () => {
       retry_delay integer DEFAULT 30000, task_input jsonb DEFAULT '{}',
       run_once boolean DEFAULT false, output_mode text, notification_targets jsonb DEFAULT '[]',
       last_executed_at timestamp, last_execution_status text, last_execution_duration integer,
-      schedule_valid_from timestamp DEFAULT now(), last_ran_at timestamp, last_skipped_at timestamp, last_skip_reason text,
+      repeat_rule text, schedule_valid_from timestamp DEFAULT now(), last_ran_at timestamp, last_skipped_at timestamp, last_skip_reason text,
       run_started_at timestamp, run_owner text, next_execution_at timestamp, history_interval integer,
       last_history_logged_at timestamp, execution_count integer DEFAULT 0, success_count integer DEFAULT 0,
       error_count integer DEFAULT 0, average_execution_time integer, consecutive_failures integer DEFAULT 0,
@@ -468,6 +470,64 @@ test("pulse updates one frequent receipt and keeps distinct daily slots despite 
     await db
       .delete(cronTaskExecutions)
       .where(eq(cronTaskExecutions.taskId, taskId));
+    await db.delete(cronTasks).where(taskFilter);
+  }
+});
+
+test("pulse runs a rule for every two weeks once in its week and never in the one between", async () => {
+  const { PulseHealthRepository } = await import("./repository");
+  const day = 24 * 60 * 60_000;
+  const taskId = "pulse-two-weeks-fixture";
+  const taskFilter = eq(cronTasks.id, taskId);
+  const pulse = async (): Promise<string[] | false> => {
+    const result = await PulseHealthRepository.executePulse(
+      { taskNames: [nextTickRoute], systemLocale: defaultLocale },
+      logger,
+      defaultLocale,
+    );
+    return result.success && result.data.summary.tasksSucceeded;
+  };
+  const slot = new Date(Date.now() - 30 * 60_000);
+  const weekday = slot.toLocaleDateString("en-US", { weekday: "long", timeZone: "UTC" });
+  const columnsFrom = (daysAgo: number): ScheduleColumns => {
+    const first = new Date(slot.getTime() - daysAgo * day).toISOString().slice(0, 10);
+    const columns = scheduleColumns(
+      `every 2 weeks on ${weekday.toLowerCase()} at ${slot.toISOString().slice(11, 16)} from ${first} in UTC`,
+      "UTC",
+    );
+    if (!columns) {
+      expect.unreachable("the rule is valid");
+    }
+    return columns;
+  };
+  await db.insert(cronTasks).values({
+    id: taskId,
+    shortId: taskId,
+    routeId: nextTickRoute,
+    displayName: "Every two weeks",
+    category: TaskCategory.TEST,
+    priority: CronTaskPriority.LOW,
+    ...columnsFrom(7),
+    scheduleValidFrom: new Date(Date.now() - 30 * day),
+    lastExecutedAt: new Date(slot.getTime() - 7 * day + 60_000),
+  });
+  try {
+    // Its cron line for an older build, once a week, would be due now.
+    expect(await pulse()).toEqual([]);
+    await db
+      .update(cronTasks)
+      .set({
+        ...columnsFrom(14),
+        scheduleValidFrom: new Date(Date.now() - 30 * day),
+        lastExecutedAt: new Date(slot.getTime() - 14 * day + 60_000),
+      })
+      .where(taskFilter);
+    // Both servers ask at the same moment: one of them runs it.
+    expect((await Promise.all([pulse(), pulse()])).flat()).toEqual([taskId]);
+    // A restart asks again: the run of this week is done.
+    expect(await pulse()).toEqual([]);
+  } finally {
+    await db.delete(cronTaskExecutions).where(eq(cronTaskExecutions.taskId, taskId));
     await db.delete(cronTasks).where(taskFilter);
   }
 });

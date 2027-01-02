@@ -5,8 +5,9 @@
 
 import "server-only";
 
-import { and, count, eq, sql } from "drizzle-orm";
+import { and, count, eq, isNull, or, sql } from "drizzle-orm";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
+import { getDefaultTimezone } from "next-vibe/core/i18n/core/localization-utils";
 import type { ResponseType } from "next-vibe/core/route/response.schema";
 import {
   ErrorResponseTypes,
@@ -20,6 +21,12 @@ import type { JwtPrivatePayloadType } from "next-vibe/identity/auth/types";
 import { UserPermissionRole } from "next-vibe/identity/roles/enum";
 import type { EndpointLogger } from "next-vibe/logger/types";
 import { type CronTaskRow, cronTasks } from "next-vibe/tasks/cron/db";
+import { scopedTranslation as tasksScopedTranslation } from "next-vibe/tasks/i18n";
+import {
+  type ScheduleColumns,
+  scheduleColumns,
+  scheduleOf,
+} from "next-vibe/tasks/schedule/stored";
 
 import { getEnvAvailability } from "../../availability/env-availability";
 import { refuseInFolderRun } from "../../cortex/_shared/folder-run";
@@ -105,30 +112,39 @@ export class ChatSettingsRepository {
       ]);
 
       // Query pulse subfolders, thread counts, and task IDs in parallel
-      const [
-        dreamerFolderRow,
-        autopilotFolderRow,
-        dreamerTaskId,
-        autopilotTaskRow,
-      ] = await Promise.all([
-        findStandardFolder(userId, "dreams"),
-        findStandardFolder(userId, "autopilot"),
-        dreamTaskId(userId),
-        db
-          .select({ id: cronTasks.id })
-          .from(cronTasks)
-          .where(
-            and(
-              eq(cronTasks.userId, userId),
-              sql`lower(${cronTasks.displayName}) = 'autopilot'`,
+      const [dreamerFolderRow, autopilotFolderRow, dreamerTaskId, pulseTasks] =
+        await Promise.all([
+          findStandardFolder(userId, "dreams"),
+          findStandardFolder(userId, "autopilot"),
+          dreamTaskId(userId),
+          db
+            .select({
+              id: cronTasks.id,
+              name: sql<string>`lower(${cronTasks.displayName})`,
+              repeatRule: cronTasks.repeatRule,
+            })
+            .from(cronTasks)
+            .where(
+              or(
+                and(
+                  eq(cronTasks.userId, userId),
+                  sql`lower(${cronTasks.displayName}) in ('dreaming', 'autopilot')`,
+                ),
+                // One for all admins.
+                and(
+                  isNull(cronTasks.userId),
+                  sql`lower(${cronTasks.displayName}) = 'mama heartbeat'`,
+                ),
+              ),
             ),
-          )
-          .limit(1),
-      ]);
+        ]);
 
       const dreamerSubFolderId = dreamerFolderRow?.id ?? null;
       const autopilotSubFolderId = autopilotFolderRow?.id ?? null;
-      const autopilotTaskId = autopilotTaskRow[0]?.id ?? null;
+      const autopilotTaskId =
+        pulseTasks.find(({ name }) => name === "autopilot")?.id ?? null;
+      const ruleOf = (task: string): string | null =>
+        pulseTasks.find(({ name }) => name === task)?.repeatRule ?? null;
 
       const [
         dreamerCountRow,
@@ -226,22 +242,32 @@ export class ChatSettingsRepository {
           setting.monthlyCreditLimit ?? defaults.monthlyCreditLimit,
         dreamerEnabled: setting.dreamerEnabled ?? false,
         dreamerFavoriteId: setting.dreamerFavoriteId ?? null,
-        dreamerSchedule:
-          setting.dreamerSchedule ?? defaultDreamerScheduleForUser(userId),
+        dreamerSchedule: scheduleOf({
+          schedule:
+            setting.dreamerSchedule ?? defaultDreamerScheduleForUser(userId),
+          repeatRule: ruleOf("dreaming"),
+        }),
         dreamerPrompt:
           setting.dreamerPrompt ??
           t("post.dreaming.prompt.defaultPrompt") ??
           null,
         autopilotEnabled: setting.autopilotEnabled ?? false,
         autopilotFavoriteId: setting.autopilotFavoriteId ?? null,
-        autopilotSchedule:
-          setting.autopilotSchedule ?? defaultAutopilotScheduleForUser(userId),
+        autopilotSchedule: scheduleOf({
+          schedule:
+            setting.autopilotSchedule ??
+            defaultAutopilotScheduleForUser(userId),
+          repeatRule: ruleOf("autopilot"),
+        }),
         autopilotPrompt:
           setting.autopilotPrompt ??
           t("post.autopilot.prompt.defaultPrompt") ??
           null,
         mamaEnabled: setting.mamaEnabled ?? false,
-        mamaSchedule: setting.mamaSchedule ?? MAMA_DEFAULT_SCHEDULE,
+        mamaSchedule: scheduleOf({
+          schedule: setting.mamaSchedule ?? MAMA_DEFAULT_SCHEDULE,
+          repeatRule: ruleOf("mama heartbeat"),
+        }),
         mamaPrompt: setting.mamaPrompt ?? null,
         webPinnedTools,
         toolPreferences,
@@ -320,6 +346,28 @@ export class ChatSettingsRepository {
         .from(chatSettings)
         .where(eq(chatSettings.userId, userId));
 
+      const readSchedule = (
+        text: string | undefined,
+      ): ScheduleColumns | null | undefined =>
+        text === undefined
+          ? undefined
+          : scheduleColumns(text, getDefaultTimezone(locale));
+      const dreamerChosen = readSchedule(data.dreamerSchedule);
+      const autopilotChosen = readSchedule(data.autopilotSchedule);
+      const mamaChosen = readSchedule(data.mamaSchedule);
+      if (
+        dreamerChosen === null ||
+        autopilotChosen === null ||
+        mamaChosen === null
+      ) {
+        return fail({
+          message: tasksScopedTranslation
+            .scopedT(locale)
+            .t("errors.invalidSchedule"),
+          errorType: ErrorResponseTypes.VALIDATION_ERROR,
+        });
+      }
+
       // A new pulse schedule may not start AI sessions more than once an hour.
       // A schedule already saved stays as the user set it.
       const stored = existing[0];
@@ -327,15 +375,15 @@ export class ChatSettingsRepository {
         await import("./pulse/schedule-frequency");
       const tooFrequent = (
         [
-          [data.dreamerSchedule, stored?.dreamerSchedule],
-          [data.autopilotSchedule, stored?.autopilotSchedule],
-          [data.mamaSchedule, stored?.mamaSchedule],
+          [dreamerChosen, stored?.dreamerSchedule],
+          [autopilotChosen, stored?.autopilotSchedule],
+          [mamaChosen, stored?.mamaSchedule],
         ] as const
       ).some(
         ([next, current]) =>
-          typeof next === "string" &&
-          next !== current &&
-          isPulseScheduleTooFrequent(next),
+          next &&
+          next.schedule !== current &&
+          isPulseScheduleTooFrequent(scheduleOf(next)),
       );
       if (tooFrequent) {
         return fail({
@@ -428,10 +476,7 @@ export class ChatSettingsRepository {
               data.dreamerFavoriteId !== undefined
                 ? data.dreamerFavoriteId
                 : undefined,
-            dreamerSchedule:
-              data.dreamerSchedule !== undefined
-                ? data.dreamerSchedule
-                : undefined,
+            dreamerSchedule: dreamerChosen?.schedule,
             dreamerPrompt:
               data.dreamerPrompt !== undefined
                 ? data.dreamerPrompt === null ||
@@ -447,10 +492,7 @@ export class ChatSettingsRepository {
               data.autopilotFavoriteId !== undefined
                 ? data.autopilotFavoriteId
                 : undefined,
-            autopilotSchedule:
-              data.autopilotSchedule !== undefined
-                ? data.autopilotSchedule
-                : undefined,
+            autopilotSchedule: autopilotChosen?.schedule,
             autopilotPrompt:
               data.autopilotPrompt !== undefined
                 ? data.autopilotPrompt === null ||
@@ -461,8 +503,7 @@ export class ChatSettingsRepository {
                 : undefined,
             mamaEnabled:
               data.mamaEnabled !== undefined ? data.mamaEnabled : undefined,
-            mamaSchedule:
-              data.mamaSchedule !== undefined ? data.mamaSchedule : undefined,
+            mamaSchedule: mamaChosen?.schedule,
             mamaPrompt:
               data.mamaPrompt !== undefined ? data.mamaPrompt : undefined,
             webPinnedTools: data.webPinnedTools,
@@ -513,8 +554,7 @@ export class ChatSettingsRepository {
               data.dreamerFavoriteId !== undefined
                 ? data.dreamerFavoriteId
                 : null,
-            dreamerSchedule:
-              data.dreamerSchedule !== undefined ? data.dreamerSchedule : null,
+            dreamerSchedule: dreamerChosen?.schedule ?? null,
             dreamerPrompt:
               data.dreamerPrompt !== undefined
                 ? data.dreamerPrompt === null ||
@@ -530,10 +570,7 @@ export class ChatSettingsRepository {
               data.autopilotFavoriteId !== undefined
                 ? data.autopilotFavoriteId
                 : null,
-            autopilotSchedule:
-              data.autopilotSchedule !== undefined
-                ? data.autopilotSchedule
-                : null,
+            autopilotSchedule: autopilotChosen?.schedule ?? null,
             autopilotPrompt:
               data.autopilotPrompt !== undefined
                 ? data.autopilotPrompt === null ||
@@ -544,8 +581,7 @@ export class ChatSettingsRepository {
                 : null,
             mamaEnabled:
               data.mamaEnabled !== undefined ? data.mamaEnabled : null,
-            mamaSchedule:
-              data.mamaSchedule !== undefined ? data.mamaSchedule : null,
+            mamaSchedule: mamaChosen?.schedule ?? null,
             mamaPrompt: data.mamaPrompt !== undefined ? data.mamaPrompt : null,
             webPinnedTools: data.webPinnedTools,
             toolPreferences: patches.length > 0 ? preferences : undefined,
@@ -606,6 +642,7 @@ export class ChatSettingsRepository {
             },
             locale,
             logger,
+            dreamerChosen,
           ),
           logger,
         );
@@ -631,6 +668,7 @@ export class ChatSettingsRepository {
             },
             locale,
             logger,
+            autopilotChosen,
           ),
           logger,
         );
@@ -654,6 +692,7 @@ export class ChatSettingsRepository {
             },
             locale,
             logger,
+            mamaChosen,
           ),
           logger,
         );

@@ -17,6 +17,7 @@ import {
 } from "../cron/scheduled-history";
 import { calculateNextExecutionTime } from "../cron-formatter";
 import { CronTaskStatus } from "../enum";
+import { scheduleOf, scheduleZone } from "../schedule/stored";
 import { BACKGROUND_AGENT_PROMPT_ROUTE } from "./constants";
 import { backgroundAgentDeliveries, backgroundAgentMains } from "./db";
 import { backgroundAgentPromptInput } from "./input";
@@ -26,8 +27,8 @@ function nextBackgroundSlot(
   logger: EndpointLogger,
 ): Date | null {
   return calculateNextExecutionTime(
-    row.schedule,
-    row.timezone ?? "UTC",
+    scheduleOf(row),
+    scheduleZone(row),
     logger,
     row.lastExecutedAt ?? row.createdAt,
   );
@@ -140,7 +141,7 @@ export async function enqueueBackgroundSchedule(
       })
       .where(eq(cronTasks.id, row.id));
     await writeScheduledExecution(tx, {
-      executionId: scheduledExecutionId(row, slot, row.timezone ?? "UTC"),
+      executionId: scheduledExecutionId(row, slot, scheduleZone(row)),
       taskId: row.id,
       taskName: row.routeId,
       status,

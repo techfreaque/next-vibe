@@ -56,6 +56,8 @@ export const translations = {
     fetchCronTasks: "Failed to fetch cron tasks",
     createCronTask: "Failed to create cron task",
     invalidTaskInput: "Task input does not match the endpoint's request schema",
+    invalidSchedule:
+      'This is no schedule. Write a cron line such as "0 9 * * 1-5" or "every 2 weeks on sunday at 02:17".',
     endpointNotFound: "Endpoint not found for the given route ID",
     targetInstanceForbidden:
       "Only administrators can set the target instance for tasks",
@@ -249,7 +251,8 @@ export const translations = {
       },
       schedule: {
         label: "Schedule",
-        description: "Cron schedule expression",
+        description:
+          'When it runs: a cron line in UTC, or words: "every 2 weeks on sunday at 02:17", "every 3 months on last monday at 09:00 until 2027-12-31", "every 2 hours on monday-friday between 08:00 and 18:00". Add "in Europe/Vienna" for a time zone',
         placeholder: "*/5 * * * *",
       },
       priority: {

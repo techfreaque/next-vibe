@@ -11,6 +11,8 @@ const recurring = {
   runOnce: false,
   lastExecutedAt: null,
   createdAt: new Date("2026-11-19T08:01:00Z"),
+  repeatRule: null,
+  scheduleValidFrom: new Date("2026-11-19T08:01:00Z"),
 };
 
 describe("cron queue schedule", () => {

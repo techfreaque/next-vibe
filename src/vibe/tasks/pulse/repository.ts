@@ -68,6 +68,7 @@ import {
   scopedTranslation,
   scopedTranslation as tasksScopedTranslation,
 } from "../i18n";
+import { catchUpFrom, scheduleOf } from "../schedule/stored";
 import { TASK_WATCHDOG_SELF_ID } from "../watchdog/config";
 import { TaskIncidentType } from "../watchdog/enum";
 import { TaskGuard } from "../watchdog/guard";
@@ -305,14 +306,7 @@ export class PulseHealthRepository {
       }
       const seenTaskIds = new Set<string>();
       const wasDueAt = (task: CronTaskRow, at: Date): boolean =>
-        isCronTaskDue(
-          logger,
-          task.schedule,
-          at,
-          task.lastExecutedAt,
-          // A run-once task waits for the next scheduled time after creation.
-          task.runOnce ? task.createdAt : null,
-        );
+        isCronTaskDue(logger, scheduleOf(task), at, catchUpFrom(task));
       const isDue = (task: CronTaskRow): boolean =>
         options.force === true ||
         (!(standby && task.createdAt > dueAt) && wasDueAt(task, dueAt));
@@ -404,7 +398,7 @@ export class PulseHealthRepository {
 
           const scheduledAt = options.force
             ? null
-            : previousCronSlot(logger, row.schedule, dueAt);
+            : previousCronSlot(logger, scheduleOf(row), dueAt);
           const receipt: NewCronTaskExecution = {
             taskId: row.id,
             taskName: row.routeId,

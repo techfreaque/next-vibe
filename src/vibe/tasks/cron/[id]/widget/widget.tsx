@@ -73,10 +73,10 @@ import { NavigateButtonWidget } from "../../../../unified-ui/widgets/interactive
 import { SubmitButtonWidget } from "../../../../unified-ui/widgets/interactive/submit-button/widget";
 import { formatCronScheduleShort } from "../../../cron-formatter";
 import { CronTaskPriority, CronTaskStatus } from "../../../enum";
+import { ScheduleField } from "../../../schedule/schedule-field";
 import { formatTaskInput } from "../../task-input-schema";
 import type { CronTaskGetResponseOutput } from "../definition";
 import endpoints from "../definition";
-import { ScheduleAutocomplete } from "./schedule-autocomplete";
 
 // ---------------------------------------------------------------------------
 // Types
@@ -434,10 +434,10 @@ function TaskInputEditSection(): React.JSX.Element {
 }
 
 // ---------------------------------------------------------------------------
-// ScheduleField - wraps ScheduleAutocomplete with react-hook-form integration
+// TaskScheduleField - ScheduleField with react-hook-form integration
 // ---------------------------------------------------------------------------
 
-function ScheduleField({
+function TaskScheduleField({
   field,
 }: {
   field: (typeof endpoints.PUT)["fields"]["children"]["schedule"];
@@ -467,19 +467,14 @@ function ScheduleField({
   return (
     <Div className="flex flex-col gap-1.5">
       <Div className="text-sm font-medium">{t(field.label)}</Div>
-      <ScheduleAutocomplete
+      <ScheduleField
+        inForm
         value={value ?? ""}
         onChange={handleChange}
         onBlur={handleBlur}
-        placeholder={t(field.placeholder)}
         locale={locale}
-        timezone={data?.task?.timezone ?? "UTC"}
+        cronTimeZone={data?.task?.timezone ?? "UTC"}
       />
-      {field.description && (
-        <Div className="text-xs text-muted-foreground">
-          {t(field.description)}
-        </Div>
-      )}
     </Div>
   );
 }
@@ -538,7 +533,7 @@ export function CronTaskEditContainer({
             />
           </Div>
           <Div className="col-span-12 @md:col-span-6">
-            <ScheduleField field={children.schedule} />
+            <TaskScheduleField field={children.schedule} />
           </Div>
           <Div className="col-span-12 @md:col-span-6">
             <BooleanFieldWidget field={children.enabled} fieldName="enabled" />

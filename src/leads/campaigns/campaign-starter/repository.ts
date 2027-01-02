@@ -31,6 +31,11 @@ import { Platform } from "next-vibe/platforms/platforms";
 import { cronTasks, type NewCronTask } from "next-vibe/tasks/cron/db";
 import { getCronFrequencyMinutes } from "next-vibe/tasks/cron-formatter";
 import { CronTaskPriority, TaskCategory } from "next-vibe/tasks/enum";
+import {
+  type ScheduleColumns,
+  scheduleColumns,
+  scheduleOf,
+} from "next-vibe/tasks/schedule/stored";
 
 import { scopedTranslation as smtpScopedTranslation } from "../../../messenger/providers/email/smtp-client/i18n";
 import { SmtpRepository } from "../../../messenger/providers/email/smtp-client/repository";
@@ -195,7 +200,7 @@ export class CampaignStarterRepository {
       dryRun: dbConfig.dryRun === 1,
       minAgeHours: dbConfig.minAgeHours,
       localeConfig,
-      schedule: cronTask.schedule,
+      schedule: scheduleOf(cronTask),
       enabled: cronTask.enabled ?? false,
       priority: cronTask.priority,
       timeout: cronTask.timeout ?? defaults.timeout,
@@ -206,6 +211,7 @@ export class CampaignStarterRepository {
 
   private static async saveCronTaskSettings(
     config: CampaignStarterConfigGetResponseOutput,
+    columns: ScheduleColumns,
   ): Promise<void> {
     const [existingCronTask] = await db
       .select()
@@ -237,7 +243,7 @@ export class CampaignStarterRepository {
       category: TaskCategory.LEAD_MANAGEMENT,
       // eslint-disable-next-line i18next/no-literal-string
       description: "Campaign starter cron task",
-      schedule: config.schedule,
+      ...columns,
       enabled: config.enabled,
       priority: config.priority,
       timeout: config.timeout,
@@ -328,6 +334,14 @@ export class CampaignStarterRepository {
         timezone,
       });
 
+      const columns = scheduleColumns(data.schedule, timezone ?? "UTC");
+      if (!columns) {
+        return fail({
+          message: t("post.errors.validation.title"),
+          errorType: ErrorResponseTypes.VALIDATION_ERROR,
+        });
+      }
+
       const dataWithUtcHours = {
         ...data,
         localeConfig: convertLocaleConfigToUtc(data.localeConfig, timezone),
@@ -356,7 +370,10 @@ export class CampaignStarterRepository {
         });
       }
 
-      await CampaignStarterRepository.saveCronTaskSettings(dataWithUtcHours);
+      await CampaignStarterRepository.saveCronTaskSettings(
+        dataWithUtcHours,
+        columns,
+      );
 
       return success();
     } catch (error) {

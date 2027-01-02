@@ -43,6 +43,7 @@ import {
 } from "../../../unified-ui/analytics/window-sql";
 import { formatCronScheduleShort } from "../../cron-formatter";
 import { CronTaskStatus } from "../../enum";
+import { scheduleOf } from "../../schedule/stored";
 import { TASK_WATCHDOG_SELF_ID } from "../../watchdog/config";
 import { cronTaskExecutions, cronTasks } from "../db";
 import {
@@ -182,8 +183,7 @@ export class CronStatsRepository {
       title: t("get.title"),
       actor: { user, locale },
       companyId: null,
-      canShare:
-        !user.isPublic && user.roles.includes(UserPermissionRole.ADMIN),
+      canShare: !user.isPublic && user.roles.includes(UserPermissionRole.ADMIN),
       editing: data.editing,
       period: data.period,
       defaultRange: {
@@ -752,10 +752,10 @@ export class CronStatsRepository {
           orphanedRunSince: isOrphanedRun(row, now)
             ? (start?.toISOString() ?? null)
             : null,
-          schedule: row.schedule,
+          schedule: scheduleOf(row),
           scheduleLabel: formatCronScheduleShort(
-            row.schedule,
-            row.timezone ?? "UTC",
+            scheduleOf(row),
+            "UTC",
             locale,
             logger,
           ),

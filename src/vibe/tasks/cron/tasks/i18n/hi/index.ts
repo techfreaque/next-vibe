@@ -58,6 +58,8 @@ export const translations: typeof enTranslations = {
     fetchCronTasks: "cron टास्क नहीं मिल सके",
     createCronTask: "cron टास्क नहीं बन सका",
     invalidTaskInput: "टास्क इनपुट endpoint की रिक्वेस्ट स्कीमा से मेल नहीं खाता",
+    invalidSchedule:
+      'यह शेड्यूल नहीं है। "0 9 * * 1-5" जैसी cron लाइन या "every 2 weeks on sunday at 02:17" लिखें।',
     endpointNotFound: "दी गई route ID का endpoint नहीं मिला",
     targetInstanceForbidden: "सिर्फ़ एडमिन टास्क का टारगेट इंस्टेंस सेट कर सकते हैं",
   },
@@ -248,7 +250,8 @@ export const translations: typeof enTranslations = {
       },
       schedule: {
         label: "शेड्यूल",
-        description: "Cron शेड्यूल एक्सप्रेशन",
+        description:
+          'कब चलेगा: UTC में cron लाइन या अंग्रेज़ी शब्द: "every 2 weeks on sunday at 02:17", "every 3 months on last monday at 09:00 until 2027-12-31", "every 2 hours on monday-friday between 08:00 and 18:00"। टाइमज़ोन के लिए "in Europe/Vienna" जोड़ें',
         placeholder: "*/5 * * * *",
       },
       priority: {

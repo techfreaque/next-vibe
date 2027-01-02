@@ -59,6 +59,8 @@ export const translations: typeof enTranslations = {
     createCronTask: "Naplánovanú úlohu sa nepodarilo vytvoriť.",
     invalidTaskInput:
       "Vstup úlohy nezodpovedá schéme požiadavky koncového bodu.",
+    invalidSchedule:
+      'Toto nie je plán. Napíš riadok cron, napríklad "0 9 * * 1-5", alebo "every 2 weeks on sunday at 02:17".',
     endpointNotFound: "Pre dané ID trasy sa nenašiel koncový bod.",
     targetInstanceForbidden:
       "Cieľovú inštanciu úlohy môže nastaviť iba správca.",
@@ -253,7 +255,8 @@ export const translations: typeof enTranslations = {
       },
       schedule: {
         label: "Plán",
-        description: "Výraz cron určujúci čas spustenia",
+        description:
+          'Kedy sa spustí: riadok cron v UTC alebo anglické slová: "every 2 weeks on sunday at 02:17", "every 3 months on last monday at 09:00 until 2027-12-31", "every 2 hours on monday-friday between 08:00 and 18:00". Časové pásmo pridáš cez "in Europe/Vienna"',
         placeholder: "*/5 * * * *",
       },
       priority: {

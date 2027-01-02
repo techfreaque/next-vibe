@@ -1,13 +1,12 @@
 import { describe, expect, it } from "bun:test";
 
+import { scheduleColumns } from "next-vibe/tasks/schedule/stored";
+
 import {
   AUTOPILOT_DEFAULT_SCHEDULE,
   defaultAutopilotScheduleForUser,
   defaultDreamerScheduleForUser,
-  DREAM_CADENCES,
   DREAM_DEFAULT_SCHEDULE,
-  dreamCadenceOf,
-  dreamScheduleFor,
   isFormerDreamDefault,
   generateRandomAutopilotSchedule,
   MAMA_DEFAULT_SCHEDULE,
@@ -42,7 +41,6 @@ describe("user pulse default schedule staggering", () => {
       expect(m).toBeLessThanOrEqual(54);
       const weekly = defaultDreamerScheduleForUser(userId);
       expect(weekly).toMatch(new RegExp(`^${m} 2 \\* \\* [0-6]$`));
-      expect(dreamCadenceOf(weekly)).toBe("weekly");
       expect(defaultAutopilotScheduleForUser(userId)).toBe(`${m} 8 * * 1-5`);
       minutes.add(m);
     }
@@ -58,46 +56,31 @@ describe("user pulse default schedule staggering", () => {
   });
 });
 
-describe("how often Dreaming runs", () => {
-  const user = "1e974bfc-0000-4000-8000-000000000001";
-
-  it("keeps the time of day through every choice", () => {
-    for (const cadence of DREAM_CADENCES) {
-      const schedule = dreamScheduleFor(cadence, "41 23 * * 0", user);
-      expect(schedule.startsWith("41 23 * * ")).toBe(true);
-      expect(dreamCadenceOf(schedule)).toBe(cadence);
-    }
-  });
-
-  it("never takes a chosen schedule for the former nightly default", () => {
-    for (const cadence of DREAM_CADENCES) {
-      expect(
-        isFormerDreamDefault(dreamScheduleFor(cadence, "17 2 * * *", user)),
-      ).toBe(false);
-    }
+describe("the former nightly default of Dreaming", () => {
+  it("is never a schedule that was chosen", () => {
     expect(isFormerDreamDefault("17 2 * * *")).toBe(true);
     expect(isFormerDreamDefault("0 2 * * *")).toBe(true);
-    for (const own of ["* * * * *", "0 0 * * *", "0 */2 * * *"]) {
+    for (const own of [
+      "* * * * *",
+      "0 0 * * *",
+      "0 */2 * * *",
+      scheduleColumns("every 1 day at 02:17", "UTC")?.schedule ?? "",
+    ]) {
       expect(isFormerDreamDefault(own)).toBe(false);
     }
-  });
-
-  it("calls anything else a time of the person's own", () => {
-    expect(dreamCadenceOf("0 */6 * * *")).toBeNull();
-    expect(dreamCadenceOf("0 2 * * 1-5")).toBeNull();
   });
 });
 
 describe("pulse schedule floor", () => {
   it("measures the shortest gap between runs", async () => {
-    const { shortestCronGapMinutes } = await import("./schedule-frequency");
-    expect(shortestCronGapMinutes("* * * * *")).toBe(1);
-    expect(shortestCronGapMinutes("*/30 * * * *")).toBe(30);
-    expect(shortestCronGapMinutes("0,45 * * * *")).toBe(15);
-    expect(shortestCronGapMinutes("17 * * * *")).toBe(60);
-    expect(shortestCronGapMinutes("19 */4 * * *")).toBe(240);
-    expect(shortestCronGapMinutes("17 2 * * *")).toBe(1440);
-    expect(shortestCronGapMinutes("not a cron")).toBeNull();
+    const { shortestGapMinutes } = await import("next-vibe/tasks/cron-formatter");
+    expect(shortestGapMinutes("* * * * *")).toBe(1);
+    expect(shortestGapMinutes("*/30 * * * *")).toBe(30);
+    expect(shortestGapMinutes("0,45 * * * *")).toBe(15);
+    expect(shortestGapMinutes("17 * * * *")).toBe(60);
+    expect(shortestGapMinutes("19 */4 * * *")).toBe(240);
+    expect(shortestGapMinutes("17 2 * * *")).toBe(1440);
+    expect(shortestGapMinutes("not a cron")).toBeNull();
   });
 
   it("refuses AI pulse schedules more frequent than hourly", async () => {

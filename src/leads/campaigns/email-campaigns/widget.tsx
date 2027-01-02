@@ -5,7 +5,7 @@
 
 "use client";
 
-import { ScheduleAutocomplete } from "next-vibe/tasks/cron/[id]/widget/schedule-autocomplete";
+import { ScheduleField } from "next-vibe/tasks/schedule/schedule-field";
 import {
   Card,
   CardContent,
@@ -131,7 +131,8 @@ export function EmailCampaignsConfigWidget({
             <Span className="text-xs text-muted-foreground">
               {t("put.schedule.description")}
             </Span>
-            <ScheduleAutocomplete
+            <ScheduleField
+              inForm
               value={form.watch("schedule") ?? ""}
               onChange={(value) => form.setValue("schedule", value)}
               onBlur={() => {

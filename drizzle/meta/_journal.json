@@ -3355,6 +3355,13 @@
       "when": 1798842811186,
       "tag": "20270101223331_refused_renewal",
       "breakpoints": true
+    },
+    {
+      "idx": 480,
+      "version": "7",
+      "when": 1798850823861,
+      "tag": "20270102004703_schedule_rules",
+      "breakpoints": true
     }
   ]
 }

@@ -208,13 +208,6 @@ export const translations: typeof enTranslations = {
       },
       schedule: {
         label: "Seberapa sering",
-        own: "Kamu memakai jadwal sendiri, lihat Pengaturan lainnya.",
-        ownTime: "Jadwal sendiri",
-        options: {
-          fewDays: "Tiap beberapa hari",
-          weekly: "Seminggu sekali",
-          daily: "Setiap hari",
-        },
       },
       favoriteId: {
         label: "Model",
@@ -250,13 +243,6 @@ export const translations: typeof enTranslations = {
       },
       schedule: {
         label: "Jadwal",
-        options: {
-          nightlyAt2: "Setiap malam pukul 02.00",
-          weekdaysAt2: "Hari kerja pukul 02.00",
-          weekdaysAt8: "Hari kerja pukul 08.00",
-          every6h: "Setiap 6 jam",
-          every12h: "Setiap 12 jam",
-        },
       },
       favoriteId: {
         label: "Slot favorit",
@@ -285,12 +271,6 @@ export const translations: typeof enTranslations = {
       },
       schedule: {
         label: "Jadwal",
-        options: {
-          every4h: "Setiap 4 jam",
-          every6h: "Setiap 6 jam",
-          every12h: "Setiap 12 jam",
-          daily: "Setiap hari pukul 00.00",
-        },
       },
       prompt: {
         label: "Prompt sesi",

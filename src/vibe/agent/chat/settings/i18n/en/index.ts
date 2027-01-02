@@ -208,13 +208,6 @@ export const translations = {
       },
       schedule: {
         label: "How often",
-        own: "You set your own time, see More settings.",
-        ownTime: "Own time",
-        options: {
-          fewDays: "Every few days",
-          weekly: "Once a week",
-          daily: "Every day",
-        },
       },
       favoriteId: {
         label: "Model",
@@ -249,13 +242,6 @@ export const translations = {
       },
       schedule: {
         label: "Schedule",
-        options: {
-          nightlyAt2: "2:00 AM nightly",
-          weekdaysAt2: "2:00 AM weekdays",
-          weekdaysAt8: "8:00 AM weekdays",
-          every6h: "Every 6 hours",
-          every12h: "Every 12 hours",
-        },
       },
       favoriteId: {
         label: "Favorite slot",
@@ -284,12 +270,6 @@ export const translations = {
       },
       schedule: {
         label: "Schedule",
-        options: {
-          every4h: "Every 4 hours",
-          every6h: "Every 6 hours",
-          every12h: "Every 12 hours",
-          daily: "Daily at midnight",
-        },
       },
       prompt: {
         label: "Session prompt",

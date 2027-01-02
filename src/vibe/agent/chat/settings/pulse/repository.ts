@@ -17,6 +17,10 @@ import { TASK_TIMEOUTS } from "next-vibe/tasks/constants";
 import { type CronTaskRow, cronTasks } from "next-vibe/tasks/cron/db";
 import { CronTasksRepository } from "next-vibe/tasks/cron/repository";
 import { CronTaskPriority, TaskCategory } from "next-vibe/tasks/enum";
+import {
+  type ScheduleColumns,
+  scheduleOf,
+} from "next-vibe/tasks/schedule/stored";
 
 import { AI_RUN_ALIAS } from "../../../ai-stream/run/constants";
 import {
@@ -63,6 +67,25 @@ interface ExistingPulseTask {
   id: string;
   enabled: boolean;
   schedule: string;
+  repeatRule: string | null;
+}
+
+/**
+ * The columns a save writes. The settings hold only the cron line, so a save
+ * that chooses no schedule keeps the rule of the task.
+ */
+function pulseSchedule(
+  line: string,
+  existing: ScheduleColumns | null,
+  chosen: ScheduleColumns | undefined,
+): ScheduleColumns {
+  return (
+    chosen ?? {
+      schedule: line,
+      repeatRule:
+        existing?.schedule === line ? (existing.repeatRule ?? null) : null,
+    }
+  );
 }
 
 /**
@@ -78,6 +101,7 @@ async function findExistingPulseTask(
       id: cronTasks.id,
       enabled: cronTasks.enabled,
       schedule: cronTasks.schedule,
+      repeatRule: cronTasks.repeatRule,
     })
     .from(cronTasks)
     .where(
@@ -105,12 +129,12 @@ async function findExistingPulseTask(
 function pulseEnableWatermark(
   existing: ExistingPulseTask | null,
   enabled: boolean,
-  schedule: string,
+  columns: ScheduleColumns,
 ): Date | undefined {
   if (!enabled) {
     return undefined;
   }
-  if (!existing || !existing.enabled || existing.schedule !== schedule) {
+  if (!existing?.enabled || scheduleOf(existing) !== scheduleOf(columns)) {
     return new Date();
   }
   return undefined;
@@ -137,13 +161,17 @@ export async function ensureDreamTask(
   >,
   locale: CountryLanguage,
   logger: EndpointLogger,
+  chosen?: ScheduleColumns,
 ): Promise<ResponseType<CronTaskRow>> {
   const existing = await findExistingPulseTask(userId, "Dreaming");
   const id = existing?.id ?? dreamTaskId(userId);
   const enabled = settings.dreamerEnabled ?? false;
-  const schedule =
-    settings.dreamerSchedule ?? defaultDreamerScheduleForUser(userId);
-  const lastExecutedAt = pulseEnableWatermark(existing, enabled, schedule);
+  const columns = pulseSchedule(
+    settings.dreamerSchedule ?? defaultDreamerScheduleForUser(userId),
+    existing,
+    chosen,
+  );
+  const lastExecutedAt = pulseEnableWatermark(existing, enabled, columns);
   const rawFavoriteId = settings.dreamerFavoriteId ?? undefined;
   // Never store the bare skill slug as a favoriteId (legacy tasks did this
   // and failed resolveFavorite on every scheduled Dreaming run).
@@ -179,7 +207,7 @@ export async function ensureDreamTask(
       displayName: "Dreaming",
       description:
         "AI reorganizes your cortex while you sleep - consolidates memories, cleans up documents, surfaces what matters.",
-      schedule,
+      ...columns,
       enabled,
       hidden: false,
       category: TaskCategory.SYSTEM,
@@ -194,7 +222,7 @@ export async function ensureDreamTask(
     {
       routeId,
       enabled,
-      schedule,
+      ...columns,
       taskInput,
       lastExecutedAt,
     },
@@ -218,13 +246,17 @@ export async function ensureAutopilotTask(
   >,
   locale: CountryLanguage,
   logger: EndpointLogger,
+  chosen?: ScheduleColumns,
 ): Promise<ResponseType<CronTaskRow>> {
   const existing = await findExistingPulseTask(userId, "Autopilot");
   const id = existing?.id ?? autopilotTaskId(userId);
   const enabled = settings.autopilotEnabled ?? false;
-  const schedule =
-    settings.autopilotSchedule ?? defaultAutopilotScheduleForUser(userId);
-  const lastExecutedAt = pulseEnableWatermark(existing, enabled, schedule);
+  const columns = pulseSchedule(
+    settings.autopilotSchedule ?? defaultAutopilotScheduleForUser(userId),
+    existing,
+    chosen,
+  );
+  const lastExecutedAt = pulseEnableWatermark(existing, enabled, columns);
   const rawFavoriteId = settings.autopilotFavoriteId ?? undefined;
   const favoriteId =
     rawFavoriteId && rawFavoriteId !== "hermes-autopilot"
@@ -253,7 +285,7 @@ export async function ensureAutopilotTask(
       displayName: "Autopilot",
       description:
         "AI works your queue while you're away - advances projects, handles next steps, picks up where you left off.",
-      schedule,
+      ...columns,
       enabled,
       hidden: false,
       category: TaskCategory.SYSTEM,
@@ -268,7 +300,7 @@ export async function ensureAutopilotTask(
     {
       routeId: AI_RUN_ALIAS,
       enabled,
-      schedule,
+      ...columns,
       taskInput,
       lastExecutedAt,
     },
@@ -295,10 +327,15 @@ export async function ensureMamaTask(
   >,
   locale: CountryLanguage,
   logger: EndpointLogger,
+  chosen?: ScheduleColumns,
 ): Promise<ResponseType<CronTaskRow>> {
   // Mama is a global system task (userId=null) - find by displayName with null userId
   const [existingMama] = await db
-    .select({ id: cronTasks.id })
+    .select({
+      id: cronTasks.id,
+      schedule: cronTasks.schedule,
+      repeatRule: cronTasks.repeatRule,
+    })
     .from(cronTasks)
     .where(
       and(
@@ -309,7 +346,11 @@ export async function ensureMamaTask(
     .limit(1);
   const mamaId = existingMama?.id ?? MAMA_TASK_ID;
   const enabled = settings.mamaEnabled ?? false;
-  const schedule = settings.mamaSchedule ?? MAMA_DEFAULT_SCHEDULE;
+  const columns = pulseSchedule(
+    settings.mamaSchedule ?? MAMA_DEFAULT_SCHEDULE,
+    existingMama ?? null,
+    chosen,
+  );
   const prompt = settings.mamaPrompt ?? MAMA_DEFAULT_PROMPT;
 
   const { id: subFolderId } = await ensureStandardFolder(userId, "mama");
@@ -332,7 +373,7 @@ export async function ensureMamaTask(
       displayName: "Mama Heartbeat",
       description:
         "Thea monitors the production instance - checks health, advances features, handles marketing, sends news.",
-      schedule,
+      ...columns,
       enabled,
       hidden: false,
       category: TaskCategory.SYSTEM,
@@ -346,7 +387,7 @@ export async function ensureMamaTask(
     {
       routeId: AI_RUN_ALIAS,
       enabled,
-      schedule,
+      ...columns,
       taskInput,
     },
   );

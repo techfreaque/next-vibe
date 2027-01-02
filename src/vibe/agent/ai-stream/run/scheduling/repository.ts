@@ -28,13 +28,13 @@ import {
 } from "next-vibe/tasks/background-agent/db";
 import { backgroundAgentPromptInput } from "next-vibe/tasks/background-agent/input";
 import { cronTasks } from "next-vibe/tasks/cron/db";
-import { validateCronSchedule } from "next-vibe/tasks/cron-formatter";
 import {
   CronTaskPriority,
   TaskCategory,
   TaskOutputMode,
 } from "next-vibe/tasks/enum";
 import { scopedTranslation } from "next-vibe/tasks/i18n";
+import { scheduleColumns, scheduleOf } from "next-vibe/tasks/schedule/stored";
 
 import { chatThreads } from "../../../chat/db";
 import type { BackgroundAgentSetup } from "./definition";
@@ -231,10 +231,8 @@ export class BackgroundAgentSetupRepository {
           threadId: thread.id,
           prompt: data.prompt,
         });
-        if (
-          !taskInput.success ||
-          !validateCronSchedule(data.schedule, data.timezone)
-        ) {
+        const columns = scheduleColumns(data.schedule, data.timezone);
+        if (!taskInput.success || !columns) {
           return fail({
             message: t("errors.invalidTaskInput"),
             errorType: ErrorResponseTypes.VALIDATION_ERROR,
@@ -243,7 +241,7 @@ export class BackgroundAgentSetupRepository {
         const now = new Date();
         const settings = {
           displayName: data.title,
-          schedule: data.schedule,
+          ...columns,
           timezone: data.timezone,
           taskInput: taskInput.data,
           enabled: data.enabled,
@@ -271,7 +269,7 @@ export class BackgroundAgentSetupRepository {
               ...settings,
               // An edit/enable starts the new cadence at its next occurrence.
               lastExecutedAt:
-                existing.schedule !== data.schedule ||
+                scheduleOf(existing) !== scheduleOf(columns) ||
                 existing.timezone !== data.timezone ||
                 (!existing.enabled && data.enabled)
                   ? now

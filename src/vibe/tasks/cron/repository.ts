@@ -10,6 +10,7 @@ import { z } from "zod";
 
 import { refuseInFolderRun } from "../../agent/cortex/_shared/folder-run";
 import type { CountryLanguage } from "../../core/i18n/core/config";
+import { getDefaultTimezone } from "../../core/i18n/core/localization-utils";
 import type { ResponseType } from "../../core/route/response.schema";
 import {
   ErrorResponseTypes,
@@ -28,6 +29,7 @@ import type { EndpointLogger } from "../../logger/types";
 import { calculateNextExecutionTime } from "../cron-formatter";
 import { CronTaskStatus, TaskCategory, TaskCategoryDB } from "../enum";
 import { scopedTranslation } from "../i18n";
+import { scheduleColumns, scheduleOf, scheduleZone } from "../schedule/stored";
 import type {
   CronTaskDeleteResponseOutput,
   CronTaskGetResponseOutput,
@@ -107,8 +109,8 @@ export class CronTasksRepository {
       category: TaskCategoryDB.includes(task.category)
         ? task.category
         : TaskCategory.SYSTEM,
-      schedule: task.schedule,
-      timezone: task.timezone ?? null,
+      schedule: scheduleOf(task),
+      timezone: scheduleZone(task),
       enabled: task.enabled,
       hidden: task.hidden,
       priority: task.priority,
@@ -125,8 +127,8 @@ export class CronTasksRepository {
       lastExecutionDuration: task.lastExecutionDuration ?? null,
       nextExecutionAt: task.enabled
         ? (calculateNextExecutionTime(
-            task.schedule,
-            task.timezone ?? "UTC",
+            scheduleOf(task),
+            scheduleZone(task),
             logger,
           )?.toISOString() ?? null)
         : null,
@@ -241,6 +243,17 @@ export class CronTasksRepository {
         });
       }
 
+      const columns =
+        updates.schedule === undefined
+          ? {}
+          : scheduleColumns(updates.schedule, getDefaultTimezone(locale));
+      if (!columns) {
+        return fail({
+          message: t("errors.invalidSchedule"),
+          errorType: ErrorResponseTypes.VALIDATION_ERROR,
+        });
+      }
+
       // Resolve the canonical id and keep stored keys when an edit form sends
       // back the labels it was prefilled with.
       const [resolved] = await db
@@ -280,7 +293,7 @@ export class CronTasksRepository {
 
       const [task] = await db
         .update(cronTasks)
-        .set({ ...changes, updatedAt: new Date() })
+        .set({ ...changes, ...columns, updatedAt: new Date() })
         .where(whereClause)
         .returning();
 
@@ -313,7 +326,7 @@ export class CronTasksRepository {
             .then(({ syncVirtualNodeToEmbedding }) => {
               const embeddingContent = [
                 `# ${task.displayName ?? task.id}`,
-                task.schedule ? `Schedule: ${task.schedule}` : "",
+                task.schedule ? `Schedule: ${scheduleOf(task)}` : "",
                 "",
                 task.description ?? "",
               ]
@@ -530,6 +543,7 @@ export class CronTasksRepository {
           shortId: cronTasks.shortId,
           displayName: cronTasks.displayName,
           schedule: cronTasks.schedule,
+          repeatRule: cronTasks.repeatRule,
           enabled: cronTasks.enabled,
           lastExecutionStatus: cronTasks.lastExecutionStatus,
           lastExecutedAt: cronTasks.lastExecutedAt,
@@ -622,7 +636,7 @@ export class CronTasksRepository {
           shortId: t.shortId,
           displayName: t.displayName,
           description: t.description,
-          schedule: t.schedule,
+          schedule: scheduleOf(t),
           enabled: t.enabled,
           lastExecutionStatus: t.lastExecutionStatus,
           lastExecutedAt: t.lastExecutedAt?.toISOString() ?? null,

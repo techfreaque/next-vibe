@@ -6,8 +6,9 @@ import { createEndpointLogger } from "next-vibe/logger/server";
 import { taskRegistry } from "@/generated/tasks/index";
 
 import { CRON_SCHEDULE_HELPERS, CRON_SCHEDULES } from "./constants";
-import { formatCronSchedule, validateCronSchedule } from "./cron-formatter";
+import { formatCronSchedule } from "./cron-formatter";
 import { LEGACY_MINUTE_ZERO_SCHEDULES } from "./legacy-schedules";
+import { scheduleColumns } from "./schedule/stored";
 
 const logger = createEndpointLogger(false, defaultLocale);
 
@@ -46,7 +47,7 @@ describe("CRON_SCHEDULE_HELPERS", () => {
 
     for (const [actual, expected] of cases) {
       expect(actual).toBe(expected);
-      expect(validateCronSchedule(actual, "UTC")).toBe(true);
+      expect(scheduleColumns(actual, "UTC")).not.toBeNull();
       const formatted = formatCronSchedule(actual, "UTC", "en-US", logger);
       expect(formatted.length).toBeGreaterThan(0);
       expect(formatted).not.toBe(actual);
@@ -67,7 +68,7 @@ describe("registered system cron schedules", () => {
     ];
 
     for (const task of taskRegistry.cronTasks) {
-      expect(validateCronSchedule(task.schedule, "UTC")).toBe(true);
+      expect(scheduleColumns(task.schedule, "UTC")).not.toBeNull();
       if (
         task.schedule === CRON_SCHEDULES.EVERY_MINUTE ||
         EXCLUDED_LOGGER_TASK_IDS.has(task.id)

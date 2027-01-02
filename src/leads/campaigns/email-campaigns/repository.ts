@@ -38,6 +38,7 @@ import type { LeadWithEmailType } from "next-vibe/identity/lead/types";
 import type { EndpointLogger } from "next-vibe/logger/types";
 import { cronTasks, type NewCronTask } from "next-vibe/tasks/cron/db";
 import { CronTaskPriority, TaskCategory } from "next-vibe/tasks/enum";
+import { scheduleColumns, scheduleOf } from "next-vibe/tasks/schedule/stored";
 
 import { contactClientRepository } from "@/contact/repository-client";
 import { configScopedTranslation } from "@/env/i18n";
@@ -165,7 +166,7 @@ export class EmailCampaignsRepository {
           typeof taskInput.maxEmailsPerRun === "number"
             ? taskInput.maxEmailsPerRun
             : defaults.maxEmailsPerRun,
-        schedule: existing.schedule,
+        schedule: scheduleOf(existing),
         priority: existing.priority ?? defaults.priority,
         timeout: existing.timeout ?? defaults.timeout,
         retries: existing.retries ?? defaults.retries,
@@ -193,6 +194,14 @@ export class EmailCampaignsRepository {
         dryRun: data.dryRun,
       });
 
+      const columns = scheduleColumns(data.schedule, "UTC");
+      if (!columns) {
+        return fail({
+          message: t("post.errors.validation.title"),
+          errorType: ErrorResponseTypes.VALIDATION_ERROR,
+        });
+      }
+
       if (!data.enabled) {
         await db
           .delete(cronTasks)
@@ -209,7 +218,7 @@ export class EmailCampaignsRepository {
         description: "Send automated email campaigns to leads",
         version: "1.0.0",
         category: TaskCategory.LEAD_MANAGEMENT,
-        schedule: data.schedule,
+        ...columns,
         enabled: true,
         priority: data.priority,
         timeout: data.timeout,

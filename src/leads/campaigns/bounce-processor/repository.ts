@@ -32,6 +32,7 @@ import type { EndpointLogger } from "next-vibe/logger/types";
 import { Platform } from "next-vibe/platforms/platforms";
 import { cronTasks, type NewCronTask } from "next-vibe/tasks/cron/db";
 import { CronTaskPriority, TaskCategory } from "next-vibe/tasks/enum";
+import { scheduleColumns, scheduleOf } from "next-vibe/tasks/schedule/stored";
 
 import { messengerAccounts as imapAccounts } from "@/messenger/accounts/db";
 import { CampaignType } from "@/messenger/accounts/enum";
@@ -124,7 +125,7 @@ export class BounceProcessorRepository {
           typeof taskInput?.batchSize === "number"
             ? taskInput.batchSize
             : defaults.batchSize,
-        schedule: existing.schedule,
+        schedule: scheduleOf(existing),
         priority: existing.priority ?? defaults.priority,
         timeout: existing.timeout ?? defaults.timeout,
         retries: existing.retries ?? defaults.retries,
@@ -152,6 +153,14 @@ export class BounceProcessorRepository {
         dryRun: data.dryRun,
       });
 
+      const columns = scheduleColumns(data.schedule, "UTC");
+      if (!columns) {
+        return fail({
+          message: t("post.errors.validation.title"),
+          errorType: ErrorResponseTypes.VALIDATION_ERROR,
+        });
+      }
+
       if (!data.enabled) {
         await db
           .delete(cronTasks)
@@ -169,7 +178,7 @@ export class BounceProcessorRepository {
           "Scan IMAP for bounce notifications and update lead status",
         version: "1.0.0",
         category: TaskCategory.LEAD_MANAGEMENT,
-        schedule: data.schedule,
+        ...columns,
         enabled: true,
         priority: data.priority,
         timeout: data.timeout,

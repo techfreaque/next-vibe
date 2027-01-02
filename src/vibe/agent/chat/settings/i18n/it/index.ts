@@ -211,13 +211,6 @@ export const translations: typeof enTranslations = {
       },
       schedule: {
         label: "Ogni quanto",
-        own: "Hai impostato un orario tuo, vedi Altre impostazioni.",
-        ownTime: "Orario personale",
-        options: {
-          fewDays: "Ogni pochi giorni",
-          weekly: "Una volta a settimana",
-          daily: "Ogni giorno",
-        },
       },
       favoriteId: {
         label: "Modello",
@@ -253,13 +246,6 @@ export const translations: typeof enTranslations = {
       },
       schedule: {
         label: "Pianificazione",
-        options: {
-          nightlyAt2: "Ogni notte alle 02:00",
-          weekdaysAt2: "Alle 02:00 nei feriali",
-          weekdaysAt8: "Alle 08:00 nei feriali",
-          every6h: "Ogni 6 ore",
-          every12h: "Ogni 12 ore",
-        },
       },
       favoriteId: {
         label: "Preferito",
@@ -288,12 +274,6 @@ export const translations: typeof enTranslations = {
       },
       schedule: {
         label: "Pianificazione",
-        options: {
-          every4h: "Ogni 4 ore",
-          every6h: "Ogni 6 ore",
-          every12h: "Ogni 12 ore",
-          daily: "A mezzanotte ogni giorno",
-        },
       },
       prompt: {
         label: "Istruzioni per la sessione",

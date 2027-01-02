@@ -1,7 +1,7 @@
 /**
- * Cron Schedule Formatter Utility
- * Converts cron expressions to human-readable descriptions using cron-parser
- * Now supports internationalization
+ * What a schedule means: its sentence, its next and last run, whether it is
+ * due. A schedule is a cron line or a rule (`schedule/rule.ts`); every function
+ * here takes both, so callers never ask which one they hold.
  */
 
 import { CronExpressionParser as cronParser } from "cron-parser";
@@ -15,33 +15,43 @@ import { getLanguageFromLocale } from "../core/i18n/core/language-utils";
 import { parseError } from "../core/utils/parse-error";
 import type { EndpointLogger } from "../logger/types";
 import { scopedTranslation } from "./i18n";
+import { nextRuleRun, previousRuleRun } from "./schedule/occurrences";
+import {
+  isIntervalUnit,
+  parseRepeatRule,
+  writeRepeatRule,
+} from "./schedule/rule";
+import { describeRule } from "./schedule/sentence";
+import { catchUpFrom, scheduleOf } from "./schedule/stored";
 
-/** A schedule with at most one fire per local calendar day. */
-export function sparseCronExpression(
-  schedule: string,
-  timezone = "UTC",
-): ReturnType<typeof cronParser.parse> | null {
+/** Does it run at most once per local calendar day? */
+export function isSparseSchedule(schedule: string, timezone = "UTC"): boolean {
+  const rule = parseRepeatRule(schedule);
+  if (rule) {
+    return !isIntervalUnit(rule.unit) && rule.times.length === 1;
+  }
   if (schedule === "manual") {
-    return null;
+    return false;
   }
   try {
     const expression = cronParser.parse(schedule, { tz: timezone });
     const { second, minute, hour } = expression.fields;
-    return second.values.length === 1 &&
+    return (
+      second.values.length === 1 &&
       minute.values.length === 1 &&
       hour.values.length === 1
-      ? expression
-      : null;
+    );
   } catch {
-    return null;
+    return false;
   }
 }
 
-/** A schedule with one fire on every calendar day. */
-export function dailyCronExpression(
-  schedule: string,
-  timezone = "UTC",
-): ReturnType<typeof cronParser.parse> | null {
+/** Does it run once on every calendar day? */
+export function isDailySchedule(schedule: string, timezone = "UTC"): boolean {
+  const rule = parseRepeatRule(schedule);
+  if (rule) {
+    return rule.every === 1 && rule.unit === "days" && rule.times.length === 1;
+  }
   try {
     const expression = cronParser.parse(schedule, { tz: timezone });
     const fields = expression.fields;
@@ -61,15 +71,15 @@ export function dailyCronExpression(
       : dayOfWeek.isWildcard
         ? allMonthDays
         : allMonthDays || allWeekDays;
-    return fields.second.values.length === 1 &&
+    return (
+      fields.second.values.length === 1 &&
       fields.minute.values.length === 1 &&
       fields.hour.values.length === 1 &&
       fields.month.values.length === 12 &&
       everyDay
-      ? expression
-      : null;
+    );
   } catch {
-    return null;
+    return false;
   }
 }
 
@@ -83,6 +93,10 @@ export function formatCronSchedule(
   locale: CountryLanguage,
   logger: EndpointLogger,
 ): string {
+  const rule = parseRepeatRule(schedule);
+  if (rule) {
+    return describeRule(rule, locale, timezone);
+  }
   try {
     // Analyze the cron expression parts first
     const parts = schedule.trim().split(/\s+/);
@@ -257,6 +271,7 @@ function generateDescription(
   }
 
   // Handle day of month
+  const dayOfMonthAt = parts.length;
   if (dayOfMonth !== "*") {
     if (dayOfMonth.includes("/")) {
       const [, interval] = dayOfMonth.split("/");
@@ -323,6 +338,13 @@ function generateDescription(
         }),
       );
     }
+  }
+
+  // A line that names both runs on either of them.
+  if (!dayOfMonth.startsWith("*") && !dayOfWeek.startsWith("*")) {
+    parts[dayOfMonthAt] = new Intl.ListFormat(stableIntlLocale(locale), {
+      type: "disjunction",
+    }).format([parts[dayOfMonthAt] ?? "", parts.pop() ?? ""]);
   }
 
   // Add timezone if not UTC
@@ -439,6 +461,13 @@ export function getCronFrequencyMinutes(
   schedule: string,
   logger: EndpointLogger,
 ): number {
+  const rule = parseRepeatRule(schedule);
+  if (rule) {
+    const [first, second] = upcomingRuns(schedule, 2, "UTC", new Date());
+    return first && second
+      ? Math.max(Math.round((second.getTime() - first.getTime()) / 60_000), 1)
+      : 60;
+  }
   try {
     // Parse the cron expression using cron-parser
     const interval = cronParser.parse(schedule, {
@@ -474,6 +503,10 @@ export function formatCronScheduleShort(
   locale: CountryLanguage,
   logger: EndpointLogger,
 ): string {
+  const rule = parseRepeatRule(schedule);
+  if (rule) {
+    return describeRule(rule, locale, timezone);
+  }
   try {
     const { t } = scopedTranslation.scopedT(locale);
     const parts = schedule.trim().split(/\s+/);
@@ -548,6 +581,10 @@ export function calculateNextExecutionTime(
   logger: EndpointLogger,
   currentDate = new Date(),
 ): Date | null {
+  const rule = parseRepeatRule(schedule);
+  if (rule) {
+    return nextRuleRun(rule, currentDate);
+  }
   try {
     const interval = cronParser.parse(schedule, {
       tz: timezone,
@@ -563,48 +600,87 @@ export function calculateNextExecutionTime(
   }
 }
 
+/** The next runs, for a preview and for the distance between two of them. */
+export function upcomingRuns(
+  schedule: string,
+  count: number,
+  timezone: string,
+  from: Date,
+): Date[] {
+  const runs: Date[] = [];
+  const rule = parseRepeatRule(schedule);
+  if (rule) {
+    for (
+      let run = nextRuleRun(rule, from);
+      run && runs.length < count;
+      run = nextRuleRun(rule, run)
+    ) {
+      runs.push(run);
+    }
+    return runs;
+  }
+  try {
+    const expression = cronParser.parse(schedule, {
+      tz: timezone,
+      currentDate: from,
+    });
+    while (runs.length < count) {
+      runs.push(expression.next().toDate());
+    }
+  } catch {
+    // No cron line, or one that has no further run.
+  }
+  return runs;
+}
+
 /**
- * The schedule boundary the queue is waiting for. Pulse evaluates cron
- * expressions in UTC and catches up when a boundary was missed.
+ * Shortest gap in minutes between two runs, over the next 200 (enough for any
+ * pattern of minutes and hours). Null for what is no schedule or runs once. On
+ * UTC clocks: a change of the clock may bring two runs closer.
+ */
+export function shortestGapMinutes(schedule: string): number | null {
+  const rule = parseRepeatRule(schedule);
+  const runs = upcomingRuns(
+    rule
+      ? writeRepeatRule({
+          ...rule,
+          start: "2026-01-01",
+          until: null,
+          timeZone: "UTC",
+        })
+      : schedule,
+    200,
+    "UTC",
+    new Date(Date.UTC(2026, 0, 1)),
+  );
+  const gaps = runs
+    .slice(1)
+    .map((run, index) => run.getTime() - (runs[index]?.getTime() ?? 0));
+  return gaps.length === 0 ? null : Math.round(Math.min(...gaps) / 60_000);
+}
+
+/**
+ * The run the queue is waiting for. Pulse reads cron lines in UTC and catches
+ * up when a run was missed.
  */
 export function getCronQueueExecutionTime(
-  task: {
-    schedule: string;
-    runOnce: boolean;
-    lastExecutedAt: Date | null;
-    createdAt: Date;
-  },
+  task: Parameters<typeof catchUpFrom>[0],
   now: Date,
   logger: EndpointLogger,
 ): Date | null {
-  if (task.schedule === "manual") {
+  const schedule = scheduleOf(task);
+  if (schedule === "manual") {
     return null;
   }
-  const anchor = task.lastExecutedAt ?? (task.runOnce ? task.createdAt : null);
+  const anchor = catchUpFrom(task);
   const scheduled = calculateNextExecutionTime(
-    task.schedule,
+    schedule,
     "UTC",
     logger,
     anchor ?? now,
   );
   // Pulse picks up never-run recurring jobs as soon as it sees them.
   return scheduled && (anchor ? scheduled : now);
-}
-
-/**
- * Validate cron schedule
- * Uses cron-parser library to validate the schedule format
- */
-export function validateCronSchedule(
-  schedule: string,
-  timezone = "UTC",
-): boolean {
-  try {
-    cronParser.parse(schedule, { tz: timezone });
-    return true;
-  } catch {
-    return false;
-  }
 }
 
 /**
@@ -850,6 +926,31 @@ function findPrevUtc5FieldExecutionMs(
   return null;
 }
 
+/** The last run before the moment. Null for a schedule without one. */
+export function previousSlot(
+  schedule: string,
+  now: Date,
+  timezone = "UTC",
+): Date | null {
+  const rule = parseRepeatRule(schedule);
+  if (rule) {
+    return previousRuleRun(rule, now);
+  }
+  try {
+    const parsed = timezone === "UTC" ? parseUtc5FieldCron(schedule) : null;
+    const previous = parsed ? findPrevUtc5FieldExecutionMs(parsed, now) : null;
+    return previous === null
+      ? cronParser
+          .parse(schedule, { tz: timezone, currentDate: now })
+          .prev()
+          .toDate()
+      : new Date(previous);
+  } catch {
+    return null;
+  }
+}
+
+/** The run the scheduler is at now, in the zone it reads cron lines in. */
 export function previousCronSlot(
   logger: EndpointLogger,
   schedule: string,
@@ -858,21 +959,11 @@ export function previousCronSlot(
   if (schedule === "manual") {
     return null;
   }
-  try {
-    const parsed = parseUtc5FieldCron(schedule);
-    const previous = parsed ? findPrevUtc5FieldExecutionMs(parsed, now) : null;
-    return previous === null
-      ? cronParser
-          .parse(schedule, { tz: "UTC", currentDate: now })
-          .prev()
-          .toDate()
-      : new Date(previous);
-  } catch (error) {
-    logger.error("Failed to check if cron task is due", parseError(error), {
-      schedule,
-    });
-    return null;
+  const slot = previousSlot(schedule, now);
+  if (!slot && !parseRepeatRule(schedule)) {
+    logger.error("Failed to check if cron task is due", { schedule });
   }
+  return slot;
 }
 
 export function isCronTaskDue(

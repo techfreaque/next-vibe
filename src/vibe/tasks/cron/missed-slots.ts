@@ -2,9 +2,9 @@ import "server-only";
 
 import { and, eq, gte, isNull, lt, or } from "drizzle-orm";
 
-import { BACKGROUND_AGENT_PROMPT_ROUTE } from "../background-agent/constants";
-import { sparseCronExpression } from "../cron-formatter";
+import { isSparseSchedule, upcomingRuns } from "../cron-formatter";
 import { CronTaskStatus } from "../enum";
+import { scheduleOf, scheduleZone } from "../schedule/stored";
 import { type CronTaskExecution, cronTaskExecutions, cronTasks } from "./db";
 import type { TaskTransaction } from "./scheduled-history";
 
@@ -45,6 +45,7 @@ export async function findMissedScheduledSlots(
       id: cronTasks.id,
       routeId: cronTasks.routeId,
       schedule: cronTasks.schedule,
+      repeatRule: cronTasks.repeatRule,
       timezone: cronTasks.timezone,
       validFrom: cronTasks.scheduleValidFrom,
     })
@@ -87,21 +88,19 @@ export async function findMissedScheduledSlots(
     { taskId: string; routeId: string; scheduledAt: string }
   >();
   for (const task of tasks) {
-    const timezone =
-      task.routeId === BACKGROUND_AGENT_PROMPT_ROUTE
-        ? (task.timezone ?? "UTC")
-        : "UTC";
-    const expression = sparseCronExpression(task.schedule, timezone);
-    if (!expression) {
+    const schedule = scheduleOf(task);
+    const timezone = scheduleZone(task);
+    if (!isSparseSchedule(schedule, timezone)) {
       continue;
     }
     const start = Math.max(since.getTime(), task.validFrom.getTime());
-    expression.reset(new Date(start - 1));
-    for (
-      let slot = expression.next().toDate();
-      slot < until;
-      slot = expression.next().toDate()
-    ) {
+    // At most one run a day, so this many cover the whole span.
+    const days = Math.ceil((until.getTime() - start) / 86_400_000) + 1;
+    const slots = upcomingRuns(schedule, days, timezone, new Date(start - 1));
+    for (const slot of slots) {
+      if (slot >= until) {
+        break;
+      }
       const scheduledAt = slot.toISOString();
       const outcome = outcomes.get(JSON.stringify([task.id, scheduledAt]));
       if (scheduledWorkMissed(outcome, scheduledAt)) {

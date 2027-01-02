@@ -40,38 +40,14 @@ function getBrowserTimezone(): string {
   return Intl.DateTimeFormat().resolvedOptions().timeZone;
 }
 
-/** Best-effort parse of a cron expression to get frequency in minutes. Returns 5 as fallback. */
-function parseCronFrequencyMinutes(schedule: string): number {
-  try {
-    const parts = schedule.trim().split(/\s+/);
-    if (parts.length < 5) {
-      return 5;
-    }
-    const [minutePart] = parts;
-    // Handle */N
-    if (minutePart?.startsWith("*/")) {
-      const n = parseInt(minutePart.slice(2), 10);
-      if (!Number.isNaN(n) && n > 0) {
-        return n;
-      }
-    }
-    // Handle single numeric minute - runs once per hour
-    if (minutePart && /^\d+$/.test(minutePart)) {
-      return 60;
-    }
-    return 5;
-  } catch {
-    return 5;
-  }
-}
-
 function calcPerRunBudget(
   leadsPerWeek: number,
   schedule: string,
   enabledDays: number[],
   enabledHours: { start: number; end: number },
+  logger: EndpointLogger,
 ): { exactBudget: number; perRunBudget: number; totalRunsPerWeek: number } {
-  const frequencyMinutes = parseCronFrequencyMinutes(schedule);
+  const frequencyMinutes = getCronFrequencyMinutes(schedule, logger);
   const runsPerHour = 60 / frequencyMinutes;
   const enabledHoursCount = Math.max(0, enabledHours.end - enabledHours.start);
   const enabledDaysCount = enabledDays.length;
@@ -88,11 +64,14 @@ function calcPerRunBudget(
 }
 
 import { CountryLanguageValues } from "next-vibe/core/i18n/core/config";
-import { ScheduleAutocomplete } from "next-vibe/tasks/cron/[id]/widget/schedule-autocomplete";
+import type { EndpointLogger } from "next-vibe/logger/types";
+import { getCronFrequencyMinutes } from "next-vibe/tasks/cron-formatter";
+import { ScheduleField } from "next-vibe/tasks/schedule/schedule-field";
 import {
   useWidgetContext,
   useWidgetForm,
   useWidgetLocale,
+  useWidgetLogger,
   useWidgetResponse,
   useWidgetTranslation,
   useWidgetValue,
@@ -288,7 +267,8 @@ export function CampaignStarterConfigContainer({
             <Span className="text-xs text-muted-foreground">
               {t("put.schedule.description")}
             </Span>
-            <ScheduleAutocomplete
+            <ScheduleField
+              inForm
               value={form.watch("schedule") ?? ""}
               onChange={(value) => form.setValue("schedule", value)}
               onBlur={() => {
@@ -421,11 +401,13 @@ function PerRunBudgetHint({
   enabledHours: { start: number; end: number };
   t: ReturnType<typeof useWidgetTranslation<typeof definition.POST>>;
 }): React.JSX.Element {
+  const logger = useWidgetLogger();
   const { exactBudget, perRunBudget, totalRunsPerWeek } = calcPerRunBudget(
     leadsPerWeek,
     schedule,
     enabledDays,
     enabledHours,
+    logger,
   );
 
   const isZero = perRunBudget <= 0 && leadsPerWeek > 0;

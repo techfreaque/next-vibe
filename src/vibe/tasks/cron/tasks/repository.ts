@@ -23,6 +23,7 @@ import { getEndpoint } from "@/generated/endpoints/endpoint";
 
 import { getFullPath } from "../../../core/core-utils/path";
 import type { CountryLanguage } from "../../../core/i18n/core/config";
+import { getDefaultTimezone } from "../../../core/i18n/core/localization-utils";
 import type { ResponseType } from "../../../core/route/response.schema";
 import {
   ErrorResponseTypes,
@@ -34,7 +35,6 @@ import { db } from "../../../database";
 import type { JwtPayloadType } from "../../../identity/auth/types";
 import { UserPermissionRole } from "../../../identity/roles/enum";
 import type { EndpointLogger } from "../../../logger/types";
-import { BACKGROUND_AGENT_PROMPT_ROUTE } from "../../background-agent/constants";
 import { calculateNextExecutionTime } from "../../cron-formatter";
 import {
   CronTaskEnabledFilter,
@@ -45,6 +45,11 @@ import {
   TaskCategoryDB,
   TaskOutputMode,
 } from "../../enum";
+import {
+  scheduleColumns,
+  scheduleOf,
+  scheduleZone,
+} from "../../schedule/stored";
 import type { NotificationTarget } from "../../unified-runner/types";
 import { refuseTaskForAi, type TaskCaller } from "../ai-target";
 import { cronTaskExecutions, cronTasks, dbUserIdToOwner } from "../db";
@@ -79,10 +84,8 @@ export class CronTasksListRepository {
   ): CronTaskResponseType {
     const nextExecutionAt = task.enabled
       ? (calculateNextExecutionTime(
-          task.schedule,
-          task.routeId === BACKGROUND_AGENT_PROMPT_ROUTE
-            ? (task.timezone ?? "UTC")
-            : "UTC",
+          scheduleOf(task),
+          scheduleZone(task),
           logger,
         )?.toISOString() ?? null)
       : null;
@@ -102,8 +105,8 @@ export class CronTasksListRepository {
       category: (TaskCategoryDB as readonly string[]).includes(task.category)
         ? task.category
         : TaskCategory.SYSTEM,
-      schedule: task.schedule,
-      timezone: task.timezone ?? null,
+      schedule: scheduleOf(task),
+      timezone: scheduleZone(task),
       enabled: task.enabled,
       hidden: task.hidden,
       priority: task.priority,
@@ -587,6 +590,17 @@ export class CronTasksListRepository {
         }
       }
 
+      const columns = scheduleColumns(
+        data.schedule,
+        getDefaultTimezone(locale),
+      );
+      if (!columns) {
+        return fail({
+          message: t("errors.invalidSchedule"),
+          errorType: ErrorResponseTypes.VALIDATION_ERROR,
+        });
+      }
+
       // Prepare task data for insertion
       const fullId = data.id || crypto.randomUUID();
       // shortId: caller-provided ids (system slugs) are already short - mirror them.
@@ -598,7 +612,7 @@ export class CronTasksListRepository {
         routeId: data.routeId,
         displayName: data.displayName,
         description: data.description || null,
-        schedule: data.schedule,
+        ...columns,
         enabled: data.enabled ?? true,
         priority: data.priority ?? CronTaskPriority.MEDIUM,
         category: data.category ?? TaskCategory.SYSTEM,

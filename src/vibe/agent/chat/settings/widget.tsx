@@ -16,8 +16,8 @@ import type { ErrorResponseType } from "next-vibe/core/route/response.schema";
 import { ErrorResponseTypes } from "next-vibe/core/route/response.schema";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import { UserRole } from "next-vibe/identity/roles/enum";
-import { ScheduleAutocomplete } from "next-vibe/tasks/cron/[id]/widget/schedule-autocomplete";
 import taskExecuteEndpoints from "next-vibe/tasks/execute/definition";
+import { ScheduleField } from "next-vibe/tasks/schedule/schedule-field";
 import { TASK_WATCHDOG_CONFIG } from "next-vibe/tasks/watchdog/config";
 import { Badge } from "next-vibe/ui/components/badge";
 import { Button } from "next-vibe/ui/components/button";
@@ -47,10 +47,6 @@ import {
 import { Span } from "next-vibe/ui/components/span";
 import { Switch } from "next-vibe/ui/components/switch";
 import { Textarea } from "next-vibe/ui/components/textarea";
-import {
-  ToggleGroup,
-  ToggleGroupItem,
-} from "next-vibe/ui/components/toggle-group";
 import { P } from "next-vibe/ui/components/typography";
 import { WidgetHeader } from "next-vibe/ui/components/widget-header";
 import { WidgetShell } from "next-vibe/ui/components/widget-shell";
@@ -128,10 +124,7 @@ import { scopedTranslation } from "./i18n";
 import {
   AUTOPILOT_DEFAULT_SCHEDULE,
   AUTOPILOT_MAX_TURNS,
-  DREAM_CADENCES,
   DREAM_DEFAULT_SCHEDULE,
-  dreamCadenceOf,
-  dreamScheduleFor,
   generateRandomAutopilotSchedule,
   MAMA_DEFAULT_SCHEDULE,
   PULSE_MIN_INTERVAL_MINUTES,
@@ -790,7 +783,6 @@ function PulseSectionDreaming({
   const router = useRouter();
   const [isRunning, setIsRunning] = useState(false);
   const [showMore, setShowMore] = useState(false);
-  const cadence = dreamCadenceOf(schedule);
   const MoreArrow = showMore ? ChevronDown : ChevronRight;
 
   const folderUrl = subFolderId
@@ -837,41 +829,13 @@ function PulseSectionDreaming({
         />
       </SettingsRow>
       <SettingsRow label={t("post.dreaming.schedule.label")} stacked>
-        <ToggleGroup
-          type="single"
-          size="sm"
-          value={cadence ?? ""}
-          onValueChange={(value) => {
-            const next = DREAM_CADENCES.find((entry) => entry === value);
-            // A click on the chosen one unselects it: nothing to save.
-            if (next && user.id) {
-              onScheduleChange(dreamScheduleFor(next, schedule, user.id));
-            }
-          }}
+        <ScheduleField
+          value={schedule}
+          onChange={onScheduleChange}
+          minIntervalMinutes={PULSE_MIN_INTERVAL_MINUTES}
           disabled={!enabled}
-          // The look of the theme switch on the settings page.
-          className={cn(
-            "inline-flex flex-wrap justify-start self-start rounded-lg border bg-muted/40 p-0.5",
-            !enabled && "opacity-50",
-          )}
-        >
-          {DREAM_CADENCES.map((entry) => (
-            <ToggleGroupItem
-              key={entry}
-              value={entry}
-              className="h-8 px-3 text-muted-foreground data-[state=on]:bg-card data-[state=on]:text-foreground data-[state=on]:shadow-sm"
-            >
-              <Span className="text-xs font-medium">
-                {t(`post.dreaming.schedule.options.${entry}`)}
-              </Span>
-            </ToggleGroupItem>
-          ))}
-        </ToggleGroup>
-        {cadence === null && (
-          <Span className="text-xs text-muted-foreground">
-            {t("post.dreaming.schedule.own")}
-          </Span>
-        )}
+          locale={locale}
+        />
       </SettingsRow>
       <P className="text-sm text-muted-foreground">
         {sessionCost
@@ -947,15 +911,6 @@ function PulseSectionDreaming({
       </Button>
       {showMore && (
         <Div className="flex flex-col">
-          <SettingsRow label={t("post.dreaming.schedule.ownTime")} stacked>
-            <ScheduleAutocomplete
-              value={schedule}
-              onChange={onScheduleChange}
-              minIntervalMinutes={PULSE_MIN_INTERVAL_MINUTES}
-              disabled={!enabled}
-              locale={locale}
-            />
-          </SettingsRow>
           <Div className="py-1">
             <PulseFavSlot
               favoriteId={favoriteId}
@@ -1072,7 +1027,7 @@ function PulseSectionAutopilot({
         </Div>
       )}
       <SettingsRow label={t("post.autopilot.schedule.label")} stacked>
-        <ScheduleAutocomplete
+        <ScheduleField
           value={schedule}
           onChange={onScheduleChange}
           minIntervalMinutes={PULSE_MIN_INTERVAL_MINUTES}
@@ -1189,7 +1144,7 @@ function PulseSectionMama({
         />
       </SettingsRow>
       <SettingsRow label={t("post.mama.schedule.label")} stacked>
-        <ScheduleAutocomplete
+        <ScheduleField
           value={schedule}
           onChange={onScheduleChange}
           minIntervalMinutes={PULSE_MIN_INTERVAL_MINUTES}

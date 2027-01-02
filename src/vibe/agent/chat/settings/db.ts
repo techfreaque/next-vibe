@@ -76,7 +76,8 @@ export const chatSettings = pgTable("chat_settings", {
   dreamerEnabled: jsonb("dreamer_enabled").$type<boolean>(),
   // Favorite slot to power the dreaming session. null = system default (Thea)
   dreamerFavoriteId: jsonb("dreamer_favorite_id").$type<string | null>(),
-  // Cron schedule for dreaming. null = system default ("0 2 * * *")
+  // Cron line for dreaming, the closest one when the task holds a rule
+  // (tasks/schedule/stored.ts). null = one night a week
   dreamerSchedule: jsonb("dreamer_schedule").$type<string>(),
   // Custom user message to kick off each dreaming session. null = skill default
   dreamerPrompt: jsonb("dreamer_prompt").$type<string | null>(),
@@ -85,14 +86,14 @@ export const chatSettings = pgTable("chat_settings", {
   autopilotEnabled: jsonb("autopilot_enabled").$type<boolean>(),
   // Favorite slot to power the autopilot session. null = system default (Thea)
   autopilotFavoriteId: jsonb("autopilot_favorite_id").$type<string | null>(),
-  // Cron schedule for autopilot. null = system default ("0 8 * * 1-5")
+  // Cron line for autopilot, as above. null = system default ("0 8 * * 1-5")
   autopilotSchedule: jsonb("autopilot_schedule").$type<string>(),
   // Custom user message to kick off each autopilot session. null = skill default
   autopilotPrompt: jsonb("autopilot_prompt").$type<string | null>(),
 
   // Mama pulse - Thea runs the production instance (admin-only, global shared task). null = disabled (false)
   mamaEnabled: jsonb("mama_enabled").$type<boolean>(),
-  // Cron schedule for mama heartbeat. null = system default ("0 */4 * * *")
+  // Cron line for mama heartbeat, as above. null = system default ("0 */4 * * *")
   mamaSchedule: jsonb("mama_schedule").$type<string>(),
   // Custom prompt for mama session. null = skill default
   mamaPrompt: jsonb("mama_prompt").$type<string | null>(),

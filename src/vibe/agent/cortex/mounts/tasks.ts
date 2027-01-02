@@ -7,6 +7,7 @@ import "server-only";
 import { eq } from "drizzle-orm";
 import { db } from "next-vibe/database";
 import { cronTasks } from "next-vibe/tasks/cron/db";
+import { scheduleOf } from "next-vibe/tasks/schedule/stored";
 
 import type { LiveMountIndex, VirtualReadResult } from "./resolver";
 
@@ -50,7 +51,7 @@ export async function readTaskPath(
   ];
 
   if (task.schedule) {
-    frontmatterLines.push(`cron: "${task.schedule}"`);
+    frontmatterLines.push(`cron: "${scheduleOf(task)}"`);
   }
 
   frontmatterLines.push(`created: "${task.createdAt.toISOString()}"`, "---");

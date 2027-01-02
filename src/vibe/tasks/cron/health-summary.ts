@@ -8,11 +8,12 @@
 
 import "server-only";
 
-import { CronExpressionParser } from "cron-parser";
 import { and, count, eq, inArray, type SQL } from "drizzle-orm";
 
 import { db } from "../../database";
+import { previousSlot, upcomingRuns } from "../cron-formatter";
 import { CronTaskStatus, type CronTaskStatusValue } from "../enum";
+import { catchUpFrom, scheduleOf, scheduleZone } from "../schedule/stored";
 import { maxDurationFor } from "../watchdog/config";
 import { cronTasks } from "./db";
 import {
@@ -64,6 +65,8 @@ export type TaskHealthRow = Pick<
   typeof cronTasks.$inferSelect,
   | "enabled"
   | "schedule"
+  | "repeatRule"
+  | "scheduleValidFrom"
   | "timezone"
   | "timeout"
   | "lastExecutionStatus"
@@ -169,30 +172,18 @@ export function isStuckTask(row: TaskHealthRow, now: Date): boolean {
 
 /** Most recent scheduled fire at least OVERDUE_GRACE_MS ago (null = bad cron). */
 export function lastDueFire(row: TaskHealthRow, now: Date): Date | null {
-  try {
-    const interval = CronExpressionParser.parse(row.schedule, {
-      tz: row.timezone ?? "UTC",
-      currentDate: new Date(now.getTime() - OVERDUE_GRACE_MS),
-    });
-    return interval.prev().toDate();
-  } catch {
-    return null;
-  }
+  return previousSlot(
+    scheduleOf(row),
+    new Date(now.getTime() - OVERDUE_GRACE_MS),
+    scheduleZone(row),
+  );
 }
 
 export function nextFire(row: TaskHealthRow, now: Date): Date | null {
   if (!row.enabled) {
     return null;
   }
-  try {
-    const interval = CronExpressionParser.parse(row.schedule, {
-      tz: row.timezone ?? "UTC",
-      currentDate: now,
-    });
-    return interval.next().toDate();
-  } catch {
-    return null;
-  }
+  return upcomingRuns(scheduleOf(row), 1, scheduleZone(row), now)[0] ?? null;
 }
 
 /** Enabled, idle, and a scheduled fire passed without a run starting. */
@@ -204,7 +195,7 @@ export function isOverdueTask(row: TaskHealthRow, now: Date): boolean {
   if (!due) {
     return false;
   }
-  const since = row.lastExecutedAt ?? row.createdAt;
+  const since = catchUpFrom(row) ?? row.createdAt;
   return since.getTime() < due.getTime();
 }
 

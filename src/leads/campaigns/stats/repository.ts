@@ -42,6 +42,7 @@ import {
   isStuckTask,
 } from "next-vibe/tasks/cron/health-summary";
 import { CronTaskStatus } from "next-vibe/tasks/enum";
+import { scheduleOf } from "next-vibe/tasks/schedule/stored";
 import { AnalyticsRange } from "next-vibe/unified-ui/analytics/enum";
 import {
   fillBuckets,
@@ -288,7 +289,7 @@ export class CampaignStatsRepository {
       return {
         id,
         state,
-        schedule: row.schedule,
+        schedule: scheduleOf(row),
         lastRunAt: iso(row.lastExecutedAt),
         nextRunAt: row.enabled ? iso(row.nextExecutionAt) : null,
         consecutiveFailures: row.consecutiveFailures,

@@ -59,6 +59,8 @@ export const translations: typeof enTranslations = {
     createCronTask: "Gagal membuat tugas cron",
     invalidTaskInput:
       "Input tugas tidak cocok dengan skema permintaan endpoint",
+    invalidSchedule:
+      'Ini bukan jadwal. Tulis baris cron seperti "0 9 * * 1-5" atau "every 2 weeks on sunday at 02:17".',
     endpointNotFound: "Endpoint tidak ditemukan untuk ID rute tersebut",
     targetInstanceForbidden:
       "Hanya admin yang bisa menentukan instans target untuk tugas",
@@ -253,7 +255,8 @@ export const translations: typeof enTranslations = {
       },
       schedule: {
         label: "Jadwal",
-        description: "Ekspresi jadwal cron",
+        description:
+          'Kapan dijalankan: baris cron dalam UTC atau kata Inggris: "every 2 weeks on sunday at 02:17", "every 3 months on last monday at 09:00 until 2027-12-31", "every 2 hours on monday-friday between 08:00 and 18:00". Tambahkan "in Europe/Vienna" untuk zona waktu',
         placeholder: "*/5 * * * *",
       },
       priority: {

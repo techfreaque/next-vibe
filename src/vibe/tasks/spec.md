@@ -64,30 +64,31 @@ the task system only schedules and runs them, it does not document or own them:
 
 ### `cronTasks`
 
-| Column                | Type      | Purpose                                                       |
-| --------------------- | --------- | ------------------------------------------------------------- |
-| `id`                  | text PK   | Stable identity (e.g. `"db-health"`, `"credits-expire"`)      |
-| `shortId`             | text      | Short display ID; mirrors `id` for system tasks               |
-| `routeId`             | text      | Endpoint alias or path to invoke at execution                 |
-| `displayName`         | text      | Human label                                                   |
-| `schedule`            | text      | Cron expression                                               |
-| `timezone`            | text      | Execution timezone (default UTC)                              |
-| `enabled`             | boolean   | Enabled/disabled toggle                                       |
-| `hidden`              | boolean   | Excluded from AI system prompt and default lists              |
-| `priority`            | enum      | CRITICAL / HIGH / MEDIUM / LOW / BACKGROUND                   |
-| `timeout`             | integer   | Max execution time (ms)                                       |
-| `retries`             | integer   | Max retry attempts                                            |
-| `taskInput`           | jsonb     | Flat input merged from body + path params; split at execution |
-| `runOnce`             | boolean   | Disable after first successful execution                      |
-| `outputMode`          | enum      | STORE_ONLY / NOTIFY_ON_FAILURE / NOTIFY_ALWAYS                |
-| `historyInterval`     | integer?  | Throttle successful history writes; null = every run          |
-| `targetInstance`      | text?     | Restrict execution to a named instance (e.g. `"hermes"`)      |
-| `wakeUp*`             | various   | Revival context for async stream completion callbacks         |
-| `lastExecutedAt`      | timestamp | Last run                                                      |
-| `nextExecutionAt`     | timestamp | Predicted next run                                            |
-| `executionCount`      | integer   | Total runs                                                    |
-| `consecutiveFailures` | integer   | Current failure streak; resets on success                     |
-| `userId`              | uuid?     | Owner (null = system task)                                    |
+| Column                | Type      | Purpose                                                                                                                                                            |
+| --------------------- | --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `id`                  | text PK   | Stable identity (e.g. `"db-health"`, `"credits-expire"`)                                                                                                           |
+| `shortId`             | text      | Short display ID; mirrors `id` for system tasks                                                                                                                    |
+| `routeId`             | text      | Endpoint alias or path to invoke at execution                                                                                                                      |
+| `displayName`         | text      | Human label                                                                                                                                                        |
+| `schedule`            | text      | Cron line, read in UTC. For a rule: the closest one                                                                                                                |
+| `repeat_rule`         | text      | What a cron line cannot say, `every 2 weeks on sunday at 02:17 from 2027-01-03 in Europe/Vienna` (`schedule/rule.ts`). Counts while `schedule` is its closest line |
+| `timezone`            | text      | Execution timezone (default UTC)                                                                                                                                   |
+| `enabled`             | boolean   | Enabled/disabled toggle                                                                                                                                            |
+| `hidden`              | boolean   | Excluded from AI system prompt and default lists                                                                                                                   |
+| `priority`            | enum      | CRITICAL / HIGH / MEDIUM / LOW / BACKGROUND                                                                                                                        |
+| `timeout`             | integer   | Max execution time (ms)                                                                                                                                            |
+| `retries`             | integer   | Max retry attempts                                                                                                                                                 |
+| `taskInput`           | jsonb     | Flat input merged from body + path params; split at execution                                                                                                      |
+| `runOnce`             | boolean   | Disable after first successful execution                                                                                                                           |
+| `outputMode`          | enum      | STORE_ONLY / NOTIFY_ON_FAILURE / NOTIFY_ALWAYS                                                                                                                     |
+| `historyInterval`     | integer?  | Throttle successful history writes; null = every run                                                                                                               |
+| `targetInstance`      | text?     | Restrict execution to a named instance (e.g. `"hermes"`)                                                                                                           |
+| `wakeUp*`             | various   | Revival context for async stream completion callbacks                                                                                                              |
+| `lastExecutedAt`      | timestamp | Last run                                                                                                                                                           |
+| `nextExecutionAt`     | timestamp | Predicted next run                                                                                                                                                 |
+| `executionCount`      | integer   | Total runs                                                                                                                                                         |
+| `consecutiveFailures` | integer   | Current failure streak; resets on success                                                                                                                          |
+| `userId`              | uuid?     | Owner (null = system task)                                                                                                                                         |
 
 ### `cronTaskExecutions`
 

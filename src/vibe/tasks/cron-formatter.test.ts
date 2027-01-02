@@ -28,6 +28,8 @@ describe("Fixed-time schedule descriptions", () => {
     );
     expect(formatCronSchedule("45 17 * * *", "UTC", "en-US", logger)).toMatch(/^At 5:45\sPM$/u);
     expect(formatCronSchedule("45 17 * * *", "UTC", "sk-SK", logger)).toBe("O 17:45");
+    // Day of the month and weekday: it runs on either.
+    expect(formatCronSchedule("0 9 1-7 * 1", "UTC", "de-DE", logger)).toMatch(/ oder /u);
   });
 });
 

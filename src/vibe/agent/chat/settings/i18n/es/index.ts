@@ -209,13 +209,6 @@ export const translations: typeof enTranslations = {
       },
       schedule: {
         label: "Con qué frecuencia",
-        own: "Has puesto tu propio horario, en Más ajustes.",
-        ownTime: "Horario propio",
-        options: {
-          fewDays: "Cada pocos días",
-          weekly: "Una vez a la semana",
-          daily: "Cada día",
-        },
       },
       favoriteId: {
         label: "Modelo",
@@ -251,13 +244,6 @@ export const translations: typeof enTranslations = {
       },
       schedule: {
         label: "Horario",
-        options: {
-          nightlyAt2: "Cada noche a las 2:00 a. m.",
-          weekdaysAt2: "A las 2:00 a. m. de lunes a viernes",
-          weekdaysAt8: "A las 8:00 a. m. de lunes a viernes",
-          every6h: "Cada 6 horas",
-          every12h: "Cada 12 horas",
-        },
       },
       favoriteId: {
         label: "Favorito",
@@ -286,12 +272,6 @@ export const translations: typeof enTranslations = {
       },
       schedule: {
         label: "Horario",
-        options: {
-          every4h: "Cada 4 horas",
-          every6h: "Cada 6 horas",
-          every12h: "Cada 12 horas",
-          daily: "Todos los días a medianoche",
-        },
       },
       prompt: {
         label: "Instrucciones de la sesión",

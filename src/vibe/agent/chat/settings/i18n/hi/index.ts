@@ -207,13 +207,6 @@ export const translations: typeof enTranslations = {
       },
       schedule: {
         label: "कितनी बार",
-        own: "आपने अपना समय रखा है, और सेटिंग्स देखें।",
-        ownTime: "अपना समय",
-        options: {
-          fewDays: "हर कुछ दिन में",
-          weekly: "हफ़्ते में एक बार",
-          daily: "हर दिन",
-        },
       },
       favoriteId: {
         label: "मॉडल",
@@ -247,13 +240,6 @@ export const translations: typeof enTranslations = {
       },
       schedule: {
         label: "शेड्यूल",
-        options: {
-          nightlyAt2: "रोज़ रात 2:00 बजे",
-          weekdaysAt2: "कामकाजी दिनों में 2:00 बजे",
-          weekdaysAt8: "कामकाजी दिनों में सुबह 8:00 बजे",
-          every6h: "हर 6 घंटे",
-          every12h: "हर 12 घंटे",
-        },
       },
       favoriteId: {
         label: "फ़ेवरेट स्लॉट",
@@ -281,12 +267,6 @@ export const translations: typeof enTranslations = {
       },
       schedule: {
         label: "शेड्यूल",
-        options: {
-          every4h: "हर 4 घंटे",
-          every6h: "हर 6 घंटे",
-          every12h: "हर 12 घंटे",
-          daily: "रोज़ आधी रात को",
-        },
       },
       prompt: {
         label: "सेशन प्रॉम्प्ट",
