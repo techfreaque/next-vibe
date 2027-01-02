@@ -266,6 +266,8 @@ export const translations: typeof enTranslations = {
       "Questo importo è sotto il minimo per le criptovalute. Aggiungi un pacchetto o scegli un piano più grande.",
     providerFailedError:
       "Il pagamento con carta non risponde in questo momento. Riprova tra un minuto o paga in cripto.",
+    cryptoFailedError:
+      "Il pagamento in cripto non risponde in questo momento. Riprova tra un minuto.",
   },
   processing: {
     bankAlreadyPending:

@@ -266,6 +266,8 @@ export const translations: typeof enTranslations = {
       "Ce montant est sous le minimum crypto. Ajoutez un pack ou choisissez un plan plus grand.",
     providerFailedError:
       "Le paiement par carte ne répond pas pour le moment. Réessayez dans une minute ou payez en crypto.",
+    cryptoFailedError:
+      "Le paiement en crypto ne répond pas pour le moment. Réessayez dans une minute.",
   },
   processing: {
     bankAlreadyPending:

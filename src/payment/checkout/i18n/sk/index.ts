@@ -265,6 +265,8 @@ export const translations: typeof enTranslations = {
       "Táto suma je pod minimom pre kryptomeny. Pridaj balík alebo vyber väčší plán.",
     providerFailedError:
       "Platba kartou teraz neodpovedá. Skús to o minútu znova alebo zaplať kryptom.",
+    cryptoFailedError:
+      "Platba kryptom teraz neodpovedá. Skús to o minútu znova.",
   },
   processing: {
     bankAlreadyPending:

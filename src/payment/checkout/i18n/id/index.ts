@@ -265,6 +265,8 @@ export const translations: typeof enTranslations = {
       "Jumlah ini di bawah batas minimum pembayaran kripto. Tambahkan paket kredit atau pilih paket langganan yang lebih besar.",
     providerFailedError:
       "Pembayaran dengan kartu sedang tidak merespons. Coba lagi dalam satu menit atau bayar dengan kripto.",
+    cryptoFailedError:
+      "Pembayaran dengan kripto sedang tidak merespons. Coba lagi dalam satu menit.",
   },
   processing: {
     bankAlreadyPending:

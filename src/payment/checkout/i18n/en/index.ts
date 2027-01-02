@@ -261,6 +261,8 @@ export const translations = {
       "This amount is below the crypto minimum. Add a pack or pick a bigger plan.",
     providerFailedError:
       "Card checkout is not responding right now. Try again in a minute or pay with crypto.",
+    cryptoFailedError:
+      "Crypto checkout is not responding right now. Try again in a minute.",
   },
   processing: {
     bankAlreadyPending:

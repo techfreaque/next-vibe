@@ -177,4 +177,24 @@ describe("openCheckoutWithFallback", () => {
       expect(result.message).not.toContain("502");
     }
   });
+
+  it("never blames the card when crypto was picked", async () => {
+    const { open } = opener({
+      [PaymentProvider.NOWPAYMENTS]: fail({
+        message: "NOWPayments not configured",
+        errorType: ErrorResponseTypes.INTERNAL_ERROR,
+      }),
+    });
+    const result = await openCheckoutWithFallback({
+      requested: PaymentProvider.NOWPAYMENTS,
+      available: [PaymentProvider.NOWPAYMENTS, PaymentProvider.WHOP],
+      open,
+      locale: "en-US",
+      logger,
+    });
+    expect(result.success).toBe(false);
+    if (!result.success) {
+      expect(result.message).toBe(t("availability.cryptoFailedError"));
+    }
+  });
 });

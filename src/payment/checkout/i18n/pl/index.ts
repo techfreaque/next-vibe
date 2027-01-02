@@ -265,6 +265,8 @@ export const translations: typeof enTranslations = {
       "Ta kwota jest poniżej minimum dla krypto. Dodaj pakiet albo wybierz większy plan.",
     providerFailedError:
       "Płatność kartą chwilowo nie odpowiada. Spróbuj za minutę albo zapłać krypto.",
+    cryptoFailedError:
+      "Płatność krypto chwilowo nie odpowiada. Spróbuj za minutę.",
   },
   processing: {
     bankAlreadyPending:

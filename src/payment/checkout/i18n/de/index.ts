@@ -266,6 +266,8 @@ export const translations: typeof enTranslations = {
       "Der Betrag liegt unter dem Krypto-Minimum. Nimm ein Paket mehr oder ein größeres Abo.",
     providerFailedError:
       "Die Kartenzahlung antwortet gerade nicht. Versuch es in einer Minute erneut oder zahl mit Krypto.",
+    cryptoFailedError:
+      "Die Krypto-Zahlung antwortet gerade nicht. Versuch es in einer Minute erneut.",
   },
   processing: {
     bankAlreadyPending:

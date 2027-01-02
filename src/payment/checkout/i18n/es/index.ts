@@ -265,6 +265,8 @@ export const translations: typeof enTranslations = {
       "Este importe no llega al mínimo para cripto. Añade un paquete o elige un plan mayor.",
     providerFailedError:
       "El pago con tarjeta no responde ahora mismo. Inténtalo en un minuto o paga con cripto.",
+    cryptoFailedError:
+      "El pago con cripto no responde ahora mismo. Inténtalo en un minuto.",
   },
   processing: {
     bankAlreadyPending:

@@ -266,6 +266,8 @@ export const translations: typeof enTranslations = {
       "O valor está abaixo do mínimo para pagar com criptomoedas. Adicione um pacote ou escolha um plano de valor maior.",
     providerFailedError:
       "O pagamento com cartão está indisponível agora. Tente de novo em um minuto ou pague com criptomoedas.",
+    cryptoFailedError:
+      "O pagamento com criptomoedas está indisponível agora. Tente de novo em um minuto.",
   },
   processing: {
     bankAlreadyPending:

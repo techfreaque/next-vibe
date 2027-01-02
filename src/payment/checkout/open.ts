@@ -128,7 +128,9 @@ export async function openCheckoutWithFallback<T>({
   return fail({
     message: accountPaused
       ? t("availability.cardPausedError")
-      : t("availability.providerFailedError"),
+      : CARD_PROVIDERS.includes(requested)
+        ? t("availability.providerFailedError")
+        : t("availability.cryptoFailedError"),
     errorType: accountPaused
       ? ErrorResponseTypes.BAD_REQUEST
       : ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,

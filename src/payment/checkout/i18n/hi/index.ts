@@ -253,6 +253,8 @@ export const translations: typeof enTranslations = {
       "यह राशि क्रिप्टो की न्यूनतम सीमा से कम है। एक पैक और जोड़ें या बड़ा प्लान चुनें।",
     providerFailedError:
       "कार्ड पेमेंट अभी जवाब नहीं दे रहा। एक मिनट बाद फिर कोशिश करें या क्रिप्टो से पे करें।",
+    cryptoFailedError:
+      "क्रिप्टो पेमेंट अभी जवाब नहीं दे रहा। एक मिनट बाद फिर कोशिश करें।",
   },
   processing: {
     bankAlreadyPending:
