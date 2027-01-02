@@ -259,6 +259,7 @@ async function withResolvableSkill(
   logger: EndpointLogger,
   locale: CountryLanguage,
   request: NextRequest | undefined,
+  subAgentDepth: number,
 ): Promise<AiStreamPostRequestOutput> {
   const skill = normalizeSelectedSkill(data.skill);
   if (skill === NO_SKILL_ID) {
@@ -301,6 +302,10 @@ async function withResolvableSkill(
         fallbackSkillId: NO_SKILL_ID,
         reportedPageBuildId,
         matchesNoSkillPlaceholder: false,
+        // A page's own send has depth 0; deeper, a model named the id.
+        subAgentDepth,
+        rootFolderId: data.rootFolderId,
+        operation: data.operation,
         caller: caller
           ? {
               userAgentFamily: caller.userAgentFamily,
@@ -536,6 +541,7 @@ async function prepareAiStream(
     logger,
     locale,
     params.request,
+    params.subAgentDepth,
   );
   const isIncognito = data.rootFolderId === DefaultFolderId.INCOGNITO;
   const isInteractive =

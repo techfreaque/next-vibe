@@ -109,6 +109,11 @@ it("keeps bounded caller hints for an unknown skill on a page-build request", as
         refusalDetail: {
           fallbackSkillId: NO_SKILL_ID,
           reportedPageBuildId: "fixture-build",
+          subAgentDepth: 0,
+          rootFolderId: streamDefinition.POST.examples.requests.default
+            .rootFolderId,
+          operation:
+            streamDefinition.POST.examples.requests.default.operation,
           caller: {
             userAgentFamily: "firefox",
             requestContext: { fetchSite: "same-origin", fetchMode: "cors" },
