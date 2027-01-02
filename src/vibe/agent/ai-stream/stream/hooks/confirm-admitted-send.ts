@@ -38,11 +38,7 @@ import type { MessageGetResponseOutput } from "../../../chat/threads/[threadId]/
 import messageDefinition from "../../../chat/threads/[threadId]/messages/[messageId]/definition";
 import messagesDefinitions from "../../../chat/threads/[threadId]/messages/definition";
 import { getCachedMessages } from "../../../chat/threads/[threadId]/messages/hooks/update-messages";
-import {
-  hasAnswerAsAiSendKey,
-  INCOGNITO_SEND_CLAIM_TTL_MS,
-  storesUserMessage,
-} from "../constants";
+import { hasAnswerAsAiSendKey, storesUserMessage } from "../constants";
 import type { AiStreamPostRequestOutput } from "../definition";
 import { scopedTranslation } from "../i18n";
 import { readAttachmentsForResend } from "./attachment-full-read";
@@ -393,13 +389,24 @@ async function resendUntilAnswered<
         return first;
       }
     }
-    const replayUntil = isResendableIncognitoSend(data)
-      ? startedAt + INCOGNITO_SEND_CLAIM_TTL_MS
-      : hasAnswerAsAiSendKey(data)
+    // A stored message is recognised by its row for good. Incognito and
+    // Answer as AI have only the server's claim, kept this long.
+    const replayUntil =
+      isResendableIncognitoSend(data) || hasAnswerAsAiSendKey(data)
         ? startedAt + IDEMPOTENT_RETENTION_MS
         : Infinity;
-    if (Date.now() >= replayUntil) {
-      settle({ recovered: false, settledBy: "resend-not-started" });
+    const claimExpired = (): boolean => {
+      if (Date.now() < replayUntil) {
+        return false;
+      }
+      settle({
+        recovered: false,
+        settledBy: "claim-expired",
+        evidence: { sendAgeMs: Date.now() - startedAt },
+      });
+      return true;
+    };
+    if (claimExpired()) {
       return first;
     }
     // A picked file the browser cannot read whole fails the resend the same
@@ -426,11 +433,11 @@ async function resendUntilAnswered<
         return first;
       }
     }
-    if (signal.aborted || Date.now() >= replayUntil) {
-      settle({
-        recovered: false,
-        settledBy: signal.aborted ? "caller-aborted" : "resend-not-started",
-      });
+    if (signal.aborted) {
+      settle({ recovered: false, settledBy: "caller-aborted" });
+      return first;
+    }
+    if (claimExpired()) {
       return first;
     }
     if (resendFiles && hasCachedAdmission(data, logger)) {

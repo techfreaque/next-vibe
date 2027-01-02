@@ -62,6 +62,8 @@ export type LostWriteSettlement =
 export type LostWriteFailure =
   | "not-resendable"
   | "resend-not-started"
+  /** The page came back after the server forgot the claim of this send. */
+  | "claim-expired"
   | "resend-failed"
   | "caller-aborted"
   | "left-to-next-page"

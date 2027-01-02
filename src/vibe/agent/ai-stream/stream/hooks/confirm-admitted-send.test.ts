@@ -14,6 +14,7 @@ import {
 } from "next-vibe/unified-ui/hooks/lost-write-report";
 import { apiClient } from "next-vibe/unified-ui/hooks/store";
 
+import { IDEMPOTENT_RETENTION_MS } from "next-vibe/core/route/idempotency/constants";
 import { DefaultFolderId } from "../../../../core/execution-context";
 import { ChatMessageRole } from "../../../chat/enum";
 import { useChatStore } from "../../../chat/hooks/store";
@@ -23,7 +24,6 @@ import {
   upsertMessage,
 } from "../../../chat/threads/[threadId]/messages/hooks/update-messages";
 import { buildSseMessageRow } from "../../repository/messages/db-writer/sse-row";
-import { INCOGNITO_SEND_CLAIM_TTL_MS } from "../constants";
 import definitions from "../definition";
 import {
   canProveSendAdmission,
@@ -399,6 +399,33 @@ describe("sendUntilAnswered", () => {
     ).toBe(2);
   });
 
+  // Prod ilLmuyKrav3XCDU0 2027-01-02: Firefox lost a private chat's upload
+  // twice, the tab came back hours later and the third copy was never sent.
+  it("resends an incognito send when the page returns hours later", async () => {
+    const now = spyOn(Date, "now").mockReturnValue(0);
+    try {
+      let calls = 0;
+      const result = await sendUntilAnswered({
+        data: { ...send, rootFolderId: DefaultFolderId.INCOGNITO },
+        attempt: { lostResponseAdmitted: false },
+        signal: new AbortController().signal,
+        logger,
+        sendPost: async () => {
+          calls += 1;
+          if (calls > 1) {
+            return ok;
+          }
+          now.mockReturnValue(3 * 60 * 60 * 1000);
+          return lost;
+        },
+      });
+      expect(result).toBe(ok);
+      expect(calls).toBe(2);
+    } finally {
+      now.mockRestore();
+    }
+  });
+
   it("keeps an unconfirmed incognito send from replaying after its claim expires", async () => {
     const now = spyOn(Date, "now").mockReturnValue(0);
     try {
@@ -410,7 +437,7 @@ describe("sendUntilAnswered", () => {
         logger,
         sendPost: async () => {
           calls += 1;
-          now.mockReturnValue(INCOGNITO_SEND_CLAIM_TTL_MS);
+          now.mockReturnValue(IDEMPOTENT_RETENTION_MS);
           return lost;
         },
       });
@@ -432,7 +459,7 @@ describe("sendUntilAnswered", () => {
           new ReadableStream<Uint8Array>({
             start(stream): void {
               if (finish === "claim expires") {
-                now.mockReturnValue(INCOGNITO_SEND_CLAIM_TTL_MS);
+                now.mockReturnValue(IDEMPOTENT_RETENTION_MS);
               } else {
                 controller.abort();
               }
