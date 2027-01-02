@@ -17,10 +17,12 @@ export const translations: typeof enTranslations = {
     updateErrorLog:
       "Nepodarilo sa aktualizovať stav chybového záznamu: {{error}}",
     missingTarget: "Zadajte odtlačok chyby alebo ID záznamu.",
+    fingerprintNotUnique:
+      "Hodnote {{fingerprint}} zodpovedá viacero odtlačkov ({{count}}). Zadajte viac znakov.",
     idNotUnique:
       "Predpone ID {{id}} zodpovedá viacero záznamov ({{count}}). Zadajte odtlačok chyby alebo celé ID.",
     selectorUnmatched:
-      "Hodnote {{selector}} nezodpovedá žiadna skupina. Odtlačok chyby má 16 znakov. Poznámka bez stavu sa uloží len pri otvorených skupinách.",
+      "Hodnote {{selector}} nezodpovedá žiadna skupina. Odtlačok chyby má 16 znakov, stačí prvých 8 alebo viac. Poznámka bez stavu sa uloží len pri otvorených skupinách.",
   },
 
   statusFilter: {
@@ -224,17 +226,17 @@ export const translations: typeof enTranslations = {
       similarTo: {
         label: "Rovnaká správa ako",
         description:
-          "Vyriešiť alebo znova otvoriť všetky triedy s rovnakým hlásením, aké patrí zadanému odtlačku",
+          "Vyriešiť alebo znova otvoriť všetky triedy s rovnakým hlásením, aké patrí zadanému odtlačku. Stačí prvých 8 znakov.",
       },
       fingerprints: {
         label: "Odtlačky chýb",
         description:
-          "Hromadne vyriešiť alebo znova otvoriť viacero chýb naraz. Zadajte najviac 200 odtlačkov.",
+          "Hromadne vyriešiť alebo znova otvoriť viacero chýb naraz. Zadajte najviac 200 odtlačkov. Stačí prvých 8 znakov.",
       },
       fingerprint: {
         label: "Odtlačok chyby",
         description:
-          "Odtlačok chybového záznamu zo stĺpca `fingerprint`. Zadajte ho alebo použite id.",
+          "Odtlačok chybového záznamu zo stĺpca `fingerprint`. Zadajte ho alebo použite id. Stačí prvých 8 znakov.",
         placeholder: "Zadajte odtlačok chyby",
       },
       id: {

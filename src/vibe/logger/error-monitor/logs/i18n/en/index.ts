@@ -14,10 +14,12 @@ export const translations = {
     fetchErrorLogs: "Failed to fetch error logs: {{error}}",
     updateErrorLog: "Failed to update error log status: {{error}}",
     missingTarget: "Pass fingerprint or id.",
+    fingerprintNotUnique:
+      "{{fingerprint}} fits {{count}} fingerprints. Pass more characters.",
     idNotUnique:
       "Id prefix {{id}} matches {{count}} rows. Use the fingerprint or the full id.",
     selectorUnmatched:
-      "No group matches {{selector}}. A fingerprint has 16 characters. A note without a status is saved on open groups only.",
+      "No group matches {{selector}}. A fingerprint has 16 characters, and its first 8 or more are enough. A note without a status is saved on open groups only.",
   },
 
   statusFilter: {
@@ -220,17 +222,17 @@ export const translations = {
       similarTo: {
         label: "Same message as",
         description:
-          "Resolve or reopen every class with the same message as this fingerprint",
+          "Resolve or reopen every class with the same message as this fingerprint. The first 8 characters are enough.",
       },
       fingerprints: {
         label: "Fingerprints",
         description:
-          "Several fingerprints at once (bulk resolve or reopen, max 200)",
+          "Several fingerprints at once (bulk resolve or reopen, max 200). The first 8 characters are enough.",
       },
       fingerprint: {
         label: "Fingerprint",
         description:
-          "The fingerprint of the error log (column `fingerprint` in the list). Pass this or id.",
+          "The fingerprint of the error log (column `fingerprint` in the list). Pass this or id. The first 8 characters are enough.",
         placeholder: "Enter fingerprint",
       },
       id: {

@@ -16,10 +16,12 @@ export const translations: typeof enTranslations = {
     fetchErrorLogs: "एरर लॉग नहीं मिल सके: {{error}}",
     updateErrorLog: "एरर लॉग स्टेटस अपडेट नहीं हो सका: {{error}}",
     missingTarget: "fingerprint या id दें।",
+    fingerprintNotUnique:
+      "{{fingerprint}} {{count}} fingerprint से मेल खाता है। ज़्यादा अक्षर दें।",
     idNotUnique:
       "Id प्रीफ़िक्स {{id}} से {{count}} रो मेल खाती हैं। fingerprint या पूरी id इस्तेमाल करें।",
     selectorUnmatched:
-      "{{selector}} से कोई ग्रुप मेल नहीं खाता। fingerprint में 16 अक्षर होते हैं। बिना स्टेटस वाला नोट केवल खुले ग्रुप में सेव होता है।",
+      "{{selector}} से कोई ग्रुप मेल नहीं खाता। fingerprint में 16 अक्षर होते हैं, पहले 8 या उससे ज़्यादा काफ़ी हैं। बिना स्टेटस वाला नोट केवल खुले ग्रुप में सेव होता है।",
   },
 
   statusFilter: {
@@ -220,17 +222,17 @@ export const translations: typeof enTranslations = {
       similarTo: {
         label: "इसके जैसा ही मैसेज",
         description:
-          "इस fingerprint जैसे ही मैसेज वाली हर क्लास को सुलझाएँ या दोबारा खोलें",
+          "इस fingerprint जैसे ही मैसेज वाली हर क्लास को सुलझाएँ या दोबारा खोलें। पहले 8 अक्षर काफ़ी हैं।",
       },
       fingerprints: {
         label: "फ़िंगरप्रिंट्स",
         description:
-          "एक साथ कई fingerprint (बल्क सुलझाना या दोबारा खोलना, ज़्यादा से ज़्यादा 200)",
+          "एक साथ कई fingerprint (बल्क सुलझाना या दोबारा खोलना, ज़्यादा से ज़्यादा 200)। पहले 8 अक्षर काफ़ी हैं।",
       },
       fingerprint: {
         label: "फ़िंगरप्रिंट",
         description:
-          "एरर लॉग का fingerprint (लिस्ट में `fingerprint` कॉलम)। ये या id दें।",
+          "एरर लॉग का fingerprint (लिस्ट में `fingerprint` कॉलम)। ये या id दें। पहले 8 अक्षर काफ़ी हैं।",
         placeholder: "fingerprint डालें",
       },
       id: {

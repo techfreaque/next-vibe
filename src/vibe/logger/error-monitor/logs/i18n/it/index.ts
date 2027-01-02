@@ -18,10 +18,12 @@ export const translations: typeof enTranslations = {
     updateErrorLog:
       "Non è possibile aggiornare lo stato del registro di errore: {{error}}",
     missingTarget: "Passare le impronte o id.",
+    fingerprintNotUnique:
+      "{{fingerprint}} corrisponde a {{count}} impronte. Inserisci più caratteri.",
     idNotUnique:
       "Id prefix {{id}} corrisponde alle righe {{count}}. Usa l'impronta digitale o l'id completo.",
     selectorUnmatched:
-      "Nessun gruppo corrisponde a {{selector}}. Un'impronta ha 16 caratteri. Una nota senza stato viene salvata solo nei gruppi aperti.",
+      "Nessun gruppo corrisponde a {{selector}}. Un'impronta ha 16 caratteri, bastano i primi 8 o più. Una nota senza stato viene salvata solo nei gruppi aperti.",
   },
 
   statusFilter: {
@@ -225,17 +227,17 @@ export const translations: typeof enTranslations = {
       similarTo: {
         label: "Stesso messaggio di",
         description:
-          "Risolvi o riapri ogni classe con lo stesso messaggio di questo fingerprint",
+          "Risolvi o riapri ogni classe con lo stesso messaggio di questo fingerprint. Bastano i primi 8 caratteri.",
       },
       fingerprints: {
         label: "Fingerprint",
         description:
-          "Più fingerprint insieme (risoluzione o riapertura in blocco, max 200)",
+          "Più fingerprint insieme (risoluzione o riapertura in blocco, max 200). Bastano i primi 8 caratteri.",
       },
       fingerprint: {
         label: "Impronte per la stampa",
         description:
-          "L'impronta del registro di errore (colonna `fingerprint` nella lista). Passa questo o id.",
+          "L'impronta del registro di errore (colonna `fingerprint` nella lista). Passa questo o id. Bastano i primi 8 caratteri.",
         placeholder: "Inserire l'impronta digitale",
       },
       id: {

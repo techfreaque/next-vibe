@@ -114,6 +114,16 @@ type ErrorStats = Pick<
   "kpis" | "trend" | "byEndpoint" | "historySince"
 >;
 
+/** 8 characters or more of a fingerprint, short of the full 16. */
+function isFingerprintPrefix(value: string): boolean {
+  return /^[A-Za-z0-9_-]{8,15}$/.test(value);
+}
+
+/** Not LIKE: `_` belongs to the fingerprint alphabet. */
+function startsWithSql(prefix: string): SQL {
+  return sql`starts_with(${errorLogs.fingerprint}, ${prefix})`;
+}
+
 export class ErrorLogsRepository {
   /**
    * Metadata is JSONB — at rest it is plain JSON (Errors/Dates already
@@ -187,7 +197,11 @@ export class ErrorLogsRepository {
     }
     const fingerprint = data.fingerprint?.trim();
     if (fingerprint) {
-      conditions.push(eq(errorLogs.fingerprint, fingerprint));
+      conditions.push(
+        isFingerprintPrefix(fingerprint)
+          ? startsWithSql(fingerprint)
+          : eq(errorLogs.fingerprint, fingerprint),
+      );
     }
     return conditions;
   }
@@ -828,6 +842,10 @@ export class ErrorLogsRepository {
           distinctSelectorCount: distinctSelectors.length,
           fingerprintShapedCount,
           rowIdShapedCount,
+          // Tells a shortened value from a mistyped one without storing it.
+          selectorLengths: distinctSelectors
+            .slice(0, 20)
+            .map((value) => value.length),
           matchedRows: 0,
         },
       },
@@ -841,6 +859,74 @@ export class ErrorLogsRepository {
         errorType: ErrorResponseTypes.NOT_FOUND,
       }),
     );
+  }
+
+  /**
+   * Listings print the first 8 characters of a fingerprint, so every selector
+   * takes such a prefix when it fits exactly one group. A value that fits none
+   * stays as it is and is reported as unmatched.
+   */
+  private static async completeFingerprints(
+    data: ErrorLogsPatchRequestOutput,
+    t: ErrorLogsT,
+    logger: EndpointLogger,
+  ): Promise<ResponseType<ErrorLogsPatchRequestOutput>> {
+    const prefixes = [
+      ...new Set(
+        [data.fingerprint, data.similarTo, ...(data.fingerprints ?? [])].filter(
+          (value): value is string =>
+            value !== undefined && isFingerprintPrefix(value),
+        ),
+      ),
+    ];
+    if (prefixes.length === 0) {
+      return success(data);
+    }
+    let known: string[];
+    try {
+      const rows = await db
+        .select({ fingerprint: errorLogs.fingerprint })
+        .from(errorLogs)
+        .where(or(...prefixes.map(startsWithSql)));
+      known = rows.map((row) => row.fingerprint);
+    } catch (error) {
+      const parsedError = parseError(error);
+      logger.error("Failed to look up error log fingerprints", {
+        error: parsedError.message,
+      });
+      return fail({
+        message: t("errors.updateErrorLog", { error: parsedError.message }),
+        errorType: ErrorResponseTypes.INTERNAL_ERROR,
+      });
+    }
+    const complete = new Map<string, string>();
+    for (const prefix of prefixes) {
+      const matches = known.filter((value) => value.startsWith(prefix));
+      if (matches.includes(prefix) || matches.length === 0) {
+        continue;
+      }
+      if (matches.length > 1) {
+        return withRouteFailureSource(
+          fail({
+            message: t("errors.fingerprintNotUnique", {
+              fingerprint: prefix,
+              count: matches.length,
+            }),
+            errorType: ErrorResponseTypes.VALIDATION_ERROR,
+          }),
+          "handler-result",
+          "error-log-update-ambiguous-fingerprint",
+        );
+      }
+      complete.set(prefix, matches[0]);
+    }
+    const full = (value: string): string => complete.get(value) ?? value;
+    return success({
+      ...data,
+      ...(data.fingerprint && { fingerprint: full(data.fingerprint) }),
+      ...(data.similarTo && { similarTo: full(data.similarTo) }),
+      ...(data.fingerprints && { fingerprints: data.fingerprints.map(full) }),
+    });
   }
 
   /**
@@ -961,11 +1047,20 @@ export class ErrorLogsRepository {
   }
 
   static async updateStatus(
-    data: ErrorLogsPatchRequestOutput,
+    request: ErrorLogsPatchRequestOutput,
     userId: string | undefined,
     t: ErrorLogsT,
     logger: EndpointLogger,
   ): Promise<ResponseType<ErrorLogsPatchResponseOutput>> {
+    const completed = await ErrorLogsRepository.completeFingerprints(
+      request,
+      t,
+      logger,
+    );
+    if (!completed.success) {
+      return completed;
+    }
+    const data = completed.data;
     if (data.clearDetails || data.clearMessage) {
       return ErrorLogsRepository.clearDetails(data, userId, t, logger);
     }

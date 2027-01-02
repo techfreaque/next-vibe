@@ -18,10 +18,12 @@ export const translations: typeof enTranslations = {
     updateErrorLog:
       "Status des Fehlerprotokolls konnte nicht aktualisiert werden: {{error}}",
     missingTarget: "Fingerprint oder ID angeben.",
+    fingerprintNotUnique:
+      "{{fingerprint}} passt zu {{count}} Fingerprints. Gib mehr Zeichen an.",
     idNotUnique:
       "ID-Präfix {{id}} trifft {{count}} Zeilen. Fingerprint oder volle ID nutzen.",
     selectorUnmatched:
-      "Keine Gruppe passt zu {{selector}}. Ein Fingerprint hat 16 Zeichen. Eine Notiz ohne Status wird nur an offenen Gruppen gespeichert.",
+      "Keine Gruppe passt zu {{selector}}. Ein Fingerprint hat 16 Zeichen, die ersten 8 oder mehr reichen. Eine Notiz ohne Status wird nur an offenen Gruppen gespeichert.",
   },
 
   statusFilter: {
@@ -226,17 +228,17 @@ export const translations: typeof enTranslations = {
       similarTo: {
         label: "Gleiche Meldung wie",
         description:
-          "Alle Klassen mit derselben Meldung wie dieser Fingerprint lösen oder öffnen",
+          "Alle Klassen mit derselben Meldung wie dieser Fingerprint lösen oder öffnen. Die ersten 8 Zeichen reichen.",
       },
       fingerprints: {
         label: "Fingerprints",
         description:
-          "Mehrere Fingerprints auf einmal (gesammelt lösen oder öffnen, max. 200)",
+          "Mehrere Fingerprints auf einmal (gesammelt lösen oder öffnen, max. 200). Die ersten 8 Zeichen reichen.",
       },
       fingerprint: {
         label: "Fingerprint",
         description:
-          "Der Fingerprint des Fehlerprotokolls (Spalte `fingerprint` in der Liste). Diesen oder die ID angeben.",
+          "Der Fingerprint des Fehlerprotokolls (Spalte `fingerprint` in der Liste). Diesen oder die ID angeben. Die ersten 8 Zeichen reichen.",
         placeholder: "Fingerprint eingeben",
       },
       id: {

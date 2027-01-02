@@ -16,10 +16,12 @@ export const translations: typeof enTranslations = {
     fetchErrorLogs: "Fallado para buscar registros de errores: {{error}}",
     updateErrorLog: "Failed to update error log status: {{error}}",
     missingTarget: "Pase huellas dactilares o id.",
+    fingerprintNotUnique:
+      "{{fingerprint}} coincide con {{count}} huellas. Indica más caracteres.",
     idNotUnique:
       "Prefijo Id {{id}} coincide con las filas {{count}}. Usa la huella o el id completo.",
     selectorUnmatched:
-      "Ningún grupo coincide con {{selector}}. Una huella tiene 16 caracteres. Una nota sin estado solo se guarda en grupos abiertos.",
+      "Ningún grupo coincide con {{selector}}. Una huella tiene 16 caracteres y bastan los primeros 8 o más. Una nota sin estado solo se guarda en grupos abiertos.",
   },
 
   statusFilter: {
@@ -223,17 +225,17 @@ export const translations: typeof enTranslations = {
       similarTo: {
         label: "Mismo mensaje que",
         description:
-          "Resolver o reabrir cada clase con el mismo mensaje que esta huella",
+          "Resolver o reabrir cada clase con el mismo mensaje que esta huella. Bastan los primeros 8 caracteres.",
       },
       fingerprints: {
         label: "Huellas",
         description:
-          "Varias huellas a la vez (resolver o reabrir en bloque, máx. 200)",
+          "Varias huellas a la vez (resolver o reabrir en bloque, máx. 200). Bastan los primeros 8 caracteres.",
       },
       fingerprint: {
         label: "Huella",
         description:
-          "La huella del registro de errores (column `fingerprint` en la lista). Pasa esto o id.",
+          "La huella del registro de errores (column `fingerprint` en la lista). Pasa esto o id. Bastan los primeros 8 caracteres.",
         placeholder: "Introduzca la huella dactilar",
       },
       id: {

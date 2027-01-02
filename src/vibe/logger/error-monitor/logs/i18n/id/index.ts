@@ -16,10 +16,12 @@ export const translations: typeof enTranslations = {
     fetchErrorLogs: "Gagal mengambil log kesalahan: {{error}}",
     updateErrorLog: "Gagal memperbarui status log kesalahan: {{error}}",
     missingTarget: "Sertakan fingerprint atau ID.",
+    fingerprintNotUnique:
+      "{{fingerprint}} cocok dengan {{count}} fingerprint. Masukkan lebih banyak karakter.",
     idNotUnique:
       "Awalan ID {{id}} cocok dengan {{count}} baris. Gunakan fingerprint atau ID lengkap.",
     selectorUnmatched:
-      "Tidak ada grup yang cocok dengan {{selector}}. Fingerprint terdiri dari 16 karakter. Catatan tanpa status hanya disimpan pada grup yang masih terbuka.",
+      "Tidak ada grup yang cocok dengan {{selector}}. Fingerprint terdiri dari 16 karakter, cukup 8 karakter pertama atau lebih. Catatan tanpa status hanya disimpan pada grup yang masih terbuka.",
   },
 
   statusFilter: {
@@ -223,17 +225,17 @@ export const translations: typeof enTranslations = {
       similarTo: {
         label: "Pesan sama dengan",
         description:
-          "Tandai selesai atau buka kembali semua kelas dengan pesan yang sama seperti fingerprint ini",
+          "Tandai selesai atau buka kembali semua kelas dengan pesan yang sama seperti fingerprint ini. 8 karakter pertama sudah cukup.",
       },
       fingerprints: {
         label: "Daftar fingerprint",
         description:
-          "Sertakan beberapa fingerprint sekaligus untuk menandai selesai atau membuka kembali (maksimal 200)",
+          "Sertakan beberapa fingerprint sekaligus untuk menandai selesai atau membuka kembali (maksimal 200). 8 karakter pertama sudah cukup.",
       },
       fingerprint: {
         label: "Fingerprint",
         description:
-          "Fingerprint log kesalahan (kolom `fingerprint` dalam daftar). Sertakan nilai ini atau ID.",
+          "Fingerprint log kesalahan (kolom `fingerprint` dalam daftar). Sertakan nilai ini atau ID. 8 karakter pertama sudah cukup.",
         placeholder: "Masukkan fingerprint",
       },
       id: {

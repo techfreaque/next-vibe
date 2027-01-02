@@ -1,6 +1,6 @@
 import { PGlite } from "@electric-sql/pglite";
 import { afterAll, beforeAll, expect, it, mock, spyOn } from "bun:test";
-import { eq } from "drizzle-orm";
+import { eq, inArray } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/pglite";
 import { looseTable } from "next-vibe/tooling/testing/testing-suite/loose-table";
 
@@ -333,6 +333,59 @@ it("resolves several fingerprints at once and reopens them", async () => {
   expect(reopened.success && reopened.data.affectedRows).toBe(2);
 });
 
+it("takes the 8 characters a listing prints, unless they fit two groups", async () => {
+  await db.insert(errorLogs).values([
+    { message: "Short A", fingerprint: "3G4KI2FAaaaaaaaa", createdAt: lastSeen },
+    { message: "Short B", fingerprint: "RET_qm8ybbbbbbbb", createdAt: lastSeen },
+    { message: "Twin", fingerprint: "TwinTwin11111111", createdAt: lastSeen },
+    { message: "Twin", fingerprint: "TwinTwin22222222", createdAt: lastSeen },
+  ]);
+  const resolved = await ErrorLogsRepository.updateStatus(
+    { fingerprints: ["3G4KI2FA", "RET_qm8y"], resolved: true },
+    undefined,
+    t,
+    logger,
+  );
+  expect(resolved.success && resolved.data.affectedRows).toBe(2);
+  const single = await ErrorLogsRepository.updateStatus(
+    { fingerprint: "3G4KI2FA", resolved: false },
+    undefined,
+    t,
+    logger,
+  );
+  expect(single.success && single.data.responseFingerprint).toBe(
+    "3G4KI2FAaaaaaaaa",
+  );
+  const shown = await ErrorLogsRepository.getLogs(
+    GET.requestSchema.parse({
+      range: AnalyticsRange.ALL_TIME,
+      fingerprint: "RET_qm8y",
+      status: ErrorLogStatusFilter.ALL,
+    }),
+    t,
+    logger,
+  );
+  expect(shown.success && shown.data.logs.map((l) => l.fingerprint)).toEqual([
+    "RET_qm8ybbbbbbbb",
+  ]);
+  const twins = await ErrorLogsRepository.updateStatus(
+    { fingerprint: "TwinTwin", resolved: true },
+    undefined,
+    t,
+    logger,
+  );
+  expect(twins).toMatchObject({
+    success: false,
+    errorType: ErrorResponseTypes.VALIDATION_ERROR,
+  });
+  await db.delete(errorLogs).where(inArray(errorLogs.fingerprint, [
+    "3G4KI2FAaaaaaaaa",
+    "RET_qm8ybbbbbbbb",
+    "TwinTwin11111111",
+    "TwinTwin22222222",
+  ]));
+});
+
 it("rejects malformed or mixed-type JSON fingerprint lists before lookup", () => {
   for (const fingerprints of ['["abc123"', '["abc123", 42]']) {
     expect(
@@ -406,6 +459,7 @@ it.each([
               distinctSelectorCount,
               fingerprintShapedCount,
               rowIdShapedCount,
+              selectorLengths: expect.any(Array),
               matchedRows: 0,
             },
           },

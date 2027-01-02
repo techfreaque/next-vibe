@@ -16,10 +16,12 @@ export const translations: typeof enTranslations = {
     fetchErrorLogs: "Nie udało się pobrać logów błędów: {{error}}",
     updateErrorLog: "Nie udało się zaktualizować statusu logu błędu: {{error}}",
     missingTarget: "Podaj fingerprint albo id.",
+    fingerprintNotUnique:
+      "{{fingerprint}} pasuje do kilku fingerprintów ({{count}}). Podaj więcej znaków.",
     idNotUnique:
       "Prefiks id {{id}} pasuje do {{count}} wierszy. Użyj fingerprintu albo pełnego id.",
     selectorUnmatched:
-      "Żadna grupa nie pasuje do {{selector}}. Fingerprint ma 16 znaków. Notatka bez statusu zapisuje się tylko przy otwartych grupach.",
+      "Żadna grupa nie pasuje do {{selector}}. Fingerprint ma 16 znaków, wystarczy pierwszych 8 lub więcej. Notatka bez statusu zapisuje się tylko przy otwartych grupach.",
   },
 
   statusFilter: {
@@ -223,17 +225,17 @@ export const translations: typeof enTranslations = {
       similarTo: {
         label: "Ten sam komunikat co",
         description:
-          "Rozwiąż lub otwórz ponownie każdą klasę z tym samym komunikatem co ten fingerprint",
+          "Rozwiąż lub otwórz ponownie każdą klasę z tym samym komunikatem co ten fingerprint. Wystarczy pierwszych 8 znaków.",
       },
       fingerprints: {
         label: "Fingerprinty",
         description:
-          "Kilka fingerprintów naraz (zbiorcze rozwiązanie lub ponowne otwarcie, maks. 200)",
+          "Kilka fingerprintów naraz (zbiorcze rozwiązanie lub ponowne otwarcie, maks. 200). Wystarczy pierwszych 8 znaków.",
       },
       fingerprint: {
         label: "Odcisk palca",
         description:
-          "Odcisk palca logu błędu (kolumna `fingerprint` na liście). Podaj go albo id.",
+          "Odcisk palca logu błędu (kolumna `fingerprint` na liście). Podaj go albo id. Wystarczy pierwszych 8 znaków.",
         placeholder: "Wprowadź odcisk palca",
       },
       id: {

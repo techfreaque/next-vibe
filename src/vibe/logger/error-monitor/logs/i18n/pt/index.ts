@@ -17,10 +17,12 @@ export const translations: typeof enTranslations = {
     updateErrorLog:
       "Falha ao atualizar o status do registro de erro: {{error}}",
     missingTarget: "Informe o fingerprint ou o ID.",
+    fingerprintNotUnique:
+      "{{fingerprint}} corresponde a {{count}} fingerprints. Informe mais caracteres.",
     idNotUnique:
       "O prefixo {{id}} corresponde a {{count}} linhas. Use o fingerprint ou o ID completo.",
     selectorUnmatched:
-      "Nenhum grupo corresponde a {{selector}}. Um fingerprint tem 16 caracteres. Uma nota sem status só é salva em grupos abertos.",
+      "Nenhum grupo corresponde a {{selector}}. Um fingerprint tem 16 caracteres, e os primeiros 8 ou mais bastam. Uma nota sem status só é salva em grupos abertos.",
   },
 
   statusFilter: {
@@ -224,17 +226,17 @@ export const translations: typeof enTranslations = {
       similarTo: {
         label: "Mesma mensagem de",
         description:
-          "Resolva ou reabra todas as classes com a mesma mensagem que a deste fingerprint",
+          "Resolva ou reabra todas as classes com a mesma mensagem que a deste fingerprint. Os primeiros 8 caracteres bastam.",
       },
       fingerprints: {
         label: "Fingerprints",
         description:
-          "Vários fingerprints de uma vez, para resolver ou reabrir em lote (máximo de 200)",
+          "Vários fingerprints de uma vez, para resolver ou reabrir em lote (máximo de 200). Os primeiros 8 caracteres bastam.",
       },
       fingerprint: {
         label: "Fingerprint",
         description:
-          "Fingerprint do registro de erro (coluna `fingerprint` da lista). Informe este valor ou o ID.",
+          "Fingerprint do registro de erro (coluna `fingerprint` da lista). Informe este valor ou o ID. Os primeiros 8 caracteres bastam.",
         placeholder: "Digite o fingerprint",
       },
       id: {

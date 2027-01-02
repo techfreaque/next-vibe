@@ -18,10 +18,12 @@ export const translations: typeof enTranslations = {
     updateErrorLog:
       "Impossible de mettre à jour le statut du journal d'erreurs : {{error}}",
     missingTarget: "Passez fingerprint ou id.",
+    fingerprintNotUnique:
+      "{{fingerprint}} correspond à {{count}} empreintes. Saisissez plus de caractères.",
     idNotUnique:
       "Le préfixe d'id {{id}} correspond à {{count}} lignes. Utilisez l'empreinte ou l'id complet.",
     selectorUnmatched:
-      "Aucun groupe ne correspond à {{selector}}. Une empreinte compte 16 caractères. Une note sans statut n'est enregistrée que sur les groupes ouverts.",
+      "Aucun groupe ne correspond à {{selector}}. Une empreinte compte 16 caractères, les 8 premiers ou plus suffisent. Une note sans statut n'est enregistrée que sur les groupes ouverts.",
   },
 
   statusFilter: {
@@ -227,17 +229,17 @@ export const translations: typeof enTranslations = {
       similarTo: {
         label: "Même message que",
         description:
-          "Résoudre ou rouvrir chaque classe ayant le même message que cette empreinte",
+          "Résoudre ou rouvrir chaque classe ayant le même message que cette empreinte. Les 8 premiers caractères suffisent.",
       },
       fingerprints: {
         label: "Empreintes",
         description:
-          "Plusieurs empreintes à la fois (résolution ou réouverture groupée, 200 max.)",
+          "Plusieurs empreintes à la fois (résolution ou réouverture groupée, 200 max.). Les 8 premiers caractères suffisent.",
       },
       fingerprint: {
         label: "Empreinte",
         description:
-          "L'empreinte du journal d'erreurs (colonne `fingerprint` de la liste). Passez-la, ou l'id.",
+          "L'empreinte du journal d'erreurs (colonne `fingerprint` de la liste). Passez-la, ou l'id. Les 8 premiers caractères suffisent.",
         placeholder: "Saisissez l'empreinte",
       },
       id: {
