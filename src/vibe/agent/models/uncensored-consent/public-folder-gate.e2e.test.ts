@@ -48,6 +48,8 @@ describe("Public folder consent and credit privacy", () => {
     await fixtures.gotoReady(`/threads/${publicRoot}/${threadId}`, () =>
       page.getByText(text, { exact: true }).waitFor(),
     );
+    // The server draws the text, so it is there before the page is alive.
+    await page.locator("[data-hydrated]").first().waitFor({ state: "attached" });
     const location = page.url();
     let documentNavigations = 0;
     page.on("framenavigated", (frame) => {

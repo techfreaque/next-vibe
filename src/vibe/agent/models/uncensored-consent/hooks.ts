@@ -23,6 +23,7 @@ import { useCallback, useMemo, useState } from "react";
 import { create } from "zustand";
 
 import { type ChatModelId, getChatModelById } from "../../ai-stream/models";
+import { useBootSeed, useChatBootContext } from "../../chat/hooks/context";
 import { useModelSelectorState } from "../../chat/hooks/model-selector-state";
 import type { PUBLIC_RULES_VERSION } from "./constants";
 import { arePublicRulesCurrent, isUncensoredContent } from "./constants";
@@ -174,6 +175,7 @@ export function useUncensoredConsent(
   publicFolder = false,
 ): UseUncensoredConsentReturn {
   const hasLead = Boolean(user.leadId);
+  const initialData = useBootSeed(useChatBootContext().initialPublicConsent);
   const query = useApiQuery({
     endpoint: uncensoredConsentEndpoints.GET,
     logger,
@@ -182,6 +184,7 @@ export function useUncensoredConsent(
       enabled: hasLead && readStatus,
       staleTime: publicFolder ? 0 : STATUS_STALE_MS,
       refetchOnWindowFocus: publicFolder,
+      initialData,
     },
   });
   const { locale } = useTranslation();

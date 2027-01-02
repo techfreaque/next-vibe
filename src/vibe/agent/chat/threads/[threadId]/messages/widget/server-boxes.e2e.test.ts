@@ -5,6 +5,7 @@
 import { readFile } from "node:fs/promises";
 
 import { EXECUTE_TOOL_ALIAS } from "next-vibe/execute-tool/constants";
+import { CORTEX_READ_ALIAS } from "next-vibe/agent/cortex/constants";
 import { RUN_CODE_ALIAS } from "next-vibe/agent/tools/run-code/constants";
 import { DefaultFolderId } from "next-vibe/core/execution-context";
 import type { WidgetData } from "next-vibe/core/utils/json";
@@ -21,6 +22,7 @@ import { VIDEO_GEN_ALIAS } from "../../../../../media/video-generation/constants
 import { chatMessages } from "../../../../db";
 import { ChatMessageRole } from "../../../../enum";
 import {
+  acceptPublicRules,
   createE2EUser,
   deleteE2EUser,
   type E2EAccount,
@@ -48,6 +50,7 @@ const TINY_WEBM = Buffer.from(
 async function seedAnswer(
   owner: E2EAccount,
   threadId: string,
+  more: { toolName: string; args: WidgetData; result: WidgetData }[] = [],
 ): Promise<() => Promise<void>> {
   const picture = await seedThreadFile(owner, threadId, {
     name: "harbor.png",
@@ -118,7 +121,7 @@ async function seedAnswer(
   const sequenceId = crypto.randomUUID();
   let parentId = await seedMessage(owner, threadId, QUESTION);
   const rows: (typeof chatMessages.$inferInsert)[] = [];
-  for (const [index, call] of [...calls, null].entries()) {
+  for (const [index, call] of [...calls, ...more, null].entries()) {
     const id = crypto.randomUUID();
     const at = new Date(start + index * 2000);
     rows.push({
@@ -268,4 +271,52 @@ describe("E2E: result boxes come with the text", () => {
       150_000,
     );
   }
+
+  e2e.it("a guest gets them too, and a closed tool opens nothing", async (fixtures) => {
+    const { baseUrl, cleanup, context, page, uniqueEmail } = fixtures;
+    const owner = await createE2EUser(uniqueEmail("boxes-guest"));
+    cleanup(() => deleteE2EUser(owner));
+    await seedPublicChatConsent(owner);
+    await page.setViewportSize({ width: 1280, height: 2600 });
+    await suppressOnboarding(context);
+    const threadId = await seedThread(owner, {
+      rootFolderId: DefaultFolderId.PUBLIC,
+      title: "Five things",
+      published: true,
+    });
+    cleanup(
+      await seedAnswer(owner, threadId, [
+        {
+          toolName: CORTEX_READ_ALIAS,
+          args: { path: "/memories/secret.md" },
+          result: { content: "secret" },
+        },
+      ]),
+    );
+    await watchFrames(page);
+    const url = `${baseUrl}/en-US/threads/${DefaultFolderId.PUBLIC}/${threadId}`;
+    await page.goto(url);
+    await acceptPublicRules(page);
+    await page.goto(url, { waitUntil: "commit" });
+    await page
+      .locator("[data-hydrated]")
+      .first()
+      .waitFor({ state: "attached", timeout: 90_000 });
+    await page.waitForTimeout(WATCHED_MS);
+    const frames = await page.evaluate(
+      () => Reflect.get(globalThis, "__frames") as Frame[],
+    );
+    expect(frames[0]?.boxes, JSON.stringify(frames)).toBe(BOXES);
+    expect(new Set(frames.map(({ tops }) => tops)).size).toBe(1);
+    expect(await page.content()).not.toContain("secret");
+
+    await page.getByTestId("steps-summary").click();
+    const closed = page.getByText(CORTEX_READ_ALIAS, { exact: true });
+    await closed.waitFor();
+    expect(
+      await closed.evaluate((name) =>
+        Boolean(name.closest("[aria-expanded], [aria-controls]")),
+      ),
+    ).toBe(false);
+  }, 150_000);
 });
