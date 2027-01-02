@@ -97,6 +97,7 @@ export const translations: typeof enTranslations = {
   fuelNote: "Diesel",
   rest: "Restzahlung",
   thanks: "Vielen Dank",
+  extra: "Nachtrag zu AB-217",
   revenue: {
     jobs: "Aufträge und Montage",
     service: "Wartung",
@@ -121,6 +122,7 @@ export const translations: typeof enTranslations = {
     fourth: "Verteiler im Altbau",
   },
   tasks: {
+    signOff: "Abnahme der Flurbeleuchtung",
     wallbox: "Wallbox anschließen",
     hall: "Werkstattlicht erneuern",
     cabinet: "Verteiler tauschen",
@@ -290,6 +292,7 @@ export const translations: typeof enTranslations = {
         fourth: "Festhalle für eine Hochzeit",
       },
       tasks: {
+        signOff: "Abnahme der neuen Spielgeräte",
         wallbox: "Heizung im Kindergarten entlüften",
         hall: "Schlaglöcher in der Bahnhofstraße füllen",
         cabinet: "Lampe am Spielplatz setzen",
@@ -389,6 +392,7 @@ export const translations: typeof enTranslations = {
         fourth: "Altbau vermessen und zeichnen",
       },
       tasks: {
+        signOff: "Abnahme der Umbaupläne",
         wallbox: "Anbau zeichnen",
         hall: "Umbau der Werkstatt planen",
         cabinet: "Bauantrag für die Backstube",
@@ -471,6 +475,7 @@ export const translations: typeof enTranslations = {
         fourth: "WLAN für Gäste absichern",
       },
       tasks: {
+        signOff: "Abnahme der Netzwerkprüfung",
         wallbox: "Firewall einrichten",
         hall: "Alte Administratorkonten sperren",
         cabinet: "Offenen Port am Mailserver schließen",

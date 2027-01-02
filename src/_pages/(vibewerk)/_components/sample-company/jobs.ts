@@ -8,6 +8,9 @@ export const SAMPLE_JOBS = [
   "cable",
   "leave",
   "quoteToInvoice",
+  "hours",
+  "signOff",
+  "extra",
 ] as const;
 export type SampleJob = (typeof SAMPLE_JOBS)[number];
 
@@ -18,12 +21,24 @@ export const JOB_APPS: Record<SampleJob, AppKey> = {
   cable: "inventory",
   leave: "hr",
   quoteToInvoice: "sales",
+  hours: "projects",
+  signOff: "projects",
+  extra: "sales",
 };
+
+/** What every company does. */
+const DAILY: readonly SampleJob[] = [
+  "reminder",
+  "payment",
+  "cable",
+  "leave",
+  "quoteToInvoice",
+];
 
 /** The jobs each company has the records for. */
 export const COMPANY_JOBS: Record<Field, readonly SampleJob[]> = {
   trade: SAMPLE_JOBS,
-  townHall: SAMPLE_JOBS,
-  office: SAMPLE_JOBS,
-  security: SAMPLE_JOBS,
+  townHall: DAILY,
+  office: DAILY,
+  security: DAILY,
 };

@@ -1,5 +1,6 @@
 import { EstimateStatus, InvoiceStatus } from "@/payment/enum";
 import quote from "@/payment/estimate/[estimateId]/get/definition";
+import sendQuote from "@/payment/estimate/[estimateId]/send/definition";
 import quotes, {
   type EstimateListResponseOutput,
 } from "@/payment/estimate/list/definition";
@@ -21,11 +22,18 @@ import list, {
 import trail from "@/sales/trail/definition";
 
 import {
+  EXTRA_QUOTE_ID,
   ORDER_INVOICES,
   orderPositions,
   productOf,
 } from "../../samples/app-samples";
-import { type Position, priced, sumOf, work } from "../../samples/pricing";
+import {
+  fromCatalogue,
+  type Position,
+  priced,
+  sumOf,
+  work,
+} from "../../samples/pricing";
 import type { SampleCompany } from "../company";
 import { found, ONLY_IN_PROGRAM, sampleAnswer, toLookAt } from "./answer";
 import { draftInvoice } from "./invoices";
@@ -88,6 +96,9 @@ function positionsOf(
 
 /** An order has its quote's lines. A quote nobody took yet has its own work. */
 function quotedPositions(company: SampleCompany, row: Quote): Position[] {
+  if (row.id === EXTRA_QUOTE_ID) {
+    return fromCatalogue(company.shop, company.books.extra, "price");
+  }
   const order = orderOf(company, row);
   return order
     ? positionsOf(company, order)
@@ -216,16 +227,19 @@ export const salesAnswers = [
         id: row.id,
         companyName: row.companyName,
         companyId: company.companyId,
-        canManage: false,
+        canManage: row.status === EstimateStatus.DRAFT,
         estimateNumber: row.estimateNumber,
         status: row.status,
         customerId: null,
-        customerEmail: null,
+        customerEmail:
+          company.records.contacts.partners.find(
+            ({ name }) => name === row.customerName,
+          )?.email ?? null,
         customerName: row.customerName,
         orderId: order?.id ?? null,
         currency: row.currency,
         validUntil: row.validUntil,
-        title: null,
+        title: row.id === EXTRA_QUOTE_ID ? company.t("extra") : null,
         notes: null,
         terms: null,
         invoiceId: null,
@@ -244,7 +258,39 @@ export const salesAnswers = [
         })),
       };
     }),
+    // The one that is not sent yet waits for the visitor.
+    ({ records }, { estimateId }) =>
+      records.quotes?.estimates.find(({ id }) => id === estimateId)?.status !==
+      EstimateStatus.DRAFT,
   ),
+
+  sampleAnswer(sendQuote.POST, (company, { data, urlPathParams }) => {
+    const { quotes: offers, settings } = company.records;
+    const draft = offers?.estimates.find(
+      ({ id, status }) =>
+        id === urlPathParams.estimateId && status === EstimateStatus.DRAFT,
+    );
+    if (!offers || !draft) {
+      return undefined;
+    }
+    company.change({
+      quotes: {
+        ...offers,
+        estimates: offers.estimates.map((row) =>
+          row === draft
+            ? { ...row, status: EstimateStatus.SENT, updatedAt: new Date() }
+            : row,
+        ),
+      },
+    });
+    company.finish("extra");
+    return {
+      success: true,
+      message: null,
+      viewUrl: `${settings.website ?? ""}/${draft.estimateNumber}`,
+      emailedTo: data.emailTo ?? null,
+    };
+  }),
 
   sampleAnswer(list.GET, ({ records: { salesOrders } }, { data }) => {
     const orders = salesOrders.orders.filter(

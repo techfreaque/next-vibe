@@ -98,13 +98,14 @@ export const PARTNERS = {
 } as const;
 
 /** One project for each customer with open work, or for each area. */
-const PROJECTS = {
+export const PROJECTS = {
   berger: id(7100),
   lindner: id(7101),
   sommer: id(7102),
   maier: id(7103),
   huber: id(7105),
   vogel: id(7106),
+  krone: id(7110),
   buildings: id(7107),
   streets: id(7108),
   greens: id(7109),
@@ -591,7 +592,7 @@ function crm({
 /** A company that works for customers has one project for each of them. */
 function projectOf(
   { t, books }: Pick<Business, "t" | "books">,
-  customer: "berger" | "lindner" | "sommer" | "maier" | "huber" | "vogel",
+  customer: Exclude<keyof typeof PROJECTS, "buildings" | "streets" | "greens">,
   area: "buildings" | "streets" | "greens",
 ): { projectId: string; projectName: string } {
   return books.areas
@@ -602,6 +603,11 @@ function projectOf(
     : { projectId: PROJECTS[customer], projectName: t(`names.${customer}`) };
 }
 
+/** The job that only waits for the yes of the customer. */
+export const SIGN_OFF_TASK_ID = id(7299);
+/** The quote that is written and not sent yet. */
+export const EXTRA_QUOTE_ID = id(2332);
+
 function projects({
   t,
   books,
@@ -611,6 +617,7 @@ function projects({
   const { IN_PROGRESS, TODO } = ProjectTaskStatus;
   const { HIGH, NORMAL } = TaskPriority;
   const rows = [
+    ["signOff", "krone", "greens", "moser", 1, 9, 10, IN_PROGRESS, HIGH],
     ["wallbox", "berger", "buildings", "weber", 2, 2, 6, IN_PROGRESS, HIGH],
     ["hall", "lindner", "streets", "aydin", 4, 15, 32, IN_PROGRESS, HIGH],
     ["cabinet", "sommer", "greens", "vogt", 4, 0, 8, TODO, NORMAL],
@@ -629,7 +636,7 @@ function projects({
         [key, customer, area, person, due, logged, planned, status, priority],
         index,
       ) => ({
-        id: id(7200 + index),
+        id: key === "signOff" ? SIGN_OFF_TASK_ID : id(7200 + index),
         title: t(`tasks.${key}`),
         ...projectOf({ t, books }, customer, area),
         parentId: null,
@@ -769,10 +776,18 @@ function quotes({
   currency,
   ...own
 }: Business): AppSamples["quotes"] {
-  const { SENT, ACCEPTED } = EstimateStatus;
+  const { DRAFT, SENT, ACCEPTED } = EstimateStatus;
   const ordered = (order: number): SaleFacts =>
     orderFacts({ ...own, books, ledger }, order);
+  const extra = fromCatalogue(own.shop, books.extra, "price");
   const rows = [
+    [
+      332,
+      "berger",
+      { total: priced(own.shop, extra).total, lineCount: extra.length },
+      DRAFT,
+      -1,
+    ],
     [331, "lindner", ordered(218), ACCEPTED, -12],
     [330, "vogel", asked(books.requests.second), SENT, -14],
     [329, "huber", asked(books.requests.fourth), SENT, -17],
@@ -1387,7 +1402,7 @@ function timesheets({
   const rows = [
     ["hall", "lindner", "streets", "aydin", 7.5, -1, open],
     ["hall", "lindner", "streets", "hofer", 7.5, -1, open],
-    ["wallbox", "berger", "buildings", "weber", 2, -1, open],
+    ["wallbox", "berger", "buildings", "weber", 2, -1, NON_BILLABLE],
     ["intercom", "vogel", "streets", "vogt", 5, -25, INVOICED],
   ] as const;
   return {
@@ -1412,7 +1427,7 @@ function timesheets({
         description: t(`tasks.${task}`),
         hours,
         billable: billingState !== NON_BILLABLE,
-        hourlyRate: null,
+        hourlyRate: billingState === TO_INVOICE ? books.goods.hour.price : null,
         billingState,
         inDraft: false,
         invoiceId: null,

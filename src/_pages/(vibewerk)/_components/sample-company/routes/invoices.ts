@@ -220,6 +220,31 @@ function receiptsOf(
   }));
 }
 
+/** The hours on this invoice now carry its number. False where it has none. */
+function billedHours(
+  { records: { timesheets }, change }: SampleCompany,
+  { id, invoiceSequenceNumber }: Invoice,
+): boolean {
+  if (!timesheets?.entries.some(({ invoiceId }) => invoiceId === id)) {
+    return false;
+  }
+  change({
+    timesheets: {
+      ...timesheets,
+      entries: timesheets.entries.map((entry) =>
+        entry.invoiceId === id
+          ? {
+              ...entry,
+              inDraft: false,
+              invoiceNumber: `RE-${String(invoiceSequenceNumber)}`,
+            }
+          : entry,
+      ),
+    },
+  });
+  return true;
+}
+
 /**
  * The customer pays at once, without naming the invoice. So the last step of
  * the sale waits in the bank for the visitor.
@@ -374,7 +399,9 @@ export const invoiceAnswers = [
       },
     });
     payLater(company, draft);
-    company.finish("quoteToInvoice");
+    if (!billedHours(company, draft)) {
+      company.finish("quoteToInvoice");
+    }
     return {
       success: true,
       message: null,

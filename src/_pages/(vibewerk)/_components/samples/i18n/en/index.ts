@@ -95,6 +95,7 @@ export const translations = {
   fuelNote: "Diesel",
   rest: "Balance",
   thanks: "Thank you",
+  extra: "Extra work for AB-217",
   revenue: {
     jobs: "Jobs and fitting",
     service: "Maintenance",
@@ -115,6 +116,7 @@ export const translations = {
     fourth: "Distribution board, old building",
   },
   tasks: {
+    signOff: "Sign-off of the hallway lights",
     wallbox: "Connect the wall charger",
     hall: "Renew the workshop lights",
     cabinet: "Replace the distribution board",
@@ -284,6 +286,7 @@ export const translations = {
         fourth: "Town hall room for a wedding",
       },
       tasks: {
+        signOff: "Sign-off of the new play equipment",
         wallbox: "Bleed the nursery radiators",
         hall: "Fill the potholes in Station Road",
         cabinet: "Fit the light at the playground",
@@ -380,6 +383,7 @@ export const translations = {
         fourth: "Survey and draw the old building",
       },
       tasks: {
+        signOff: "Sign-off of the conversion plans",
         wallbox: "Draw the extension",
         hall: "Plan the workshop conversion",
         cabinet: "Planning application for the bakery",
@@ -462,6 +466,7 @@ export const translations = {
         fourth: "Secure the guest Wi-Fi",
       },
       tasks: {
+        signOff: "Sign-off of the network test",
         wallbox: "Set up the firewall",
         hall: "Lock old administrator accounts",
         cabinet: "Close the open port on the mail server",

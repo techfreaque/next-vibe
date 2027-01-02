@@ -7,11 +7,22 @@ import approve from "@/hr/time-off/request/[requestId]/approve/definition";
 import timeOff from "@/hr/time-off/request/list/definition";
 import replenishment from "@/inventory/replenishment/definition";
 import order from "@/inventory/replenishment/order/definition";
+import quote from "@/payment/estimate/[estimateId]/get/definition";
+import quotes from "@/payment/estimate/list/definition";
+import { ProjectInvoiceMode, TimesheetBillingState } from "@/projects/enum";
+import projectInvoice from "@/projects/project/[projectId]/invoice/definition";
+import task from "@/projects/task/[taskId]/get/definition";
+import tasks from "@/projects/task/list/definition";
+import timesheets from "@/projects/timesheet/list/definition";
 import { SalesInvoiceStatus } from "@/sales/enum";
 import salesOrder from "@/sales/order/[orderId]/get/definition";
 import salesOrders from "@/sales/order/list/definition";
 
-import { GOODS } from "../samples/app-samples";
+import {
+  EXTRA_QUOTE_ID,
+  GOODS,
+  SIGN_OFF_TASK_ID,
+} from "../samples/app-samples";
 import type { SampleCompany } from "./company";
 import type { SampleJob } from "./jobs";
 import type { ScreenEndpoint } from "./screens";
@@ -55,6 +66,42 @@ export const JOB_STARTS: Partial<Record<SampleJob, SampleStartScreen>> = {
         ) ?? records.salesOrders.orders[0];
       if (sale) {
         push(salesOrder.GET, { urlPathParams: { orderId: sale.id } });
+      }
+    },
+  },
+  hours: {
+    list: timesheets,
+    open: ({ records }, { push }) => {
+      const entry = records.timesheets?.entries.find(
+        ({ billingState }) => billingState === TimesheetBillingState.TO_INVOICE,
+      );
+      if (entry) {
+        push(projectInvoice.POST, {
+          urlPathParams: { projectId: entry.projectId },
+          data: { mode: ProjectInvoiceMode.HOURS },
+        });
+      }
+    },
+  },
+  signOff: {
+    list: tasks,
+    open: ({ records }, { push }) => {
+      const job = records.projects.tasks.find(
+        ({ id }) => id === SIGN_OFF_TASK_ID,
+      );
+      if (job) {
+        push(task.GET, { urlPathParams: { taskId: job.id } });
+      }
+    },
+  },
+  extra: {
+    list: quotes,
+    open: ({ records }, { push }) => {
+      const extra = records.quotes?.estimates.find(
+        ({ id }) => id === EXTRA_QUOTE_ID,
+      );
+      if (extra) {
+        push(quote.GET, { urlPathParams: { estimateId: extra.id } });
       }
     },
   },

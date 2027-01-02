@@ -43,6 +43,8 @@ export interface CompanyBooks {
   billLines: Record<string, readonly Amount[]>;
   /** What customers ordered at a fixed price, by the number of the order. */
   sales: Record<number, readonly Amount[]>;
+  /** What came on top of order 217. Its quote is written, not sent. */
+  extra: readonly Amount[];
   /** Three pieces of work other apps show too: what they cost with VAT. */
   works: Record<"oven" | "rooms" | "intercom", number>;
   /** What its other invoices are made of, in turn. */
@@ -123,6 +125,10 @@ const TRADE: CompanyBooks = {
       ["visit", 1],
     ],
   },
+  extra: [
+    ["wallbox", 1],
+    ["hour", 4],
+  ],
   works: { oven: 4860, rooms: 2380, intercom: 615 },
   usual: {
     jobs: [
@@ -218,6 +224,7 @@ export const BOOKS: Record<Field, CompanyBooks> = {
         ["visit", 1],
       ],
     },
+    extra: [["hour", 2]],
     works: { oven: 640, rooms: 840, intercom: 185 },
     usual: {
       jobs: [
@@ -302,6 +309,7 @@ export const BOOKS: Record<Field, CompanyBooks> = {
         ["visit", 1],
       ],
     },
+    extra: [["hour", 5]],
     works: { oven: 3920, rooms: 1860, intercom: 540 },
     usual: {
       jobs: [
@@ -373,6 +381,10 @@ export const BOOKS: Record<Field, CompanyBooks> = {
         ["visit", 1],
       ],
     },
+    extra: [
+      ["socket", 6],
+      ["hour", 3],
+    ],
     works: { oven: 5950, rooms: 2140, intercom: 690 },
     usual: {
       jobs: [

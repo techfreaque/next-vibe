@@ -28,7 +28,7 @@ export interface SampleCompany {
   change: (next: Partial<AppSamples>) => void;
   onChange: (listener: () => void) => () => void;
   isDone: (job: SampleJob) => boolean;
-  /** Says once that a job is done. */
+  /** Says that a job is done, each time somebody does it. */
   finish: (job: SampleJob) => void;
   onFinish: (listener: (job: SampleJob) => void) => () => void;
 }
@@ -84,11 +84,9 @@ export function createSampleCompany(
     },
     isDone: (job) => done.has(job),
     finish: (job) => {
-      if (!done.has(job)) {
-        done.add(job);
-        for (const listener of listeners) {
-          listener(job);
-        }
+      done.add(job);
+      for (const listener of listeners) {
+        listener(job);
       }
     },
     onFinish: (listener) => {
