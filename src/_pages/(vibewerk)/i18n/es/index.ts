@@ -21,7 +21,7 @@ export const translations: typeof enTranslations = {
     account: "Su cuenta",
   },
   hero: {
-    title: "Salga del trabajo\ncon la mesa despejada.",
+    title: "Vuelva a casa\ncon la mesa despejada.",
     text: "Vibewerk es un solo programa para toda la empresa: facturas, horas, almacén, personal. Venga, coja una nota.",
     action: "Pedir presupuesto",
     price: "Un precio para todo el equipo, no por persona",
