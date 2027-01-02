@@ -357,7 +357,7 @@ export const translations: typeof enTranslations = {
       },
     },
     documents: {
-      question: "Cadê o romaneio?",
+      question: "Cadê o comprovante de entrega?",
       answer: "No lugar certo: junto do pedido ou da conta.",
       things: {
         first: {
@@ -366,7 +366,7 @@ export const translations: typeof enTranslations = {
         },
         second: {
           title: "Guarde o comprovante com a conta",
-          text: "O romaneio fica anexado à conta dele.",
+          text: "O comprovante de entrega fica anexado à conta.",
         },
         third: {
           title: "Arquive o que foi assinado",

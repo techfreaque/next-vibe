@@ -84,7 +84,7 @@ export const translations: typeof enTranslations = {
         },
         second: {
           title: "Facturas que un programa sabe leer",
-          text: "Cada factura en PDF lleva sus datos dentro, así que el programa de su cliente la lee y nadie tiene que teclearla. Si está obligado a facturar en electrónico depende de su país.",
+          text: "Cada factura en PDF lleva sus datos dentro, así que el programa de su cliente la lee y nadie tiene que teclearla. Que tenga que emitir facturas electrónicas depende de su país.",
         },
         missing: {
           title: "Lo que todavía no hace",
@@ -145,7 +145,7 @@ export const translations: typeof enTranslations = {
           text: "Pregunta cuándo se puede dar de baja el teléfono. La IA mira la lista y le enseña dónde encontró la respuesta.",
         },
         third: {
-          title: "El plazo le busca a usted",
+          title: "El plazo le avisa a usted",
           text: "Le llega un aviso antes de que se renueve el contrato de teléfono. Aunque nadie se acuerde.",
         },
       },

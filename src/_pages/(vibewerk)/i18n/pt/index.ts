@@ -22,7 +22,7 @@ export const translations: typeof enTranslations = {
   },
   hero: {
     title: "Vá para casa\ncom a mesa limpa.",
-    text: "O Vibewerk é um programa só para a empresa inteira: faturas, horas, estoque, equipe. Vai, pegue um bilhete.",
+    text: "O Vibewerk é um programa só para a empresa inteira: faturas, horas, estoque, equipe. Pode pegar um bilhete.",
     action: "Pedir orçamento",
     price: "Um preço para a equipe toda, não por pessoa",
   },
@@ -125,7 +125,7 @@ export const translations: typeof enTranslations = {
             done: "Pedido pronto. Agora é só enviar.",
           },
           cancel: {
-            text: "Cancela o telefone já, ou paga mais um ano.",
+            text: "Cancelar o telefone já, ou pagar mais um ano.",
             done: "Cancelamento anotado. Falta mandar a carta.",
           },
         },
@@ -359,7 +359,7 @@ export const translations: typeof enTranslations = {
   },
   duties: {
     title: "{{country}}: o que funciona e o que ainda não.",
-    general: "Impostos, nota eletrônica\ne mudança de dados.",
+    general: "Impostos, fatura eletrônica\ne mudança de dados.",
     states: { full: "Funciona", partly: "Em parte" },
     /** Under the title: which country the answers are for. */
     country: {
