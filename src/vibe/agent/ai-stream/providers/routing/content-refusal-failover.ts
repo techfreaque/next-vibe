@@ -1156,6 +1156,8 @@ export function withContentRefusalFailover(
     let failureSent = false;
     let responseId: string | null = null;
     let outputChars = 0;
+    // The request being read: a same-host retry has its own id.
+    let answering = result;
 
     const note = (part: LanguageModelV4StreamPart): void => {
       switch (part.type) {
@@ -1213,7 +1215,10 @@ export function withContentRefusalFailover(
       const refusal = {
         kind: "answer-interrupted" as const,
         error,
-        refusedStream: { requestId: streamHeaderRequestId(result), responseId },
+        refusedStream: {
+          requestId: streamHeaderRequestId(answering),
+          responseId,
+        },
         brokenAnswer: {
           outputChars,
           promptChars: promptTextChars(options.prompt),
@@ -1268,6 +1273,7 @@ export function withContentRefusalFailover(
         if (!started.ok) {
           return undefined;
         }
+        answering = started.value;
         setReplacementHeaders(started.value);
         return {
           stream: observeAlternateStream(started.value, refusal),

@@ -581,6 +581,11 @@ export function logRouteRefusalOutcome(
         : "[Route failover] Provider broke off an answer",
       metadata,
     );
+    if (outcome.ending === "no-other-route") {
+      // The same failed part reaches the chat loop, which must not open a
+      // second group for it.
+      markProviderRequestFailureLogged(outcome.refusedStream?.responseId);
+    }
     return;
   }
   if (outcome.kind === "model-family-restricted") {

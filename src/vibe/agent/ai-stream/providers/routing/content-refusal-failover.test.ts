@@ -1445,6 +1445,25 @@ describe("an answer its provider breaks off", () => {
     },
   );
 
+  it("names each broken attempt with its own request id", async () => {
+    let calls = 0;
+    const only: LanguageModelV4 = {
+      ...playing("first", []),
+      doStream: (request) => {
+        calls += 1;
+        return partsModel("first", [...half, timedOut], {
+          "x-request-id": `attempt-${String(calls)}`,
+        }).doStream(request);
+      },
+    };
+    const outcomes: RouteRefusalOutcome[] = [];
+    await read(wrapped(only, undefined, outcomes, [], true));
+    expect(outcomes.at(-1)).toMatchObject({
+      ending: "no-other-route",
+      refusedStream: { requestId: "attempt-2" },
+    });
+  });
+
   it("passes on a second failure and starts no third route", async () => {
     const next = playing("next", [...half, timedOut]);
     const got = await read(
