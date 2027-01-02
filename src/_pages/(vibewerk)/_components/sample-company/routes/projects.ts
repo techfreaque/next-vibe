@@ -1,3 +1,4 @@
+import ownFields from "@/companies/custom-fields/values/definition";
 import {
   ProjectBillingMode,
   ProjectInvoiceMode,
@@ -122,6 +123,15 @@ export const projectAnswers = [
     );
     return { ...records.projects, total: rows.length, tasks: rows };
   }),
+
+  // The sample company added no fields of its own.
+  sampleAnswer(ownFields.GET, (_, { data }) => ({
+    record: data,
+    canEdit: false,
+    canManage: false,
+    fields: [],
+    values: {},
+  })),
 
   toLookAt(
     sampleAnswer(get.GET, (company, { urlPathParams }) => {
