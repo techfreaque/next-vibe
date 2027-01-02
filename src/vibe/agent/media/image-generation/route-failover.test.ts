@@ -5,6 +5,9 @@
  * outage retries the same model on its next catalog route; a refusal, an
  * input error or a single-route model never does. The user pays the quoted
  * price; the ledger row names the route that served the image.
+ *
+ * AI/ML API has since closed that model for our account, so the catalog lists
+ * ModelsLab alone and the harness adds the second route these cases need.
  */
 
 import { afterEach, describe, expect, it, mock, spyOn } from "bun:test";
@@ -61,6 +64,26 @@ afterEach(() => mock.restore());
 
 const { t: tImage } = scopedTranslation.scopedT("en-US");
 
+const catalogRoutes = models.getImageGenRoutes;
+
+function withBackupRoute(
+  modelId: models.ImageGenModelId,
+): ReturnType<typeof catalogRoutes> {
+  const routes = catalogRoutes(modelId);
+  const primary = routes[0];
+  return modelId === models.ImageGenModelId.GEMINI_3_PRO_IMAGE_PREVIEW &&
+    primary
+    ? [
+        ...routes,
+        {
+          ...primary,
+          apiProvider: ApiProvider.AIMLAPI,
+          providerModel: "google/gemini-3-pro-image-preview",
+        },
+      ]
+    : routes;
+}
+
 const user = {
   isPublic: false as const,
   id: "22222222-2222-4222-8222-222222222222",
@@ -72,6 +95,7 @@ async function harness(): Promise<{
   deduct: ReturnType<typeof spyOn<typeof media, "deductMediaCredits">>;
   logger: ReturnType<typeof createEndpointLogger>;
 }> {
+  spyOn(models, "getImageGenRoutes").mockImplementation(withBackupRoute);
   spyOn(UncensoredConsentRepository, "gate").mockResolvedValue(
     success(undefined),
   );
@@ -205,10 +229,10 @@ describe("same-model image route failover", () => {
     expect(deduct).not.toHaveBeenCalled();
   });
 
-  it("declares ModelsLab first and AI/ML API second for Nano Banana Pro", () => {
+  it("lists no AI/ML API route for Nano Banana Pro", () => {
     expect(
       models.getImageGenRoutes(nanoBananaPro).map((route) => route.apiProvider),
-    ).toEqual([ApiProvider.MODELSLAB, ApiProvider.AIMLAPI]);
+    ).toEqual([ApiProvider.MODELSLAB]);
   });
 
   it("serves the model on the next route when the primary provider is down, bills the quoted price and records the serving route", async () => {

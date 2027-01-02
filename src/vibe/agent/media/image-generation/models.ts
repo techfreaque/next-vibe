@@ -2206,10 +2206,8 @@ const llmImageGenModelOptions: ImageGenModelOption[] = (
       ImageGenModelId.GEMINI_3_PRO_IMAGE_PREVIEW,
       ChatModelId.GEMINI_3_PRO_IMAGE_PREVIEW,
       [
-        // OpenRouter refuses Google models for this account since 2026-12-08;
-        // ModelsLab ($0.18) beats AI/ML API's $0.25 per image, so AI/ML API is
-        // the failover route when ModelsLab reports the model unavailable
-        // (prod 2026-12-10..14, 6 requests on both attempts).
+        // One route: OpenRouter refuses Google models for this account
+        // (2026-12-08) and AI/ML API closed this one for it (HTTP 403).
         {
           id: ImageGenModelId.GEMINI_3_PRO_IMAGE_PREVIEW,
           apiProvider: ApiProvider.MODELSLAB,
@@ -2227,21 +2225,6 @@ const llmImageGenModelOptions: ImageGenModelOption[] = (
             "16:9",
             "21:9",
           ], // updated: 2026-04-04 from modelslab.com
-          supportedSizes: [],
-          supportedQualities: [],
-        } satisfies ModelProviderConfigImageBased,
-        {
-          id: ImageGenModelId.GEMINI_3_PRO_IMAGE_PREVIEW,
-          apiProvider: ApiProvider.AIMLAPI,
-          // Text to image; edits go to "<id>-edit" (providers/aimlapi.ts).
-          // Both ids validated against AI/ML API 2026-12-14 (field-level
-          // validation answer, no generation).
-          providerModel: "google/gemini-3-pro-image-preview",
-          // Hand-kept: AI/ML API's /v1/models lists no price (aimlapi.com
-          // lists $0.25 per image). Billing records usd_spent.
-          creditCostPerImage: 25,
-          // Ratios every Gemini image model on AI/ML API accepts.
-          supportedAspectRatios: ["1:1", "16:9", "9:16", "4:3", "3:4"],
           supportedSizes: [],
           supportedQualities: [],
         } satisfies ModelProviderConfigImageBased,
