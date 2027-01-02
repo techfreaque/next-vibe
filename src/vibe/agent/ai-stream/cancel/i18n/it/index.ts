@@ -31,6 +31,11 @@ export const translations: typeof enTranslations = {
       description:
         "Ferma solo questa risposta. Una risposta più recente nella stessa chat continua",
     },
+    pageLeft: {
+      label: "Pagina lasciata",
+      description:
+        "La pagina di una chat in incognito si chiude: ferma la risposta se nessuna pagina mostra di nuovo la chat a breve",
+    },
     withdraw: {
       label: "Ritira",
       description:

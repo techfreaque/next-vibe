@@ -31,6 +31,11 @@ export const translations: typeof enTranslations = {
       description:
         "Zastaví iba túto odpoveď. Novšia odpoveď v tom istom chate pokračuje",
     },
+    pageLeft: {
+      label: "Stránka opustená",
+      description:
+        "Stránka inkognito chatu sa zatvára: zastaví odpoveď, ak chat o chvíľu znova nezobrazí žiadna stránka",
+    },
     withdraw: {
       label: "Stiahnuť späť",
       description:

@@ -122,6 +122,14 @@ const { POST } = createEndpoint({
         schema: z.boolean().optional(),
       }),
 
+      pageLeft: requestField(scopedTranslation, {
+        type: WidgetType.FORM_FIELD,
+        fieldType: FieldDataType.BOOLEAN,
+        label: "post.pageLeft.label",
+        description: "post.pageLeft.description",
+        schema: z.boolean().optional(),
+      }),
+
       // === RESPONSE ===
       cancelled: responseField(scopedTranslation, {
         type: WidgetType.TEXT,

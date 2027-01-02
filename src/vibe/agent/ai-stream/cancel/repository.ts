@@ -19,6 +19,10 @@ import { TaskCompletion } from "next-vibe/execute-tool/repository/completion";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import { UserPermissionRole } from "next-vibe/identity/roles/enum";
 import type { EndpointLogger } from "next-vibe/logger/types";
+import {
+  announceIncognitoDeparture,
+  type IncognitoDeparture,
+} from "next-vibe/realtime/server/incognito-departure";
 import { recordStoppedRun } from "next-vibe/realtime/server/request-receipts";
 
 import { chatMessages, chatThreads } from "../../chat/db";
@@ -39,7 +43,7 @@ import type {
   AiStreamCancelPostRequestOutput,
   AiStreamCancelPostResponseOutput,
 } from "./definition";
-import type { AiStreamCancelT } from "./i18n";
+import { type AiStreamCancelT, scopedTranslation } from "./i18n";
 
 export class cancelRepository {
   private static readonly SLOW_ACKNOWLEDGEMENT_MS = 5000;
@@ -102,6 +106,44 @@ export class cancelRepository {
     return stoppedAt !== null && stoppedAt < newest.createdAt;
   }
 
+  /**
+   * A page that held an incognito answer is closing. The hub sends Stop later,
+   * unless a page shows the chat again: a reload says the same goodbye.
+   */
+  private static async notePageLeft(
+    user: JwtPayloadType,
+    { threadId, messageId }: { threadId: string; messageId?: string },
+    locale: CountryLanguage,
+    logger: EndpointLogger,
+  ): Promise<void> {
+    // A saved chat keeps its answer running. Only incognito has no row.
+    const [saved] = await db
+      .select({ id: chatThreads.id })
+      .from(chatThreads)
+      .where(eq(chatThreads.id, threadId))
+      .limit(1);
+    if (!saved) {
+      announceIncognitoDeparture({ threadId, messageId, user, locale }, logger);
+    }
+  }
+
+  /** The pages said goodbye and none came back: Stop, as the button does. */
+  static async stopLeftAnswer(
+    { threadId, messageId, user, locale }: IncognitoDeparture,
+    logger: EndpointLogger,
+  ): Promise<void> {
+    logger.info("[Cancel] Stopping the answer of a left incognito chat", {
+      threadId,
+    });
+    await cancelRepository.cancelStream(
+      { threadId, messageId },
+      user,
+      scopedTranslation.scopedT(locale).t,
+      logger,
+      locale,
+    );
+  }
+
   static async cancelStream(
     data: AiStreamCancelPostRequestOutput,
     user: JwtPayloadType,
@@ -124,6 +166,17 @@ export class cancelRepository {
             logger,
           ),
         });
+      }
+      if (data.pageLeft) {
+        if (locale) {
+          await cancelRepository.notePageLeft(
+            user,
+            { threadId, messageId },
+            locale,
+            logger,
+          );
+        }
+        return success({ cancelled: false });
       }
       if (messageId) {
         // Before the lookup: a run that is not found yet finds this (early-stop).

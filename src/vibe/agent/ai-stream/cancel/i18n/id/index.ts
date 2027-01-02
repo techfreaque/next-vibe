@@ -32,6 +32,11 @@ export const translations: typeof enTranslations = {
       description:
         "Hentikan jawaban ini saja. Jawaban yang lebih baru di obrolan yang sama tetap berjalan",
     },
+    pageLeft: {
+      label: "Halaman ditinggalkan",
+      description:
+        "Halaman chat incognito ditutup: hentikan jawabannya kecuali sebentar lagi ada halaman yang menampilkan chat itu lagi",
+    },
     withdraw: {
       label: "Tarik kembali",
       description:

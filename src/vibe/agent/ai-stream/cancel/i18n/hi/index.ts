@@ -29,6 +29,11 @@ export const translations: typeof enTranslations = {
       label: "जवाब की ID",
       description: "सिर्फ़ यही जवाब रोकें। इसी चैट में बाद में शुरू हुआ जवाब चलता रहेगा",
     },
+    pageLeft: {
+      label: "पेज छोड़ा",
+      description:
+        "इन्कॉग्निटो चैट का पेज बंद हो रहा है: थोड़ी देर में कोई पेज चैट दोबारा न दिखाए तो जवाब रोकें",
+    },
     withdraw: {
       label: "वापस लें",
       description:

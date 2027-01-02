@@ -32,6 +32,11 @@ export const translations: typeof enTranslations = {
       description:
         "Interrompe só esta resposta. Uma resposta mais recente na mesma conversa continua",
     },
+    pageLeft: {
+      label: "Página abandonada",
+      description:
+        "A página de um chat anônimo está fechando: interrompe a resposta se nenhuma página mostrar o chat de novo em seguida",
+    },
     withdraw: {
       label: "Retirar",
       description:

@@ -29,6 +29,11 @@ export const translations = {
       description:
         "Stop only this answer. A newer answer in the same chat goes on",
     },
+    pageLeft: {
+      label: "Page left",
+      description:
+        "The page of an incognito chat is closing: stop its answer unless a page shows the chat again shortly",
+    },
     withdraw: {
       label: "Take back",
       description:

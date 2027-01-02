@@ -8,7 +8,6 @@ import "server-only";
 import { eq } from "drizzle-orm";
 import { parseError } from "next-vibe/core/utils/parse-error";
 import { db } from "next-vibe/database";
-import { logIncognitoPageContact } from "next-vibe/realtime/server/incognito-page-contact";
 import { z } from "zod";
 
 import { DefaultFolderId } from "../../../../core/execution-context";
@@ -22,7 +21,6 @@ import {
 import { ApiProvider } from "../../../models/models";
 import { subscriptionRunMeter } from "../../providers/native-agent/billing/subscription-run-meter";
 import type { NativeTurnSession } from "../../providers/native-agent/session";
-import { incognitoPageContactChannel } from "../../stream/incognito-page-contact";
 import { GapFillExecutor } from "../attachments/gap-fill-executor";
 import { backgroundSummaries } from "../compacting/background-summary";
 import { createCompactionDecision } from "../compacting/notice";
@@ -54,14 +52,12 @@ export async function runTurn(
     data,
     userId,
     isPersonTurn,
-    startedAt,
     timing,
     lease,
     outcome,
     wsEmit,
     emitTitle,
     incognitoRun,
-    incognitoDelivery,
     runOptions,
     turnStepLimit,
     turnCreditLimit,
@@ -516,22 +512,5 @@ export async function runTurn(
     // Every ending passes here, also a refusal before the first model call. A
     // wake-up handler left behind would take results for a turn that is over.
     ctx.cleanup();
-    if (incognitoDelivery) {
-      logIncognitoPageContact(
-        logger,
-        incognitoPageContactChannel(
-          user.isPublic ? user.leadId : user.id,
-          threadId,
-        ),
-        {
-          kind: "finished",
-          at: Date.now(),
-          startedAt,
-          reportedModelUsd: ctx.upstreamCostUsd,
-          estimatedModelUsd: ctx.upstreamFallbackCostUsd,
-          deductedCredits: outcome.totalCreditsDeducted,
-        },
-      );
-    }
   }
 }
