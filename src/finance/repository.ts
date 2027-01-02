@@ -19,6 +19,7 @@ import {
   asc,
   desc,
   eq,
+  exists,
   gt,
   gte,
   inArray,
@@ -26,6 +27,7 @@ import {
   isNull,
   lt,
   lte,
+  or,
   sql,
 } from "drizzle-orm";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
@@ -55,6 +57,7 @@ import {
   RecurringRevenue,
 } from "@/subscription/recurring-revenue";
 import { absorbedCostUsd } from "@/vibe/agent/ai-stream/provider-costs/absorbed";
+import { providerGenerationAttempts } from "@/vibe/agent/ai-stream/provider-costs/db";
 import { loadQuotaRouteStatuses } from "@/vibe/agent/ai-stream/providers/routing/quota-routes";
 import {
   agentEnv,
@@ -427,30 +430,69 @@ export const defaultFinanceDeps: FinanceDeps = {
       // Billed by the provider, charged to no user: explains wallet vs ledger.
       const absorbedUsd = await absorbedCostUsd({ from, to, apiProviders });
       // Active credit holds created in [from, to) that are still live at `to`:
-      // async jobs (e.g. Venice /video/queue) debit the prepaid wallet at
-      // submission while credit_transactions settles minutes later.
-      const [inFlightHolds] =
-        legacyIds.length > 0
-          ? await db
-              .select({
-                heldCredits:
-                  sql<number>`coalesce(sum(${creditHolds.amount}), 0)`.mapWith(
-                    Number,
+      // async jobs (e.g. Venice /video/queue) and the steps of a running answer
+      // debit the prepaid wallet while credit_transactions settles later.
+      const [inFlightHolds] = await db
+        .select({
+          heldCredits:
+            sql<number>`coalesce(sum(${creditHolds.amount}), 0)`.mapWith(
+              Number,
+            ),
+        })
+        .from(creditHolds)
+        .where(
+          and(
+            or(
+              inArray(creditHolds.apiProvider, apiProviders),
+              and(
+                isNull(creditHolds.apiProvider),
+                inArray(sql<string>`${creditHolds.modelId}`, legacyIds),
+              ),
+            ),
+            gte(creditHolds.createdAt, from),
+            lt(creditHolds.createdAt, to),
+            gt(creditHolds.expiresAt, to),
+          ),
+        );
+      // A row dated after the window can carry requests the wallet paid inside
+      // it: the holds are released and the row is not there yet (prod
+      // Kf8quDrM: by 61 ms). Its request ids name when each one ended.
+      const [settledSince] = await db
+        .select({
+          costUsd:
+            sql<number>`coalesce(sum(coalesce(${upstream}, 0) + coalesce(${fallback}, 0) - ${absorbed}), 0)`.mapWith(
+              Number,
+            ),
+        })
+        .from(creditTransactions)
+        .where(
+          and(
+            eq(creditTransactions.type, CreditTransactionType.USAGE),
+            lt(creditTransactions.amount, 0),
+            inArray(
+              ledgerProvider(
+                creditTransactions.metadata,
+                creditTransactions.modelId,
+              ),
+              apiProviders,
+            ),
+            gte(creditTransactions.createdAt, to),
+            exists(
+              db
+                .select({ id: providerGenerationAttempts.id })
+                .from(providerGenerationAttempts)
+                .where(
+                  and(
+                    lt(providerGenerationAttempts.endedAt, to),
+                    sql`${providerGenerationAttempts.generationId} in (select jsonb_array_elements_text(coalesce(${creditTransactions.metadata}::jsonb->'providerJobIds', '[]'::jsonb)))`,
                   ),
-              })
-              .from(creditHolds)
-              .where(
-                and(
-                  inArray(sql<string>`${creditHolds.modelId}`, legacyIds),
-                  gte(creditHolds.createdAt, from),
-                  lt(creditHolds.createdAt, to),
-                  gt(creditHolds.expiresAt, to),
                 ),
-              )
-          : [{ heldCredits: 0 }];
-      const inFlightHoldCostUsd = listedCreditsToProviderCostUsd(
-        inFlightHolds?.heldCredits ?? 0,
-      );
+            ),
+          ),
+        );
+      const inFlightHoldCostUsd =
+        listedCreditsToProviderCostUsd(inFlightHolds?.heldCredits ?? 0) +
+        (settledSince?.costUsd ?? 0);
       return {
         calls: totals.calls,
         upstreamCostUsd: totals.upstreamCostUsd,

@@ -3200,6 +3200,64 @@ describe("finance ingest (mocked externals)", () => {
     }
   });
 
+  it("counts a running answer's holds by their provider and one settled just after the window", async () => {
+    const at = new Date(Date.UTC(2031, 2, 5, 13, 0));
+    const windowEnd = new Date(at.getTime() + 60_000);
+    const walletId = crypto.randomUUID();
+    const attemptId = crypto.randomUUID();
+    const generationId = `gen-${attemptId}`;
+    const poolKey = `test-finance-hold-${walletId}`;
+    await db.insert(creditWallets).values({ id: walletId });
+    // The request the wallet paid inside the window, its row written after it.
+    await db.insert(providerGenerationAttempts).values({
+      id: attemptId,
+      apiProvider: ApiProvider.VENICE_AI,
+      generationId,
+      startedAt: new Date(at.getTime() + 1_000),
+      endedAt: new Date(windowEnd.getTime() - 16),
+    });
+    await db.insert(creditHolds).values({
+      poolKey,
+      amount: 10,
+      // Its catalog route is another provider: the hold names who is paid.
+      modelId: VideoGenModelId.WAN_3_0,
+      apiProvider: ApiProvider.VENICE_AI,
+      createdAt: new Date(at.getTime() + 10_000),
+      expiresAt: new Date(windowEnd.getTime() + 60_000),
+    });
+    await db.insert(creditTransactions).values({
+      walletId,
+      type: CreditTransactionType.USAGE,
+      amount: -5,
+      balanceAfter: 0,
+      createdAt: new Date(windowEnd.getTime() + 61),
+      metadata: {
+        cost: 5,
+        apiProvider: ApiProvider.VENICE_AI,
+        upstreamCostUsd: 1.25,
+        providerJobIds: [generationId],
+      },
+    });
+    try {
+      const ledger = await defaultFinanceDeps.usageLedger.usageBreakdown(
+        [ApiProvider.VENICE_AI],
+        at,
+        windowEnd,
+      );
+      expect(ledger.upstreamCostUsd).toBe(0);
+      expect(ledger.inFlightHoldCostUsd).toBeCloseTo(
+        listedCreditsToProviderCostUsd(10) + 1.25,
+        6,
+      );
+    } finally {
+      await db.delete(creditHolds).where(eq(creditHolds.poolKey, poolKey));
+      await db.delete(creditWallets).where(eq(creditWallets.id, walletId));
+      await db
+        .delete(providerGenerationAttempts)
+        .where(eq(providerGenerationAttempts.id, attemptId));
+    }
+  });
+
   it("reconciles OpenRouter against its ledger window and still sends a later unexplained drain", async () => {
     veniceBalance = 100;
     const walletId = crypto.randomUUID();
