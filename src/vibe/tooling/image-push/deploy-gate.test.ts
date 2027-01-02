@@ -660,6 +660,50 @@ describe("runDeployGate orchestration", () => {
     ).toBe(false);
   });
 
+  it("stops a commit whose tool policy is older than the definitions", async () => {
+    const { logger } = createStubLogger();
+    const existing = baseExisting();
+    const { deps, calls, written } = makeFakeDeps({
+      existingFiles: existing,
+      commandHandler: (command, args) => {
+        if (command === "git" && args[0] === "init") {
+          existing.add(join(contextDir, ".git"));
+        }
+        return {
+          exitCode: 0,
+          signal: null,
+          output:
+            command === "git" && args[0] === "status"
+              ? " M src/generated/endpoints/meta/ai-tool-policy.ts\n M src/generated/endpoints/meta/en.ts\n"
+              : "",
+        };
+      },
+    });
+
+    const result = await runDeployGate(
+      {
+        sha: TEST_SHA,
+        shortSha: TEST_SHORT,
+        contextDir,
+        buildRoot,
+        repoRoot,
+        skipCheck: undefined,
+      },
+      logger,
+      t,
+      deps,
+    );
+
+    expect(result).toMatchObject({
+      success: false,
+      message: expect.stringContaining("vibe gen --commit"),
+    });
+    expect(
+      calls.some((call) => call.command === "bun" && call.args[1] === "check"),
+    ).toBe(false);
+    expect(written.has(checkedMarkerPath(buildRoot, TEST_SHA))).toBe(false);
+  });
+
   it("runs a second vibe gen pass when pass 1 updates src/generated/env/*", async () => {
     const { logger } = createStubLogger();
     const existing = baseExisting();

@@ -321,8 +321,8 @@ export const translations: typeof enTranslations = {
           "✅ Berkas hasil generator sudah mutakhir untuk commit {{sha}}",
         gateGenFailed:
           "Penerapan diblokir. Pemeriksaan vibe gen gagal untuk commit {{sha}}: {{error}}",
-        gateGenStale:
-          "Penerapan diblokir. Berkas hasil generator di commit {{sha}} sudah usang ({{count}} berkas diubah oleh vibe gen): {{files}}",
+        gateToolPolicyStale:
+          "Deploy diblokir: kebijakan alat di commit {{sha}} lebih lama daripada definisi alat ({{file}}). Jalankan `vibe gen --commit`, push, lalu rilis commit baru.",
         gateCheckStart:
           "🔍 Menjalankan vibe check untuk seluruh repositori pada ekspor commit {{sha}} ...",
         gateCheckPassed:

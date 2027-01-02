@@ -39,7 +39,7 @@ import { chatThreads, type ToolCall } from "../../../chat/db";
 import type { ChatMessageRole } from "../../../chat/enum";
 import type { ThreadStreamingState } from "../../../chat/enum";
 import { type MessagesWsEmit } from "../../../chat/threads/[threadId]/messages/emitter";
-import { wasStartedInPublic } from "../../../chat/threads/started-in-public";
+import { isTurnStartedInPublic } from "../../../chat/threads/started-in-public";
 import { type ImageGenModelSelection } from "../../../media/image-generation/models";
 import { StudioDefaultsRepository } from "../../../media/media-studio/defaults/repository";
 import { type MusicGenModelSelection } from "../../../media/music-generation/models";
@@ -656,11 +656,11 @@ async function prepareAiStream(
   }
 
   const resolvedFavoriteConfig = await turnSlot;
-  const startedInPublic =
-    // A chat in another folder answers to its parent only while that one waits.
-    (data.rootFolderId === DefaultFolderId.BACKGROUND ||
-      params.parentThreadId !== undefined) &&
-    (await wasStartedInPublic([data.threadId, params.parentThreadId]));
+  const startedInPublic = await isTurnStartedInPublic({
+    rootFolderId: data.rootFolderId,
+    threadId: data.threadId,
+    parentThreadId: params.parentThreadId,
+  });
   const memoryDisabled =
     startedInPublic ||
     params.memoryDisabled === true ||

@@ -319,8 +319,8 @@ export const translations: typeof enTranslations = {
         gateGenPassed: "✅ Vygenerované súbory sú aktuálne pre commit {{sha}}",
         gateGenFailed:
           "Nasadenie zablokované: kontrola vibe gen zlyhala pre commit {{sha}}: {{error}}",
-        gateGenStale:
-          "Nasadenie zablokované: vygenerované súbory v commite {{sha}} sú zastarané ({{count}} zmenených súborov): {{files}}",
+        gateToolPolicyStale:
+          "Nasadenie zablokované: pravidlá nástrojov v commite {{sha}} sú staršie ako definície nástrojov ({{file}}). Spusti `vibe gen --commit`, pushni a vydaj nový commit.",
         gateCheckStart:
           "🔍 Spúšťa sa úplný vibe check v exportovanom commite {{sha}}…",
         gateCheckPassed: "✅ Úplný vibe check prešiel pre commit {{sha}}",

@@ -317,8 +317,8 @@ export const translations: typeof enTranslations = {
         gateGenPassed: "✅ Wygenerowane pliki są aktualne dla commita {{sha}}",
         gateGenFailed:
           "Wdrożenie zablokowane: vibe gen nie powiódł się dla commita {{sha}}: {{error}}",
-        gateGenStale:
-          "Wdrożenie zablokowane: wygenerowane pliki w commicie {{sha}} są nieaktualne ({{count}} zmienionych plików): {{files}}",
+        gateToolPolicyStale:
+          "Wdrożenie zablokowane: zasady narzędzi w commicie {{sha}} są starsze niż definicje narzędzi ({{file}}). Uruchom `vibe gen --commit`, wypchnij zmiany i wydaj nowy commit.",
         gateCheckStart:
           "🔍 Uruchamiam pełny vibe check w wyeksportowanym commicie {{sha}} ...",
         gateCheckPassed: "✅ Pełny vibe check zaliczony dla commita {{sha}}",

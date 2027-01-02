@@ -181,6 +181,14 @@ it("runs a subscription's own model in the folder of the command", async () => {
     data: { model: "gpt-6.2-sol" },
   });
   expect(runAndWait.mock.calls[1]?.[0].nativeOptions).toBeUndefined();
+  // A public chat may have no folder.
+  await start({
+    provider: "codex",
+    prompt: "Work",
+    rootFolderId: DefaultFolderId.PUBLIC,
+    subFolderId: crypto.randomUUID(),
+  });
+  expect(runAndWait.mock.calls[2]?.[0].nativeOptions).toBeUndefined();
 });
 
 it("runs the subscription model an agent of the owner names", async () => {
@@ -445,6 +453,26 @@ it("refuses a busy name, an unknown model and options of other people's calls", 
       },
     ),
   ).toMatchObject({ success: false });
+  // A helper of a public chat answers into it.
+  for (const asked of [
+    { provider: "codex" as const },
+    { skill: "thea", cwd: root },
+  ]) {
+    expect(
+      await start(
+        { ...asked, prompt: "x" },
+        {
+          platform: Platform.AI,
+          context: {
+            ...toolExecutionContext,
+            rootFolderId: DefaultFolderId.BACKGROUND,
+            startedInPublic: true,
+            callerToolCallId: "call",
+          },
+        },
+      ),
+    ).toMatchObject({ success: false, errorType: ErrorResponseTypes.FORBIDDEN });
+  }
   expect(
     await start({ provider: "codex", prompt: "x" }, { user: guest }),
   ).toMatchObject({ success: false });
@@ -559,6 +587,8 @@ it("lets the favorite set the defaults, the chat remember and the run decide", a
         logger,
       },
       isRelayed: false,
+      rootFolderId: DefaultFolderId.PRIVATE,
+      parentThreadId: undefined,
       runOptions,
       locale: defaultLocale,
     });
@@ -936,6 +966,7 @@ it("gives a credit model the effort it knows and refuses what it lacks", async (
       },
       isRelayed: false,
       rootFolderId,
+      parentThreadId: undefined,
       runOptions,
       locale: defaultLocale,
     });

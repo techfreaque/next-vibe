@@ -14,6 +14,7 @@ import { UserPermissionRole } from "next-vibe/identity/roles/enum";
 
 import { chatThreads } from "../../../../chat/db";
 import { isUuid } from "../../../../chat/slugify";
+import { isTurnStartedInPublic } from "../../../../chat/threads/started-in-public";
 import { scopedTranslation as execTranslation } from "../../../../cortex/exec/i18n";
 import { isLocalMachineOffered } from "../../../../cortex/mounts/machines";
 import { agentEnv } from "../../../../env";
@@ -77,8 +78,10 @@ interface TurnRunParams {
   /** The turn, as the shared rule needs it to find its favorite. */
   slot: TurnSlotParams;
   isRelayed: boolean;
-  /** Where the chat lies. Unset: a credit model gets no folder. */
-  rootFolderId?: DefaultFolderId;
+  /** Where the chat lies. Unset: no folder. */
+  rootFolderId: DefaultFolderId | undefined;
+  /** The chat that started this turn, unless a person did. */
+  parentThreadId: string | null | undefined;
   runOptions: NativeRunOptions | undefined;
   locale: CountryLanguage;
 }
@@ -124,17 +127,59 @@ const FOLDER_ROOTS: readonly (DefaultFolderId | undefined)[] = [
   DefaultFolderId.BACKGROUND,
 ];
 
+/** Not in a public chat, nor in a helper that one started. */
+async function mayHaveFolder({
+  slot,
+  rootFolderId,
+  parentThreadId,
+  isRelayed,
+}: TurnRunParams): Promise<boolean> {
+  return (
+    !slot.user.isPublic &&
+    slot.user.roles.includes(UserPermissionRole.ADMIN) &&
+    !slot.isIncognito &&
+    !isRelayed &&
+    FOLDER_ROOTS.includes(rootFolderId) &&
+    !(await isTurnStartedInPublic({
+      rootFolderId,
+      threadId: slot.threadId,
+      parentThreadId,
+    }))
+  );
+}
+
+/**
+ * A turn without the right to a folder does not run beside the one it asked
+ * for or its chat works in: it would have no limits.
+ */
+function refuseFolder(
+  asked: NativeRunOptions | undefined,
+  options: NativeRunOptions,
+  locale: CountryLanguage,
+): ResponseType<TurnRunOptions | null> | null {
+  const { t } = streamTranslation.scopedT(locale);
+  const message =
+    asked?.cwd || asked?.sandbox
+      ? t("headless.errors.folderAdminOnly")
+      : options.cwd
+        ? t("headless.errors.folderLeft", { folder: options.cwd })
+        : null;
+  return message
+    ? fail({ message, errorType: ErrorResponseTypes.FORBIDDEN })
+    : null;
+}
+
 /**
  * A model paid with credits works in a folder through vibe's own tools, and
  * has an effort only where its provider reads one. What the run asks for and
- * cannot have is refused, and so is a turn that cannot keep to the folder its
- * chat works in: without one it would have no limits. An effort the chat
- * remembers from another model is left out.
+ * cannot have is refused. An effort the chat remembers from another model is
+ * left out.
  */
 async function resolveCreditRun(
   option: ChatModelOption,
-  { slot, runOptions, rootFolderId, isRelayed, locale }: TurnRunParams,
+  params: TurnRunParams,
 ): Promise<ResponseType<TurnRunOptions | null>> {
+  const { slot, runOptions, isRelayed, locale } = params;
   const { t } = streamTranslation.scopedT(locale);
   const refuse = (
     message: ReturnType<typeof t>,
@@ -155,17 +200,7 @@ async function resolveCreditRun(
   }
   const isAdmin =
     !slot.user.isPublic && slot.user.roles.includes(UserPermissionRole.ADMIN);
-  const mayHaveFolder =
-    isAdmin &&
-    !slot.isIncognito &&
-    !isRelayed &&
-    FOLDER_ROOTS.includes(rootFolderId);
-  if (!mayHaveFolder && (runOptions?.cwd || runOptions?.sandbox)) {
-    return fail({
-      message: t("headless.errors.folderAdminOnly"),
-      errorType: ErrorResponseTypes.FORBIDDEN,
-    });
-  }
+  const hasFolderRight = await mayHaveFolder(params);
   // A person's own message carries no effort and, without the right to a
   // folder, is spared the lookup.
   const threadOptions =
@@ -176,24 +211,24 @@ async function resolveCreditRun(
   // this computer: somebody has to name it.
   const isNamed = slot.interactive || Boolean(slot.favoriteIdOverride);
   const options =
-    mayHaveFolder || isRelayed
+    hasFolderRight || isRelayed
       ? mergeNativeRunOptions(
           isNamed ? await savedFavoriteOptions(slot) : undefined,
           threadOptions,
         )
       : (threadOptions ?? {});
-  if (!mayHaveFolder && options.cwd) {
-    return fail({
-      message: t("headless.errors.folderLeft", { folder: options.cwd }),
-      errorType: ErrorResponseTypes.FORBIDDEN,
-    });
+  const refused = hasFolderRight
+    ? null
+    : refuseFolder(runOptions, options, locale);
+  if (refused) {
+    return refused;
   }
   const effort = efforts.find(
     (value) =>
       value === (slot.interactive ? asked : (threadOptions?.effort ?? null)),
   );
   let folder: ProjectFolder | null = null;
-  if (mayHaveFolder) {
+  if (hasFolderRight) {
     const resolved = resolveProjectFolder({
       auth: {
         user: slot.user,
@@ -255,10 +290,20 @@ export async function resolveTurnRunOptions(
     savedThreadOptions(params.slot),
   ]);
   const threadOptions = mergeNativeRunOptions(saved, params.runOptions);
-  const { effort, ...options } = mergeNativeRunOptions(
-    favoriteOptions,
-    threadOptions,
-  );
+  const merged = mergeNativeRunOptions(favoriteOptions, threadOptions);
+  const hasFolderRight =
+    // The policy below refuses these by itself.
+    params.isRelayed || isIncognito || (await mayHaveFolder(params));
+  const refused = hasFolderRight
+    ? null
+    : refuseFolder(params.runOptions, threadOptions, params.locale);
+  if (refused) {
+    return refused;
+  }
+  // Folder and access of a favorite are for the admin's own chats.
+  const { effort, ...options }: NativeRunOptions = hasFolderRight
+    ? merged
+    : { effort: merged.effort };
   if (!effort && Object.keys(options).length === 0) {
     return success(null);
   }

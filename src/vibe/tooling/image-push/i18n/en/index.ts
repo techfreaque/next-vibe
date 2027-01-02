@@ -306,8 +306,8 @@ export const translations = {
         gateGenPassed: "✅ Generated files are up to date for commit {{sha}}",
         gateGenFailed:
           "Deploy blocked: vibe gen check failed for commit {{sha}}: {{error}}",
-        gateGenStale:
-          "Deploy blocked: generated files are stale in commit {{sha}} ({{count}} file(s) changed by vibe gen): {{files}}",
+        gateToolPolicyStale:
+          "Deploy blocked: the tool policy in commit {{sha}} is older than the tool definitions ({{file}}). Run `vibe gen --commit`, push and release the new commit.",
         gateCheckStart:
           "🔍 Running repo-wide vibe check in exported commit {{sha}} ...",
         gateCheckPassed: "✅ Repo-wide vibe check passed for commit {{sha}}",

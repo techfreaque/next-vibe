@@ -5,6 +5,7 @@ import { resolve } from "node:path";
 import { eq } from "drizzle-orm";
 import {
   DefaultFolderId,
+  isReadInPublic,
   type ToolExecutionContext,
 } from "next-vibe/core/execution-context";
 import { confinedFolder } from "next-vibe/core/project-scope";
@@ -222,7 +223,7 @@ export class AiStreamRunRepository {
     const isAdmin = owner.roles.includes(UserPermissionRole.ADMIN);
     // In a public or incognito chat others could steer a run with these.
     const isExposedCaller =
-      toolExecutionContext.rootFolderId === DefaultFolderId.PUBLIC ||
+      isReadInPublic(toolExecutionContext) ||
       toolExecutionContext.rootFolderId === DefaultFolderId.INCOGNITO;
     if (
       (!isAdmin || isExposedCaller) &&
@@ -269,7 +270,8 @@ export class AiStreamRunRepository {
         errorType: ErrorResponseTypes.VALIDATION_ERROR,
       });
     }
-    // Whoever types the command in a folder means that folder.
+    // Whoever types the command in a folder means that folder, except for a
+    // public chat, which gets none.
     const isLocalCommand = isCliPlatform(platform) || platform === Platform.MCP;
     const data = {
       ...request,
@@ -319,7 +321,10 @@ export class AiStreamRunRepository {
     }
     const cwd = data.cwd
       ? resolve(data.cwd)
-      : subscription && isLocalCommand && !continued?.nativeOptions?.cwd
+      : subscription &&
+          isLocalCommand &&
+          data.rootFolderId !== DefaultFolderId.PUBLIC &&
+          !continued?.nativeOptions?.cwd
         ? process.cwd()
         : undefined;
     if (data.interactiveMode) {

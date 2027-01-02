@@ -326,8 +326,8 @@ export const translations: typeof enTranslations = {
         gateGenPassed: "✅ File generati aggiornati per il commit {{sha}}",
         gateGenFailed:
           "Deploy bloccato: controllo vibe gen non riuscito per il commit {{sha}}: {{error}}",
-        gateGenStale:
-          "Deploy bloccato: file generati non aggiornati nel commit {{sha}} ({{count}} file modificati da vibe gen): {{files}}",
+        gateToolPolicyStale:
+          "Deploy bloccato: le regole degli strumenti nel commit {{sha}} sono più vecchie delle definizioni ({{file}}). Esegui `vibe gen --commit`, fai push e pubblica il nuovo commit.",
         gateCheckStart:
           "🔍 Esecuzione di vibe check completo nel commit esportato {{sha}} ...",
         gateCheckPassed:

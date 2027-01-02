@@ -309,8 +309,8 @@ export const translations: typeof enTranslations = {
         gateGenPassed: "✅ कमिट {{sha}} के लिए जेनरेट फ़ाइलें अप-टू-डेट हैं",
         gateGenFailed:
           "डिप्लॉय रुका: कमिट {{sha}} के लिए vibe gen जाँच फ़ेल हुई: {{error}}",
-        gateGenStale:
-          "डिप्लॉय रुका: कमिट {{sha}} में जेनरेट फ़ाइलें पुरानी हैं (vibe gen ने {{count}} फ़ाइल बदली): {{files}}",
+        gateToolPolicyStale:
+          "डिप्लॉय रोका गया: कमिट {{sha}} की टूल पॉलिसी टूल की परिभाषाओं से पुरानी है ({{file}})। `vibe gen --commit` चलाएँ, पुश करें और नया कमिट रिलीज़ करें।",
         gateCheckStart:
           "🔍 एक्सपोर्ट किए कमिट {{sha}} में पूरे रेपो का vibe check चल रहा है ...",
         gateCheckPassed: "✅ कमिट {{sha}} के लिए पूरे रेपो का vibe check पास हुआ",

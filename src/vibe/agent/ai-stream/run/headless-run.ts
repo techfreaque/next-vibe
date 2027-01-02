@@ -470,6 +470,7 @@ export class HeadlessRun {
           },
           isRelayed: Boolean(toolExecutionContext.relayReceiver),
           rootFolderId,
+          parentThreadId: toolExecutionContext.threadId,
           runOptions: nativeOptions,
           locale,
         });

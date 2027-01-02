@@ -225,6 +225,7 @@ export async function admitTurn(
           },
           isRelayed: Boolean(relayReceiver),
           rootFolderId: data.rootFolderId,
+          parentThreadId,
           runOptions: nativeOptions,
           locale,
         })

@@ -326,8 +326,8 @@ export const translations: typeof enTranslations = {
         gateGenPassed: "✅ Fichiers générés à jour pour le commit {{sha}}",
         gateGenFailed:
           "Déploiement bloqué : échec de vibe gen pour le commit {{sha}} : {{error}}",
-        gateGenStale:
-          "Déploiement bloqué : fichiers générés obsolètes dans le commit {{sha}} ({{count}} fichier(s) modifié(s) par vibe gen) : {{files}}",
+        gateToolPolicyStale:
+          "Déploiement bloqué : la politique des outils du commit {{sha}} est plus ancienne que les définitions ({{file}}). Lancez `vibe gen --commit`, poussez et publiez le nouveau commit.",
         gateCheckStart:
           "🔍 Exécution de vibe check complet dans le commit exporté {{sha}} ...",
         gateCheckPassed: "✅ vibe check complet validé pour le commit {{sha}}",

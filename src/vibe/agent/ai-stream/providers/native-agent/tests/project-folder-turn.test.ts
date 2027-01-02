@@ -1,4 +1,4 @@
-/** Which folder a turn on a credit model gets from its run, chat and favorite. */
+/** Which folder a turn gets from its run, chat and favorite. */
 
 import "server-only";
 
@@ -27,7 +27,7 @@ import { ChatModelId } from "../../../models";
 import { AiStreamRepository } from "../../../repository";
 import * as setup from "../../../repository/setup/setup";
 import { scopedTranslation as streamTranslation } from "../../../stream/i18n";
-import { resolveTurnRunOptions } from "../options/resolve";
+import { projectFolderOf, resolveTurnRunOptions } from "../options/resolve";
 import type { NativeRunOptions } from "../options/schema";
 
 const root = join(process.cwd(), ".tmp", "project-folder-turn");
@@ -49,6 +49,8 @@ interface Turn {
   isIncognito?: boolean;
   isRelayed?: boolean;
   user?: JwtPrivatePayloadType;
+  parentThreadId?: string;
+  turnModel?: ChatModelId;
 }
 
 const resolve = ({
@@ -60,9 +62,11 @@ const resolve = ({
   isIncognito = false,
   isRelayed = false,
   user = admin,
+  parentThreadId,
+  turnModel = model,
 }: Turn): ReturnType<typeof resolveTurnRunOptions> =>
   resolveTurnRunOptions({
-    model,
+    model: turnModel,
     slot: {
       user,
       favoriteIdOverride: favorite,
@@ -72,16 +76,17 @@ const resolve = ({
       hasHistory: false,
       interactive,
       skill: "vibe-coder",
-      model,
+      model: turnModel,
       logger: createEndpointLogger(false, defaultLocale),
     },
     isRelayed,
     rootFolderId,
+    parentThreadId,
     runOptions,
     locale: defaultLocale,
   });
 
-describe("the folder of a turn on a credit model", () => {
+describe("the folder of a turn", () => {
   beforeAll(async () => {
     admin = await resolveTestAdminUser();
     chatId = crypto.randomUUID();
@@ -217,6 +222,112 @@ describe("the folder of a turn on a credit model", () => {
       );
       expect(await resolve(place)).toMatchObject({ success: true, data: null });
     }
+  });
+
+  describe.each([
+    model,
+    ChatModelId.NATIVE_CODEX_SOL,
+    ChatModelId.NATIVE_CLAUDE_HAIKU,
+  ])("where a public chat shows it, on %s", (turnModel) => {
+    let publicId: string;
+    let helperId: string;
+    beforeAll(async () => {
+      publicId = crypto.randomUUID();
+      helperId = crypto.randomUUID();
+      await db.insert(chatThreads).values({
+        id: publicId,
+        userId: admin.id,
+        rootFolderId: DefaultFolderId.PUBLIC,
+        title: "public",
+        nativeOptions: {
+          cwd: join(base, "chat"),
+          sandbox: "danger-full-access",
+        },
+      });
+      await db.insert(chatThreads).values({
+        id: helperId,
+        userId: admin.id,
+        rootFolderId: DefaultFolderId.BACKGROUND,
+        parentThreadId: publicId,
+        title: "its helper",
+      });
+    });
+    afterAll(async () => {
+      await db.delete(chatThreads).where(eq(chatThreads.id, helperId));
+      await db.delete(chatThreads).where(eq(chatThreads.id, publicId));
+    });
+
+    const places = (): Turn[] => [
+      { rootFolderId: DefaultFolderId.PUBLIC },
+      // A helper that starts, its next turn, and the helper of a helper.
+      { parentThreadId: publicId },
+      { threadId: helperId },
+      { parentThreadId: helperId },
+      { rootFolderId: DefaultFolderId.PRIVATE, parentThreadId: publicId },
+    ];
+
+    it("is refused when the run names it", async () => {
+      for (const place of places()) {
+        for (const runOptions of [
+          { cwd: join(base, "run") },
+          { sandbox: "danger-full-access" },
+        ] as const) {
+          expect(
+            await resolve({ ...place, turnModel, runOptions }),
+          ).toMatchObject({
+            success: false,
+            errorType: ErrorResponseTypes.FORBIDDEN,
+          });
+        }
+      }
+    });
+
+    it("stops a chat that remembers it", async () => {
+      for (const interactive of [true, false]) {
+        expect(
+          await resolve({
+            turnModel,
+            interactive,
+            threadId: publicId,
+            rootFolderId: DefaultFolderId.PUBLIC,
+          }),
+        ).toMatchObject({
+          success: false,
+          errorType: ErrorResponseTypes.FORBIDDEN,
+          message: expect.stringContaining(join(base, "chat")),
+        });
+      }
+    });
+
+    it("does not come from a favorite", async () => {
+      for (const place of places()) {
+        expect(
+          await resolve({ ...place, turnModel, favorite: favoriteId }),
+        ).toMatchObject({ success: true, data: null });
+      }
+    });
+
+    it("leaves the effort alone", async () => {
+      const turn = await resolve({
+        turnModel,
+        rootFolderId: DefaultFolderId.PUBLIC,
+        favorite: favoriteId,
+        runOptions: { effort: "high" },
+      });
+      expect(turn).toMatchObject({
+        success: true,
+        data: { threadOptions: { effort: "high" } },
+      });
+      expect(projectFolderOf(turn.success ? turn.data : null)).toBeUndefined();
+    });
+
+    it("stays in the admin's own chats", async () => {
+      const turn = await resolve({ turnModel, favorite: favoriteId });
+      expect(projectFolderOf(turn.success ? turn.data : null)).toEqual({
+        path: join(base, "favorite"),
+        sandbox: "danger-full-access",
+      });
+    });
   });
 
   it("stops a relayed turn, also the admin's own and one with a favorite", async () => {

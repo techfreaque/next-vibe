@@ -6,6 +6,7 @@
  *   1. Regenerates generated output (`vibe gen --force=true`, secretless) inside
  *      the exported build snapshot so manual regen races never block deploy, and
  *      keeps that verified output in `contextDir` for `docker buildx` on pass.
+ *      Only a tool policy older than the definitions blocks.
  *   2. Runs the repo-wide `vibe check --full` against the freshly regenerated
  *      snapshot and fails on any error OR incomplete run
  *      (signal kill / OOM SIGKILL / `FAILED TO RUN` in output).
@@ -43,6 +44,7 @@ import {
 import { dirname, join, resolve as resolvePath } from "node:path";
 
 import { describeGeneratedFiles } from "../../core/generators/shared/generated-by";
+import { GENERATED_DIR } from "../../core/project-paths";
 import type { ResponseType } from "../../core/route/response.schema";
 import {
   ErrorResponseTypes,
@@ -82,6 +84,11 @@ const RELEASE_TESTS_REL = join(
   "run-release.sh",
 );
 const MAX_STALE_FILES_IN_MESSAGE = 20;
+/**
+ * It decides which tools a public chat may run and what its readers see. The
+ * live site follows this file, so the commit that is released has to hold it.
+ */
+const TOOL_POLICY_FILE = `${GENERATED_DIR}/endpoints/meta/ai-tool-policy.ts`;
 const MAX_CAPTURED_OUTPUT_BYTES = 10 * 1024 * 1024;
 
 const ESC = String.fromCharCode(27);
@@ -862,6 +869,21 @@ export async function runDeployGate(
         return gateResult;
       }
       refreshedFiles = genVerdict.refreshedFiles ?? [];
+    }
+
+    if (refreshedFiles.includes(TOOL_POLICY_FILE)) {
+      logger.error(
+        "Deploy blocked: the generated tool policy is older than the definitions. Fix the commit with `vibe gen --commit` (then push)",
+        { sha, file: TOOL_POLICY_FILE },
+      );
+      gateResult = fail({
+        message: t("post.repository.messages.gateToolPolicyStale", {
+          sha: shortSha,
+          file: TOOL_POLICY_FILE,
+        }),
+        errorType: ErrorResponseTypes.VALIDATION_ERROR,
+      });
+      return gateResult;
     }
 
     if (refreshedFiles.length > 0) {

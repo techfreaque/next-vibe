@@ -31,3 +31,23 @@ export async function wasStartedInPublic(
     ) AS found`);
   return rows[0]?.found;
 }
+
+/**
+ * The same for one turn. A chat in another folder answers to its parent only
+ * while that one waits.
+ */
+export async function isTurnStartedInPublic({
+  rootFolderId,
+  threadId,
+  parentThreadId,
+}: {
+  rootFolderId: DefaultFolderId | undefined;
+  threadId: string | null | undefined;
+  parentThreadId: string | null | undefined;
+}): Promise<boolean> {
+  return (
+    (rootFolderId === DefaultFolderId.BACKGROUND ||
+      typeof parentThreadId === "string") &&
+    (await wasStartedInPublic([threadId, parentThreadId]))
+  );
+}
