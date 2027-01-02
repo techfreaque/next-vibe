@@ -34,11 +34,23 @@ interface LocalePickerProps {
   user: JwtPayloadType;
 }
 
+interface NavbarPickerProps extends LocalePickerProps {
+  /** Colours of a site: the open picker is drawn outside the page's own box. */
+  surfaceClassName?: string;
+  /** False where the country does not change the currency of the prices. */
+  showCurrency?: boolean;
+}
+
 /**
  * Navbar language + region control: flag-only trigger (full name for screen
  * readers and the tooltip), popover on desktop, bottom sheet on phone.
  */
-export function LocalePicker({ locale, user }: LocalePickerProps): JSX.Element {
+export function LocalePicker({
+  locale,
+  user,
+  surfaceClassName,
+  showCurrency,
+}: NavbarPickerProps): JSX.Element {
   const { t } = scopedTranslation.scopedT(locale);
   const { country: contextCountry, locale: contextLocale } = useTranslation();
   const activeCountry = contextLocale === locale ? contextCountry : undefined;
@@ -60,6 +72,7 @@ export function LocalePicker({ locale, user }: LocalePickerProps): JSX.Element {
       description={t("description")}
       desktopClassName="w-[600px] h-[min(70vh,520px)]"
       phoneClassName="h-[88dvh]"
+      surfaceClassName={surfaceClassName}
       trigger={
         <Button
           variant="ghost"
@@ -79,6 +92,7 @@ export function LocalePicker({ locale, user }: LocalePickerProps): JSX.Element {
         user={user}
         hostId={hostId}
         restore={restore}
+        showCurrency={showCurrency}
         onDone={() => setOpen(false)}
       />
     </PickerSurface>

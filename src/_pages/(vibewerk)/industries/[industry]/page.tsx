@@ -12,12 +12,7 @@ import { Duties } from "../../_components/duties";
 import { EnquiryDraftProvider } from "../../_components/enquiry-draft";
 import { EnquirySection } from "../../_components/enquiry-section";
 import { Facts } from "../../_components/facts";
-import {
-  type Field,
-  FIELD_FACTS,
-  fieldOfSlug,
-  KNOW,
-} from "../../_components/fields";
+import { type Field, FIELD_FACTS, fieldOfSlug } from "../../_components/fields";
 import { SiteFrame } from "../../_components/frame";
 import { PageHead } from "../../_components/page-head";
 import { Band, Headline } from "../../_components/section";
@@ -29,6 +24,7 @@ import { scopedTranslation } from "../../i18n";
 import { INDUSTRIES_PATH } from "../../offer";
 import { site } from "../../site";
 import { scopedTranslation as industriesTranslation } from "../i18n";
+import { knowTexts } from "../know";
 
 export const dynamic = "force-static";
 export const revalidate = 3600;
@@ -122,12 +118,7 @@ export function TanstackPage({
           <Headline size="section" className="mb-10">
             {industriesT("know")}
           </Headline>
-          <Facts
-            items={KNOW.map((fact) => ({
-              title: industriesT(`items.${field}.know.${fact}.title`),
-              text: industriesT(`items.${field}.know.${fact}.text`, site),
-            }))}
-          />
+          <Facts items={knowTexts(locale, field)} />
           {facts.duties.length > 0 && (
             <Div className="mt-14 xl:mt-20">
               <Headline size="small" className="mb-7">

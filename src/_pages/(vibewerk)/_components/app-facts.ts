@@ -60,7 +60,7 @@ export const APP_FACTS = {
   businessDocuments: {
     screens: ["invoices", "reminder", "bank"],
     worksWith: ["sales", "bank", "accounting", "contacts"],
-    duties: ["eInvoice", "gobd"],
+    duties: ["eInvoice", "audit"],
   },
   bills: {
     screens: ["bills", "purchasing", "bank"],
@@ -75,16 +75,17 @@ export const APP_FACTS = {
   accounting: {
     screens: ["reports", "bank", "taxAdviser"],
     worksWith: ["businessDocuments", "bills", "bank", "tax"],
-    duties: ["datev", "gobd"],
+    duties: ["books", "audit"],
   },
   tax: {
     screens: ["tax", "invoices", "bills"],
     worksWith: ["accounting", "businessDocuments", "bills"],
-    duties: ["elster"],
+    duties: ["vat"],
   },
   expenses: {
     screens: ["expenses", "bank", "reports"],
     worksWith: ["hr", "accounting", "bank"],
+    duties: ["people"],
   },
   sales: {
     screens: ["quotes", "salesOrders", "inventory"],
@@ -131,10 +132,12 @@ export const APP_FACTS = {
   hr: {
     screens: ["timeOff", "employees", "payroll"],
     worksWith: ["projects", "payroll", "expenses"],
+    duties: ["people"],
   },
   payroll: {
     screens: ["payroll", "reports", "employees"],
     worksWith: ["hr", "bank", "accounting"],
+    duties: ["people"],
   },
   aiChat: {
     screens: ["chat", "reminder", "schedule"],

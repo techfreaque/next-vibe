@@ -6,10 +6,9 @@ import type { SiteLlms } from "next-vibe/core/site/llms";
 import { configScopedTranslation } from "@/env/i18n";
 import { defaultLlmsLocale, resolveLlmsLocale } from "@/seo/llms/locale";
 
-import { THINGS } from "./_components/app-facts";
 import { FIELD_FACTS, FIELDS } from "./_components/fields";
 import { readSiteApps } from "./_components/site-apps.server";
-import { scopedTranslation as appsTranslation } from "./apps/i18n";
+import { appTexts } from "./apps/app-texts";
 import { scopedTranslation } from "./i18n";
 import { scopedTranslation as industriesTranslation } from "./industries/i18n";
 import {
@@ -34,7 +33,6 @@ export async function buildVibewerkLlms(
   full: boolean,
 ): Promise<string> {
   const { t } = scopedTranslation.scopedT(locale);
-  const { t: appsT } = appsTranslation.scopedT(locale);
   const { t: industriesT } = industriesTranslation.scopedT(locale);
   const { t: configT } = configScopedTranslation.scopedT(locale);
   const base = configT("websiteUrl").replace(/\/+$/, "");
@@ -53,19 +51,13 @@ export async function buildVibewerkLlms(
       `- ${t(`prices.${key}.name`)}: ${formatPrice(locale, monthly)} ${t("prices.perMonthNet")}. ${t("prices.setup")}: ${formatPrice(locale, prices.setup)}. ${t(`prices.${key}.text`)}`,
   );
 
-  const appLines = apps.flatMap((app) => [
-    link(
-      app.name,
-      page(`${APPS_PATH}/${app.slug}`),
-      `${appsT(`items.${app.key}.question`)} ${appsT(`items.${app.key}.answer`)}`,
-    ),
-    ...(full
-      ? THINGS.map(
-          (thing) =>
-            `  - ${appsT(`items.${app.key}.things.${thing}.title`)}: ${appsT(`items.${app.key}.things.${thing}.text`)}`,
-        )
-      : []),
-  ]);
+  const appLines = apps.flatMap((app) => {
+    const { question, answer, things } = appTexts(locale, app.key);
+    return [
+      link(app.name, page(`${APPS_PATH}/${app.slug}`), `${question} ${answer}`),
+      ...(full ? things.map(({ title, text }) => `  - ${title}: ${text}`) : []),
+    ];
+  });
 
   const fields = FIELDS.map((field) =>
     link(

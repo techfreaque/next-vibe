@@ -12,6 +12,35 @@ export const translations: typeof enTranslations = {
   worksWith: "Arbeitet zusammen mit",
   duties: "Gut zu wissen",
   enquiry: "In der App {{app}} fehlt uns: ",
+  /** Takes the place of the texts below where a country has its own rules. */
+  country: {
+    accounting: {
+      DE_HGB: {
+        title: "Alles fürs Steuerbüro",
+        text: "Ein Download im DATEV-Format, mit Buchungen und Belegen. Was noch fehlt, sehen Sie vorher.",
+      },
+    },
+    tax: {
+      DE_USTVA: {
+        answer:
+          "Die Umsatzsteuer aus Ihren Buchungen, die Termine gleich dazu.",
+        title: "Die Voranmeldung ausrechnen",
+        text: "Eingenommene Steuer, bezahlte Steuer, Unterschied. Dazu die Datei, die Sie in Mein ELSTER hochladen.",
+      },
+      AT_UVA: {
+        answer:
+          "Die Umsatzsteuer aus Ihren Buchungen, die Termine gleich dazu.",
+        title: "Die UVA ausrechnen",
+        text: "Eingenommene Steuer, bezahlte Steuer, Unterschied. Bei jeder Zahl steht die Kennzahl für FinanzOnline.",
+      },
+      SK_DPH: {
+        answer:
+          "Die Mehrwertsteuer aus Ihren Buchungen, die Termine gleich dazu.",
+        title: "Die Steuererklärung ausrechnen",
+        text: "Eingenommene Steuer, bezahlte Steuer, Unterschied, Zeile für Zeile wie im Formular. Dazu die Kontrollmeldung als Datei.",
+      },
+    },
+  },
   items: {
     businessDocuments: {
       question: "Wer schuldet Ihnen noch Geld?",
@@ -82,17 +111,18 @@ export const translations: typeof enTranslations = {
         },
         third: {
           title: "Alles fürs Steuerbüro",
-          text: "Ein Download im DATEV-Format, mit Buchungen und Belegen. Was noch fehlt, sehen Sie vorher.",
+          text: "Die Buchungen gehen als CSV-Datei raus. Jeder Beleg hängt an seiner Rechnung, da muss niemand nachfragen.",
         },
       },
     },
     tax: {
       question: "Was will das Finanzamt diesmal?",
-      answer: "Die Umsatzsteuer aus Ihren Buchungen, die Termine gleich dazu.",
+      answer:
+        "Die Umsatzsteuer aus Ihren Buchungen, nach Steuersätzen zusammengerechnet.",
       things: {
         first: {
-          title: "Die Voranmeldung ausrechnen",
-          text: "Eingenommene Steuer, bezahlte Steuer, Unterschied. Dazu die Datei, die Sie in Mein ELSTER hochladen.",
+          title: "Die Umsatzsteuer zusammenrechnen",
+          text: "Eingenommene Steuer, bezahlte Steuer, Unterschied. Die Zahlen übertragen Sie ins Formular Ihres Finanzamts.",
         },
         second: {
           title: "Umsatzsteuer aus Ihren Rechnungen",

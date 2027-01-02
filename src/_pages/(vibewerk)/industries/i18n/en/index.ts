@@ -11,27 +11,10 @@ export const translations = {
   built: "One sentence, one question, your app",
   duties: "Accountant and moving your data",
   enquiry: "We would like to get to know {{name}}. Our field: {{field}}.",
-  items: {
-    trade: {
-      name: "Trades",
-      hook: "The note was in the van.",
-      help: "Your people enter their hours on the phone. Nobody in the office types up notes any more.",
-      text: "Quote, order, hours, material, invoice: one job, from the office to the site.",
-      things: {
-        first: {
-          title: "First the quote",
-          text: "Autohaus Lindner gets it by e-mail and accepts it there. The quote becomes the order, nothing is typed twice.",
-        },
-        second: {
-          title: "Then the hours",
-          text: "Mehmet and Tim enter them on the phone, at Autohaus Lindner. Hours you have not billed yet stay on the list.",
-        },
-        third: {
-          title: "Finally the invoice",
-          text: "The invoice to Autohaus Lindner comes from the order or from the hours. When the money arrives, you match it here.",
-        },
-      },
-      know: {
+  /** Takes the place of a fact below where a country has its own rules. */
+  country: {
+    DE: {
+      trade: {
         first: {
           title: "You work for other builders?",
           text: "If your client owes the VAT in Germany (§ 13b), you pick that on the invoice. The required note is added for you. Deposits come off again on the final invoice.",
@@ -43,6 +26,62 @@ export const translations = {
         missing: {
           title: "What it cannot do yet",
           text: "It does not read GAEB files or wholesale catalogues (DATANORM). There is no site measurement and no weekly planning board either. Your people enter their hours as a total per day, without start, end and breaks. If you need one of them, say so in your enquiry.",
+        },
+      },
+      townHall: {
+        first: {
+          title: "E-invoices from your suppliers",
+          text: "You read in XRechnung files, or take them straight from an e-mail attachment. The amount is already there.",
+        },
+      },
+      office: {
+        missing: {
+          title: "What it cannot do yet",
+          text: "It does not work out statutory fees for German lawyers or architects, and the lawyers' mailbox beA is not connected.",
+        },
+      },
+    },
+    SK: {
+      trade: {
+        second: {
+          title: "E-invoices are mandatory now",
+          text: "VAT payers in Slovakia have to send each other e-invoices from {{from}}. {{name}} writes the file. You still need a certified service that delivers it.",
+        },
+      },
+    },
+  },
+  items: {
+    trade: {
+      name: "Trades",
+      hook: "The note was in the van.",
+      help: "Your people enter their hours on the phone. Nobody in the office types up notes any more.",
+      text: "Quote, order, hours, material, invoice: one job, from the office to the site.",
+      things: {
+        first: {
+          title: "First the quote",
+          text: "Lindley Motors gets it by e-mail and accepts it there. The quote becomes the order, nothing is typed twice.",
+        },
+        second: {
+          title: "Then the hours",
+          text: "Mehmet and Tim enter them on the phone, at Lindley Motors. Hours you have not billed yet stay on the list.",
+        },
+        third: {
+          title: "Finally the invoice",
+          text: "The invoice to Lindley Motors comes from the order or from the hours. When the money arrives, you match it here.",
+        },
+      },
+      know: {
+        first: {
+          title: "You work for other builders?",
+          text: "If your client owes the VAT (reverse charge), you pick that on the invoice. The required note is added for you. Deposits come off again on the final invoice.",
+        },
+        second: {
+          title: "Invoices a computer can read",
+          text: "The PDF of every invoice carries its data inside. Your customer's software reads it without typing. Whether you have to send e-invoices depends on your country.",
+        },
+        missing: {
+          title: "What it cannot do yet",
+          text: "It does not read tender files or the price catalogues of wholesalers. There is no site measurement and no weekly planning board either. Your people enter their hours as a total per day, without start, end and breaks. If you need one of them, say so in your enquiry.",
         },
       },
       sentence:
@@ -62,18 +101,18 @@ export const translations = {
           text: "The playground is dark. The decision becomes a task with a name and a date, and at the next meeting you know whether the lamp is up.",
         },
         second: {
-          title: "Sabine Koller wants a holiday",
+          title: "Susan Cole wants a holiday",
           text: "Request it, approve it, done. The lamp is due before that. Whoever else is away is in the same list.",
         },
         third: {
           title: "The lamp is up, the bill is in",
-          text: "Licht & Leitung gets paid once the bill is approved. Until then it waits here, with its amount and date.",
+          text: "Light & Line gets paid once the bill is approved. Until then it waits here, with its amount and date.",
         },
       },
       know: {
         first: {
           title: "E-invoices from your suppliers",
-          text: "You read in XRechnung files, or take them straight from an e-mail attachment. The amount is already there.",
+          text: "You read them in as a file, or take them straight from an e-mail attachment. The amount is already there.",
         },
         second: {
           title: "Where the data is",
@@ -133,7 +172,7 @@ export const translations = {
         },
         missing: {
           title: "What it cannot do yet",
-          text: "It does not work out statutory fees for German lawyers or architects, and the lawyers' mailbox beA is not connected.",
+          text: "It does not work out fees set by law for lawyers or architects, and no court mailbox is connected.",
         },
       },
       sentence:
@@ -144,12 +183,12 @@ export const translations = {
       contracts: {
         copier: {
           title: "Copier",
-          partner: "Bürotechnik Nord",
+          partner: "Northside Office Supplies",
           news: "Copier: cancel by {{date}}",
         },
         database: {
           title: "Legal database",
-          partner: "Verlag Recht & Praxis",
+          partner: "Law & Practice Press",
           news: "Legal database ends on {{date}}",
         },
       },

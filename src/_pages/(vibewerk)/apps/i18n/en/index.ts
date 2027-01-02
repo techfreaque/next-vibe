@@ -10,6 +10,32 @@ export const translations = {
   worksWith: "Works with",
   duties: "Good to know",
   enquiry: "In the {{app}} app we are missing: ",
+  /** Takes the place of the texts below where a country has its own rules. */
+  country: {
+    accounting: {
+      DE_HGB: {
+        title: "Give your accountant everything",
+        text: "One download in DATEV format, with entries and documents. You see beforehand what is still missing.",
+      },
+    },
+    tax: {
+      DE_USTVA: {
+        answer: "VAT from your own books, with the deadlines beside it.",
+        title: "Work out the VAT return",
+        text: "VAT collected, VAT paid, the difference. Plus the file you upload to the German tax portal.",
+      },
+      AT_UVA: {
+        answer: "VAT from your own books, with the deadlines beside it.",
+        title: "Work out the UVA",
+        text: "VAT collected, VAT paid, the difference. Each figure carries its box number for FinanzOnline.",
+      },
+      SK_DPH: {
+        answer: "VAT from your own books, with the deadlines beside it.",
+        title: "Work out the VAT return",
+        text: "VAT collected, VAT paid, the difference, line by line as in the form. Plus the control statement as a file.",
+      },
+    },
+  },
   items: {
     businessDocuments: {
       question: "Who still owes you money?",
@@ -79,17 +105,17 @@ export const translations = {
         },
         third: {
           title: "Give your accountant everything",
-          text: "One download in DATEV format, with entries and documents. You see beforehand what is still missing.",
+          text: "The ledger goes out as a CSV file. Every receipt hangs on the bill it belongs to, so nobody has to ask you for it.",
         },
       },
     },
     tax: {
       question: "What does the tax office want now?",
-      answer: "VAT from your own books, with the deadlines beside it.",
+      answer: "VAT from your own books, added up by rate.",
       things: {
         first: {
-          title: "Work out the VAT return",
-          text: "VAT collected, VAT paid, the difference. Plus the file you upload to the German tax portal.",
+          title: "Add up the VAT",
+          text: "VAT collected, VAT paid, the difference. You carry the figures into the form of your tax office.",
         },
         second: {
           title: "VAT from your invoices",

@@ -10,9 +10,11 @@ import { Nav } from "next-vibe/ui/components/nav";
 import { cn } from "next-vibe/unified-ui/_shared/cn";
 import type { JSX, ReactNode } from "react";
 
+import { STORY_DEMO_VISITOR } from "@/_pages/_components/samples/demo-visitor";
 import type { BreadcrumbEntry } from "@/seo/breadcrumbs";
 import { buildBreadcrumbList } from "@/seo/page-structured-data";
 import { SHOW_WHEN_SIGNED_IN } from "@/user/signed-in-classes";
+import { LocalePicker } from "@/vibe/ui/locale-picker";
 
 import { scopedTranslation } from "../i18n";
 import {
@@ -21,7 +23,6 @@ import {
   PRICES_PATH,
   TECHNOLOGY_PATH,
 } from "../offer";
-import { LanguageMenu } from "./language-menu";
 import { Wordmark } from "./mark";
 
 const ACCOUNT_LINK =
@@ -44,13 +45,13 @@ export const CONTACT_ID = "contact";
  */
 const THEME = cn(
   "[--site-yours:#ffc72c] [--site-ground:#0b4350] [--site-ground-line:#2b6570] dark:[--site-yours:#dba81f] dark:[--site-ground:#0d3640] dark:[--site-ground-line:#28535d]",
-  "[--color-background:#fcfcfb] [--color-foreground:#191b1c] [--color-card:#ffffff] [--color-card-foreground:#191b1c]",
+  "[--color-background:#fcfcfb] [--color-foreground:#191b1c] [--color-card:#ffffff] [--color-card-foreground:#191b1c] [--color-popover:#ffffff] [--color-popover-foreground:#191b1c]",
   "[--color-muted:#f2f2f0] [--color-muted-foreground:#5b6062] [--color-border:#dcddda] [--color-input:#c9cbc7]",
   "[--color-primary:#0b5563] [--background-color-primary:#0b5563] [--color-primary-foreground:#ffffff] [--color-ring:#0b5563]",
   // Shared parts paint messages, running work and answers in Tailwind blue and slate.
   "[--color-blue-50:#e4edee] [--color-blue-200:#e4edee] [--color-blue-800:#0b5563] dark:[--color-blue-400:#6fbccb] dark:[--color-blue-950:#24393e]",
   "[--color-slate-700:#33383a] [--color-slate-900:#191b1c] dark:[--color-slate-300:#d6d9d9] dark:[--color-slate-50:#eeefee]",
-  "dark:[--color-background:#131415] dark:[--color-foreground:#eeefee] dark:[--color-card:#1a1c1d] dark:[--color-card-foreground:#eeefee]",
+  "dark:[--color-background:#131415] dark:[--color-foreground:#eeefee] dark:[--color-card:#1a1c1d] dark:[--color-card-foreground:#eeefee] dark:[--color-popover:#1a1c1d] dark:[--color-popover-foreground:#eeefee]",
   "dark:[--color-muted:#212425] dark:[--color-muted-foreground:#a3a8a9] dark:[--color-border:#303436] dark:[--color-input:#454a4c]",
   "dark:[--color-primary:#6fbccb] dark:[--background-color-primary:#17697a] dark:[--color-ring:#6fbccb]",
 );
@@ -102,7 +103,12 @@ export function SiteFrame({
             <MenuLinks locale={locale} className="text-base font-medium" />
           </Nav>
           <Div className="flex items-center gap-2">
-            <LanguageMenu locale={locale} />
+            <LocalePicker
+              locale={locale}
+              user={STORY_DEMO_VISITOR}
+              surfaceClassName={THEME}
+              showCurrency={false}
+            />
             <Link
               href={`/${locale}/user/settings`}
               className={cn(ACCOUNT_LINK, SHOW_WHEN_SIGNED_IN)}

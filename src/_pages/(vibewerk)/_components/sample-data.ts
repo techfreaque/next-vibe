@@ -32,6 +32,7 @@ import {
   VAN_CONTRACT_ID,
 } from "./samples/app-samples";
 import { sampleCalendar } from "./samples/calendar";
+import type { SamplesT } from "./samples/i18n";
 
 type ScheduleResponse = (typeof cronTasks.GET)["types"]["ResponseOutput"];
 
@@ -57,13 +58,13 @@ const PEOPLE_IDS = {
 /** The fields whose page shows a task list, each with its own people. */
 export type TaskField = Extract<Field, "townHall" | "security">;
 
-export const PEOPLE: Record<
-  TaskField,
-  Record<keyof typeof PEOPLE_IDS, string>
-> = {
-  townHall: { first: "Sabine Koller", second: "Markus Ertl" },
-  security: { first: "Nadine Wolf", second: "Emre Kaya" },
-};
+const PEOPLE = {
+  townHall: { first: "names.koller", second: "names.ertl" },
+  security: { first: "names.wolf", second: "names.kaya" },
+} as const satisfies Record<TaskField, Record<keyof typeof PEOPLE_IDS, string>>;
+
+/** Who the findings are given to. */
+export const SECURITY_ASSIGNEE = PEOPLE.security.second;
 
 /** What an office signs: no customers, and a copier where the trade has a van. */
 export function officeContracts(
@@ -145,9 +146,10 @@ export function inWords(locale: CountryLanguage, day: Date): string {
 
 /** The same bills, sent to the town hall: the one for the lamp waits for its approval. */
 export function townHallBills(
+  samplesT: SamplesT,
   list: BillListResponseOutput,
 ): BillListResponseOutput {
-  const companyName = "Gemeinde Musterdorf";
+  const companyName = samplesT("names.townHall");
   return {
     ...list,
     selectedCompanyName: companyName,
@@ -166,9 +168,10 @@ export function townHallBills(
 
 /** The same list of absences with the people of the town hall, all on holiday. */
 export function townHallAbsences(
+  samplesT: SamplesT,
   absences: TimeOffRequestListResponseOutput,
 ): TimeOffRequestListResponseOutput {
-  const names = Object.values(PEOPLE.townHall);
+  const names = Object.values(PEOPLE.townHall).map((name) => samplesT(name));
   const holiday = absences.requests[0]?.typeName;
   return {
     ...absences,
@@ -234,6 +237,7 @@ function jobList(tasks: Job[]): TaskListResponseOutput {
 /** The open jobs of a field. */
 export function openJobs(
   industriesT: IndustriesT,
+  samplesT: SamplesT,
   field: TaskField,
 ): TaskListResponseOutput {
   const text = (
@@ -246,7 +250,10 @@ export function openJobs(
   const { HIGH, NORMAL } = TaskPriority;
   const person = (
     which: keyof typeof PEOPLE_IDS,
-  ): readonly [string, string] => [PEOPLE_IDS[which], PEOPLE[field][which]];
+  ): readonly [string, string] => [
+    PEOPLE_IDS[which],
+    samplesT(PEOPLE[field][which]),
+  ];
   return jobList([
     job(
       SAMPLE_TASK_ID,

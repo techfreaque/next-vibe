@@ -39,8 +39,8 @@ import {
   morningSchedule,
   officeContracts,
   openJobs,
-  PEOPLE,
   scheduleRequest,
+  SECURITY_ASSIGNEE,
 } from "./sample-data";
 import { appSamples, PHONE_CONTRACT_ID } from "./samples/app-samples";
 import { sampleCalendar } from "./samples/calendar";
@@ -134,8 +134,6 @@ function SampleChat({
   );
 }
 
-const SAMPLE_RECIPIENT = "praxis@vogel.example";
-
 /** Days the customer gets to answer the reminder. */
 const REMINDER_TERM = 7;
 
@@ -147,7 +145,9 @@ function useReminder(locale: CountryLanguage): {
 } {
   const { t } = scopedTranslation.scopedT(locale);
   return useMemo(() => {
-    const samples = appSamples(samplesTranslation.scopedT(locale).t, locale);
+    const { t: samplesT } = samplesTranslation.scopedT(locale);
+    const samples = appSamples(samplesT, locale);
+    const recipientEmail = samplesT("mails.vogel");
     const late = samples.invoices.invoices.find(({ isOverdue }) => isOverdue);
     if (!late) {
       return { customer: "", letter: "", sent: undefined };
@@ -172,7 +172,7 @@ function useReminder(locale: CountryLanguage): {
         toolCallId: "toolu_sample_reminder",
         toolName: "invoice-deliver-email",
         args: {
-          recipientEmail: SAMPLE_RECIPIENT,
+          recipientEmail,
           recipientName: customer,
           customMessage: letter,
           isResend: false,
@@ -183,7 +183,7 @@ function useReminder(locale: CountryLanguage): {
             documentType: "invoice",
             documentId: late.id,
             documentNumber: invoice,
-            recipientEmail: SAMPLE_RECIPIENT,
+            recipientEmail,
             senderEmail: company.email ?? "",
             subject: invoice,
             attachmentFilename: `${invoice}.pdf`,
@@ -293,8 +293,9 @@ export function FindingSample({
 }): JSX.Element {
   const { t } = scopedTranslation.scopedT(locale);
   const { t: industriesT } = industriesTranslation.scopedT(locale);
-  const name = PEOPLE.security.second;
-  const open = openJobs(industriesT, "security").tasks.find(
+  const { t: samplesT } = samplesTranslation.scopedT(locale);
+  const name = samplesT(SECURITY_ASSIGNEE);
+  const open = openJobs(industriesT, samplesT, "security").tasks.find(
     ({ assigneeName }) => assigneeName === name,
   );
   return (

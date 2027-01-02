@@ -39,28 +39,24 @@ export default function AppScreenContent({
   rows?: number;
 }): JSX.Element {
   const samples = useMemo(() => {
-    const all = appSamples(
-      samplesTranslation.scopedT(locale).t,
-      locale,
-      undefined,
-      rows,
-    );
+    const { t: samplesT } = samplesTranslation.scopedT(locale);
+    const all = appSamples(samplesT, locale, undefined, rows);
     const { t: industriesT } = industriesTranslation.scopedT(locale);
     switch (field) {
       case "townHall":
         return {
           ...all,
-          projects: openJobs(industriesT, field),
-          bills: townHallBills(all.bills),
-          timeOff: all.timeOff && townHallAbsences(all.timeOff),
+          projects: openJobs(industriesT, samplesT, field),
+          bills: townHallBills(samplesT, all.bills),
+          timeOff: all.timeOff && townHallAbsences(samplesT, all.timeOff),
         };
       case "security":
-        return { ...all, projects: openJobs(industriesT, field) };
+        return { ...all, projects: openJobs(industriesT, samplesT, field) };
       case "office": {
         // The messages name contracts a short list leaves out.
         const contracts = officeContracts(
           industriesT,
-          appSamples(samplesTranslation.scopedT(locale).t, locale).contracts,
+          appSamples(samplesT, locale).contracts,
         );
         return {
           ...all,

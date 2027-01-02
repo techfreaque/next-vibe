@@ -52,6 +52,8 @@ export interface PanelProps {
   hostId?: string;
   /** Snapshot taken right before the switch that remounted this host. */
   restore?: PickerSnapshot | null;
+  /** False where the country does not change the currency of the prices. */
+  showCurrency?: boolean;
 }
 
 /** Rapid clicks within this window collapse into one switch (the last pick). */
@@ -68,6 +70,7 @@ export function LocalePickerPanel({
   user,
   hostId,
   restore,
+  showCurrency = true,
 }: PanelProps): JSX.Element {
   const { t } = scopedTranslation.scopedT(locale);
   const logger = useLogger();
@@ -205,7 +208,11 @@ export function LocalePickerPanel({
         variant="ghost"
         size="unset"
         aria-current={isCurrent ? "true" : undefined}
-        aria-label={`${region.name}, ${t("pricesIn", { currency: region.currency })}`}
+        aria-label={
+          showCurrency
+            ? `${region.name}, ${t("pricesIn", { currency: region.currency })}`
+            : region.name
+        }
         onClick={() => {
           pick(
             pendingLanguage,
@@ -222,7 +229,7 @@ export function LocalePickerPanel({
         <Span className="text-base leading-none">{region.flag}</Span>
         <Span className="min-w-0 flex-1 truncate">{region.name}</Span>
         {isCurrent && <Check className="h-4 w-4 shrink-0 text-primary" />}
-        <CurrencyTag region={region} />
+        {showCurrency && <CurrencyTag region={region} />}
       </Button>
     );
   };

@@ -13,7 +13,6 @@ export const translations = {
     contact: "Get a quote",
     home: "Go to the start page",
     toContent: "Skip to content",
-    language: "Choose language",
     account: "Account",
   },
   hero: {
@@ -36,7 +35,7 @@ export const translations = {
     decline: "No, don't send it",
     moments: {
       remind: {
-        title: "Dr Vogel's practice hasn't paid.",
+        title: "Dr Marsh's practice hasn't paid.",
         text: "The AI writes the reminder. You read it over and approve it.",
       },
       stock: {
@@ -44,7 +43,7 @@ export const translations = {
         text: "See what is left, what is reserved and what is already on order.",
       },
       tasks: {
-        title: "Who is going to Monika Berger?",
+        title: "Who is going to Nora Bennett?",
         text: "Every task has a name and a date.",
       },
     },
@@ -145,12 +144,12 @@ export const translations = {
       missing: "still missing: {{what}}",
       entries: {
         first: {
-          site: "Pension Huber",
+          site: "Harbour Guest House",
           material: "3 radiators",
           open: "one thermostat",
         },
         second: {
-          site: "Autohaus Lindner",
+          site: "Lindley Motors",
           material: "8 LED lights",
           open: "sign-off",
         },
@@ -161,7 +160,7 @@ export const translations = {
       material: "Material fitted",
       open: "Still missing",
       sample: {
-        site: "Berger family",
+        site: "Bennett family",
         material: "12 m cable",
         open: "the cover",
       },
@@ -243,32 +242,135 @@ export const translations = {
   },
   duties: {
     title: "E-invoices, tax\nand moving in.",
+    /** Under the title: which country the answers are for. */
+    country: {
+      own: "This is how it stands for: {{country}}.",
+      general:
+        "{{country}}: we have no tax rules made for it yet. This works today.",
+      other:
+        "{{country}}: we have no tax rules made for it yet. Below is how it stands for: {{shown}}.",
+      open: "Choose your country at the top, and you see what works there.",
+      list: "Made for so far: {{countries}}.",
+    },
     items: {
       eInvoice: {
-        title: "E-invoicing",
-        state: "Yes",
-        text: "Your invoices go out as a ZUGFeRD PDF or as an XRechnung file. You read in your suppliers' invoices in both formats, also from an e-mail attachment. Sending through Peppol is not there yet.",
+        DE: {
+          title: "E-invoicing",
+          state: "Yes",
+          text: "Your invoices go out as a ZUGFeRD PDF or as an XRechnung file. You read in your suppliers' invoices in both formats, also from an e-mail attachment. Sending through Peppol is not there yet.",
+        },
+        AT: {
+          title: "E-invoicing",
+          state: "Yes",
+          text: "Your invoices go out as a PDF that carries the invoice data inside (ZUGFeRD), or as a Peppol file. You read in your suppliers' e-invoices too, also from an e-mail attachment. You pass the files on yourself: sending through Peppol is not there yet.",
+        },
+        SK: {
+          title: "eFaktúra",
+          state: "In part",
+          text: "VAT payers in Slovakia have to send each other e-invoices from {{from}}. {{name}} writes the file for it and reads in the ones you receive. It does not deliver them: for that you still need a certified delivery service.",
+        },
+        XX: {
+          title: "E-invoicing",
+          state: "In part",
+          text: "Your invoices go out as a PDF that carries the invoice data inside (Factur-X), or as a Peppol file. {{name}} reports nothing to a government platform such as KSeF in Poland or SdI in Italy. If your country demands that, tell us in your enquiry.",
+        },
       },
-      datev: {
-        title: "DATEV",
-        state: "Yes",
-        text: "The SKR03 and SKR04 charts of accounts are in. Your accountant gets entries, customers, suppliers and documents as files in DATEV format. You import their closing entries afterwards. Check the first handover with your accountant.",
+      books: {
+        DE_HGB: {
+          title: "DATEV",
+          state: "Yes",
+          text: "The SKR03 and SKR04 charts of accounts are in. Your accountant gets entries, customers, suppliers and documents as files in DATEV format. You import their closing entries afterwards. Check the first handover with your accountant.",
+        },
+        AT_UGB: {
+          title: "Bookkeeping",
+          state: "In part",
+          text: "An Austrian chart of accounts is in, and balance sheet and profit and loss follow the layout of the UGB. Your accountant gets the ledger as a CSV file. There is no export in BMD format. Go through the first annual accounts together.",
+        },
+        SK_MUJ: {
+          title: "Bookkeeping",
+          state: "Yes",
+          text: "The Slovak chart of accounts is in, with the closing of the year and the statements for small businesses. Received invoices come in from a POHODA export. Go through the first annual accounts with your accountant.",
+        },
+        IFRS: {
+          title: "Bookkeeping",
+          state: "In part",
+          text: "You start with a general chart of accounts and change it to suit your country. Balance sheet and profit and loss come from it, your accountant gets them as CSV files. An official chart for your country is not in yet.",
+        },
       },
-      elster: {
-        title: "ELSTER",
-        state: "Yes",
-        text: "{{name}} works out the German VAT return with its box numbers. You get a file to upload in Mein ELSTER, and you send it from there yourself. For the yearly return you get the figures to enter.",
+      vat: {
+        DE_USTVA: {
+          title: "ELSTER",
+          state: "Yes",
+          text: "{{name}} works out the German VAT return with its box numbers. You get a file to upload in Mein ELSTER, and you send it from there yourself. For the yearly return you get the figures to enter.",
+        },
+        AT_UVA: {
+          title: "VAT return (UVA)",
+          state: "In part",
+          text: "{{name}} works out the figures for form U30 with their box numbers. You type them into FinanzOnline yourself: there is no file to upload yet.",
+        },
+        SK_DPH: {
+          title: "VAT return (DPH)",
+          state: "Yes",
+          text: "{{name}} works out the lines of the VAT return, and you copy them into the form. The control statement is a file checked against the official schema. You upload it to the tax office yourself.",
+        },
+        GENERIC: {
+          title: "VAT return",
+          state: "In part",
+          text: "You enter the tax rates of your country. {{name}} adds up what you charged and what you paid, for each rate and any period. You carry the figures into the form of your tax office yourself. Sales tax by state and city, as in the USA, is not worked out.",
+        },
       },
-      gobd: {
-        title: "GoBD",
-        state: "In part",
-        text: "Invoice numbers run in sequence. Nobody can change an issued invoice, only cancel it. For a tax audit you hand over a whole year as files, with a draft of the procedure documentation. We have no audit certificate.",
+      audit: {
+        GDPDU: {
+          title: "GoBD",
+          state: "In part",
+          text: "Invoice numbers run in sequence. Nobody can change an issued invoice, only cancel it. For a tax audit you hand over a whole year as files, with a draft of the procedure documentation. We have no audit certificate.",
+        },
+        NONE: {
+          title: "Tax audit",
+          state: "In part",
+          text: "Invoice numbers run in sequence. Nobody can change an issued invoice, only cancel it. For an audit you hand over the ledger as a CSV file and the documents as PDFs. An export in the format of your tax office is not there yet, and we have no audit certificate.",
+        },
+      },
+      people: {
+        RATES: {
+          title: "Wages and travel",
+          state: "In part",
+          text: "Your payroll office works out the wages, you import the result. For business trips {{name}} knows the daily allowance and the rate per kilometre of your country. Have your accountant check the rates once.",
+        },
+        NO_RATES: {
+          title: "Wages and travel",
+          state: "In part",
+          text: "Your payroll office works out the wages, you import the result. For business trips you enter the actual costs: the daily allowances of your country are not in yet.",
+        },
       },
       move: {
-        title: "Moving your data",
-        state: "Yes",
-        text: "Customers, suppliers and products come in from lexoffice, sevdesk or an Excel list. You see every row before anything is saved, and you can take the import back. Account balances and bank statements come in as files too.",
+        DE: {
+          title: "Moving your data",
+          state: "Yes",
+          text: "Customers, suppliers and products come in from lexoffice, sevdesk or an Excel list. You see every row before anything is saved, and you can take the import back. Account balances and bank statements come in as files too.",
+        },
+        AT: {
+          title: "Moving your data",
+          state: "Yes",
+          text: "Customers, suppliers and products come in from sevdesk or an Excel list. You see every row before anything is saved, and you can take the import back. Account balances and bank statements come in as files too.",
+        },
+        SK: {
+          title: "Moving your data",
+          state: "Yes",
+          text: "Customers, suppliers and products come in from an Excel list, received invoices from POHODA. You see every row before anything is saved. Account balances and bank statements come in as files too.",
+        },
+        XX: {
+          title: "Moving your data",
+          state: "Yes",
+          text: "Customers, suppliers and products come in from an Excel or CSV list, whatever program it is from. You see every row before anything is saved, and you can take the import back. Account balances and bank statements come in as files too.",
+        },
       },
+    },
+    /** Goes on behind the text about wages and travel. */
+    holidays: {
+      KNOWN:
+        "The public holidays of your country are in, so nobody uses up leave on them.",
+      NONE: "The public holidays of your country are not in yet, you enter them yourself.",
     },
   },
   wish: {

@@ -33,7 +33,7 @@ export const FIELD_FACTS: Record<Field, FieldFacts> = {
       "hr",
       "contacts",
     ],
-    duties: ["eInvoice", "datev", "move"],
+    duties: ["eInvoice", "books", "move"],
   },
   townHall: {
     slug: "town-hall",
@@ -63,7 +63,7 @@ export const FIELD_FACTS: Record<Field, FieldFacts> = {
       "bank",
       "accounting",
     ],
-    duties: ["datev", "eInvoice", "move"],
+    duties: ["books", "eInvoice", "move"],
   },
   security: {
     slug: "security",

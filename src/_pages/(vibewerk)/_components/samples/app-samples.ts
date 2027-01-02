@@ -26,45 +26,61 @@ import {
 } from "@/projects/enum";
 import { PurchaseOrderStatus } from "@/purchasing/enum";
 import { SalesInvoiceStatus, SalesOrderStatus } from "@/sales/enum";
-import { buildElsterXml } from "@/tax/vat-return/de-elster";
-import { VatXmlValidation } from "@/tax/vat-return/enum";
 
 import { daysAfter, type SampleCalendar, sampleCalendar } from "./calendar";
 import type { SamplesT } from "./i18n";
+import { type SamplePlace, samplePlace } from "./place";
+import { sampleVatReturn } from "./vat-return";
 
-/**
- * One invented electrician's business, the same on every screen of the site:
- * what it orders is in stock, what it sells is on an invoice.
- */
-const company = { companyId: id(1), companyName: "Elektro Weidner" };
-const selected = {
-  selectedCompanyId: company.companyId,
-  selectedCompanyName: company.companyName,
-};
-const currency = "EUR";
 /** Days a customer has to pay. */
 const PAYMENT_TERM = 14;
 const paging = { currentPage: 1, pageSizeApplied: 20, pageCount: 1 };
-
-const HUBER = "Pension Huber";
-const LINDNER = "Autohaus Lindner";
-const SOMMER = "Bäckerei Sommer";
-const VOGEL = "Praxis Dr. Vogel";
-const BERGER = "Monika Berger";
-const KABEL = "Kabel Nord";
-const LICHT = "Licht & Leitung";
-const KRAEMER = "Werkzeug Krämer";
 
 /** The article number of the cable the stories are about. */
 const CABLE = "NYM-J 3x1,5";
 
 const PEOPLE = {
-  lang: [id(81), "Petra Lang"],
-  weber: [id(82), "Jonas Weber"],
-  aydin: [id(83), "Mehmet Aydin"],
-  vogt: [id(84), "Lena Vogt"],
-  hofer: [id(85), "Tim Hofer"],
+  lang: id(81),
+  weber: id(82),
+  aydin: id(83),
+  vogt: id(84),
+  hofer: id(85),
 } as const;
+
+/**
+ * One invented electrician's business, the same on every screen of the site:
+ * what it orders is in stock, what it sells is on an invoice. Its names follow
+ * the language, its money and its tax the country of the visitor.
+ */
+interface Business {
+  t: SamplesT;
+  calendar: SampleCalendar;
+  place: SamplePlace;
+  currency: SamplePlace["currency"];
+  company: { companyId: string; companyName: string };
+  selected: { selectedCompanyId: string; selectedCompanyName: string };
+}
+
+function business(
+  t: SamplesT,
+  locale: CountryLanguage,
+  today?: Date,
+): Business {
+  const place = samplePlace(locale);
+  const companyId = id(1);
+  const companyName = t("names.company");
+  return {
+    t,
+    calendar: sampleCalendar(today),
+    place,
+    currency: place.currency,
+    company: { companyId, companyName },
+    selected: {
+      selectedCompanyId: companyId,
+      selectedCompanyName: companyName,
+    },
+  };
+}
 
 function id(n: number): string {
   return `00000000-0000-4000-8000-${String(n).padStart(12, "0")}`;
@@ -87,18 +103,18 @@ function countBy(values: readonly string[]): Record<string, number> {
 }
 
 function invoices(
-  calendar: SampleCalendar,
+  { t, calendar, company, selected, currency }: Business,
   count?: number,
 ): AppSamples["invoices"] {
   const { OPEN, PAID } = InvoiceStatus;
   const rows = (
     [
-      [1048, LINDNER, 4860, 0, OPEN, -2],
-      [1047, HUBER, 2380, 1000, OPEN, -6],
-      [1046, VOGEL, 615, 0, OPEN, -24],
-      [1045, SOMMER, 1290, 1290, PAID, -27],
-      [1044, BERGER, 1740, 1740, PAID, -31],
-      [1043, LINDNER, 380, 380, PAID, -38],
+      [1048, t("names.lindner"), 4860, 0, OPEN, -2],
+      [1047, t("names.huber"), 2380, 1000, OPEN, -6],
+      [1046, t("names.vogel"), 615, 0, OPEN, -24],
+      [1045, t("names.sommer"), 1290, 1290, PAID, -27],
+      [1044, t("names.berger"), 1740, 1740, PAID, -31],
+      [1043, t("names.lindner"), 380, 380, PAID, -38],
     ] as const
   ).slice(0, count);
   return {
@@ -137,15 +153,18 @@ function invoices(
   };
 }
 
-function bills(calendar: SampleCalendar, count?: number): AppSamples["bills"] {
+function bills(
+  { t, calendar, company, selected, currency }: Business,
+  count?: number,
+): AppSamples["bills"] {
   const { APPROVED, PAID } = BillStatus;
   const rows = (
     [
-      ["KN-5521", KABEL, 1184, 1184, APPROVED, -4, 7],
-      [LAMP_BILL_NUMBER, LICHT, 742, 742, APPROVED, -6, 14],
-      ["WK-2290", KRAEMER, 219, 219, APPROVED, -7, 21],
-      ["KN-5480", KABEL, 960, 0, PAID, -26, 14],
-      ["LL-0297", LICHT, 388, 0, PAID, -33, 14],
+      ["KN-5521", t("names.kabel"), 1184, 1184, APPROVED, -4, 7],
+      [LAMP_BILL_NUMBER, t("names.licht"), 742, 742, APPROVED, -6, 14],
+      ["WK-2290", t("names.kraemer"), 219, 219, APPROVED, -7, 21],
+      ["KN-5480", t("names.kabel"), 960, 0, PAID, -26, 14],
+      ["LL-0297", t("names.licht"), 388, 0, PAID, -33, 14],
     ] as const
   ).slice(0, count);
   return {
@@ -179,20 +198,19 @@ function bills(calendar: SampleCalendar, count?: number): AppSamples["bills"] {
 }
 
 function bank(
-  t: SamplesT,
-  { day }: SampleCalendar,
+  { t, calendar: { day }, company, selected, currency }: Business,
   count?: number,
 ): AppSamples["bank"] {
   const accountName = t("account");
   const accountId = id(31);
   const rows = (
     [
-      [-1, 1000, HUBER, "RE-1047", true],
+      [-1, 1000, t("names.huber"), "RE-1047", true],
       [-3, -96.4, t("fuel"), t("fuelNote"), false],
-      [-12, -960, KABEL, "KN-5480", true],
-      [-13, 1290, SOMMER, "RE-1045", true],
-      [-15, 1740, BERGER, "RE-1044", true],
-      [-19, -388, LICHT, "LL-0297", true],
+      [-12, -960, t("names.kabel"), "KN-5480", true],
+      [-13, 1290, t("names.sommer"), "RE-1045", true],
+      [-15, 1740, t("names.berger"), "RE-1044", true],
+      [-19, -388, t("names.licht"), "LL-0297", true],
     ] as const
   ).slice(0, count);
   return {
@@ -234,7 +252,6 @@ function bank(
 
 const REVENUE = [18_400, 6250, 1980] as const;
 /** Material first: it alone comes off the gross profit. */
-const COST_ACCOUNTS = ["3400", "4100", "4530", "4930"] as const;
 const COSTS = [7120, 9300, 640, 410] as const;
 
 /** The month before this one, as a span of days. */
@@ -242,18 +259,24 @@ function lastMonth({ monthEnd }: SampleCalendar): { from: string; to: string } {
   return { from: daysAfter(monthEnd(-2), 1), to: monthEnd(-1) };
 }
 
-function reports(t: SamplesT, calendar: SampleCalendar): AppSamples["reports"] {
+function reports({
+  t,
+  calendar,
+  company,
+  place,
+  currency,
+}: Business): AppSamples["reports"] {
   const { from, to } = lastMonth(calendar);
   const revenue = (["jobs", "service", "parts"] as const).map((key, index) => ({
     accountId: id(4100 + index),
-    code: String(8400 + index),
+    code: place.accounts.revenue[index] ?? "",
     name: t(`revenue.${key}`),
     amount: REVENUE[index] ?? 0,
   }));
   const expenses = (["material", "wages", "vans", "office"] as const).map(
     (key, index) => ({
       accountId: id(4200 + index),
-      code: COST_ACCOUNTS[index] ?? "",
+      code: place.accounts.costs[index] ?? "",
       name: t(`costs.${key}`),
       amount: COSTS[index] ?? 0,
     }),
@@ -278,7 +301,7 @@ function reports(t: SamplesT, calendar: SampleCalendar): AppSamples["reports"] {
 }
 
 /** What goes to the tax adviser each month, with two earlier months below. */
-function taxAdviser(calendar: SampleCalendar): AppSamples["taxAdviser"] {
+function taxAdviser({ calendar, company }: Business): AppSamples["taxAdviser"] {
   const { from, to } = lastMonth(calendar);
   const handovers = (
     [
@@ -309,7 +332,12 @@ function taxAdviser(calendar: SampleCalendar): AppSamples["taxAdviser"] {
   };
 }
 
-function crm(t: SamplesT, { day }: SampleCalendar): AppSamples["crm"] {
+function crm({
+  t,
+  calendar: { day },
+  company,
+  currency,
+}: Business): AppSamples["crm"] {
   const stages = (
     [
       ["new", 20],
@@ -324,10 +352,10 @@ function crm(t: SamplesT, { day }: SampleCalendar): AppSamples["crm"] {
     isFolded: false,
   }));
   const rows = [
-    ["first", "Hofladen Maier", 0, 3200, 32, 2],
-    ["second", VOGEL, 1, 7400, 25, 1],
-    ["third", LINDNER, 2, 12_600, 18, 3],
-    ["fourth", HUBER, 2, 4100, 15, 4],
+    ["first", t("names.maier"), 0, 3200, 32, 2],
+    ["second", t("names.vogel"), 1, 7400, 25, 1],
+    ["third", t("names.lindner"), 2, 12_600, 18, 3],
+    ["fourth", t("names.huber"), 2, 4100, 15, 4],
   ] as const;
   const opportunities = rows.flatMap(
     ([key, customer, stageIndex, expectedRevenue, close, next], index) => {
@@ -347,8 +375,8 @@ function crm(t: SamplesT, { day }: SampleCalendar): AppSamples["crm"] {
               currency,
               probability: stage.probability,
               expectedCloseDate: day(close),
-              ownerUserId: PEOPLE.lang[0],
-              ownerName: PEOPLE.lang[1],
+              ownerUserId: PEOPLE.lang,
+              ownerName: t("names.lang"),
               nextActivityDate: day(next),
               nextActivityOverdue: false,
               estimateId: null,
@@ -392,20 +420,19 @@ function crm(t: SamplesT, { day }: SampleCalendar): AppSamples["crm"] {
 }
 
 function projects(
-  t: SamplesT,
-  { day }: SampleCalendar,
+  { t, calendar: { day }, company }: Business,
   count?: number,
 ): AppSamples["projects"] {
   const { IN_PROGRESS, TODO } = ProjectTaskStatus;
   const { HIGH, NORMAL } = TaskPriority;
   const rows = (
     [
-      ["wallbox", BERGER, "weber", 2, 2, 6, IN_PROGRESS, HIGH],
-      ["hall", LINDNER, "aydin", 4, 14, 32, IN_PROGRESS, HIGH],
-      ["cabinet", HUBER, "vogt", 4, 0, 8, TODO, NORMAL],
-      ["order", LINDNER, "lang", 5, 0, 1, TODO, NORMAL],
-      ["check", SOMMER, "weber", 8, 0, 4, TODO, NORMAL],
-      ["lights", VOGEL, "vogt", 11, 0, 12, TODO, NORMAL],
+      ["wallbox", t("names.berger"), "weber", 2, 2, 6, IN_PROGRESS, HIGH],
+      ["hall", t("names.lindner"), "aydin", 4, 14, 32, IN_PROGRESS, HIGH],
+      ["cabinet", t("names.huber"), "vogt", 4, 0, 8, TODO, NORMAL],
+      ["order", t("names.lindner"), "lang", 5, 0, 1, TODO, NORMAL],
+      ["check", t("names.sommer"), "weber", 8, 0, 4, TODO, NORMAL],
+      ["lights", t("names.vogel"), "vogt", 11, 0, 12, TODO, NORMAL],
     ] as const
   ).slice(0, count);
   return {
@@ -430,8 +457,8 @@ function projects(
         completedAt: null,
         status,
         priority,
-        assigneeEmployeeId: PEOPLE[person][0],
-        assigneeName: PEOPLE[person][1],
+        assigneeEmployeeId: PEOPLE[person],
+        assigneeName: t(`names.${person}`),
         lastActivityAt: `${day(-1)}T15:10:00.000Z`,
         deadline: day(due),
         dueDate: day(due),
@@ -443,8 +470,7 @@ function projects(
 }
 
 function employees(
-  t: SamplesT,
-  { yearsAgo }: SampleCalendar,
+  { t, calendar: { yearsAgo }, company }: Business,
   count?: number,
 ): AppSamples["employees"] {
   const { FULL_TIME, PART_TIME } = EmploymentType;
@@ -466,12 +492,12 @@ function employees(
     canWrite: false,
     employees: rows.map(
       ([person, job, department, employmentType, years, since], index) => ({
-        id: PEOPLE[person][0],
-        name: PEOPLE[person][1],
+        id: PEOPLE[person],
+        name: t(`names.${person}`),
         managerId:
-          department === "site" && person !== "aydin" ? PEOPLE.aydin[0] : null,
+          department === "site" && person !== "aydin" ? PEOPLE.aydin : null,
         managerName:
-          department === "site" && person !== "aydin" ? PEOPLE.aydin[1] : null,
+          department === "site" && person !== "aydin" ? t("names.aydin") : null,
         workPhone: null,
         isActive: true,
         employeeNumber: `M-${String(index + 1).padStart(3, "0")}`,
@@ -488,7 +514,7 @@ function employees(
 }
 
 function payroll(
-  { day, monthEnd }: SampleCalendar,
+  { calendar: { day, monthEnd }, selected, currency }: Business,
   count?: number,
 ): AppSamples["payroll"] {
   const rows = (
@@ -531,14 +557,17 @@ function payroll(
 }
 
 /** What customers have on the table, and what they already said yes to. */
-function quotes({ day }: SampleCalendar, count?: number): AppSamples["quotes"] {
+function quotes(
+  { t, calendar: { day }, company, selected, currency }: Business,
+  count?: number,
+): AppSamples["quotes"] {
   const { SENT, ACCEPTED } = EstimateStatus;
   const rows = (
     [
-      [331, VOGEL, 7400, SENT, -4, 10, 6],
-      [330, HUBER, 4100, SENT, -9, 5, 4],
-      [329, LINDNER, 12_600, ACCEPTED, -12, 18, 9],
-      [328, BERGER, 1890, ACCEPTED, -15, 15, 3],
+      [331, t("names.vogel"), 7400, SENT, -4, 10, 6],
+      [330, t("names.huber"), 4100, SENT, -9, 5, 4],
+      [329, t("names.lindner"), 12_600, ACCEPTED, -12, 18, 9],
+      [328, t("names.berger"), 1890, ACCEPTED, -15, 15, 3],
     ] as const
   ).slice(0, count);
   return {
@@ -566,18 +595,18 @@ function quotes({ day }: SampleCalendar, count?: number): AppSamples["quotes"] {
 }
 
 function salesOrders(
-  { day }: SampleCalendar,
+  { t, calendar: { day }, company, currency }: Business,
   count?: number,
 ): AppSamples["salesOrders"] {
   const { CONFIRMED, DELIVERED } = SalesOrderStatus;
   const { TO_INVOICE, INVOICED } = SalesInvoiceStatus;
   const rows = (
     [
-      [218, LINDNER, 12_600, CONFIRMED, TO_INVOICE, -3, 18],
-      [217, BERGER, 1890, CONFIRMED, TO_INVOICE, -6, 2],
-      [216, LINDNER, 4860, DELIVERED, INVOICED, -28, -3],
-      [215, HUBER, 2380, DELIVERED, INVOICED, -32, -7],
-      [214, SOMMER, 1290, DELIVERED, INVOICED, -40, -28],
+      [218, t("names.lindner"), 12_600, CONFIRMED, TO_INVOICE, -3, 18],
+      [217, t("names.berger"), 1890, CONFIRMED, TO_INVOICE, -6, 2],
+      [216, t("names.lindner"), 4860, DELIVERED, INVOICED, -28, -3],
+      [215, t("names.huber"), 2380, DELIVERED, INVOICED, -32, -7],
+      [214, t("names.sommer"), 1290, DELIVERED, INVOICED, -40, -28],
     ] as const
   ).slice(0, count);
   return {
@@ -605,17 +634,35 @@ function salesOrders(
 }
 
 function contacts(
-  { day }: SampleCalendar,
+  { t, calendar: { day }, company, place }: Business,
   count?: number,
 ): AppSamples["contacts"] {
   const rows = (
     [
-      [LINDNER, "K-1012", "werkstatt@lindner.example", "Landshut", true],
-      [SOMMER, "K-1009", "hallo@sommer.example", "Freising", true],
-      [KABEL, "L-2001", "bestellung@kabelnord.example", "Hamburg", false],
-      [LICHT, "L-2004", "service@lichtleitung.example", "Nürnberg", false],
-      [BERGER, "K-1015", "m.berger@mail.example", "Erding", true],
-      [HUBER, "K-1003", "buero@huber.example", "Moosburg", true],
+      [
+        t("names.lindner"),
+        "K-1012",
+        t("mails.lindner"),
+        t("cities.lindner"),
+        true,
+      ],
+      [
+        t("names.sommer"),
+        "K-1009",
+        t("mails.sommer"),
+        t("cities.sommer"),
+        true,
+      ],
+      [t("names.kabel"), "L-2001", t("mails.kabel"), t("cities.kabel"), false],
+      [t("names.licht"), "L-2004", t("mails.licht"), t("cities.licht"), false],
+      [
+        t("names.berger"),
+        "K-1015",
+        t("mails.berger"),
+        t("cities.berger"),
+        true,
+      ],
+      [t("names.huber"), "K-1003", t("mails.huber"), t("cities.huber"), true],
     ] as const
   ).slice(0, count);
   return {
@@ -637,7 +684,8 @@ function contacts(
       subscription: null,
       parentId: null,
       parentName: null,
-      kind: name === BERGER ? PartnerKind.PERSON : PartnerKind.COMPANY,
+      kind:
+        name === t("names.berger") ? PartnerKind.PERSON : PartnerKind.COMPANY,
       addressType: PartnerAddressType.CONTACT,
       phone: null,
       vatNumber: null,
@@ -651,7 +699,7 @@ function contacts(
       code,
       email,
       city,
-      country: "DE",
+      country: place.country,
       isCustomer,
       isVendor: !isCustomer,
       customerPaymentTermsDays: isCustomer ? PAYMENT_TERM : null,
@@ -661,16 +709,16 @@ function contacts(
 }
 
 function purchasing(
-  { day }: SampleCalendar,
+  { t, calendar: { day }, company, currency }: Business,
   count?: number,
 ): AppSamples["purchasing"] {
   const { SENT, BILLED } = PurchaseOrderStatus;
   const rows = (
     [
-      [64, KABEL, 1420, SENT, -1, 3],
-      [63, LICHT, 2860, SENT, -4, 7],
-      [62, KRAEMER, 219, BILLED, -10, -7],
-      [61, KABEL, 1184, BILLED, -14, -4],
+      [64, t("names.kabel"), 1420, SENT, -1, 3],
+      [63, t("names.licht"), 2860, SENT, -4, 7],
+      [62, t("names.kraemer"), 219, BILLED, -10, -7],
+      [61, t("names.kabel"), 1184, BILLED, -14, -4],
     ] as const
   ).slice(0, count);
   return {
@@ -703,25 +751,37 @@ const NOTICE_IN_MONTHS = 1;
 const CHECK_ENDS_IN_MONTHS = 5;
 
 function contracts(
-  t: SamplesT,
-  { monthEnd, yearsAgo, daysUntil }: SampleCalendar,
+  {
+    t,
+    calendar: { monthEnd, yearsAgo, daysUntil },
+    company,
+    currency,
+  }: Business,
   count?: number,
 ): AppSamples["contracts"] {
   const { CUSTOMER, VENDOR } = ContractKind;
   const rows = (
     [
-      [CARE_CONTRACT_ID, "care", CUSTOMER, LINDNER, 240, 11, 8],
+      [CARE_CONTRACT_ID, "care", CUSTOMER, t("names.lindner"), 240, 11, 8],
       [
         CHECK_CONTRACT_ID,
         "check",
         CUSTOMER,
-        SOMMER,
+        t("names.sommer"),
         85,
         CHECK_ENDS_IN_MONTHS,
         2,
       ],
       [VAN_CONTRACT_ID, "van", VENDOR, t("leasing"), 389, 7, NOTICE_IN_MONTHS],
-      [PHONE_CONTRACT_ID, "phone", VENDOR, "Netz Süd", 64, 4, NOTICE_IN_MONTHS],
+      [
+        PHONE_CONTRACT_ID,
+        "phone",
+        VENDOR,
+        t("names.netz"),
+        64,
+        4,
+        NOTICE_IN_MONTHS,
+      ],
     ] as const
   ).slice(0, count);
   return {
@@ -760,8 +820,7 @@ function contracts(
 }
 
 function expenseReports(
-  t: SamplesT,
-  { day }: SampleCalendar,
+  { t, calendar: { day }, company, currency }: Business,
   count?: number,
 ): AppSamples["expenses"] {
   const { SUBMITTED, PAID } = ExpenseReportStatus;
@@ -792,8 +851,8 @@ function expenseReports(
       canReimburse: false,
       id: id(1300 + index),
       reportNumber: `A-${String(44 - index)}`,
-      employeeId: PEOPLE[person][0],
-      employeeName: PEOPLE[person][1],
+      employeeId: PEOPLE[person],
+      employeeName: t(`names.${person}`),
       title: t(`expenses.${key}`),
       firstExpenseDate: day(date),
       total,
@@ -803,81 +862,19 @@ function expenseReports(
   };
 }
 
-function cents(value: number): number {
-  return Math.round(value * 100) / 100;
-}
-
 /** VAT on the revenue and the material of the profit and loss sample. */
-/** The number the tax offices publish for trials. */
-const SAMPLE_TAX_NUMBER = "9198011310010";
-
-function tax(calendar: SampleCalendar): AppSamples["tax"] {
-  const { from, to } = lastMonth(calendar);
-  const rate = 19;
-  const sales = Number(sum(REVENUE));
-  const purchases = COSTS[0] + COSTS[2] + COSTS[3];
-  const outputVat = cents((sales * rate) / 100);
-  const inputVat = cents((purchases * rate) / 100);
-  const netDue = cents(outputVat - inputVat);
-  return {
-    returnCompanyId: company.companyId,
-    returnCompanyName: company.companyName,
-    country: "DE",
-    currency,
-    filingFormat: "DE_USTVA",
-    smallBusinessExempt: false,
-    returnPeriod: to.slice(0, 7),
-    periodFrom: from,
-    periodTo: to,
-    lines: [
-      {
-        line: "Kz 81",
-        key: "deKz81",
-        rate,
-        base: sales,
-        amount: outputVat,
-      },
-      { line: "Kz 66", key: "deKz66", amount: inputVat },
-      { line: "Kz 83", key: "deKz83", amount: netDue, isTotal: true },
-    ],
-    sections: [],
-    warnings: [],
-    headline: { outputVat, inputVat, netDue },
-    reconciliation: {
-      profileAvailable: true,
-      checked: 11,
-      affected: 0,
-      findings: [],
-      totals: [],
-    },
-    kvXml: buildElsterXml({
-      sender: {
-        name: company.companyName,
-        street: null,
-        postalCode: null,
-        city: null,
-        phone: null,
-        email: null,
-      },
-      taxNumber: SAMPLE_TAX_NUMBER,
-      year: Number(to.slice(0, 4)),
-      period: to.slice(5, 7),
-      fields: {
-        81: { value: sales, cents: false },
-        66: { value: inputVat, cents: true },
-        83: { value: netDue, cents: true },
-      },
-    }),
-    kvFileName: `UStVA-${to.slice(0, 7)}.xml`,
-    xmlValidation: VatXmlValidation.PORTAL_UPLOAD,
-    exportCsv: "",
-    exportCsvFileName: "",
-  };
+function tax(
+  { calendar, company, place }: Business,
+  locale: CountryLanguage,
+): AppSamples["tax"] {
+  return sampleVatReturn(locale, place, company, lastMonth(calendar), {
+    sales: Number(sum(REVENUE)),
+    purchases: COSTS[0] + COSTS[2] + COSTS[3],
+  });
 }
 
 function products(
-  t: SamplesT,
-  { day }: SampleCalendar,
+  { t, calendar: { day }, currency }: Business,
   count?: number,
 ): AppSamples["products"] {
   const { PHYSICAL, SERVICE } = ProductType;
@@ -921,8 +918,7 @@ function stockName(
 }
 
 function inventory(
-  t: SamplesT,
-  { day }: SampleCalendar,
+  { t, calendar: { day }, company, currency }: Business,
   count?: number,
 ): AppSamples["inventory"] {
   const rows = [
@@ -974,8 +970,7 @@ function inventory(
 }
 
 function documents(
-  t: SamplesT,
-  { day }: SampleCalendar,
+  { t, calendar: { day }, company }: Business,
   count?: number,
 ): AppSamples["documents"] {
   const { SALES_ORDER, BILL } = AttachmentRecordType;
@@ -1014,7 +1009,7 @@ function documents(
         recordId: id(1620 + index),
         recordLabel,
         note: t(`documents.${note}`),
-        uploadedBy: PEOPLE[person][1],
+        uploadedBy: t(`names.${person}`),
         createdAt: noon(day(date)),
       }),
     ),
@@ -1022,8 +1017,7 @@ function documents(
 }
 
 function notifications(
-  t: SamplesT,
-  { day, monthEnd }: SampleCalendar,
+  { t, calendar: { day, monthEnd } }: Business,
   locale: CountryLanguage,
 ): AppSamples["notifications"] {
   const inWords = new Intl.DateTimeFormat(toIntlLocale(locale), {
@@ -1056,16 +1050,22 @@ function notifications(
   };
 }
 
-function settings({ day }: SampleCalendar): AppSamples["settings"] {
+function settings({
+  t,
+  calendar: { day },
+  company,
+  place,
+  currency,
+}: Business): AppSamples["settings"] {
   return {
     id: company.companyId,
     name: company.companyName,
     type: CompanyType.B2B,
     vatNumber: null,
     taxId: null,
-    country: "DE",
+    country: place.country,
     currency,
-    email: "post@weidner.example",
+    email: t("mails.company"),
     phone: null,
     website: "https://weidner.example",
     logoUrl: null,
@@ -1077,17 +1077,16 @@ function settings({ day }: SampleCalendar): AppSamples["settings"] {
 
 /** What was worked lately, by whom and where. The hall is not billed yet. */
 function timesheets(
-  t: SamplesT,
-  { day }: SampleCalendar,
+  { t, calendar: { day }, company }: Business,
   count?: number,
 ): AppSamples["timesheets"] {
   const { TO_INVOICE, INVOICED } = TimesheetBillingState;
   const rows = (
     [
-      ["hall", LINDNER, "aydin", 7.5, -1, TO_INVOICE],
-      ["hall", LINDNER, "hofer", 7.5, -1, TO_INVOICE],
-      ["wallbox", BERGER, "weber", 2, -1, TO_INVOICE],
-      ["lights", VOGEL, "vogt", 5, -24, INVOICED],
+      ["hall", t("names.lindner"), "aydin", 7.5, -1, TO_INVOICE],
+      ["hall", t("names.lindner"), "hofer", 7.5, -1, TO_INVOICE],
+      ["wallbox", t("names.berger"), "weber", 2, -1, TO_INVOICE],
+      ["lights", t("names.vogel"), "vogt", 5, -24, INVOICED],
     ] as const
   ).slice(0, count);
   return {
@@ -1104,8 +1103,8 @@ function timesheets(
       ([task, projectName, person, hours, date, billingState], index) => ({
         id: id(7300 + index),
         entryDate: day(date),
-        employeeId: PEOPLE[person][0],
-        employeeName: PEOPLE[person][1],
+        employeeId: PEOPLE[person],
+        employeeName: t(`names.${person}`),
         projectId: id(7100 + index),
         projectName,
         taskId: null,
@@ -1126,8 +1125,7 @@ function timesheets(
 
 /** Who wants to be away, and who already may. */
 function timeOff(
-  t: SamplesT,
-  { day, daysUntil }: SampleCalendar,
+  { t, calendar: { day, daysUntil }, company }: Business,
   count?: number,
 ): AppSamples["timeOff"] {
   const { SUBMITTED, APPROVED } = TimeOffRequestStatus;
@@ -1151,8 +1149,8 @@ function timeOff(
       const start = day(daysUntil(near) - weekday + 1);
       return {
         id: id(1900 + index),
-        employeeId: PEOPLE[person][0],
-        employeeName: PEOPLE[person][1],
+        employeeId: PEOPLE[person],
+        employeeName: t(`names.${person}`),
         typeName: t(`timeOff.${type}`),
         unit: TimeOffUnit.DAYS,
         startDate: start,
@@ -1170,13 +1168,15 @@ function timeOff(
 }
 
 /** What the program proposes to order for the stock above. */
-function replenishment(
-  t: SamplesT,
-  calendar: SampleCalendar,
-): AppSamples["replenishment"] {
+function replenishment({
+  t,
+  calendar,
+  company,
+  currency,
+}: Business): AppSamples["replenishment"] {
   const rows = [
-    ["wallbox", "WB-11", 2, 1, 2, 5, LICHT, 610, 5],
-    ["cable", CABLE, 60, 12, 50, 100, KABEL, 0.64, 2],
+    ["wallbox", "WB-11", 2, 1, 2, 5, t("names.licht"), 610, 5],
+    ["cable", CABLE, 60, 12, 50, 100, t("names.kabel"), 0.64, 2],
   ] as const;
   return {
     selectedCompanyId: company.companyId,
@@ -1214,11 +1214,14 @@ function replenishment(
 
 /** What waits for the owner on the morning of the visit. */
 export function attentionSample(
+  t: SamplesT,
+  locale: CountryLanguage,
   today?: Date,
 ): WorkspaceAttentionResponseOutput {
-  const calendar = sampleCalendar(today);
-  const late = invoices(calendar).invoices.filter(({ isOverdue }) => isOverdue);
-  const toPay = bills(calendar).bills.filter(
+  const own = business(t, locale, today);
+  const { selected, currency } = own;
+  const late = invoices(own).invoices.filter(({ isOverdue }) => isOverdue);
+  const toPay = bills(own).bills.filter(
     ({ status }) => status === BillStatus.APPROVED,
   );
   return {
@@ -1254,31 +1257,31 @@ export function appSamples(
   /** Shows shorter lists, where the place is short. */
   rows?: number,
 ): AppSamples {
-  const calendar = sampleCalendar(today);
+  const own = business(t, locale, today);
   return {
-    invoices: invoices(calendar, rows),
-    bills: bills(calendar, rows),
-    bank: bank(t, calendar, rows),
-    reports: reports(t, calendar),
-    crm: crm(t, calendar),
-    projects: projects(t, calendar, rows),
-    employees: employees(t, calendar, rows),
-    payroll: payroll(calendar, rows),
-    salesOrders: salesOrders(calendar, rows),
-    contacts: contacts(calendar, rows),
-    purchasing: purchasing(calendar, rows),
-    contracts: contracts(t, calendar, rows),
-    expenses: expenseReports(t, calendar, rows),
-    tax: tax(calendar),
-    products: products(t, calendar, rows),
-    inventory: inventory(t, calendar, rows),
-    documents: documents(t, calendar, rows),
-    notifications: notifications(t, calendar, locale),
-    timesheets: timesheets(t, calendar, rows),
-    timeOff: timeOff(t, calendar, rows),
-    quotes: quotes(calendar, rows),
-    taxAdviser: taxAdviser(calendar),
-    replenishment: replenishment(t, calendar),
-    settings: settings(calendar),
+    invoices: invoices(own, rows),
+    bills: bills(own, rows),
+    bank: bank(own, rows),
+    reports: reports(own),
+    crm: crm(own),
+    projects: projects(own, rows),
+    employees: employees(own, rows),
+    payroll: payroll(own, rows),
+    salesOrders: salesOrders(own, rows),
+    contacts: contacts(own, rows),
+    purchasing: purchasing(own, rows),
+    contracts: contracts(own, rows),
+    expenses: expenseReports(own, rows),
+    tax: tax(own, locale),
+    products: products(own, rows),
+    inventory: inventory(own, rows),
+    documents: documents(own, rows),
+    notifications: notifications(own, locale),
+    timesheets: timesheets(own, rows),
+    timeOff: timeOff(own, rows),
+    quotes: quotes(own, rows),
+    taxAdviser: taxAdviser(own),
+    replenishment: replenishment(own),
+    settings: settings(own),
   };
 }

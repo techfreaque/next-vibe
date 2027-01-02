@@ -10,6 +10,7 @@ import attention from "@/companies/attention/definition";
 import { WorkspaceAttentionWidget } from "@/companies/attention/widget";
 
 import { attentionSample } from "./samples/app-samples";
+import { scopedTranslation as samplesTranslation } from "./samples/i18n";
 
 /** What waits for the owner, as on the start page of the program. */
 export default function Waiting({
@@ -17,7 +18,10 @@ export default function Waiting({
 }: {
   locale: CountryLanguage;
 }): JSX.Element {
-  const waiting = useMemo(() => attentionSample(), []);
+  const waiting = useMemo(
+    () => attentionSample(samplesTranslation.scopedT(locale).t, locale),
+    [locale],
+  );
   return (
     <Div className="[&_*]:max-w-none">
       <DemoContext endpoint={attention.GET} data={waiting} locale={locale}>

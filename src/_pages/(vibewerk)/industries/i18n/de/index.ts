@@ -13,6 +13,45 @@ export const translations: typeof enTranslations = {
   built: "Ein Satz, eine Rückfrage, Ihre App",
   duties: "Steuerbüro und Umzug",
   enquiry: "Wir möchten {{name}} kennenlernen. Unser Bereich: {{field}}.",
+  /** Takes the place of a fact below where a country has its own rules. */
+  country: {
+    DE: {
+      trade: {
+        first: {
+          title: "Sie arbeiten für andere Baufirmen?",
+          text: "Schuldet Ihr Auftraggeber die Umsatzsteuer (§ 13b), wählen Sie das in der Rechnung aus. Den Pflichthinweis setzt das Programm dazu. Abschläge zieht die Schlussrechnung wieder ab.",
+        },
+        second: {
+          title: "Die E-Rechnung wird jetzt Pflicht",
+          text: "Seit 1. Januar 2027 müssen Betriebe mit mehr als 800.000 € Vorjahresumsatz ihren Geschäftskunden E-Rechnungen schicken, alle anderen ab 2028. {{name}} schreibt ZUGFeRD und XRechnung.",
+        },
+        missing: {
+          title: "Das geht noch nicht",
+          text: "GAEB-Dateien und die Kataloge vom Großhandel (DATANORM) liest das Programm nicht ein. Ein Aufmaß und eine Plantafel für die Woche gibt es auch nicht. Stunden tragen Ihre Leute als Summe pro Tag ein, ohne Beginn, Ende und Pausen. Brauchen Sie etwas davon, schreiben Sie es in die Anfrage.",
+        },
+      },
+      townHall: {
+        first: {
+          title: "XRechnungen Ihrer Lieferanten",
+          text: "Sie lesen sie als Datei ein oder direkt aus dem Anhang einer E-Mail. Der Rechnungsbetrag steht dann schon da.",
+        },
+      },
+      office: {
+        missing: {
+          title: "Das geht noch nicht",
+          text: "Gebühren nach RVG oder HOAI rechnet das Programm nicht aus, und das Anwaltspostfach beA ist nicht angebunden.",
+        },
+      },
+    },
+    SK: {
+      trade: {
+        second: {
+          title: "Die E-Rechnung ist jetzt Pflicht",
+          text: "Ab dem {{from}} müssen sich Mehrwertsteuerzahler in der Slowakei E-Rechnungen schicken. {{name}} schreibt die Datei. Zustellen muss sie noch ein zertifizierter Dienst.",
+        },
+      },
+    },
+  },
   items: {
     trade: {
       name: "Handwerk",
@@ -36,15 +75,15 @@ export const translations: typeof enTranslations = {
       know: {
         first: {
           title: "Sie arbeiten für andere Baufirmen?",
-          text: "Schuldet Ihr Auftraggeber die Umsatzsteuer (§ 13b), wählen Sie das in der Rechnung aus. Den Pflichthinweis setzt das Programm dazu. Abschläge zieht die Schlussrechnung wieder ab.",
+          text: "Schuldet Ihr Auftraggeber die Umsatzsteuer, wählen Sie das in der Rechnung aus. Den Pflichthinweis setzt das Programm dazu. Abschläge zieht die Schlussrechnung wieder ab.",
         },
         second: {
-          title: "Die E-Rechnung wird jetzt Pflicht",
-          text: "Seit 1. Januar 2027 müssen Betriebe mit mehr als 800.000 € Vorjahresumsatz ihren Geschäftskunden E-Rechnungen schicken, alle anderen ab 2028. {{name}} schreibt ZUGFeRD und XRechnung.",
+          title: "Rechnungen, die ein Programm lesen kann",
+          text: "Im PDF jeder Rechnung stecken ihre Daten. Das Programm Ihres Kunden liest sie, ohne dass jemand tippt. Ob Sie E-Rechnungen schicken müssen, hängt von Ihrem Land ab.",
         },
         missing: {
           title: "Das geht noch nicht",
-          text: "GAEB-Dateien und die Kataloge vom Großhandel (DATANORM) liest das Programm nicht ein. Ein Aufmaß und eine Plantafel für die Woche gibt es auch nicht. Stunden tragen Ihre Leute als Summe pro Tag ein, ohne Beginn, Ende und Pausen. Brauchen Sie etwas davon, schreiben Sie es in die Anfrage.",
+          text: "Ausschreibungsdateien und die Kataloge vom Großhandel liest das Programm nicht ein. Ein Aufmaß und eine Plantafel für die Woche gibt es auch nicht. Stunden tragen Ihre Leute als Summe pro Tag ein, ohne Beginn, Ende und Pausen. Brauchen Sie etwas davon, schreiben Sie es in die Anfrage.",
         },
       },
       sentence:
@@ -75,7 +114,7 @@ export const translations: typeof enTranslations = {
       },
       know: {
         first: {
-          title: "XRechnungen Ihrer Lieferanten",
+          title: "E-Rechnungen Ihrer Lieferanten",
           text: "Sie lesen sie als Datei ein oder direkt aus dem Anhang einer E-Mail. Der Rechnungsbetrag steht dann schon da.",
         },
         second: {
@@ -137,7 +176,7 @@ export const translations: typeof enTranslations = {
         },
         missing: {
           title: "Das geht noch nicht",
-          text: "Gebühren nach RVG oder HOAI rechnet das Programm nicht aus, und das Anwaltspostfach beA ist nicht angebunden.",
+          text: "Gesetzliche Gebühren für Anwälte oder Architekten rechnet das Programm nicht aus, und ein Gerichtspostfach ist nicht angebunden.",
         },
       },
       sentence:

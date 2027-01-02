@@ -15,7 +15,6 @@ export const translations: typeof enTranslations = {
     contact: "Anfragen",
     home: "Zur Startseite",
     toContent: "Zum Inhalt springen",
-    language: "Sprache wählen",
     account: "Ihr Konto",
   },
   hero: {
@@ -243,32 +242,135 @@ export const translations: typeof enTranslations = {
   },
   duties: {
     title: "E-Rechnung, Steuer\nund Umzug.",
+    /** Under the title: which country the answers are for. */
+    country: {
+      own: "So ist der Stand für: {{country}}.",
+      general:
+        "{{country}}: Eigene Steuerregeln haben wir dafür noch nicht. Das geht heute schon.",
+      other:
+        "{{country}}: Eigene Steuerregeln haben wir dafür noch nicht. Unten steht der Stand für: {{shown}}.",
+      open: "Wählen Sie oben Ihr Land, dann sehen Sie, was dort geht.",
+      list: "Eigene Regeln gibt es für: {{countries}}.",
+    },
     items: {
       eInvoice: {
-        title: "E-Rechnung",
-        state: "Ja",
-        text: "Ihre Rechnungen gehen als ZUGFeRD-PDF raus oder als XRechnung. Rechnungen Ihrer Lieferanten lesen Sie in beiden Formaten ein, auch aus dem Anhang einer E-Mail. Den Versand über Peppol gibt es noch nicht.",
+        DE: {
+          title: "E-Rechnung",
+          state: "Ja",
+          text: "Ihre Rechnungen gehen als ZUGFeRD-PDF raus oder als XRechnung. Rechnungen Ihrer Lieferanten lesen Sie in beiden Formaten ein, auch aus dem Anhang einer E-Mail. Den Versand über Peppol gibt es noch nicht.",
+        },
+        AT: {
+          title: "E-Rechnung",
+          state: "Ja",
+          text: "Ihre Rechnungen gehen als PDF raus, in dem die Rechnungsdaten schon stecken (ZUGFeRD), oder als Peppol-Datei. Auch E-Rechnungen Ihrer Lieferanten lesen Sie ein, sogar aus dem Anhang einer E-Mail. Weitergeben müssen Sie die Dateien selbst: Den Versand über Peppol gibt es noch nicht.",
+        },
+        SK: {
+          title: "eFaktúra",
+          state: "Zum Teil",
+          text: "Ab dem {{from}} müssen sich Mehrwertsteuerzahler in der Slowakei E-Rechnungen schicken. {{name}} schreibt die Datei dafür und liest die ein, die Sie bekommen. Zustellen kann es sie nicht: Dafür brauchen Sie noch einen zertifizierten Zustelldienst.",
+        },
+        XX: {
+          title: "E-Rechnung",
+          state: "Zum Teil",
+          text: "Ihre Rechnungen gehen als PDF raus, in dem die Rechnungsdaten schon stecken (Factur-X), oder als Peppol-Datei. An staatliche Plattformen wie KSeF in Polen oder SdI in Italien meldet {{name}} nichts. Verlangt Ihr Land das, schreiben Sie es in die Anfrage.",
+        },
       },
-      datev: {
-        title: "DATEV",
-        state: "Ja",
-        text: "Die Konten nach SKR03 oder SKR04 sind da. Ihr Steuerbüro bekommt Buchungen, Kunden, Lieferanten und Belege als Dateien im DATEV-Format. Die Abschlussbuchungen importieren Sie danach wieder. Prüfen Sie die erste Übergabe zusammen mit Ihrem Steuerbüro.",
+      books: {
+        DE_HGB: {
+          title: "DATEV",
+          state: "Ja",
+          text: "Die Konten nach SKR03 oder SKR04 sind da. Ihr Steuerbüro bekommt Buchungen, Kunden, Lieferanten und Belege als Dateien im DATEV-Format. Die Abschlussbuchungen importieren Sie danach wieder. Prüfen Sie die erste Übergabe zusammen mit Ihrem Steuerbüro.",
+        },
+        AT_UGB: {
+          title: "Buchhaltung",
+          state: "Zum Teil",
+          text: "Ein österreichischer Kontenplan ist da, Bilanz und GuV folgen der Gliederung des UGB. Ihre Steuerberatung bekommt die Buchungen als CSV-Datei. Einen Export im BMD-Format gibt es nicht. Gehen Sie den ersten Jahresabschluss gemeinsam durch.",
+        },
+        SK_MUJ: {
+          title: "Buchhaltung",
+          state: "Ja",
+          text: "Der slowakische Kontenplan ist da, mit Jahresabschluss und den Aufstellungen für kleine Betriebe. Eingangsrechnungen kommen aus einem POHODA-Export. Gehen Sie den ersten Abschluss zusammen mit Ihrer Buchhalterin oder Ihrem Buchhalter durch.",
+        },
+        IFRS: {
+          title: "Buchhaltung",
+          state: "Zum Teil",
+          text: "Sie beginnen mit einem allgemeinen Kontenplan und passen ihn an Ihr Land an. Bilanz und GuV entstehen daraus, Ihre Steuerberatung bekommt sie als CSV-Datei. Den amtlichen Kontenplan Ihres Landes gibt es noch nicht.",
+        },
       },
-      elster: {
-        title: "ELSTER",
-        state: "Ja",
-        text: "{{name}} rechnet die Umsatzsteuer-Voranmeldung mit ihren Kennzahlen aus. Dazu bekommen Sie eine Datei, die Sie in Mein ELSTER hochladen. Abschicken müssen Sie dort selbst. Für die Jahreserklärung bekommen Sie die Zahlen zum Eintragen.",
+      vat: {
+        DE_USTVA: {
+          title: "ELSTER",
+          state: "Ja",
+          text: "{{name}} rechnet die Umsatzsteuer-Voranmeldung mit ihren Kennzahlen aus. Dazu bekommen Sie eine Datei, die Sie in Mein ELSTER hochladen. Abschicken müssen Sie dort selbst. Für die Jahreserklärung bekommen Sie die Zahlen zum Eintragen.",
+        },
+        AT_UVA: {
+          title: "UVA",
+          state: "Zum Teil",
+          text: "{{name}} rechnet die Zahlen für das Formular U30 aus, mit ihren Kennzahlen. In FinanzOnline tragen Sie sie selbst ein: Eine Datei zum Hochladen gibt es noch nicht.",
+        },
+        SK_DPH: {
+          title: "Mehrwertsteuer (DPH)",
+          state: "Ja",
+          text: "{{name}} rechnet die Zeilen der Mehrwertsteuererklärung aus, und Sie übertragen sie ins Formular. Die Kontrollmeldung bekommen Sie als Datei, geprüft gegen das amtliche Schema. Hochladen müssen Sie sie beim Finanzamt selbst.",
+        },
+        GENERIC: {
+          title: "Umsatzsteuer",
+          state: "Zum Teil",
+          text: "Die Steuersätze Ihres Landes tragen Sie ein. {{name}} rechnet zusammen, was Sie eingenommen und was Sie bezahlt haben, für jeden Satz und jeden Zeitraum. Ins Formular Ihres Finanzamts übertragen Sie die Zahlen selbst. Eine Sales Tax nach Bundesstaat und Stadt wie in den USA rechnet es nicht aus.",
+        },
       },
-      gobd: {
-        title: "GoBD",
-        state: "Zum Teil",
-        text: "Rechnungen werden fortlaufend nummeriert. Eine ausgestellte Rechnung ändert niemand mehr, sie wird storniert. Für die Betriebsprüfung exportieren Sie ein ganzes Jahr als Dateien, dazu gibt es einen Entwurf der Verfahrensdokumentation. Ein Prüfzertifikat haben wir nicht.",
+      audit: {
+        GDPDU: {
+          title: "GoBD",
+          state: "Zum Teil",
+          text: "Rechnungen werden fortlaufend nummeriert. Eine ausgestellte Rechnung ändert niemand mehr, sie wird storniert. Für die Betriebsprüfung exportieren Sie ein ganzes Jahr als Dateien, dazu gibt es einen Entwurf der Verfahrensdokumentation. Ein Prüfzertifikat haben wir nicht.",
+        },
+        NONE: {
+          title: "Betriebsprüfung",
+          state: "Zum Teil",
+          text: "Rechnungen werden fortlaufend nummeriert. Eine ausgestellte Rechnung ändert niemand mehr, sie wird storniert. Für eine Prüfung geben Sie die Buchungen als CSV-Datei und die Belege als PDF weiter. Einen Export im Format Ihres Finanzamts gibt es noch nicht, ein Prüfzertifikat auch nicht.",
+        },
+      },
+      people: {
+        RATES: {
+          title: "Löhne und Reisen",
+          state: "Zum Teil",
+          text: "Die Löhne rechnet Ihr Lohnbüro aus, Sie lesen das Ergebnis ein. Für Dienstreisen kennt {{name}} das Tagegeld und das Kilometergeld Ihres Landes. Lassen Sie die Sätze einmal von Ihrer Steuerberatung prüfen.",
+        },
+        NO_RATES: {
+          title: "Löhne und Reisen",
+          state: "Zum Teil",
+          text: "Die Löhne rechnet Ihr Lohnbüro aus, Sie lesen das Ergebnis ein. Bei Dienstreisen tragen Sie die tatsächlichen Kosten ein: Die Tagegelder Ihres Landes gibt es noch nicht.",
+        },
       },
       move: {
-        title: "Umzug Ihrer Daten",
-        state: "Ja",
-        text: "Kunden, Lieferanten und Artikel kommen aus lexoffice, sevdesk oder einer Excel-Liste. Sie sehen jede Zeile, bevor etwas gespeichert wird, und können den Import zurücknehmen. Auch Kontostände und Kontoauszüge lesen Sie als Datei ein.",
+        DE: {
+          title: "Umzug Ihrer Daten",
+          state: "Ja",
+          text: "Kunden, Lieferanten und Artikel kommen aus lexoffice, sevdesk oder einer Excel-Liste. Sie sehen jede Zeile, bevor etwas gespeichert wird, und können den Import zurücknehmen. Auch Kontostände und Kontoauszüge lesen Sie als Datei ein.",
+        },
+        AT: {
+          title: "Umzug Ihrer Daten",
+          state: "Ja",
+          text: "Kunden, Lieferanten und Artikel kommen aus sevdesk oder einer Excel-Liste. Sie sehen jede Zeile, bevor etwas gespeichert wird, und können den Import zurücknehmen. Auch Kontostände und Kontoauszüge lesen Sie als Datei ein.",
+        },
+        SK: {
+          title: "Umzug Ihrer Daten",
+          state: "Ja",
+          text: "Kunden, Lieferanten und Artikel kommen aus einer Excel-Liste, Eingangsrechnungen aus POHODA. Sie sehen jede Zeile, bevor etwas gespeichert wird. Auch Kontostände und Kontoauszüge lesen Sie als Datei ein.",
+        },
+        XX: {
+          title: "Umzug Ihrer Daten",
+          state: "Ja",
+          text: "Kunden, Lieferanten und Artikel kommen aus einer Excel- oder CSV-Liste, egal aus welchem Programm. Sie sehen jede Zeile, bevor etwas gespeichert wird, und können den Import zurücknehmen. Auch Kontostände und Kontoauszüge lesen Sie als Datei ein.",
+        },
       },
+    },
+    /** Goes on behind the text about wages and travel. */
+    holidays: {
+      KNOWN:
+        "Die gesetzlichen Feiertage Ihres Landes kennt das Programm und zieht dafür keinen Urlaub ab.",
+      NONE: "Die Feiertage Ihres Landes kennt das Programm noch nicht, Sie tragen sie selbst ein.",
     },
   },
   wish: {

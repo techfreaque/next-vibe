@@ -26,6 +26,7 @@ import type { translations as signup } from "@/user/public/signup/i18n/en";
 import type { translations as verifyEmail } from "@/user/public/verify-email/i18n/en";
 import type { translations as createUser } from "@/users/create/i18n/en";
 import type { translations as chatMessages } from "@/vibe/agent/chat/threads/[threadId]/messages/i18n/en";
+import type { translations as localePicker } from "@/vibe/ui/locale-picker/i18n/en";
 import type { translations as formErrors } from "@/vibe/unified-ui/hooks/i18n/en";
 
 /** The shared texts this site may replace, by the name of their scope. */
@@ -58,5 +59,6 @@ export interface SharedScopes {
   "user/public/verify-email": typeof verifyEmail;
   "users/create": typeof createUser;
   "vibe/agent/chat/threads/[threadId]/messages": typeof chatMessages;
+  "vibe/ui/locale-picker": typeof localePicker;
   "vibe/unified-ui/hooks": typeof formErrors;
 }

@@ -671,4 +671,10 @@ export const translations = {
       date: "Dieses Datum gibt es nicht oder es ist unvollständig. Bitte so schreiben: {{example}}.",
     },
   },
+  "vibe/ui/locale-picker": {
+    description:
+      "Wählen Sie Ihre Sprache und Ihr Land für Steuer und Rechnungen.",
+    regionHint: "Zeigt, was in Ihrem Land gilt.",
+    noResults: "Kein Land gefunden. Bitte versuchen Sie einen anderen Namen.",
+  },
 } satisfies OwnScopeTexts<SharedScopes>;

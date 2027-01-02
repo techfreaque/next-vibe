@@ -142,4 +142,9 @@ export const translations = {
       },
     },
   },
+  "vibe/ui/locale-picker": {
+    description: "Choose your language, and your country for tax and invoices.",
+    regionHint: "Shows what fits your country.",
+    noResults: "No country found. Please try another name.",
+  },
 } satisfies OwnScopeTexts<SharedScopes>;

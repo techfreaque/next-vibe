@@ -8,7 +8,7 @@ import { Link } from "next-vibe/ui/components/link";
 import { notFound } from "next-vibe/ui/lib/not-found";
 import type { JSX } from "react";
 
-import { APP_FACTS, THINGS } from "../../_components/app-facts";
+import { APP_FACTS } from "../../_components/app-facts";
 import { AppLinks } from "../../_components/app-links";
 import { Duties } from "../../_components/duties";
 import type { Duty } from "../../_components/duty-list";
@@ -22,6 +22,7 @@ import { readSiteApps } from "../../_components/site-apps.server";
 import { Things } from "../../_components/things";
 import { scopedTranslation } from "../../i18n";
 import { APPS_PATH } from "../../offer";
+import { appTexts } from "../app-texts";
 import { scopedTranslation as appsTranslation } from "../i18n";
 
 export const dynamic = "force-static";
@@ -52,11 +53,11 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { t } = scopedTranslation.scopedT(locale);
   const { t: appsT } = appsTranslation.scopedT(locale);
   const name = toTranslatedKey(app.name);
-  const question = appsT(`items.${app.key}.question`);
+  const { question, answer } = appTexts(locale, app.key);
   return metadataGenerator(locale, {
     path: `${APPS_PATH}/${app.slug}`,
     title: appsT("pageTitle", { app: name, question }),
-    description: appsT(`items.${app.key}.answer`),
+    description: answer,
     category: t("meta.category"),
     imageAlt: name,
     keywords: [name],
@@ -67,6 +68,7 @@ export function TanstackPage({ locale, app, apps }: AppPageData): JSX.Element {
   const { t } = scopedTranslation.scopedT(locale);
   const { t: appsT } = appsTranslation.scopedT(locale);
   const facts = APP_FACTS[app.key];
+  const { question, answer, things } = appTexts(locale, app.key);
   const duties: readonly Duty[] = "duties" in facts ? facts.duties : [];
   const partners: readonly string[] = facts.worksWith;
   const related = apps.filter(({ key }) => partners.includes(key));
@@ -91,20 +93,12 @@ export function TanstackPage({ locale, app, apps }: AppPageData): JSX.Element {
               {app.name}
             </>
           }
-          title={appsT(`items.${app.key}.question`)}
-          text={appsT(`items.${app.key}.answer`)}
+          title={question}
+          text={answer}
         />
 
         <Band>
-          <Things
-            locale={locale}
-            apps={apps}
-            things={THINGS.map((thing, index) => ({
-              title: appsT(`items.${app.key}.things.${thing}.title`),
-              text: appsT(`items.${app.key}.things.${thing}.text`),
-              screen: facts.screens[index] ?? facts.screens[0],
-            }))}
-          />
+          <Things locale={locale} apps={apps} things={things} />
           {duties.length > 0 && (
             <Div className="mt-16 xl:mt-28">
               <Headline size="small" className="mb-7">

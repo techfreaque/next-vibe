@@ -27,6 +27,8 @@ interface PickerSurfaceProps {
   desktopClassName?: string;
   /** Phone sheet height classes. */
   phoneClassName?: string;
+  /** Colours of the site, for both. */
+  surfaceClassName?: string;
   children: ReactNode;
 }
 
@@ -39,6 +41,7 @@ export function PickerSurface({
   description,
   desktopClassName,
   phoneClassName,
+  surfaceClassName,
   children,
 }: PickerSurfaceProps): JSX.Element {
   const isPhone = useIsPhone();
@@ -51,7 +54,11 @@ export function PickerSurface({
       >
         <DrawerTrigger asChild>{trigger}</DrawerTrigger>
         <DrawerContent
-          className={cn("flex max-h-[88dvh] flex-col", phoneClassName)}
+          className={cn(
+            "flex max-h-[88dvh] flex-col",
+            phoneClassName,
+            surfaceClassName,
+          )}
         >
           <DrawerTitle className="sr-only">{title}</DrawerTitle>
           <DrawerDescription className="sr-only">
@@ -72,6 +79,7 @@ export function PickerSurface({
         className={cn(
           "flex max-h-[min(78vh,660px)] w-80 flex-col overflow-hidden p-0",
           desktopClassName,
+          surfaceClassName,
         )}
       >
         {children}

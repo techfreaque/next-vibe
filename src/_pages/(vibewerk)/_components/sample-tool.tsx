@@ -21,10 +21,11 @@ import { useForm } from "react-hook-form";
 import { STORY_DEMO_VISITOR } from "@/_pages/_components/samples/demo-visitor";
 
 import { scopedTranslation } from "../i18n";
-import { prices } from "../offer";
 import type { Field } from "./fields";
 import { sampleTools, Severity } from "./sample-tools";
 import { type SampleCalendar, sampleCalendar } from "./samples/calendar";
+import { scopedTranslation as samplesTranslation } from "./samples/i18n";
+import { samplePlace } from "./samples/place";
 
 interface Entry {
   title: string;
@@ -149,6 +150,7 @@ export function SampleTool({
   field: Field;
 }): JSX.Element {
   const { t } = scopedTranslation.scopedT(locale);
+  const { t: samplesT } = samplesTranslation.scopedT(locale);
   const inWords = new Intl.DateTimeFormat(toIntlLocale(locale), {
     day: "numeric",
     month: "short",
@@ -157,7 +159,7 @@ export function SampleTool({
   });
   const money = new Intl.NumberFormat(toIntlLocale(locale), {
     style: "currency",
-    currency: prices.currency,
+    currency: samplePlace(locale).currency,
     maximumFractionDigits: 0,
   });
   const date = (value: string): string =>
@@ -181,7 +183,7 @@ export function SampleTool({
           entries={[
             {
               key: t("tools.keys.entries.first.key"),
-              holder: "Sabine Koller",
+              holder: samplesT("names.koller"),
               back: day(4),
               deposit: 10,
             },
@@ -246,22 +248,22 @@ export function SampleTool({
           endpoint={sampleTools.matter}
           listTitle={t("tools.matter.list")}
           draft={{
-            client: "Autohaus Lindner",
-            opponent: "Reifen Nord",
+            client: samplesT("names.lindner"),
+            opponent: samplesT("names.tyres"),
             area: t("tools.matter.sample.area"),
             limitation: calendar?.yearsAgo(-1, "12-31") ?? "",
           }}
           empty={{ client: "", opponent: "", area: "", limitation: "" }}
           entries={[
             {
-              client: "Pension Huber",
-              opponent: "Bau Krämer",
+              client: samplesT("names.huber"),
+              opponent: samplesT("names.builder"),
               area: t("tools.matter.entries.first.area"),
               limitation: day(77),
             },
             {
-              client: "Monika Berger",
-              opponent: "Immobilien Adler",
+              client: samplesT("names.berger"),
+              opponent: samplesT("names.landlord"),
               area: t("tools.matter.entries.second.area"),
               limitation: calendar?.monthEnd(5) ?? "",
             },
