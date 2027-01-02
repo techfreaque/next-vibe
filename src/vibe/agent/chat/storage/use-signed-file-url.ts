@@ -143,9 +143,12 @@ async function flush(): Promise<void> {
       onRequestId: (id) => {
         requestId = id;
       },
-      // Signing stores nothing, so a lost request is asked again and one cut
-      // off by a closing page counts as a read.
-      options: { retryIdempotentTransport: true },
+      // Signing stores nothing, so a lost request is asked again, also once the
+      // browser is back online, and one cut off by a closing page is a read.
+      options: {
+        retryIdempotentTransport: true,
+        refetchesOnReconnect: true,
+      },
     });
     // A cookie-backed call can finish after the browser switched accounts.
     // Once we observe the switch, discard the previous session's response.
@@ -377,10 +380,12 @@ export function useSignedChatFileUrl(
       "device-wake",
       refreshAfterResume,
     );
+    const stopOnline = lifecycle.onPageLifecycle("online", refreshAfterResume);
     return (): void => {
       stopVisible();
       stopRestore();
       stopWake();
+      stopOnline();
     };
   }, [key, path, user, logger, locale, surface, signingSource]);
 
