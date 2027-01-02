@@ -1289,6 +1289,16 @@ export const imageGenModelDefinitions: Record<
         creditCostPerReferenceImage: 1, // updated: 2026-12-31 from venice-api
         supportedSizes: [],
         supportedQualities: [],
+        editAspectRatios: [
+          "1:1",
+          "3:2",
+          "16:9",
+          "21:9",
+          "9:16",
+          "2:3",
+          "3:4",
+          "4:5",
+        ], // updated: 2027-01-02 from venice-api
       },
     ],
     utilities: [
@@ -1908,6 +1918,19 @@ export const imageGenModelDefinitions: Record<
         providerModel: "firered-image-edit",
         creditCostPerImage: 4, // updated: 2026-11-11 from venice-api ($0.04/edit → 4 credits)
         supportedQualities: [],
+        editAspectRatios: [
+          "1:1",
+          "5:4",
+          "4:3",
+          "3:2",
+          "16:9",
+          "21:9",
+          "4:5",
+          "3:4",
+          "2:3",
+          "9:16",
+          "9:21",
+        ], // updated: 2027-01-02 from venice-api
       },
     ],
     utilities: [
@@ -2015,6 +2038,23 @@ export const imageGenModelDefinitions: Record<
         creditCostPerImage: 2, // updated: 2026-12-21 from venice-api ($0.02/image 1K/2K)
         supportedSizes: [],
         supportedQualities: [],
+        editAspectRatios: [
+          "1:1",
+          "5:4",
+          "4:3",
+          "3:2",
+          "16:9",
+          "21:9",
+          "4:5",
+          "3:4",
+          "2:3",
+          "9:16",
+          "9:21",
+          "2:1",
+          "1:2",
+          "4:1",
+          "1:4",
+        ], // updated: 2027-01-02 from venice-api
       },
     ],
     utilities: [
@@ -2276,6 +2316,7 @@ function buildImageGenOption(
       pricingByQuality: p.pricingByQuality,
       supportedAspectRatios: p.supportedAspectRatios,
       editKeepsReferenceAspectRatio: p.editKeepsReferenceAspectRatio,
+      editAspectRatios: p.editAspectRatios,
       referenceImageLimits: p.referenceImageLimits,
     } satisfies ModelOptionImageBased & { id: ImageGenModelId };
   }

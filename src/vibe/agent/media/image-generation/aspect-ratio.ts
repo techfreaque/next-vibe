@@ -81,6 +81,30 @@ export function snapAspectRatio(
   return best ?? requested;
 }
 
+/**
+ * The ratio a route is sent for a request: none when none was asked or the
+ * route's edits keep the reference's shape, else the closest one it accepts
+ * (an edit model can accept fewer than its generation model).
+ */
+export function aspectRatioForRoute(
+  route: {
+    supportedAspectRatios?: readonly string[];
+    editAspectRatios?: readonly string[];
+    editKeepsReferenceAspectRatio?: true;
+  },
+  requested: string | undefined,
+  isEdit: boolean,
+): string | undefined {
+  if (!requested || (isEdit && route.editKeepsReferenceAspectRatio)) {
+    return undefined;
+  }
+  return snapAspectRatio(
+    requested,
+    (isEdit ? route.editAspectRatios : undefined) ??
+      route.supportedAspectRatios,
+  );
+}
+
 /** Pixel ratio of each size preset. */
 const SIZE_RATIOS: ReadonlyArray<{
   size: typeof ImageSizeValue;

@@ -1034,6 +1034,8 @@ export interface ModelProviderConfigImageBased {
    * sent (Venice Qwen Edit answered one with a solid black square).
    */
   editKeepsReferenceAspectRatio?: true;
+  /** Ratios the route accepts for an edit, where they differ from generation */
+  editAspectRatios?: readonly string[];
   /**
    * Documented limits for a reference image on this route (shape, side,
    * pixel count), checked on the reference bytes before the paid call.
@@ -1385,6 +1387,8 @@ export interface ModelOptionImageBased extends ModelOptionBase {
   supportedAspectRatios?: readonly string[];
   /** Edits keep the reference image's shape; a requested ratio is not sent */
   editKeepsReferenceAspectRatio?: true;
+  /** Ratios the route accepts for an edit, where they differ from generation */
+  editAspectRatios?: readonly string[];
   /** Documented reference image limits of this route (see the provider config) */
   referenceImageLimits?: ReferenceImageLimits;
   creditCost?: never;

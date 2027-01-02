@@ -119,10 +119,10 @@ import {
 import { normalizeProviderJobId } from "../shared/provider-job-id";
 import { labelAiGeneratedImage } from "./ai-label";
 import {
+  aspectRatioForRoute,
   aspectRatioToImageSize,
   describeAspectRatio,
   parseAspectRatio,
-  snapAspectRatio,
 } from "./aspect-ratio";
 import { isAllBlackImage } from "./blank-image";
 import { IMAGE_GEN_ALIAS } from "./constants";
@@ -644,10 +644,11 @@ export class ImageGenerationRepository {
     const ratioIgnored =
       Boolean(data.inputMediaUrl) &&
       imageModel.editKeepsReferenceAspectRatio === true;
-    const aspectRatio =
-      data.aspectRatio && !ratioIgnored
-        ? snapAspectRatio(data.aspectRatio, imageModel.supportedAspectRatios)
-        : undefined;
+    const aspectRatio = aspectRatioForRoute(
+      imageModel,
+      data.aspectRatio,
+      Boolean(data.inputMediaUrl),
+    );
 
     // Validate size against model capabilities
     if (
@@ -858,13 +859,12 @@ export class ImageGenerationRepository {
             );
           }
           startRoute = accepting;
-          startAspectRatio =
-            data.aspectRatio && accepting.editKeepsReferenceAspectRatio !== true
-              ? snapAspectRatio(
-                  data.aspectRatio,
-                  accepting.supportedAspectRatios,
-                )
-              : undefined;
+          // Reference limits are only checked when there is a reference.
+          startAspectRatio = aspectRatioForRoute(
+            accepting,
+            data.aspectRatio,
+            true,
+          );
         }
       }
 
@@ -1118,17 +1118,11 @@ export class ImageGenerationRepository {
       ) {
         for (const [routeIndex, alternate] of failoverRoutes.entries()) {
           const failed = generationResult;
-          const alternateAspectRatio =
-            data.aspectRatio &&
-            !(
-              Boolean(data.inputMediaUrl) &&
-              alternate.editKeepsReferenceAspectRatio === true
-            )
-              ? snapAspectRatio(
-                  data.aspectRatio,
-                  alternate.supportedAspectRatios,
-                )
-              : undefined;
+          const alternateAspectRatio = aspectRatioForRoute(
+            alternate,
+            data.aspectRatio,
+            Boolean(data.inputMediaUrl),
+          );
           const failedRoute = imageRoute;
           const failedRouteTiming = providerAttempts.at(-1);
           if (failedRouteTiming && failedRouteTiming.outcome === undefined) {

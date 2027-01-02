@@ -6,6 +6,7 @@ import {
   modelsLabImageDimensions,
   parseAspectRatio,
   snapAspectRatio,
+  aspectRatioForRoute,
 } from "./aspect-ratio";
 import { ImageSize } from "./enum";
 import { getImageGenModelById, ImageGenModelId } from "./models";
@@ -67,5 +68,25 @@ describe("image aspect ratios", () => {
     expect(modelsLabImageDimensions("2:3")).toEqual({ width: 680, height: 1024 });
     expect(modelsLabImageDimensions("16:9")).toEqual({ width: 1024, height: 576 });
     expect(modelsLabImageDimensions(undefined)).toBeUndefined();
+  });
+});
+
+describe("aspectRatioForRoute", () => {
+  const route = {
+    supportedAspectRatios: ["1:1", "9:21", "16:9"],
+    editAspectRatios: ["1:1", "9:16", "21:9"],
+  };
+
+  it("sends an edit the closest ratio its edit model accepts", () => {
+    // Prod 2027-01-02 d3WFU415/eLfU32ny: Venice answered 88:38 and 9:21 with 400.
+    expect(aspectRatioForRoute(route, "88:38", true)).toBe("21:9");
+    expect(aspectRatioForRoute(route, "9:21", true)).toBe("9:16");
+    expect(aspectRatioForRoute(route, "9:21", false)).toBe("9:21");
+  });
+
+  it("sends none when the edit keeps the reference's shape or none was asked", () => {
+    const keeps = { ...route, editKeepsReferenceAspectRatio: true as const };
+    expect(aspectRatioForRoute(keeps, "16:9", true)).toBeUndefined();
+    expect(aspectRatioForRoute(route, undefined, true)).toBeUndefined();
   });
 });

@@ -47,7 +47,7 @@ interface VeniceModel {
   model_spec?: {
     availableContextTokens?: number;
     maxCompletionTokens?: number;
-    constraints?: { defaultResolution?: string };
+    constraints?: { defaultResolution?: string; aspectRatios?: string[] };
     pricing?: {
       input?: VeniceUsdPrice;
       output?: VeniceUsdPrice;
@@ -89,7 +89,10 @@ const veniceModelSchema: z.ZodType<VeniceModel> = z.object({
       availableContextTokens: z.number().optional(),
       maxCompletionTokens: z.number().optional(),
       constraints: z
-        .object({ defaultResolution: z.string().optional() })
+        .object({
+          defaultResolution: z.string().optional(),
+          aspectRatios: z.array(z.string()).optional(),
+        })
         .optional(),
       pricing: z
         .object({
@@ -272,6 +275,7 @@ export class VenicePriceFetcher extends PriceFetcher {
       }
     }
 
+    this.collectEditAspectRatios(imageById, settingsUpdates);
     this.collectMusicPrices(
       mediaModels.filter((model) => model.type === "music"),
       updates,
@@ -288,6 +292,43 @@ export class VenicePriceFetcher extends PriceFetcher {
       settingsUpdates,
       failures,
     };
+  }
+
+  /**
+   * The ratios each image route's edit model accepts. Venice answers any other
+   * with HTTP 400, and the edit model accepts fewer than the generation one.
+   */
+  private collectEditAspectRatios(
+    imageById: ReadonlyMap<string, VeniceModel>,
+    settingsUpdates: SettingsUpdate[],
+  ): void {
+    for (const def of Object.values(imageGenModelDefinitions)) {
+      for (const providerConfig of def.providers) {
+        if (providerConfig.apiProvider !== ApiProvider.VENICE_AI) {
+          continue;
+        }
+        const editModel = imageById.get(
+          ("editProviderModel" in providerConfig
+            ? providerConfig.editProviderModel
+            : undefined) ?? providerConfig.providerModel,
+        );
+        const ratios = editModel?.model_spec?.constraints?.aspectRatios;
+        if (
+          editModel?.type !== "inpaint" ||
+          !ratios ||
+          "editKeepsReferenceAspectRatio" in providerConfig
+        ) {
+          continue;
+        }
+        settingsUpdates.push({
+          apiProvider: ApiProvider.VENICE_AI,
+          providerModel: providerConfig.providerModel,
+          field: "editAspectRatios",
+          tsLiteral: JSON.stringify(ratios.filter((ratio) => ratio !== "auto")),
+          source: "venice-api",
+        });
+      }
+    }
   }
 
   /**
