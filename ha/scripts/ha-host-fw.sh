@@ -27,6 +27,8 @@
 #     the app idled at 0.1 vCPU: Caddy could not accept on its own 127.0.0.1
 #     lane inside the 150 ms dial timeout, so ~58,800 users got 503. The peer
 #     box (edge relay over the public address) is exempt. WEB_LIMIT=0 disables.
+#     A dropped connection never reaches an access log, so the kernel log names
+#     each refused source once a minute: journalctl -k -g ha-web-limit
 #   - tcp/udp 5355 (systemd-resolved LLMNR)
 #   - every packet from the abusive sources in BLOCK_SRC (space-separated v4
 #     addresses/CIDRs in /etc/default/ha-host-fw). Added 2026-11-17: one
@@ -85,6 +87,10 @@ unhook() {
     $t -F HA-INPUT 2>/dev/null; $t -X HA-INPUT 2>/dev/null
   done
   iptables -F HA-DOCKER 2>/dev/null; iptables -X HA-DOCKER 2>/dev/null
+  # only deletable once the chains that jump here are gone
+  for t in iptables ip6tables; do
+    $t -F HA-WEB-OVER 2>/dev/null; $t -X HA-WEB-OVER 2>/dev/null
+  done
 }
 
 if [ "${1:-start}" = "stop" ]; then
@@ -96,6 +102,11 @@ fi
 # ---- INPUT (host sockets: WireGuard, LLMNR, v6 docker-proxy) ----
 for t in iptables ip6tables; do
   $t -N HA-INPUT 2>/dev/null || $t -F HA-INPUT
+  # Web connections above the cap: record the source, then drop.
+  $t -N HA-WEB-OVER 2>/dev/null || $t -F HA-WEB-OVER
+  $t -A HA-WEB-OVER -m hashlimit --hashlimit-name ha-web-log --hashlimit-mode srcip \
+    --hashlimit-upto 1/min --hashlimit-burst 1 -j LOG --log-prefix "ha-web-limit: "
+  $t -A HA-WEB-OVER -j DROP
 done
 
 for src in $BLOCK_SRC; do
@@ -129,7 +140,7 @@ if [ "$WEB_LIMIT" = "1" ]; then
   ip6tables -A HA-INPUT -i "$PUB_IF" -p tcp -m multiport --dports 80,443 \
     -m conntrack --ctstate NEW -m hashlimit --hashlimit-name ha-web-v6 \
     --hashlimit-mode srcip --hashlimit-srcmask 64 --hashlimit-above "${WEB_CPS}/sec" \
-    --hashlimit-burst "$WEB_BURST" --hashlimit-htable-expire 60000 -j DROP
+    --hashlimit-burst "$WEB_BURST" --hashlimit-htable-expire 60000 -j HA-WEB-OVER
 fi
 for t in iptables ip6tables; do
   $t -A HA-INPUT -j RETURN
@@ -154,7 +165,7 @@ if iptables -n -L DOCKER-USER >/dev/null 2>&1; then
       iptables -A HA-DOCKER -i "$PUB_IF" -p tcp -m conntrack --ctdir ORIGINAL \
         --ctorigdstport "$port" --ctstate NEW -m hashlimit --hashlimit-name "ha-web-$port" \
         --hashlimit-mode srcip --hashlimit-above "${WEB_CPS}/sec" \
-        --hashlimit-burst "$WEB_BURST" --hashlimit-htable-expire 60000 -j DROP
+        --hashlimit-burst "$WEB_BURST" --hashlimit-htable-expire 60000 -j HA-WEB-OVER
     done
   fi
   if [ "$DNS_OPEN" = "1" ]; then
