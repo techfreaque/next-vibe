@@ -265,13 +265,16 @@ describe("WS frame order", () => {
     }
   }, 90_000);
 
-  it("names what a repeated subscribe waits for", async () => {
-    const channel = `user/${userId}/ws-frame-order-repeat`;
+  it.each([
+    ["a retried socket", "&retry=1"],
+    ["a socket that connected at once", ""],
+  ])("names what a repeated subscribe waits for on %s", async (_label, retry) => {
+    const channel = `user/${userId}/ws-frame-order-repeat${retry ? "-retry" : ""}`;
     const requestId = crypto.randomUUID();
     const socket = await connect(
       true,
       sessionToken,
-      `?requestId=${requestId}&retry=1`,
+      `?requestId=${requestId}${retry}`,
     );
     const check = slowFirstCheck(channel);
     const waiting = async (): Promise<WaitingSubscribe[] | undefined> =>

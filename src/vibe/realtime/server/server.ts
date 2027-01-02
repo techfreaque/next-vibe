@@ -1348,7 +1348,10 @@ function retainBrowserSocketProgress(
     closeCode !== WS_SERVER_RESTART_CODE;
   if (
     !data.requestId ||
-    (!data.upgradeEvidence?.clientRetried && !unexpectedBrowserClose)
+    (!data.upgradeEvidence?.clientRetried &&
+      !unexpectedBrowserClose &&
+      // A page that repeats a subscribe reports the socket: keep what waits.
+      data.waitingSubscribes === undefined)
   ) {
     return;
   }
