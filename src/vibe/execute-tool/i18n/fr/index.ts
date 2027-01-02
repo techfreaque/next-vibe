@@ -10,6 +10,8 @@ export const translations: typeof enTranslations = {
   uncheckedValue:
     "Cet outil tourne sur une autre instance. Elle seule peut dire si elle accepte cette valeur.",
   errors: {
+    rawResponseOnly:
+      "{{toolName}} répond par un flux ou un fichier et ne peut pas être appelé comme outil. Envoyez la requête à {{path}}.",
     toolCatalogMiss:
       "L’outil « {{toolName}} » est introuvable. Utilisez {{toolHelp}} pour trouver le nom enregistré de l’outil, puis réessayez.",
     toolCatalogMissWithTools:

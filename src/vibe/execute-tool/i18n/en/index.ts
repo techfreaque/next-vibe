@@ -8,6 +8,8 @@ export const translations = {
   uncheckedValue:
     "This tool runs on another instance. Only that instance can say whether it accepts this value.",
   errors: {
+    rawResponseOnly:
+      "{{toolName}} answers with a raw stream or file and cannot run as a tool call. Send the request to {{path}}.",
     toolCatalogMiss:
       'Tool "{{toolName}}" was not found. Use {{toolHelp}} to find the registered tool name and try again.',
     toolCatalogMissWithTools:

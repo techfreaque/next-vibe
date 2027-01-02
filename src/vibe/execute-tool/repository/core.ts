@@ -449,19 +449,15 @@ export class RouteExecutionExecutor {
         toolName: effectiveToolName,
       });
 
-      // Streaming responses are not supported in CLI/AI/MCP platforms
-      if (isStreamingResponse(result)) {
+      // A stream or file is raw HTTP, which a tool result cannot carry. The
+      // caller picked the wrong way in, so it is told the right one.
+      if (isStreamingResponse(result) || isFileResponse(result)) {
         return fail({
-          message: t("cli.vibe.errors.executionFailed"),
-          errorType: ErrorResponseTypes.INTERNAL_ERROR,
-        });
-      }
-
-      // File responses are not supported in CLI/AI/MCP platforms
-      if (isFileResponse(result)) {
-        return fail({
-          message: t("cli.vibe.errors.executionFailed"),
-          errorType: ErrorResponseTypes.INTERNAL_ERROR,
+          message: tExecuteTool("errors.rawResponseOnly", {
+            toolName: effectiveToolName,
+            path: `/api/${params.locale}/${definition?.path.join("/") ?? effectiveToolName}`,
+          }),
+          errorType: ErrorResponseTypes.BAD_REQUEST,
         });
       }
 

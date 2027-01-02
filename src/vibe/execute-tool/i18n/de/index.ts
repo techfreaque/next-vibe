@@ -10,6 +10,8 @@ export const translations: typeof enTranslations = {
   uncheckedValue:
     "Dieses Tool läuft auf einer anderen Instanz. Nur sie kann sagen, ob sie diesen Wert annimmt.",
   errors: {
+    rawResponseOnly:
+      "{{toolName}} antwortet mit einem Datenstrom oder einer Datei und läuft nicht als Werkzeugaufruf. Senden Sie die Anfrage an {{path}}.",
     toolCatalogMiss:
       "Das Tool „{{toolName}}“ wurde nicht gefunden. Suche mit {{toolHelp}} den registrierten Tool-Namen und versuche es erneut.",
     toolCatalogMissWithTools:

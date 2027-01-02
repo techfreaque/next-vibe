@@ -10,6 +10,8 @@ export const translations: typeof enTranslations = {
   uncheckedValue:
     "Alat ini berjalan di instance lain. Hanya instance itu yang tahu apakah nilai ini diterima.",
   errors: {
+    rawResponseOnly:
+      "{{toolName}} menjawab dengan aliran data atau berkas dan tidak bisa dijalankan sebagai panggilan alat. Kirim permintaan ke {{path}}.",
     toolCatalogMiss:
       "Alat “{{toolName}}” tidak ditemukan. Gunakan {{toolHelp}} untuk menemukan nama alat yang terdaftar, lalu coba lagi.",
     toolCatalogMissWithTools:

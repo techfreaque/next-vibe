@@ -10,6 +10,8 @@ export const translations: typeof enTranslations = {
   uncheckedValue:
     "यह टूल दूसरे इंस्टेंस पर चलता है। वह इस मान को स्वीकार करेगा या नहीं, यह वही बता सकता है।",
   errors: {
+    rawResponseOnly:
+      "{{toolName}} का जवाब स्ट्रीम या फ़ाइल के रूप में आता है, इसलिए इसे टूल कॉल से नहीं चलाया जा सकता। अनुरोध {{path}} पर भेजें।",
     toolCatalogMiss:
       "“{{toolName}}” टूल नहीं मिला। पंजीकृत टूल का नाम ढूँढने के लिए {{toolHelp}} का इस्तेमाल करें और फिर से कोशिश करें।",
     toolCatalogMissWithTools:

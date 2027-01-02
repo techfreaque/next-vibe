@@ -10,6 +10,8 @@ export const translations: typeof enTranslations = {
   uncheckedValue:
     "Tento nástroj beží na inej inštancii. Len ona vie, či túto hodnotu prijme.",
   errors: {
+    rawResponseOnly:
+      "{{toolName}} odpovedá prúdom údajov alebo súborom a nedá sa spustiť ako volanie nástroja. Pošlite požiadavku na {{path}}.",
     toolCatalogMiss:
       "Nástroj „{{toolName}}“ sa nenašiel. Použi {{toolHelp}} na vyhľadanie registrovaného názvu nástroja a skús to znova.",
     toolCatalogMissWithTools:

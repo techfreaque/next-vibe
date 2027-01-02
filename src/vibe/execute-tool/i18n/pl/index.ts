@@ -10,6 +10,8 @@ export const translations: typeof enTranslations = {
   uncheckedValue:
     "To narzędzie działa na innej instancji. Tylko ona wie, czy przyjmie tę wartość.",
   errors: {
+    rawResponseOnly:
+      "{{toolName}} odpowiada strumieniem lub plikiem i nie działa jako wywołanie narzędzia. Wyślij żądanie na {{path}}.",
     toolCatalogMiss:
       "Nie znaleziono narzędzia „{{toolName}}”. Użyj {{toolHelp}}, aby znaleźć zarejestrowaną nazwę narzędzia, i spróbuj ponownie.",
     toolCatalogMissWithTools:

@@ -10,6 +10,8 @@ export const translations: typeof enTranslations = {
   uncheckedValue:
     "Questo strumento gira su un'altra istanza. Solo lei può dire se accetta questo valore.",
   errors: {
+    rawResponseOnly:
+      "{{toolName}} risponde con un flusso o un file e non funziona come chiamata a uno strumento. Invia la richiesta a {{path}}.",
     toolCatalogMiss:
       "Lo strumento «{{toolName}}» non è stato trovato. Usa {{toolHelp}} per trovare il nome registrato dello strumento e riprova.",
     toolCatalogMissWithTools:
