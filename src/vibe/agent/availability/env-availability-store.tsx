@@ -72,14 +72,14 @@ export function AgentAvailabilityProvider({
   // Holds as the server listed them for the first render, which has to repeat
   // the HTML of a page that may come from a cache. Ended ones leave afterwards.
   const [readAt, setReadAt] = useState(0);
-  const availability = useMemo(
-    () =>
-      withoutEndedHolds(
-        saved ? { ...rendered, installationModels: saved } : rendered,
-        readAt,
-      ),
-    [rendered, saved, readAt],
-  );
+  const availability = useMemo(() => {
+    const current = saved
+      ? { ...rendered, installationModels: saved }
+      : rendered;
+    // The first render reads no field: CLI and MCP load the live state only for
+    // a screen that reads it (render-with-availability.ts).
+    return readAt === 0 ? current : withoutEndedHolds(current, readAt);
+  }, [rendered, saved, readAt]);
   // The model lists below are module data: they take the decisions first. On
   // the server getEnvAvailability() did it, and a draft made from the keys
   // alone would take the decisions back for everybody.
@@ -95,6 +95,10 @@ export function AgentAvailabilityProvider({
     }
   }, [availability]);
   useEffect(() => {
+    // A terminal needs no timer: its route checks read the clock themselves.
+    if (typeof window === "undefined") {
+      return undefined;
+    }
     const until = nextHoldEnd(availability);
     if (until === undefined) {
       return undefined;
