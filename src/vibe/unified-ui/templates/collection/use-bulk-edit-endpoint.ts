@@ -33,7 +33,7 @@ export function useBulkEditEndpoint(
       return undefined;
     }
     let active = true;
-    void resolveEndpoint(key)
+    void resolveEndpoint(key, user)
       .then((endpoint) => {
         if (active) {
           setLoaded({ key, endpoint });
@@ -49,7 +49,7 @@ export function useBulkEditEndpoint(
     return (): void => {
       active = false;
     };
-  }, [key, logger]);
+  }, [key, logger, user]);
   const endpoint = loaded?.key === key ? loaded?.endpoint : undefined;
   return endpoint &&
     permissionsRegistry.validateEndpointAccess(endpoint, user, platform).allowed

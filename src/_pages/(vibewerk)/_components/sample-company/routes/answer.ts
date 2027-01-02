@@ -40,6 +40,7 @@ export function sampleAnswer<T extends CreateApiEndpointAny>(
   return {
     endpoint,
     routeFor: (company) => ({
+      endpoint,
       handler: ({
         data,
         urlPathParams,

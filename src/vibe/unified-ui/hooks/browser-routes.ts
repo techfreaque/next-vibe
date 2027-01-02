@@ -5,7 +5,8 @@
  * A page picks it for everything inside it: it renders the app for a user of
  * its own and brings the routes for them, such as a sample company whose
  * records exist only in the page. No call of that user goes to the server,
- * also not when a route is missing.
+ * also not when a route is missing. Lists and records ask these routes too for
+ * the pages and actions they offer, so nobody is offered one without an answer.
  */
 
 import type { CreateApiEndpointAny } from "../../core/definition/endpoint-base";
@@ -19,7 +20,7 @@ export type BrowserRoute = Pick<
     CreateApiEndpointAny["types"]["UrlVariablesOutput"]
   >,
   "handler"
->;
+> & { endpoint: CreateApiEndpointAny };
 
 /** The route of a tool name (`endpointToToolName`), or null without one. */
 export type GetBrowserRoute = (

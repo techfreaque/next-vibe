@@ -91,7 +91,7 @@ export function useResourceLinks(
         Promise.allSettled(
           references.map(async (key) => ({
             key,
-            endpoint: await resolveEndpoint(key),
+            endpoint: await resolveEndpoint(key, user),
           })),
         ),
       ]);

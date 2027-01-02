@@ -182,7 +182,7 @@ it("answers every call of a user the page brought routes for in the browser", as
   const release = answerInBrowser(pageUser, (toolName) =>
     Promise.resolve(
       toolName === "vibe_agent_chat_threads_threadId_messages_GET"
-        ? { handler: () => answer }
+        ? { endpoint: messages.GET, handler: () => answer }
         : null,
     ),
   );
@@ -190,6 +190,16 @@ it("answers every call of a user the page brought routes for in the browser", as
   try {
     expect(await read(pageUser)).toEqual(answer);
     expect(fetchCalls).not.toHaveBeenCalled();
+
+    // Its lists offer only what the page answers.
+    const { resolveEndpoint } = await import("./resolve-endpoint");
+    expect(
+      await resolveEndpoint(
+        "vibe/agent/chat/threads/[threadId]/messages/GET",
+        pageUser,
+      ),
+    ).toBe(messages.GET);
+    expect(await resolveEndpoint("contacts/list/GET", pageUser)).toBeNull();
 
     const without = answerInBrowser(pageUser, () => Promise.resolve(null));
     expect(await read(pageUser)).toMatchObject({

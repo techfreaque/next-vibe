@@ -19,7 +19,14 @@ import {
   ToolTrailContext,
 } from "next-vibe/unified-ui/templates/control-panel/context";
 import type { JSX } from "react";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 
 import { ToolCompanyContext } from "@/companies/_shared/workspace-company-context";
 
@@ -173,14 +180,21 @@ function useTrail(
     ],
     [list, stack],
   );
+  const current = useRef("");
+  useLayoutEffect(() => {
+    current.current = pages.at(-1)?.id ?? "";
+  }, [pages]);
+  // Every page reports when this changes, also the list hidden below a record.
+  const onPageTitle = useCallback((title: string): void => {
+    const { current: page } = current;
+    setTitles((known) =>
+      known[page] === title ? known : { ...known, [page]: title },
+    );
+  }, []);
   return useMemo(() => {
     const before = pages.at(-2);
-    const current = pages.at(-1)?.id ?? "";
     return {
-      onPageTitle: (title) =>
-        setTitles((known) =>
-          known[current] === title ? known : { ...known, [current]: title },
-        ),
+      onPageTitle,
       items: before?.endpoint
         ? [
             {
@@ -195,7 +209,7 @@ function useTrail(
           ]
         : [],
     };
-  }, [locale, pages, pop, titles]);
+  }, [locale, onPageTitle, pages, pop, titles]);
 }
 
 function StartScreen({

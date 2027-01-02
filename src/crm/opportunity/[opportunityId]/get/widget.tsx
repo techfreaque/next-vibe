@@ -582,7 +582,7 @@ export function CrmOpportunityGetWidget({
 
   return (
     <WidgetShell layout="page" className="gap-3">
-      {isInteractive && navigation.canGoBack && (
+      {interactive && navigation.canGoBack && (
         <Button
           type="button"
           variant="ghost"

@@ -71,7 +71,7 @@ export function useCollectionCreateAction(
         ...(sibling ? [sibling] : []),
       ];
       for (const alias of candidates) {
-        const candidate = await resolveEndpoint(alias);
+        const candidate = await resolveEndpoint(alias, user);
         if (controller.signal.aborted) {
           return;
         }

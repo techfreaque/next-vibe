@@ -1186,7 +1186,8 @@ function EndpointsPageBody<
     platform === Platform.NEXT_PAGE &&
     !user.isPublic &&
     !disabled &&
-    !responseOnly
+    // A record opened to read keeps the frame, which shows the way back.
+    (!responseOnly || _disableNavigationStack)
   ) {
     const read = isGetEndpoint ? endpointState.read : undefined;
     const operation =

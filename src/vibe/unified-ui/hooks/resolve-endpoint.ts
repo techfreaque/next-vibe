@@ -7,6 +7,8 @@ import {
 import type { NavigationStackEntry } from "../../core/definition/endpoint";
 import type { CreateApiEndpointAny } from "../../core/definition/endpoint-base";
 import { Methods } from "../../core/definition/enums";
+import type { JwtPayloadType } from "../../identity/auth/types";
+import { browserRoutesOf } from "./browser-routes";
 
 /**
  * Resolve an endpoint definition by alias or slash-path.
@@ -15,10 +17,20 @@ import { Methods } from "../../core/definition/enums";
  *   - A full path with method: e.g. "leads/lead/[id]/GET"
  *   - A full path without method (legacy fallback, tries all methods)
  * Uses the generated endpoint registry (lazy import to avoid circular deps).
+ * For a user whose calls the browser answers, only an endpoint with an answer
+ * exists, also one this site does not ship.
  */
 export async function resolveEndpoint(
   toolName: string,
+  user?: JwtPayloadType,
 ): Promise<CreateApiEndpointAny | null> {
+  const browserRoutes = browserRoutesOf(user);
+  if (browserRoutes) {
+    const route = await browserRoutes(
+      toolName.replaceAll(/\[|\]/g, "").replaceAll("/", PATH_SEPARATOR),
+    );
+    return route?.endpoint ?? null;
+  }
   const { getEndpoint } = await import("@/generated/endpoints/endpoint");
 
   // Try exact alias first (single segment, no slashes)

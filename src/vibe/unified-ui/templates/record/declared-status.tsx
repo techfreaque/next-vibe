@@ -76,7 +76,7 @@ function DeclaredStatusbar({
       return undefined;
     }
     const controller = new AbortController();
-    void resolveEndpoint(key)
+    void resolveEndpoint(key, user)
       .then((resolved) => {
         if (!controller.signal.aborted && resolved) {
           setTarget({ key, endpoint: resolved });
@@ -89,7 +89,7 @@ function DeclaredStatusbar({
         });
       });
     return (): void => controller.abort();
-  }, [key, logger]);
+  }, [key, logger, user]);
 
   const translator = endpoint.scopedTranslation.scopedT(locale);
   const model = readRecordStatus(endpoint, status, data);
