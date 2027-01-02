@@ -86,6 +86,8 @@ export const translations: typeof enTranslations = {
       },
     },
     errors: {
+      mediaTooLarge:
+        "Alamat ini adalah file ({{mimeType}}) berukuran {{size}} MB, bukan halaman. File di atas {{limit}} MB tidak bisa dibuka di sini. Pakai klip yang lebih pendek atau versi yang lebih kecil.",
       saveTo: {
         needsAccount:
           "Menyimpan file perlu akun gratis. Daftar dulu, lalu minta lagi.",

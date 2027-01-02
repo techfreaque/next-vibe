@@ -84,6 +84,8 @@ export const translations: typeof enTranslations = {
       },
     },
     errors: {
+      mediaTooLarge:
+        "यह पता कोई पेज नहीं, {{size}} MB की फ़ाइल ({{mimeType}}) है। {{limit}} MB से बड़ी फ़ाइलें यहाँ नहीं खुलतीं। छोटी क्लिप या छोटा संस्करण इस्तेमाल करें।",
       saveTo: {
         needsAccount:
           "फ़ाइलें सेव करने के लिए मुफ़्त अकाउंट चाहिए। साइन अप करें, फिर दोबारा पूछें।",

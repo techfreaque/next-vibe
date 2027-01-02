@@ -84,6 +84,8 @@ export const translations: typeof enTranslations = {
       },
     },
     errors: {
+      mediaTooLarge:
+        "Táto adresa je súbor ({{mimeType}}) s veľkosťou {{size}} MB, nie stránka. Súbory nad {{limit}} MB sa tu otvoriť nedajú. Použite kratší úryvok alebo menšiu verziu.",
       saveTo: {
         needsAccount:
           "Na ukladanie súborov potrebujete bezplatný účet. Zaregistrujte sa a potom to skúste znova.",

@@ -82,6 +82,8 @@ export const translations = {
       },
     },
     errors: {
+      mediaTooLarge:
+        "This address is a file ({{mimeType}}) of {{size}} MB, not a page. Files over {{limit}} MB cannot be opened here. Use a shorter clip or a smaller version.",
       saveTo: {
         needsAccount:
           "Saving files needs a free account. Sign up, then ask again.",

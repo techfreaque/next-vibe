@@ -85,6 +85,8 @@ export const translations: typeof enTranslations = {
       },
     },
     errors: {
+      mediaTooLarge:
+        "Este endereço é um arquivo ({{mimeType}}) de {{size}} MB, não uma página. Arquivos acima de {{limit}} MB não abrem aqui. Use um trecho mais curto ou uma versão menor.",
       saveTo: {
         needsAccount:
           "Para salvar arquivos é preciso uma conta gratuita. Cadastre-se e peça de novo.",

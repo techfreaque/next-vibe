@@ -47,7 +47,8 @@ const MEDIA_TOOLS = [
 
 /**
  * The answer for a media file the address returned, or null when it is
- * another kind of file, too large, or the caller lacks the tool.
+ * another kind of file or the caller lacks the tool. A file over the limit
+ * gets its size and the limit (prod u3QVOMYA1dV1gDFz: a 737 MB video).
  */
 export async function mediaAddressAnswer(params: {
   url: string;
@@ -61,11 +62,25 @@ export async function mediaAddressAnswer(params: {
   // Some servers send two types in one header ("video/mp4, application/octet-stream").
   const type = mimeType?.split(",")[0]?.trim() ?? "";
   const tool = MEDIA_TOOLS.find(([prefix]) => type.startsWith(prefix))?.[1];
-  if (
-    !tool ||
-    (bytes ?? 0) > DIRECT_FILE_MAX_BYTES ||
-    !(await callerCanRun(tool, caller))
-  ) {
+  if (!tool) {
+    return null;
+  }
+  if (bytes !== undefined && bytes > DIRECT_FILE_MAX_BYTES) {
+    return success(
+      {
+        message: t("get.errors.mediaTooLarge", {
+          mimeType: type,
+          size: Math.ceil(bytes / (1024 * 1024)),
+          limit: DIRECT_FILE_MAX_BYTES / (1024 * 1024),
+        }),
+        content: "",
+        fetchedUrl: url,
+        timeElapsed: Date.now() - startedAt,
+      },
+      { isErrorResponse: true },
+    );
+  }
+  if (!(await callerCanRun(tool, caller))) {
     return null;
   }
   return success({
