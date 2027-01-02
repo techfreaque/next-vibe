@@ -2621,6 +2621,22 @@ export function renameToolFieldAliases(
       result = without(result, label);
     }
   }
+  // A tool name next to the prompt that names no tool, or this one again, says
+  // nothing the call does not (uncensored-lm, prod 2027-01-02 efLshwn8). Another
+  // tool or another model's id would change what is asked for, and stays.
+  const repeated = result["toolName"];
+  if (
+    isMediaGeneration &&
+    described &&
+    !schemaFields?.includes("toolName") &&
+    typeof repeated === "string" &&
+    (repeated === toolName ||
+      repeated === result["model"] ||
+      (!getFullPath(repeated) &&
+        !MEDIA_MODEL_TOOLS.some(({ ids }) => ids.has(repeated))))
+  ) {
+    result = without(result, "toolName");
+  }
   // No value asks for nothing. Models carry a field over from the tool next
   // door as an empty list (generate_image with frameReferences, uncensored-lm,
   // prod 2027-01-02 QJfeWaVS) and the picture was refused for it.

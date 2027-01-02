@@ -4208,3 +4208,37 @@ describe("one picture sent as concat_image's list (prod 2027-01-02 ZgXUivru)", (
     );
   });
 });
+
+describe("a tool name repeated inside a picture's input (prod 2027-01-02 efLshwn8)", () => {
+  const input = {
+    model: "qwen-edit",
+    prompt: "A cedar",
+    inputMediaUrl: "cedar.png",
+  };
+
+  it("runs the logged wrapped call without a name of no tool", () => {
+    expect(
+      normalizeExecuteToolArgs({
+        toolName: "generate_image",
+        input: { ...input, toolName: "edit_the_cedar" },
+      }),
+    ).toEqual({ toolName: "generate_image", input });
+  });
+
+  it("drops the tool's own name and the picked model's id", () => {
+    for (const toolName of ["generate_image", "qwen-edit"]) {
+      expect(
+        renameToolFieldAliases("generate_image", null, { ...input, toolName }),
+      ).toEqual(input);
+    }
+  });
+
+  it("leaves another tool or model for validation", () => {
+    for (const toolName of ["generate_video", "flux-2-pro"]) {
+      const args = { ...input, toolName };
+      expect(renameToolFieldAliases("generate_image", null, args)).toEqual(
+        args,
+      );
+    }
+  });
+});
