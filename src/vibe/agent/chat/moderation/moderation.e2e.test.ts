@@ -22,6 +22,7 @@ import { describe, expect } from "vitest";
 import { chatThreads } from "../db";
 import { ThreadModerationStatus, ThreadReportReason } from "../enum";
 import {
+  acceptPublicRules,
   chatReady,
   createE2EUser,
   deleteE2EUser,
@@ -55,6 +56,7 @@ describe("E2E: report + moderation queue", () => {
     // The report button shows on a public thread, for a guest
     await suppressOnboarding(context);
     await fixtures.gotoReady(`/threads/public/${threadId}`, chatReady(page));
+    await acceptPublicRules(page);
     await page.getByTestId("report-thread-button").waitFor();
 
     // Report through the form

@@ -11,7 +11,7 @@ import { LEAD_ID_COOKIE_NAME } from "@/env/constants";
 import userDeleteDefinitions from "@/users/user/[id]/definition";
 
 import { FAVORITES_LIST_ALIAS } from "./constants";
-import { scopedTranslation } from "./i18n";
+import { scopedTranslation } from "../../../help-tool/shell/i18n";
 
 describe("E2E: favorites after account deletion", () => {
   const e2e = useE2E("favorites/stale-session");
@@ -67,8 +67,9 @@ describe("E2E: favorites after account deletion", () => {
     const [response] = await Promise.all([denied, reloaded]);
     expect(response.status()).toBe(403);
 
+    // A guest has no tool pages: the reload lands on the sign-in hub
     const { t } = scopedTranslation.scopedT(E2E_LOCALE);
-    await page.getByText(t("get.emptyState"), { exact: true }).waitFor();
+    await page.getByText(t("guest.signIn"), { exact: true }).waitFor();
     const cookies = await context.cookies();
     expect(
       cookies.find((cookie) => cookie.name === E2E_AUTH_COOKIE_NAME),

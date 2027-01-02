@@ -8,6 +8,7 @@
 
 import { DefaultFolderId } from "next-vibe/core/execution-context";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
+import type { Locator, Page } from "playwright";
 import { useE2E } from "next-vibe/tooling/testing/e2e/harness";
 import { describe, expect } from "vitest";
 
@@ -27,6 +28,11 @@ import { scopedTranslation } from "./i18n";
 
 const endpoint = foldersEndpoints.GET;
 const { t } = scopedTranslation.scopedT(defaultLocale);
+
+/** The sidebar's folder button, by the name it gives screen readers. */
+function newFolderButton(page: Page, name: string): Locator {
+  return page.getByRole("button", { name, exact: true });
+}
 const { t: tConsent } = consentTranslation.scopedT(defaultLocale);
 const { t: tCreate } = createScopedTranslation.scopedT(defaultLocale);
 
@@ -54,7 +60,7 @@ describe("E2E: chat folder list", () => {
       canCreateFolder: true,
     });
     await page.getByText(folderName, { exact: true }).first().waitFor();
-    await page.getByTitle(t("widget.common.newSharedFolder")).waitFor();
+    await newFolderButton(page, t("widget.common.newSharedFolder")).waitFor();
   });
 
   e2e.it("an anonymous visitor switching to Public sees the community folders", async (fixtures) => {
@@ -90,7 +96,7 @@ describe("E2E: chat folder list", () => {
       .first()
       .waitFor();
     expect(
-      await page.getByTitle(t("widget.common.newPublicFolder")).count(),
+      await newFolderButton(page, t("widget.common.newPublicFolder")).count(),
     ).toBe(0);
   });
 
@@ -111,7 +117,7 @@ describe("E2E: chat folder list", () => {
       });
 
       const folderName = `E2E Incognito ${Date.now()}`;
-      await page.getByTitle(t("widget.common.newIncognitoFolder")).click();
+      await newFolderButton(page, t("widget.common.newIncognitoFolder")).click();
       const dialog = page.getByRole("dialog", {
         name: t("widget.newFolder.title"),
       });

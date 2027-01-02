@@ -15,6 +15,7 @@ import { describe, expect } from "vitest";
 import { ChatModelId, getChatModelById } from "../../ai-stream/models";
 import { ToolsSetupHandler } from "../../ai-stream/repository/setup/tools-setup-handler";
 import { TOUR_DATA_ATTRS } from "../../ai-stream/stream/widget/chat-ui/data-attrs";
+import { until } from "../../ai-stream/testing/e2e-chat";
 import { chatThreads } from "../db";
 import { scopedTranslation as foldersTranslation } from "../folders/[rootFolderId]/i18n";
 import { getStorageAdapter } from "../storage";
@@ -186,6 +187,13 @@ describe("Public thread placement and rename", () => {
       });
       expect(result.success).toBe(true);
       const storage = getStorageAdapter();
+      if (messageId === last) {
+        // The bytes go after the answer, in a background purge job.
+        await until(
+          "the purge removes the stored file",
+          async () => (await storage.getFileStat(threadId, file.filename)) === null,
+        );
+      }
       const stored = await storage.getFileStat(threadId, file.filename);
       const metadata = await storage.getFileMetadata(file.fileId, threadId, { strict: true });
       if (messageId === first) {

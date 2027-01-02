@@ -131,17 +131,20 @@ describe("E2E: run_code", () => {
     }
     await until("composer enabled", () => composer.isEnabled());
 
-    // Another run holds the server's only sandbox slot (RUN_CODE_CAPACITY),
-    // so the chat's run_code call has to queue behind it.
-    const busyPage = await context.newPage();
-    await busyPage.goto(`${baseUrl}/${defaultLocale}/tools/run_code`);
-    const busyCode = busyPage.locator('[data-hydrated] textarea[name="code"]');
-    await busyCode.waitFor({ state: "visible", timeout: 60_000 });
-    await busyCode.fill("import time\ntime.sleep(30)");
-    await busyPage.getByTestId("endpoint-submit").click();
-    await until("busy run started", () =>
-      busyPage.getByTestId("endpoint-submit").isDisabled(),
-    );
+    // Two long runs hold both sandbox slots (RUN_CODE_CAPACITY: a run leaves
+    // the line after ten seconds, one at most), so the chat's run_code call has
+    // to queue behind them.
+    for (let run = 0; run < 2; run++) {
+      const busyPage = await context.newPage();
+      await busyPage.goto(`${baseUrl}/${defaultLocale}/tools/run_code`);
+      const busyCode = busyPage.locator('[data-hydrated] textarea[name="code"]');
+      await busyCode.waitFor({ state: "visible", timeout: 60_000 });
+      await busyCode.fill("import time\ntime.sleep(45)");
+      await busyPage.getByTestId("endpoint-submit").click();
+      await until("busy run started", () =>
+        busyPage.getByTestId("endpoint-submit").isDisabled(),
+      );
+    }
 
     await composer.fill(PROMPT);
     await page.getByRole("button", { name: streamT("actions.sendMessage"), exact: true }).click();

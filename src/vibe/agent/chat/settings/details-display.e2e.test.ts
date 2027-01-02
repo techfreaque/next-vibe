@@ -34,6 +34,8 @@ describe("E2E: thinking and tool call preferences", () => {
         exact: true,
       });
       await gotoReady(SETTINGS_PATH, () => picker.waitFor());
+      // Empty while the settings load.
+      await picker.filter({ hasText: /\S/ }).waitFor();
       expect((await picker.innerText()).trim()).toBe(
         t("enums.detailsDisplay.compact"),
       );
@@ -54,6 +56,8 @@ describe("E2E: thinking and tool call preferences", () => {
       expect(save.requestBody).toMatchObject({ detailsDisplay: DetailsDisplay.AUTO });
 
       await gotoReady(SETTINGS_PATH, () => picker.waitFor());
+      // Empty while the settings load.
+      await picker.filter({ hasText: /\S/ }).waitFor();
       expect((await picker.innerText()).trim()).toBe(
         t("enums.detailsDisplay.auto"),
       );

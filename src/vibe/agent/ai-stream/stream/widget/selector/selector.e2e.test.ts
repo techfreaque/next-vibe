@@ -316,7 +316,7 @@ describe("E2E: chat selector + empty state", () => {
         const trigger = page.locator(
           `button[data-tour="${TOUR_DATA_ATTRS.MODEL_SELECTOR}"]`,
         );
-        const model = chatModelDefinitions[ChatModelId.CLAUDE_SONNET_5_5].name;
+        const model = chatModelDefinitions[ChatModelId.CLAUDE_SONNET_5_6].name;
         expect(await trigger.getByText(model, { exact: true }).count()).toBe(0);
         await trigger.click();
         await dialog

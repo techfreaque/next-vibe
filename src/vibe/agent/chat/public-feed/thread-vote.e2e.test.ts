@@ -61,7 +61,7 @@ describe("E2E: public thread votes", () => {
     });
     expect(page.url()).toBe(feedUrl);
 
-    await card.getByRole("button", { name: title, exact: true }).click();
+    await card.getByRole("link", { name: title }).click();
     await page.getByText(opener, { exact: true }).waitFor();
     await page.getByRole("button", { name: tVote("threadVote.up"), pressed: true }).waitFor();
     const userMessageUp = page.getByRole("button", { name: tMessage("widget.flatView.actions.upvote"), pressed: false }).first();
@@ -92,7 +92,7 @@ describe("E2E: public thread votes", () => {
     expect(await down.getAttribute("aria-pressed")).toBe("true");
     expect(await score.textContent()).toBe("1");
 
-    await card.getByRole("button", { name: title, exact: true }).click();
+    await card.getByRole("link", { name: title }).click();
     await page.getByRole("button", { name: tVote("threadVote.down"), pressed: true }).waitFor();
     expect((await capture(threadVotes.POST, () =>
       page.getByRole("button", { name: tVote("threadVote.down"), pressed: true }).click(),

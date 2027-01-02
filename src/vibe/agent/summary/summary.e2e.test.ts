@@ -6,8 +6,8 @@ import { resolveTestAdminUser } from "next-vibe/tooling/testing/testing-suite/re
 import { describe, expect } from "vitest";
 import { z } from "zod";
 
-import { allModelDefinitions } from "../models/all-models";
-import { ModelUtility } from "../models/enum";
+import providersDefinition from "../ai-providers/definition";
+import accessDefinition from "../models/access/definition";
 import definition from "./definition";
 
 describe("AI workspace summary", () => {
@@ -22,27 +22,36 @@ describe("AI workspace summary", () => {
       if (!token.success) {
         return;
       }
-      const response = await atlasRequest(token.data).get(
-        `/api/${E2E_LOCALE}/vibe/agent/summary`,
+      const api = atlasRequest(token.data);
+      const read = async <TData>(
+        path: string,
+        schema: z.ZodType<TData>,
+      ): Promise<TData> => {
+        const response = await api.get(`/api/${E2E_LOCALE}/vibe/agent/${path}`);
+        expect(response.status).toBe(200);
+        return z
+          .object({ success: z.literal(true), data: schema })
+          .parse(await response.json()).data;
+      };
+      const data = await read("summary", definition.GET.responseSchema);
+      // The figures are those of the two pages they open.
+      const access = await read(
+        "models/access",
+        accessDefinition.GET.responseSchema,
       );
-      expect(response.status).toBe(200);
-      const { data } = z
-        .object({
-          success: z.literal(true),
-          data: definition.GET.responseSchema,
-        })
-        .parse(await response.json());
-      const models = allModelDefinitions.filter(
-        (d) => !d.utilities.includes(ModelUtility.LEGACY),
+      const providers = await read(
+        "ai-providers",
+        providersDefinition.GET.responseSchema,
       );
       expect(data.summary.kpis.find((k) => k.label === "models")?.value).toBe(
-        models.length,
+        access.models.filter((m) => m.providers.length > 0 && m.roles !== null)
+          .length,
       );
       expect(
         data.summary.kpis.find((k) => k.label === "providers")?.value,
       ).toBe(
-        new Set(models.flatMap((m) => m.providers.map((p) => p.apiProvider)))
-          .size,
+        providers.keys.filter((k) => k.state !== "missing").length +
+          providers.servers.length,
       );
       expect(
         data.summary.kpis.find((k) => k.label === "conversations")?.value,

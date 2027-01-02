@@ -3,6 +3,7 @@ import { useE2E } from "next-vibe/tooling/testing/e2e/harness";
 import { resolveTestAdminUser } from "next-vibe/tooling/testing/testing-suite/resolve-test-user";
 import { describe, expect } from "vitest";
 
+import { getStorageAdapter } from "../../chat/storage/index";
 import { buildStorageFilePath } from "../../chat/storage/storage-url";
 import endpoints from "./definition";
 import { scopedTranslation } from "./i18n";
@@ -15,16 +16,29 @@ describe("Video frame source preview", () => {
     open,
     page,
     loginAs,
+    cleanup,
   }) => {
-    await loginAs(await resolveTestAdminUser());
-    const threadId = "00000000-0000-4000-8000-000000000001";
+    const admin = await resolveTestAdminUser();
+    await loginAs(admin);
+    // A stored video gets a player only when its link can be signed, so the
+    // file must exist. Its bytes are never read: the request is aborted.
+    const threadId = crypto.randomUUID();
+    const uploaded = await getStorageAdapter().uploadFile(Buffer.from("clip"), {
+      filename: "clip.mp4",
+      mimeType: "video/mp4",
+      threadId,
+      userId: admin.id,
+    });
+    cleanup(async () => {
+      await getStorageAdapter().deleteFile(uploaded.fileId, threadId);
+    });
     const documentUrl = buildStorageFilePath(threadId, "document.md");
-    const videoUrl = buildStorageFilePath(threadId, "clip.mp4");
+    const videoUrl = uploaded.url;
     const requested: string[] = [];
     page.on("request", (request) => {
       requested.push(new URL(request.url()).pathname);
     });
-    await page.route(`**${videoUrl}`, (route) => route.abort());
+    await page.route(`**${videoUrl}?*`, (route) => route.abort());
 
     await open(endpoints.POST, { query: { videoUrl: documentUrl } });
     const input = page.getByLabel(t("post.videoUrl.label"), { exact: true });
@@ -32,8 +46,8 @@ describe("Video frame source preview", () => {
     expect(requested).not.toContain(documentUrl);
 
     await input.fill(videoUrl);
-    const preview = page.locator("video");
-    await preview.waitFor({ state: "visible" });
-    expect(await preview.getAttribute("src")).toBe(videoUrl);
+    await page
+      .locator(`video[src^="${videoUrl}?"][src*="fileSig="]`)
+      .waitFor({ state: "visible" });
   });
 });

@@ -64,10 +64,13 @@ async function verifySupportChat(
 ): Promise<void> {
   await loginAs(await resolveTestAdminUser());
   const summary = page.getByText(tTickets("widget.attachedChat"), { exact: true });
+  const more = page.getByText(tTickets("admin.workflow.more"), { exact: true });
   await open(adminTicketDefinitions.GET, {
     query: { "arg.ticketId": formatTicketRef(ticketNumber) },
-    ready: async () => summary.waitFor(),
+    ready: async () => more.waitFor(),
   });
+  // The attached chat sits with the ticket's other details.
+  await more.click();
   const transcript = page.getByText(message, { exact: false });
   expect(await transcript.isVisible()).toBe(false);
   await summary.click();

@@ -152,8 +152,9 @@ describe("E2E: public-folder ban", () => {
       });
       const applied = await form.submit();
       expect(applied.sent && applied.response.success).toBe(true);
+      // The account opens on its purchases; the ban is audited on the overview.
       await fixtures.open(userView.GET, {
-        query: { userId: target.user.id },
+        query: { userId: target.user.id, tab: "overview" },
         ready: () => page.getByText(note, { exact: true }).waitFor(),
       });
       const lift = page.getByRole("button", { name: t("lift"), exact: true });

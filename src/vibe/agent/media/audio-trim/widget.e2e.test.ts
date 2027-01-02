@@ -87,9 +87,10 @@ describe("Audio trim widget", () => {
       trimmedStartMs: 500,
       trimmedEndMs: 2500,
     });
-    const player = page.locator("audio");
-    await player.waitFor({ state: "visible" });
-    expect(await player.getAttribute("src")).toBe(resultUrl);
+    // The player gets its address once the link is signed: the same file, signed.
+    await page
+      .locator(`audio[src^="${resultUrl}?"][src*="fileSig="]`)
+      .waitFor({ state: "visible" });
     await page.getByText("0:00.500 - 0:02.500").waitFor();
   });
 });

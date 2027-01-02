@@ -40,6 +40,7 @@ import {
   getTourSelector,
   TOUR_DATA_ATTRS,
 } from "../../ai-stream/stream/widget/chat-ui/data-attrs";
+import { scopedTranslation as consentTranslation } from "../../models/uncensored-consent/i18n";
 import { STORAGE_KEYS } from "../constants";
 import { chatFolders, chatMessages, chatThreads } from "../db";
 import { ChatMessageRole, ThreadStreamingState } from "../enum";
@@ -102,6 +103,18 @@ export async function createE2EUser(email: string): Promise<E2EAccount> {
       roles: [UserPermissionRole.CUSTOMER],
     },
   };
+}
+
+/** Answer the public folder's consent dialog the way a first visitor does. */
+export async function acceptPublicRules(page: Page): Promise<void> {
+  const { t } = consentTranslation.scopedT(defaultLocale);
+  const gate = page.getByRole("dialog", { name: t("publicRules.heading") });
+  await gate.waitFor();
+  for (const box of await gate.getByRole("checkbox").all()) {
+    await box.check();
+  }
+  await gate.getByRole("button", { name: t("publicRules.enter") }).click();
+  await gate.waitFor({ state: "hidden" });
 }
 
 /** Seed consent for disposable public-chat test accounts. */

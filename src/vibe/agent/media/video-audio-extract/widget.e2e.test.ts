@@ -95,9 +95,10 @@ describe("Video audio extract widget", () => {
       sourceCodec: "aac",
       reencoded: false,
     });
-    const player = page.locator("audio");
-    await player.waitFor({ state: "visible" });
-    expect(await player.getAttribute("src")).toBe(resultUrl);
+    // The player gets its address once the link is signed: the same file, signed.
+    await page
+      .locator(`audio[src^="${resultUrl}?"][src*="fileSig="]`)
+      .waitFor({ state: "visible" });
     await page.getByText("Original track, no quality loss").waitFor();
   });
 });

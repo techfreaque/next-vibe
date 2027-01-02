@@ -145,9 +145,10 @@ describe("Public folder consent and credit privacy", () => {
       });
       expect(search).toMatchObject({ success: true, data: { results: [] } });
     const threadPath = `/threads/${publicRoot}/${threadId}`;
-    const transcriptCard = page.getByTestId("out-of-credits-card").and(
-      page.locator(".rounded-2xl"),
-    );
+    // The one among the messages; the composer may show a card of its own
+    const transcriptCard = page
+      .locator("#chat-messages-container")
+      .getByTestId("out-of-credits-card");
     await signInAs(fixtures, sender);
     await fixtures.gotoReady(threadPath, () => transcriptCard.waitFor());
 
