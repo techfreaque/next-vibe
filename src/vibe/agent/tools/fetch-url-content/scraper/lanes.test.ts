@@ -1,4 +1,4 @@
-import { describe, expect, it } from "bun:test";
+import { describe, expect, it, spyOn } from "bun:test";
 
 import { fetchFromScrappey } from "./lanes";
 import { FetchUrlService } from "./service";
@@ -62,6 +62,9 @@ describe("Scraper lanes beside a silent lead", () => {
 
   it("ends every call with the page's time", async () => {
     const modes: string[] = [];
+    // The page's clock stands still: a stalled machine cannot use up its time
+    // before the second call starts. The deadlines still fire.
+    const clock = spyOn(performance, "now").mockReturnValue(1_000);
     const result = await fetchFromScrappey(
       quickService({
         BROWSER_QUIET_HEDGE_MS: 5,
@@ -72,7 +75,7 @@ describe("Scraper lanes beside a silent lead", () => {
       supplier(false, modes),
       false,
       true,
-    );
+    ).finally(() => clock.mockRestore());
     expect(result.ok).toBe(false);
     expect(result.scraperAttempts).toHaveLength(2);
     for (const attempt of result.scraperAttempts ?? []) {

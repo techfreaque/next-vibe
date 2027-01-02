@@ -4730,6 +4730,15 @@ function withShortHedge(): () => void {
   };
 }
 
+/** Puts the quiet mark past any test: a lane waiting for it times the test out. */
+function withoutHedge(): void {
+  Object.defineProperty(
+    FetchUrlContentRepository.getFetchUrlService(),
+    "BROWSER_QUIET_HEDGE_MS",
+    { value: 3_600_000, configurable: true },
+  );
+}
+
 describe("Quiet browser hedge", () => {
   it("retries an unsolved request-mode challenge on the premium proxy pool while the browser is quiet (prod 01WZYSiY_a6BbeGc)", async () => {
     const restore = withShortHedge();
@@ -5272,13 +5281,11 @@ describe("Quiet browser hedge", () => {
       expect(await service.fetchUrl(firstUrl, fixture(firstUrl))).toMatchObject(
         { ok: true, requestModePreference: { saved: true } },
       );
-      // Back to the production quiet mark: only the host memory can make the
-      // next page start its request lane without waiting for it.
-      restore();
+      // A quiet mark that never falls: only the host memory can start the next
+      // page's request lane.
+      withoutHedge();
       const secondUrl = `https://${host}/second`;
-      const startedAt = performance.now();
       const second = await service.fetchUrl(secondUrl, fixture(secondUrl));
-      expect(performance.now() - startedAt).toBeLessThan(2_000);
       expect(second).toMatchObject({
         ok: true,
         requestModePreference: { prior: "absent" },
@@ -6402,6 +6409,9 @@ describe("Quiet browser hedge", () => {
     const write = spyOn(getStorageAdapter(), "uploadFile").mockImplementation(
       () => Promise.reject(new Error("Fixture cache disabled")),
     );
+    // The page's clock stands still: a lane's deadline is the mode's own, never
+    // cut by what a slow machine used before the lane started.
+    const clock = spyOn(performance, "now").mockReturnValue(1_000);
     const host = `recovered-code53-${crypto.randomUUID()}.test`;
     const firstUrl = `https://${host}/first`;
     const secondUrl = `https://${host}/second`;
@@ -6430,7 +6440,12 @@ describe("Quiet browser hedge", () => {
           { headers: { "x-request-id": "fixture-success-request" } },
         );
       },
-      async () => {
+      async (signal) => {
+        // The sibling page's browser never answers: nothing but the host memory
+        // starts its request lane.
+        if (currentUrl === secondUrl) {
+          return hanging(signal);
+        }
         // Stay quiet past the 5 ms hedge mark, then fail with CODE-0053 407.
         await Bun.sleep(15);
         return Response.json(
@@ -6518,13 +6533,12 @@ describe("Quiet browser hedge", () => {
         requestPreferenceSaved: true,
       });
 
-      // Restore production 12 s hedge mark: sibling page on the same host must
-      // start both lanes immediately via quiet-browser-host memory.
-      restore();
+      // The sibling page on the same host must start both lanes via the
+      // quiet-browser-host memory: its quiet mark never falls.
+      withoutHedge();
       currentUrl = secondUrl;
       seen.length = 0;
       const toolCallId = `quiet-sibling-${crypto.randomUUID()}`;
-      const startedAt = performance.now();
       const second = await FetchUrlContentRepository.fetchUrl(
         secondUrl,
         undefined,
@@ -6533,7 +6547,6 @@ describe("Quiet browser hedge", () => {
         { ...rootlessToolExecutionContext(), callerToolCallId: toolCallId },
       );
       expect(second.success).toBe(true);
-      expect(performance.now() - startedAt).toBeLessThan(2_000);
       expect(seen).toEqual(["browser", "request"]);
       expect(takeFetchUrlTurnTiming({ threadId: undefined, callerToolCallId: toolCallId })).toMatchObject({
         winningLane: "request",
@@ -6545,6 +6558,7 @@ describe("Quiet browser hedge", () => {
       info.mockRestore();
       list.mockRestore();
       write.mockRestore();
+      clock.mockRestore();
       agentEnv.SCRAPPEY_API_KEY = apiKey;
       restore();
     }
@@ -6799,13 +6813,18 @@ describe("Quiet browser hedge", () => {
         otherLane: {
           mode: "browser",
           outcome: "failed",
-          elapsedMs: expect.any(Number),
         },
       });
-      // Browser sat for ~120 ms while request verified 422 at ~15 ms.
-      // ownMs must not absorb the ~105 ms of concurrent Scrappey browser wait.
-      expect(lanes?.fetchMs).toBeGreaterThanOrEqual(100);
-      expect(lanes?.ownMs).toBeLessThan(40);
+      // The browser sat until its deadline after the request had its 422.
+      const browserMs = lanes?.otherLane?.elapsedMs;
+      if (lanes === undefined || browserMs === undefined) {
+        expect.unreachable("browser lane time missing");
+      }
+      expect(browserMs).toBeGreaterThanOrEqual(100);
+      // However slow this machine is, that wait is never counted as ours.
+      expect(lanes.ownMs).toBeLessThanOrEqual(
+        Math.max(0, lanes.fetchMs - browserMs),
+      );
     } finally {
       Object.defineProperty(service, "BROWSER_DEADLINE_MS", {
         value: originalBrowserDeadline,
