@@ -1,0 +1,50 @@
+"use client";
+
+import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
+import { Div } from "next-vibe/ui/components/div";
+import { cn } from "next-vibe/unified-ui/_shared/cn";
+import type { JSX } from "react";
+import { lazy, Suspense } from "react";
+
+import type { AppKey } from "../app-facts";
+import type { Field } from "../fields";
+import type { SampleJob } from "./jobs";
+
+export type SampleStart = { job: SampleJob } | { app: AppKey };
+
+export interface SampleStageProps {
+  locale: CountryLanguage;
+  company?: Field;
+  start: SampleStart;
+  /** The app's own button worked and the app shows the new state. Once per job. */
+  onDone?: (job: SampleJob) => void;
+  /** The size comes from the page: the stage fills it and scrolls inside. */
+  className?: string;
+}
+
+const SampleStageContent = lazy(() => import("./content"));
+
+/** Loads the program before the visitor lets go of the note. */
+export function preloadSampleStage(): void {
+  void import("./content").catch(() => undefined);
+}
+
+/** The program itself, working on the records of the sample company. */
+export function SampleStage({
+  className,
+  company = "trade",
+  ...props
+}: SampleStageProps): JSX.Element {
+  return (
+    <Div
+      className={cn(
+        "min-h-0 overflow-y-auto overscroll-contain bg-background text-foreground",
+        className,
+      )}
+    >
+      <Suspense fallback={<Div aria-hidden={true} className="h-full" />}>
+        <SampleStageContent company={company} {...props} />
+      </Suspense>
+    </Div>
+  );
+}
