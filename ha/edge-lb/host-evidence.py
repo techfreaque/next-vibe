@@ -1445,8 +1445,9 @@ def runtime_diagnostic_receipt(role, line, domain, env=None):
                     {"pdnsCause": "tcp-peer-lookup-failed", "pdnsSocketStage": "before-query-read"},
                     None,
                 )
+            # The client left before sending a query, so no answer was owed.
             return (
-                "warn",
+                "info",
                 "PowerDNS closed a TCP query connection its client had already reset",
                 {"pdnsCause": "tcp-client-reset", "pdnsSocketStage": "before-query-read"},
                 None,
