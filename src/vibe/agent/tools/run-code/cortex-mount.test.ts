@@ -258,7 +258,7 @@ describe("planMounts native prefix optimization", () => {
       "loadWorkspaceFileBytes",
     ).mockImplementation(async () => ({
       // The real bytes count against the budget, not the recorded size.
-      bytes: new Uint8Array(RUN_CODE_LIMITS.inputTotalBytes * 0.6),
+      bytes: Buffer.alloc(RUN_CODE_LIMITS.inputTotalBytes * 0.6),
       mimeType: "application/octet-stream",
       stored: true,
     }));
@@ -334,6 +334,18 @@ describe("planMounts native prefix optimization", () => {
       expect(plan.files[0]?.path).toBe("/documents/project/main.c");
       expect(plan.files).toHaveLength(3);
       expect(plan.refused.map(({ reason }) => reason)).toEqual(["too-large"]);
+
+      // The retry the refusal asks for: the left-out file, listed in `files`.
+      const leftOut = plan.refused[0]?.source ?? "";
+      const retry = await planMounts({
+        user,
+        locale: defaultLocale,
+        code: 'for f in os.listdir("/documents/project"): open(f)',
+        requested: [leftOut],
+        withoutCortex: false,
+        logger,
+      });
+      expect(retry.files.map((file) => file.path)).toContain(leftOut);
     } finally {
       loadSpy.mockRestore();
       sizeSpy.mockRestore();
