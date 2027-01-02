@@ -7140,7 +7140,7 @@ export const endpointsMeta: EndpointMeta[] = translateEndpointsMeta(english, {
     title: "AI एजेंट चलाएँ",
     titleShort: "एजेंट चलाएँ",
     description:
-      "कोई टास्क स्पेशलिस्ट AI एजेंट को सौंपें और उसका जवाब पाएँ। AI स्किल/पर्सोना बनाने या एडिट करने के लिए हमेशा skill='skill-creator' को सौंपें, खुद कभी न करें। skill + prompt दें; बाकी सब एजेंट संभालता है। क्रेडिट मॉडल के हिसाब से लगते हैं।",
+      "कोई टास्क स्पेशलिस्ट AI एजेंट को सौंपें और उसका जवाब पाएँ। AI स्किल/पर्सोना बनाने या एडिट करने के लिए हमेशा skill='skill-creator' को सौंपें, खुद कभी न करें। skill + prompt दें; बाकी सब एजेंट संभालता है। क्रेडिट मॉडल के हिसाब से लगते हैं। outcome फ़ील्ड बताता है कि जवाब मिला या नहीं: answered (जवाब मिला), noFinalAnswer (रन जवाब से पहले ख़त्म हो गया; text में तब तक लिखा हुआ है) या stoppedByProvider (प्रोवाइडर ने रोक दिया)। steps मॉडल के चरण गिनता है, creditCost रन की लागत बताता है।",
     tags: ["AI", "चैट"],
   },
   "agent-follow": {
@@ -7580,7 +7580,8 @@ export const endpointsMeta: EndpointMeta[] = translateEndpointsMeta(english, {
   "thread-messages": {
     title: "थ्रेड के मैसेज की सूची",
     titleShort: "मैसेज",
-    description: "चैट के संदेश पन्नों में पढ़ें। सबसे नए संदेश पहले मिलेंगे।",
+    description:
+      "चैट के संदेशों का एक पेज पढ़ें, सबसे नए से शुरू करके। content में जवाब का टेक्स्ट होता है, reasoning में उससे पहले मॉडल की सोच।",
     tags: ["मैसेज"],
   },
   vibe_agent_chat_threads_threadId_messages_POST: {

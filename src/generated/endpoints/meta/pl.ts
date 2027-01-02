@@ -7129,7 +7129,7 @@ export const endpointsMeta: EndpointMeta[] = translateEndpointsMeta(english, {
     title: "Uruchom agenta AI",
     titleShort: "Uruchom agenta",
     description:
-      "Deleguje zadanie do wyspecjalizowanego agenta AI i zwraca jego odpowiedź. Do tworzenia lub edycji umiejętności/person AI zawsze deleguj do skill='skill-creator' – nigdy nie próbuj samodzielnie. Podaj skill + prompt; agent zajmie się resztą. Kredyty zależne od modelu.",
+      "Deleguje zadanie do wyspecjalizowanego agenta AI i zwraca jego odpowiedź. Do tworzenia lub edycji umiejętności/person AI zawsze deleguj do skill='skill-creator' – nigdy nie próbuj samodzielnie. Podaj skill + prompt; agent zajmie się resztą. Kredyty zależne od modelu. Pole outcome mówi, czy masz odpowiedź: answered (jest odpowiedź), noFinalAnswer (przebieg skończył się przed odpowiedzią; text zawiera to, co powstało do tej pory) albo stoppedByProvider (przerwane przez dostawcę). steps liczy kroki modelu, creditCost to koszt przebiegu.",
     tags: ["AI", "Czat"],
   },
   "agent-follow": {
@@ -7569,7 +7569,7 @@ export const endpointsMeta: EndpointMeta[] = translateEndpointsMeta(english, {
   "thread-messages": {
     titleShort: "Wiadomości",
     description:
-      "Pobierz wiadomości z rozmowy po jednej stronie. Zacznij od najnowszych.",
+      "Czyta stronę wiadomości z czatu, od najnowszych. content to treść odpowiedzi, reasoning to rozumowanie modelu przed nią.",
     tags: ["Wiadomości"],
   },
   vibe_agent_chat_threads_threadId_messages_POST: {

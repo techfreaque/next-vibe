@@ -7201,7 +7201,7 @@ export const endpointsMeta: EndpointMeta[] = translateEndpointsMeta(english, {
     title: "Jalankan agen AI",
     titleShort: "Jalankan agen",
     description:
-      "Delegasikan tugas ke agen AI spesialis dan dapatkan responsnya. Untuk membuat atau mengedit skill atau persona AI, selalu delegasikan ke skill='skill-creator'. Jangan kerjakan sendiri. Kirim skill dan prompt, lalu agen menangani sisanya. Biaya kredit bergantung pada model.",
+      "Delegasikan tugas ke agen AI spesialis dan dapatkan responsnya. Untuk membuat atau mengedit skill atau persona AI, selalu delegasikan ke skill='skill-creator'. Jangan kerjakan sendiri. Kirim skill dan prompt, lalu agen menangani sisanya. Biaya kredit bergantung pada model. Kolom outcome menunjukkan apakah kamu mendapat jawaban: answered (terjawab), noFinalAnswer (proses berakhir sebelum jawabannya; text berisi yang sudah ditulis sampai saat itu) atau stoppedByProvider (dihentikan penyedia). steps menghitung langkah model, creditCost biaya prosesnya.",
     tags: ["AI", "Obrolan"],
   },
   "agent-follow": {
@@ -7642,7 +7642,8 @@ export const endpointsMeta: EndpointMeta[] = translateEndpointsMeta(english, {
   "thread-messages": {
     title: "Daftar pesan utas",
     titleShort: "Pesan",
-    description: "Baca pesan per halaman, mulai dari yang terbaru",
+    description:
+      "Baca satu halaman pesan chat, mulai dari yang terbaru. content berisi teks jawaban, reasoning berisi pemikiran model sebelumnya.",
     tags: ["Pesan"],
   },
   vibe_agent_chat_threads_threadId_messages_POST: {

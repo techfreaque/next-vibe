@@ -58322,7 +58322,7 @@ const chunk5: EndpointMeta[] = [
     title: "Run AI Agent",
     titleShort: "Run Agent",
     description:
-      "Delegate a task to a specialist AI agent and return its response. To create or edit AI skills/personas, always delegate to skill='skill-creator' - never attempt it yourself. Pass skill + prompt; the agent handles everything else. Credits consumed based on model.",
+      "Delegate a task to a specialist AI agent and return its response. To create or edit AI skills/personas, always delegate to skill='skill-creator' - never attempt it yourself. Pass skill + prompt; the agent handles everything else. Credits consumed based on model. The result says in outcome whether you got an answer: answered, noFinalAnswer (the run ended before its answer; text holds what it wrote until then) or stoppedByProvider. steps counts the model steps, creditCost what the run cost.",
     icon: "sparkles",
     category: "ai",
     subCategory: "Inference",
@@ -58395,6 +58395,8 @@ const chunk5: EndpointMeta[] = [
       },
       responses: {
         default: {
+          outcome: "answered",
+          steps: 2,
           text: "There are 3 skills available: ...",
           threadId: "550e8400-e29b-41d4-a716-446655440000",
           lastAiMessageId: "660e8400-e29b-41d4-a716-446655440001",
@@ -61117,7 +61119,8 @@ const chunk5: EndpointMeta[] = [
     aliases: [],
     title: "List Thread Messages",
     titleShort: "Messages",
-    description: "Read a page of chat messages, starting with the latest",
+    description:
+      "Read a page of chat messages, starting with the latest. content is the answer text, reasoning is the model's thinking before it.",
     icon: "message-circle",
     category: "ai",
     subCategory: "messagesModerating",

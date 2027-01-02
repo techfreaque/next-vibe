@@ -7298,7 +7298,7 @@ export const endpointsMeta: EndpointMeta[] = translateEndpointsMeta(english, {
     title: "Eseguire AI Agent",
     titleShort: "Agente di corsa",
     description:
-      "Delega un compito ad un agente AI specializzato e restituisci la sua risposta. Per creare o modificare abilità/persone AI, delegare sempre a skill='skill-creator' - non tentare mai da soli. Passo abilità + prompt; l'agente gestisce tutto il resto. Crediti consumati in base al modello.",
+      "Delega un compito ad un agente AI specializzato e restituisci la sua risposta. Per creare o modificare abilità/persone AI, delegare sempre a skill='skill-creator' - non tentare mai da soli. Passo abilità + prompt; l'agente gestisce tutto il resto. Crediti consumati in base al modello. Il campo outcome dice se hai ottenuto una risposta: answered (risposta data), noFinalAnswer (l'esecuzione è finita prima della risposta; text contiene quanto scritto fin lì) o stoppedByProvider (interrotta dal fornitore). steps conta i passaggi del modello, creditCost il costo dell'esecuzione.",
     tags: ["IA", "Chat"],
   },
   "agent-follow": {
@@ -7666,7 +7666,8 @@ export const endpointsMeta: EndpointMeta[] = translateEndpointsMeta(english, {
   "thread-messages": {
     title: "Elenco messaggi filettati",
     titleShort: "Messaggi",
-    description: "Leggi i messaggi a pagine, a partire dai più recenti",
+    description:
+      "Legge una pagina di messaggi della chat, partendo dai più recenti. content è il testo della risposta, reasoning il ragionamento del modello che la precede.",
     tags: ["Messaggi"],
   },
   vibe_agent_chat_threads_threadId_messages_POST: {

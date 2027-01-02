@@ -7213,7 +7213,7 @@ export const endpointsMeta: EndpointMeta[] = translateEndpointsMeta(english, {
     title: "Spustiť agenta AI",
     titleShort: "Spustiť agenta",
     description:
-      "Zverte úlohu špecializovanému agentovi AI a vráťte jeho odpoveď. Tvorbu a úpravy zručností či osobností AI vždy delegujte cez skill='skill-creator'. Odovzdajte parametre skill a prompt. Agent vybaví zvyšok. Spotreba kreditov závisí od modelu.",
+      "Zverte úlohu špecializovanému agentovi AI a vráťte jeho odpoveď. Tvorbu a úpravy zručností či osobností AI vždy delegujte cez skill='skill-creator'. Odovzdajte parametre skill a prompt. Agent vybaví zvyšok. Spotreba kreditov závisí od modelu. Pole outcome hovorí, či máš odpoveď: answered (odpovedané), noFinalAnswer (beh skončil pred odpoveďou; text obsahuje, čo sa dovtedy napísalo) alebo stoppedByProvider (zastavené poskytovateľom). steps počíta kroky modelu, creditCost je cena behu.",
   },
   "agent-follow": {
     title: "Sledovať agentov",
@@ -7653,7 +7653,8 @@ export const endpointsMeta: EndpointMeta[] = translateEndpointsMeta(english, {
   "thread-messages": {
     title: "Zoznam správ v konverzácii",
     titleShort: "Správy",
-    description: "Načítaj správy po stranách od najnovších",
+    description:
+      "Prečíta stránku správ z chatu, od najnovších. content je text odpovede, reasoning je uvažovanie modelu pred ňou.",
     tags: ["Správy"],
   },
   vibe_agent_chat_threads_threadId_messages_POST: {

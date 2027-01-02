@@ -7282,7 +7282,7 @@ export const endpointsMeta: EndpointMeta[] = translateEndpointsMeta(english, {
     title: "Executar agente de IA",
     titleShort: "Executar agente",
     description:
-      "Delegue uma tarefa a um agente de IA especializado e receba a resposta. Para criar ou editar habilidades ou personas de IA, delegue sempre para skill='skill-creator'. Envie skill e prompt, e o agente cuida do restante. O consumo de créditos depende do modelo.",
+      "Delegue uma tarefa a um agente de IA especializado e receba a resposta. Para criar ou editar habilidades ou personas de IA, delegue sempre para skill='skill-creator'. Envie skill e prompt, e o agente cuida do restante. O consumo de créditos depende do modelo. O campo outcome diz se recebeste uma resposta: answered (respondido), noFinalAnswer (a execução terminou antes da resposta; text tem o que foi escrito até aí) ou stoppedByProvider (interrompido pelo fornecedor). steps conta os passos do modelo, creditCost o custo da execução.",
     tags: ["IA", "Chat"],
   },
   "agent-follow": {
@@ -7727,7 +7727,8 @@ export const endpointsMeta: EndpointMeta[] = translateEndpointsMeta(english, {
   "thread-messages": {
     title: "Listar mensagens da conversa",
     titleShort: "Mensagens",
-    description: "Leia as mensagens por página, começando pelas mais recentes",
+    description:
+      "Lê uma página de mensagens do chat, começando pelas mais recentes. content é o texto da resposta, reasoning o raciocínio do modelo antes dela.",
     tags: ["Mensagens"],
   },
   vibe_agent_chat_threads_threadId_messages_POST: {

@@ -7211,7 +7211,7 @@ export const endpointsMeta: EndpointMeta[] = translateEndpointsMeta(english, {
     title: "KI-Agent ausführen",
     titleShort: "Agent starten",
     description:
-      "Delegiert eine Aufgabe an einen Spezialisten-KI-Agenten und gibt dessen Antwort zurück. Zum Erstellen oder Bearbeiten von KI-Skills/Personas immer an skill='skill-creator' delegieren – niemals selbst versuchen. skill + prompt übergeben; der Agent erledigt den Rest. Credits je nach Modell.",
+      "Delegiert eine Aufgabe an einen Spezialisten-KI-Agenten und gibt dessen Antwort zurück. Zum Erstellen oder Bearbeiten von KI-Skills/Personas immer an skill='skill-creator' delegieren – niemals selbst versuchen. skill + prompt übergeben; der Agent erledigt den Rest. Credits je nach Modell. Das Feld outcome sagt, ob du eine Antwort bekommen hast: answered (beantwortet), noFinalAnswer (der Lauf endete vor der Antwort; text enthält, was bis dahin geschrieben wurde) oder stoppedByProvider (vom Anbieter abgebrochen). steps zählt die Modellschritte, creditCost nennt die Kosten des Laufs.",
     tags: ["KI", "Chat"],
   },
   "agent-follow": {
@@ -7645,7 +7645,7 @@ export const endpointsMeta: EndpointMeta[] = translateEndpointsMeta(english, {
   "thread-messages": {
     titleShort: "Nachrichten",
     description:
-      "Chatnachrichten seitenweise abrufen. Die neuesten erscheinen zuerst.",
+      "Lies eine Seite Chat-Nachrichten, beginnend mit den neuesten. content ist der Antworttext, reasoning die Überlegung des Modells davor.",
     tags: ["Nachrichten"],
   },
   vibe_agent_chat_threads_threadId_messages_POST: {
