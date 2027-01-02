@@ -768,7 +768,6 @@ export const FlatMessage = memo(function FlatMessage({
                     <Markdown
                       content={msg.content ?? ""}
                       messageId={msg.id}
-                      saveAnswerFiles
                       hasContentAfter={hasContentAfter}
                       collapseState={collapseState}
                     />

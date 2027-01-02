@@ -8,19 +8,10 @@ import { Text as RNText, View } from "react-native";
 
 import { cn } from "../../../unified-ui/_shared/cn";
 // Import all public types from web version (web is source of truth)
-import type {
-  ChatAnswerFilesProps,
-  MarkdownProps,
-} from "../../web/components/markdown";
+import type { MarkdownProps } from "../../web/components/markdown";
 import { splitFencedCode } from "../../web/lib/markdown-blocks";
 import { applyStyleType } from "../../web/utils/style-type";
 import { convertCSSToViewStyle } from "../utils/style-converter";
-
-export function ChatAnswerFiles({
-  children,
-}: ChatAnswerFilesProps): React.JSX.Element {
-  return <>{children}</>;
-}
 
 export const CodeBlock = memo(function CodeBlock({
   code,

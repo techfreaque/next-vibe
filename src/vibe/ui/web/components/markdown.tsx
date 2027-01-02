@@ -72,7 +72,6 @@ import {
   CortexMarkdownFiles,
   CortexMarkdownLink,
 } from "./markdown-cortex-links";
-import { SaveChatAnswerFiles } from "./save-chat-answer-files";
 
 // Constants for non-translatable values
 const DECORATIVE_QUOTE = String.fromCodePoint(0x201c); // Left double quotation mark
@@ -345,29 +344,9 @@ export function ServerRenderBudget({
 }
 const attachmentThreadIdSchema = z.uuid();
 
-export interface ChatAnswerFilesProps {
-  children: ReactNode;
-  enabled: boolean;
-}
-
-export function ChatAnswerFiles({
-  children,
-  enabled,
-}: ChatAnswerFilesProps): JSX.Element {
-  const content = useRef<HTMLDivElement>(null);
-  const isChat = useContext(MarkdownFileLinkContext);
-  return (
-    <>
-      <div ref={content}>{children}</div>
-      {enabled && isChat && <SaveChatAnswerFiles content={content} />}
-    </>
-  );
-}
-
 export type MarkdownProps = {
   content: string;
   messageId?: string;
-  saveAnswerFiles?: boolean;
   hasContentAfter?: boolean;
   /** When true, this specific message is still streaming. Think tags stay expanded until it becomes false. */
   isMessageStreaming?: boolean;
@@ -499,7 +478,6 @@ export const Markdown = memo(function Markdown({
   className,
   style,
   messageId,
-  saveAnswerFiles = false,
   hasContentAfter = false,
   isMessageStreaming = false,
   collapseState,
@@ -533,7 +511,6 @@ export const Markdown = memo(function Markdown({
   const hasContent = contentWithoutThinking.length > 0;
 
   // Server render budget (ServerRenderBudget): plain text until mounted.
-  const answerContent = useRef<HTMLDivElement>(null);
   const mounted = useMounted();
   const chatFileLinks = useContext(MarkdownFileLinkContext);
   const origin = mounted && chatFileLinks ? getCurrentOrigin() : undefined;
@@ -983,7 +960,7 @@ export const Markdown = memo(function Markdown({
 
       {/* Render main content */}
       {parseNow ? (
-        <div ref={answerContent}>
+        <div>
           <MarkdownBlocks
             components={mainComponents}
             rehypePlugins={cortexPlugins}
@@ -996,13 +973,6 @@ export const Markdown = memo(function Markdown({
           {contentWithoutThinking}
         </div>
       )}
-      {parseNow &&
-        chatFileLinks &&
-        saveAnswerFiles &&
-        !isMessageStreaming &&
-        contentWithoutThinking.includes("/files/") && (
-          <SaveChatAnswerFiles content={answerContent} />
-        )}
     </div>
   );
 });

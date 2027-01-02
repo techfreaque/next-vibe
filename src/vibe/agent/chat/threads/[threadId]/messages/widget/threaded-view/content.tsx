@@ -231,7 +231,6 @@ export function ThreadedMessageContent({
                     <Markdown
                       content={msg.content ?? ""}
                       messageId={msg.id}
-                      saveAnswerFiles
                       hasContentAfter={hasContentAfter}
                       collapseState={collapseState}
                     />

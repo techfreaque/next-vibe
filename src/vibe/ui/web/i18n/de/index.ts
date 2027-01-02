@@ -1,15 +1,6 @@
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
-  answerFiles: {
-    save: "Alle als ZIP speichern",
-    preparing: "ZIP wird erstellt…",
-    limit:
-      "Die Dateien sind zu groß für ein ZIP-Archiv. Lade sie einzeln herunter.",
-    unavailable: "Diese Dateien stehen nicht mehr zum Download bereit.",
-    failed:
-      "Das ZIP-Archiv konnte nicht gespeichert werden. Lade die Dateien einzeln herunter.",
-  },
   common: {
     accessibility: {
       srOnly: {

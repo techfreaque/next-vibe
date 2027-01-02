@@ -24,7 +24,7 @@ import { Download } from "next-vibe/ui/components/icons/Download";
 import { X } from "next-vibe/ui/components/icons/X";
 import { Image } from "next-vibe/ui/components/image";
 import { ExternalLink } from "next-vibe/ui/components/link";
-import { ChatAnswerFiles, Markdown } from "next-vibe/ui/components/markdown";
+import { Markdown } from "next-vibe/ui/components/markdown";
 import { Span } from "next-vibe/ui/components/span";
 import { P } from "next-vibe/ui/components/typography";
 import { Video } from "next-vibe/ui/components/video";
@@ -1307,20 +1307,18 @@ export const GroupedAssistantMessage = memo(function GroupedAssistantMessage({
         )}
 
         <Div className={cn(chatProse.all, "pl-2 py-2.5 sm:py-3")}>
-          <ChatAnswerFiles enabled={!isGroupStreaming && !hideActions}>
-            <MessagesList
-              allMessages={allMessages}
-              primaryThreadId={primary.threadId}
-              locale={locale}
-              user={user}
-              logger={logger}
-              collapseState={collapseState}
-              sendMessage={sendMessage}
-              platformOverride={platformOverride}
-              rootFolderId={rootFolderId}
-              turnInProgress={showStreamProgress === true}
-            />
-          </ChatAnswerFiles>
+          <MessagesList
+            allMessages={allMessages}
+            primaryThreadId={primary.threadId}
+            locale={locale}
+            user={user}
+            logger={logger}
+            collapseState={collapseState}
+            sendMessage={sendMessage}
+            platformOverride={platformOverride}
+            rootFolderId={rootFolderId}
+            turnInProgress={showStreamProgress === true}
+          />
         </Div>
 
         {/* Read-only demos render no action row, so the receipt stands
