@@ -74,6 +74,12 @@ describe("clientOccurrenceEvidence", () => {
     expect(clientOccurrenceEvidence([{ tabId: "t" }])).toBeNull();
   });
 
+  it("keeps the report id and count, which tell a resent POST from a repeat", () => {
+    expect(
+      clientOccurrenceEvidence([{ reportId: "a1" }, { occurrences: 2 }]),
+    ).toEqual({ reportId: "a1", occurrences: 2 });
+  });
+
   it("keeps the host batch cause, size and original time without private fields", () => {
     const firstSeen = "2026-12-29T21:41:50.123456789Z";
     const lastSeen = "2026-12-29T21:42:04.007Z";

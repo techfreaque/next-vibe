@@ -54,6 +54,9 @@ const REDIS_BUFFER_COUNTERS = [
 
 /** Copied as they are. Ids are ours (request, build), never a person's. */
 const EVIDENCE_KEYS = [
+  // One report: a repeated id without a count is the same POST arriving again
+  "reportId",
+  "occurrences",
   // The page
   "route",
   "documentNavigationType",

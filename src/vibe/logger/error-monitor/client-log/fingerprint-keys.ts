@@ -9,6 +9,7 @@ import { CLIENT_LOG_OCCURRENCES_KEY } from "./constants";
  */
 export const CLIENT_LOG_FINGERPRINT_IGNORE_KEYS: ReadonlySet<string> = new Set([
   "tabId",
+  "reportId",
   // Measured in the failing browser (browser-failure-evidence.ts)
   "browserFailureFacts",
   "receivedScripts",

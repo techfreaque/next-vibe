@@ -443,6 +443,8 @@ function reportToServer(
 
   // Context: where the user was, what they ran - so every row is fixable.
   metaPayload.push(getClientReportContext());
+  // Tells a POST that arrived twice from the same failure reported twice.
+  metaPayload.push({ reportId: Math.random().toString(36).slice(2, 10) });
   const pageBuildId = currentBuildId();
   if (pageBuildId !== null) {
     metaPayload.push({ pageBuildId });
