@@ -231,6 +231,17 @@ describe("classifyErrorSource", () => {
         filename: `${pageOrigin}/en-GLOBAL/threads/incognito/undefined`,
         stack: `@\n@\n@\n@\n${"Fk@\nDk@\n".repeat(30)}`.trimEnd(),
       },
+      // Prod npXqkDXmnlWLczMo 2027-01-02 and 3sVbAL4xU-72hLYv 2026-12-14: the
+      // stack limit hit elsewhere, leaving five and one anonymous frames.
+      {
+        ...recursion,
+        filename: `${pageOrigin}/en-GLOBAL/threads/incognito/undefined`,
+        stack: `@\n@\n@\n@\n@\n${"Ck@\nAk@\n".repeat(47)}Ck@`,
+      },
+      {
+        ...recursion,
+        stack: `@\n${"Bk@\nDk@\n".repeat(49)}`.trimEnd(),
+      },
       {
         ...recursion,
         filename: `${pageOrigin}/en-GLOBAL/story/undefined`,
