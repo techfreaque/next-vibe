@@ -17,7 +17,6 @@ import type React from "react";
 
 import { formatCreditPrice } from "@/products/credit-money";
 
-import { mayStreamInRoot } from "../../../../../ai-stream/stream/guest-stream-roots";
 import { isClientOnly } from "../../../../../ai-stream/stream/hooks/send-parent";
 import { DEFAULT_TTS_VOICE_ID } from "../../../../../media/text-to-speech/constants";
 import { useTTSAudio } from "../../../../../media/text-to-speech/hooks";
@@ -31,6 +30,7 @@ import { CopyButton } from "./copy-button";
 import { useMessageGroupName } from "./embedded-context";
 import { MessageActionButton } from "./message-action-button";
 import { useCanDeleteMessage } from "./message-delete-permission";
+import { useMayContinue } from "./use-may-continue";
 
 interface UserMessageActionsProps {
   message: ChatMessage;
@@ -88,7 +88,7 @@ export function UserMessageActions({
 
   // Editing or retrying starts a model turn; a guest outside incognito gets
   // the sign-up card in the composer instead of a refused request.
-  const canStream = mayStreamInRoot(user, rootFolderId);
+  const canStream = useMayContinue(user, rootFolderId, message.threadId);
   const canDelete = useCanDeleteMessage({
     threadId: message.threadId,
     authorId: message.authorId,

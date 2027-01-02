@@ -67,7 +67,10 @@ import {
   ThreadStreamingState,
   ViewMode,
 } from "../../../../enum";
-import { useChatBootContext } from "../../../../hooks/context";
+import {
+  useChatBootContext,
+  useReadsByShareLink,
+} from "../../../../hooks/context";
 import {
   type ChatNavigationState,
   useChatNavigationStore,
@@ -335,13 +338,14 @@ export function ChatMessages({ showBranding }: ChatMessagesProps): JSX.Element {
     },
     [sendMessage, locale],
   );
+  const onlyReads = useReadsByShareLink(activeThreadId);
   const errorActions = useMemo(
     () => ({
-      retryMessage,
-      continueAfterError,
+      retryMessage: onlyReads ? null : retryMessage,
+      continueAfterError: onlyReads ? null : continueAfterError,
       threadMessages: activeThreadMessages,
     }),
-    [retryMessage, continueAfterError, activeThreadMessages],
+    [onlyReads, retryMessage, continueAfterError, activeThreadMessages],
   );
 
   /** Cancel a queued message: delete it and restore its content to the input field */
@@ -1301,7 +1305,7 @@ export function ChatMessages({ showBranding }: ChatMessagesProps): JSX.Element {
                           attachments,
                         });
                       }}
-                      onVoteMessage={voteMessage}
+                      onVoteMessage={onlyReads ? undefined : voteMessage}
                       sendMessage={answerConfirmation}
                     />
                   ) : viewMode === ViewMode.THREADED ? (
@@ -1334,7 +1338,7 @@ export function ChatMessages({ showBranding }: ChatMessagesProps): JSX.Element {
                               attachments,
                             });
                           }}
-                          onVoteMessage={voteMessage}
+                          onVoteMessage={onlyReads ? undefined : voteMessage}
                           sendMessage={answerConfirmation}
                           user={user}
                           ttsAutoplay={effectiveSettings.ttsAutoplay}
@@ -1376,8 +1380,10 @@ export function ChatMessages({ showBranding }: ChatMessagesProps): JSX.Element {
                           sendMessage={answerConfirmation}
                           onLoadNewerHistory={loadNewerHistory}
                           isLoadingNewerHistory={isLoadingNewerHistory}
-                          onCancelQueued={cancelQueuedMessage}
-                          onVoteMessage={voteMessage}
+                          onCancelQueued={
+                            onlyReads ? null : cancelQueuedMessage
+                          }
+                          onVoteMessage={onlyReads ? null : voteMessage}
                           ttsAutoplay={effectiveSettings.ttsAutoplay}
                           voiceId={resolvedVoiceId}
                           threadId={activeThreadId}
@@ -1414,8 +1420,10 @@ export function ChatMessages({ showBranding }: ChatMessagesProps): JSX.Element {
                             sendMessage={answerConfirmation}
                             onLoadNewerHistory={loadNewerHistory}
                             isLoadingNewerHistory={isLoadingNewerHistory}
-                            onCancelQueued={cancelQueuedMessage}
-                            onVoteMessage={voteMessage}
+                            onCancelQueued={
+                              onlyReads ? null : cancelQueuedMessage
+                            }
+                            onVoteMessage={onlyReads ? null : voteMessage}
                             ttsAutoplay={effectiveSettings.ttsAutoplay}
                             voiceId={resolvedVoiceId}
                             threadId={activeThreadId}

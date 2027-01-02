@@ -1644,29 +1644,33 @@ export function ToolCallRenderer({
                                 : "widgets.toolCall.messages.confirmationRequired",
                             )}
                           </Span>
-                          <Div className="flex gap-2 shrink-0">
-                            <Button
-                              type="button"
-                              size="sm"
-                              variant="default"
-                              disabled={!canConfirm}
-                              onClick={canConfirm ? handleConfirm : undefined}
-                              data-testid="tool-confirm-button"
-                              aria-label={t("widgets.toolCall.actions.confirm")}
-                            >
-                              {t("widgets.toolCall.actions.confirm")}
-                            </Button>
-                            <Button
-                              type="button"
-                              size="sm"
-                              variant="outline"
-                              onClick={onCancel}
-                              data-testid="tool-deny-button"
-                              aria-label={t("widgets.toolCall.actions.deny")}
-                            >
-                              {t("widgets.toolCall.actions.deny")}
-                            </Button>
-                          </Div>
+                          {onConfirm && (
+                            <Div className="flex gap-2 shrink-0">
+                              <Button
+                                type="button"
+                                size="sm"
+                                variant="default"
+                                disabled={!canConfirm}
+                                onClick={canConfirm ? handleConfirm : undefined}
+                                data-testid="tool-confirm-button"
+                                aria-label={t(
+                                  "widgets.toolCall.actions.confirm",
+                                )}
+                              >
+                                {t("widgets.toolCall.actions.confirm")}
+                              </Button>
+                              <Button
+                                type="button"
+                                size="sm"
+                                variant="outline"
+                                onClick={onCancel}
+                                data-testid="tool-deny-button"
+                                aria-label={t("widgets.toolCall.actions.deny")}
+                              >
+                                {t("widgets.toolCall.actions.deny")}
+                              </Button>
+                            </Div>
+                          )}
                         </Div>
                       )
                     );

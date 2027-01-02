@@ -100,6 +100,27 @@ export function hidesThread(
   );
 }
 
+/** Whether a signed-in person only reads this chat, by share link. */
+export async function onlyReadsByShareLink(
+  threadId: string,
+  user: JwtPayloadType,
+  logger: EndpointLogger,
+  locale: CountryLanguage,
+): Promise<boolean> {
+  if (!(await opensByShareLink(threadId, user))) {
+    return false;
+  }
+  const [thread] = await db
+    .select()
+    .from(chatThreads)
+    .where(eq(chatThreads.id, threadId))
+    .limit(1);
+  return (
+    thread !== undefined &&
+    (await threadReadAccess(thread, user, logger, locale)) === "link"
+  );
+}
+
 /**
  * What a guest finds under the address of a shared chat: the chat they opened
  * by link, the sign-in (their own chat, signed out), or nothing.

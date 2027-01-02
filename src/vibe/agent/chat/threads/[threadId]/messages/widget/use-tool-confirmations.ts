@@ -17,6 +17,7 @@ import type {
 } from "../../../../../ai-stream/stream/hooks/send-message";
 import type { ChatMessage } from "../../../../db";
 import { ChatMessageRole } from "../../../../enum";
+import { useReadsByShareLink } from "../../../../hooks/context";
 
 /** The result says whether the cards have to open again. */
 export type ConfirmationSender = (
@@ -60,6 +61,7 @@ export function useToolConfirmations({
     new Map(),
   );
   const isSending = useRef(false);
+  const onlyReads = useReadsByShareLink(threadId);
 
   // Calls of one turn can arrive one after another while it streams.
   if (waiting.some(({ id }) => !decisions.has(id))) {
@@ -125,7 +127,7 @@ export function useToolConfirmations({
 
   const cardOf = useCallback(
     (messageId: string): ToolCardDecision =>
-      waiting.length === 0
+      waiting.length === 0 || onlyReads
         ? {}
         : {
             decision: decisions.get(messageId),
@@ -133,7 +135,7 @@ export function useToolConfirmations({
               decide(messageId, { type: "confirmed", updatedArgs }),
             onCancel: () => decide(messageId, { type: "declined" }),
           },
-    [waiting, decisions, decide],
+    [waiting, onlyReads, decisions, decide],
   );
 
   return { waitingCount: waiting.length, decisions, cardOf };

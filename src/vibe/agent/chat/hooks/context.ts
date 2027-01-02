@@ -55,7 +55,7 @@ export interface ChatBootValue {
   initialSkillData: SkillGetResponseOutput | null;
   /** Thread ID at page load - initialMessagesData only applies to this thread */
   initialThreadId: string | null;
-  /** The chat this guest reads by share link. Other shared chats ask them to sign in. */
+  /** The chat this visitor only reads, by share link. Other shared chats ask a guest to sign in. */
   sharedLinkThreadId: string | null;
   /** Initial public feed data fetched server-side - used when rootFolderId=public and no thread selected */
   initialPublicFeedData: PublicFeedGetResponseOutput | null;
@@ -108,6 +108,14 @@ const NULL_BOOT_VALUE: ChatBootValue = {
  */
 export function useChatBootContext(): ChatBootValue {
   return useContext(ChatBootContext) ?? NULL_BOOT_VALUE;
+}
+
+/** Whether this visitor reads the chat by share link, so nothing in it can be changed. */
+export function useReadsByShareLink(
+  threadId: string | null | undefined,
+): boolean {
+  const { sharedLinkThreadId } = useChatBootContext();
+  return sharedLinkThreadId !== null && sharedLinkThreadId === threadId;
 }
 
 /**

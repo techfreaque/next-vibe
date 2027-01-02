@@ -286,18 +286,23 @@ export async function tanstackLoader({
 
   let sharedLinkThreadId: string | null = null;
   if (
-    user.isPublic &&
     initialRootFolderId === DefaultFolderId.SHARED &&
     initialThreadId &&
     isUuid(initialThreadId)
   ) {
-    const { guestViewOfSharedAddress } =
+    const { guestViewOfSharedAddress, onlyReadsByShareLink } =
       await import("next-vibe/agent/chat/threads/[threadId]/read-access");
-    const view = await guestViewOfSharedAddress(initialThreadId, user);
-    if (view === "missing") {
-      notFound();
+    if (user.isPublic) {
+      const view = await guestViewOfSharedAddress(initialThreadId, user);
+      if (view === "missing") {
+        notFound();
+      }
+      sharedLinkThreadId = view === "open" ? initialThreadId : null;
+    } else if (
+      await onlyReadsByShareLink(initialThreadId, user, logger, locale)
+    ) {
+      sharedLinkThreadId = initialThreadId;
     }
-    sharedLinkThreadId = view === "open" ? initialThreadId : null;
   }
 
   const folderLink = initialSubFolderId ?? initialThreadId;

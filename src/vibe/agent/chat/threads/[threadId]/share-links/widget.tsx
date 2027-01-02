@@ -81,7 +81,14 @@ async function openLinkOf(
     { threadId },
     locale,
   );
-  return created.success ? success(created.data.token) : created;
+  if (!created.success) {
+    return created;
+  }
+  // The side bar counts the links of each shared chat.
+  const folderContents =
+    await import("../../../folder-contents/[rootFolderId]/definition");
+  void apiClient.refetchEndpointVariants(folderContents.default.GET, logger);
+  return success(created.data.token);
 }
 
 export function ThreadShareDialog({

@@ -35,8 +35,9 @@ export type ErrorContinueFn = (
 ) => Promise<void>;
 
 export interface ErrorActions {
-  retryMessage: ErrorRetryFn;
-  continueAfterError: ErrorContinueFn;
+  /** Null where the viewer only reads the chat. */
+  retryMessage: ErrorRetryFn | null;
+  continueAfterError: ErrorContinueFn | null;
   threadMessages: readonly ChatMessage[];
 }
 

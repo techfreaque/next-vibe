@@ -37,7 +37,6 @@ import { scopedTranslation as creditsTranslation } from "@/credits/i18n";
 import type { CreditUsageChannelValue } from "@/credits/usage-channel";
 import { formatCreditPrice } from "@/products/credit-money";
 
-import { mayStreamInRoot } from "../../../../../ai-stream/stream/guest-stream-roots";
 import { isClientOnly } from "../../../../../ai-stream/stream/hooks/send-parent";
 import { DEFAULT_TTS_VOICE_ID } from "../../../../../media/text-to-speech/constants";
 import {
@@ -60,6 +59,7 @@ import { useMessageGroupName } from "./embedded-context";
 import { MessageActionButton } from "./message-action-button";
 import { useCanDeleteMessage } from "./message-delete-permission";
 import { SharePictureAction } from "./share-picture/action";
+import { useMayContinue } from "./use-may-continue";
 
 interface AssistantMessageActionsProps {
   messageId: string;
@@ -157,6 +157,7 @@ export function AssistantMessageActions({
     messageId,
   );
   const isMessageStreaming = liveMessage?.metadata?.isStreaming ?? false;
+  const mayContinue = useMayContinue(user, rootFolderId, threadId);
   const canDelete = useCanDeleteMessage({
     threadId,
     authorId: liveMessage?.authorId,
@@ -321,7 +322,7 @@ export function AssistantMessageActions({
         disabled={readOnly}
       />
 
-      {onAnswerAsModel && mayStreamInRoot(user, rootFolderId) && (
+      {onAnswerAsModel && mayContinue && (
         <MessageActionButton
           icon={Bot}
           onClick={() => onAnswerAsModel(messageId)}

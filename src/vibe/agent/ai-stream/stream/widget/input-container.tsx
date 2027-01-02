@@ -6,6 +6,8 @@ import { Div } from "next-vibe/ui/components/div";
 import { useSafeAreaInsets } from "next-vibe/ui/hooks/use-safe-area-insets";
 import type { JSX } from "react";
 
+import { useReadsByShareLink } from "../../../chat/hooks/context";
+import { useChatNavigationStore } from "../../../chat/hooks/use-chat-navigation-store";
 import { ModelChoiceContext } from "../../../chat/settings/hooks";
 import { ThreadSelectionProvider } from "../../../chat/settings/thread-selection-provider";
 import { ChatCompactionNotice } from "../../compaction/widget";
@@ -35,6 +37,9 @@ export function ChatInputContainer({
   inputContainerRef,
 }: ChatInputContainerProps): JSX.Element {
   const insets = useSafeAreaInsets();
+  const onlyReads = useReadsByShareLink(
+    useChatNavigationStore((s) => s.activeThreadId),
+  );
 
   return (
     <Div
@@ -45,26 +50,28 @@ export function ChatInputContainer({
           : "absolute bottom-0 left-0 right-0 z-20 pointer-events-none"
       }
     >
-      <Div
-        style={
-          platform.isReactNative
-            ? { paddingBottom: insets.bottom || 16 }
-            : undefined
-        }
-      >
+      {!onlyReads && (
         <Div
-          className={
+          style={
             platform.isReactNative
-              ? "max-w-3xl mx-auto px-3 sm:px-4 md:px-8 lg:px-10"
-              : "max-w-3xl mx-auto px-3 sm:px-4 md:px-8 lg:px-10 pointer-events-auto"
+              ? { paddingBottom: insets.bottom || 16 }
+              : undefined
           }
         >
-          <ChatCompactionNotice />
-          <ThreadSelectionProvider>
-            <ChatInputWithModelChoice />
-          </ThreadSelectionProvider>
+          <Div
+            className={
+              platform.isReactNative
+                ? "max-w-3xl mx-auto px-3 sm:px-4 md:px-8 lg:px-10"
+                : "max-w-3xl mx-auto px-3 sm:px-4 md:px-8 lg:px-10 pointer-events-auto"
+            }
+          >
+            <ChatCompactionNotice />
+            <ThreadSelectionProvider>
+              <ChatInputWithModelChoice />
+            </ThreadSelectionProvider>
+          </Div>
         </Div>
-      </Div>
+      )}
     </Div>
   );
 }

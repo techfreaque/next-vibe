@@ -27,7 +27,6 @@ import type { JSX } from "react";
 
 import { formatCreditPrice } from "@/products/credit-money";
 
-import { mayStreamInRoot } from "../../../../../../ai-stream/stream/guest-stream-roots";
 import { isClientOnly } from "../../../../../../ai-stream/stream/hooks/send-parent";
 import { DEFAULT_TTS_VOICE_ID } from "../../../../../../media/text-to-speech/constants";
 import type { TtsModelId } from "../../../../../../media/text-to-speech/models";
@@ -48,6 +47,7 @@ import { RemoveAttachmentAction } from "../attachment-moderation";
 import { useMessageGroupName } from "../embedded-context";
 import { useCanDeleteMessage } from "../message-delete-permission";
 import { SharePictureAction } from "../share-picture/action";
+import { useMayContinue } from "../use-may-continue";
 
 interface ThreadedMessageActionsProps {
   message: ChatMessage;
@@ -115,7 +115,7 @@ export function ThreadedMessageActions({
   const rootFolderId = useChatNavigationStore(
     (s: ChatNavigationState) => s.currentRootFolderId,
   );
-  const canStream = mayStreamInRoot(user, rootFolderId);
+  const canStream = useMayContinue(user, rootFolderId, message.threadId);
 
   // Editor actions from Zustand store
   const startEdit = useMessageEditorStore((s) => s.startEdit);

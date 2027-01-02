@@ -23,7 +23,6 @@ import React, { memo, useCallback, useMemo } from "react";
 import { Logo } from "@/vibe/ui/branding/logo";
 
 import { getChatModelById } from "../../../../../../ai-stream/models";
-import { mayStreamInRoot } from "../../../../../../ai-stream/stream/guest-stream-roots";
 import { isClientOnly } from "../../../../../../ai-stream/stream/hooks/send-parent";
 import { useSkill } from "../../../../../../skills/[id]/hooks";
 import type { ChatMessage } from "../../../../../db";
@@ -57,6 +56,7 @@ import { ModelSkillSelectorModal } from "../model-skill-selector-modal";
 import { ReplyInput } from "../reply-input";
 import { SharePictureAction } from "../share-picture/action";
 import { ToolDisplay } from "../tool-display";
+import { useMayContinue } from "../use-may-continue";
 import {
   type ConfirmationSender,
   useToolConfirmations,
@@ -154,7 +154,7 @@ export const FlatMessage = memo(function FlatMessage({
 }: FlatMessageProps): JSX.Element | null {
   // Navigation state from Zustand store directly
   const rootFolderId = useChatNavigationStore((s) => s.currentRootFolderId);
-  const canStream = mayStreamInRoot(user, rootFolderId);
+  const canStream = useMayContinue(user, rootFolderId, message.threadId);
   const { push: navigate } = useWidgetNavigation();
   const { t } = scopedTranslation.scopedT(locale);
   const canDelete = useCanDeleteMessage({
