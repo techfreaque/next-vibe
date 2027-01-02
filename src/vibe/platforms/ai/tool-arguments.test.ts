@@ -2657,6 +2657,10 @@ describe("model tool arguments", () => {
     expect(result.systemPrompt).toContain(
       "A run without name always starts new.",
     );
+    // prod 2027-01-01: a model sent name with rootFolderId.
+    expect(result.systemPrompt).toContain(
+      "With name, send no rootFolderId, subFolderId or appendThreadId",
+    );
     expect(result.systemPrompt).toContain(
       "Use the local tool name exactly as listed, without an instance prefix. Omit instanceId.",
     );
