@@ -1,8 +1,11 @@
-import { expect, it, mock } from "bun:test";
+import { expect, it, mock, spyOn } from "bun:test";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import { createEndpointLogger } from "next-vibe/logger/server";
 
-import { recordRunCodeTurnTiming } from "../../../tools/run-code/turn-timing-evidence";
+import {
+  recordRunCodeStart,
+  recordRunCodeTurnTiming,
+} from "../../../tools/run-code/turn-timing-evidence";
 import { ChatModelId } from "../../models";
 import { TurnTiming } from "./turn-timing";
 
@@ -84,4 +87,49 @@ it("keeps the sandbox queue and file timings on a slow run_code warning", () => 
       },
     },
   });
+});
+
+it("counts a program still running as its own time when the call left the turn (prod IXMP6GBH)", () => {
+  const toolCallId = "moved-run";
+  const input = { toolName: "run_code", input: { code: "while True: pass" } };
+  const clock = spyOn(performance, "now").mockReturnValue(1_000);
+  recordRunCodeStart(
+    { threadId: undefined, callerToolCallId: toolCallId },
+    undefined,
+  );
+  clock.mockReturnValue(116_000);
+  const timing = new TurnTiming(0);
+  timing.startStep(0);
+  timing.sdkStepEnded(
+    0,
+    122_000,
+    4_000,
+    { [toolCallId]: 117_576 },
+    {
+      toolCalls: [{ toolCallId, toolName: "execute-tool", input }],
+      content: [
+        {
+          type: "tool-result",
+          toolCallId,
+          toolName: "execute-tool",
+          input,
+          output: { result: { taskId: "task", hint: "moved" } },
+        },
+      ],
+    },
+  );
+  clock.mockRestore();
+  const logger = createEndpointLogger(false, defaultLocale);
+  const warn = mock<typeof logger.warn>(() => undefined);
+  timing.log(
+    { ...logger, warn, info: mock<typeof logger.info>(() => undefined) },
+    ChatModelId.GLM_5_3_UNCENSORED,
+    "openuncensored",
+    undefined,
+  );
+  expect(
+    warn.mock.calls.filter(
+      ([message]) => message === "[AI Stream] Slow turn phase",
+    ),
+  ).toEqual([]);
 });
