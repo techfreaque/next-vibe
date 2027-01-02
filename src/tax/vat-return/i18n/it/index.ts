@@ -69,7 +69,7 @@ export const translations: typeof enTranslations = {
       "Riepilogo annuale EÜR con la dichiarazione dei redditi.",
     AT_UVA: "Scadenza: il 15 del secondo mese successivo tramite FinanzOnline.",
     AT_EA_SMALL_BUSINESS: "Riepilogo annuale per piccole imprese.",
-    GENERIC_VAT: "Verifica la scadenza con l’autorità fiscale locale.",
+    GENERIC_VAT: "La scadenza va verificata con l’autorità fiscale locale.",
   },
   smallBusiness: {
     title: "Nessuna dichiarazione IVA richiesta (regime piccole imprese)",

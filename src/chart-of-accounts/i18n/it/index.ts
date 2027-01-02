@@ -696,7 +696,7 @@ export const translations: typeof enTranslations = {
     title: "Conto economico",
     titleShort: "Conto economico",
     description:
-      "Confronta ricavi e costi del periodo. Consulta il margine lordo, il risultato operativo e il risultato netto.",
+      "Ricavi e costi del periodo a confronto, con margine lordo, risultato operativo e risultato netto.",
     companyId: {
       label: "Azienda",
       description: "Azienda del report",

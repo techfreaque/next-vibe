@@ -622,7 +622,7 @@ export const translations: typeof enTranslations = {
   requestList: {
     title: "Assenze",
     titleShort: "Assenze",
-    description: "Filtra le richieste per stato o consultale nel calendario.",
+    description: "Le richieste per stato, oppure nel calendario.",
     success: {
       title: "Assenze caricate",
       description: "L'elenco è aggiornato.",

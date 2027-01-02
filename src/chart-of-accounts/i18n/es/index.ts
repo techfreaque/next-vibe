@@ -700,7 +700,7 @@ export const translations: typeof enTranslations = {
     title: "Pérdidas y ganancias",
     titleShort: "Pérdidas y ganancias",
     description:
-      "Compara los ingresos y los gastos de un periodo. Consulta el margen bruto, el resultado de explotación y el resultado neto.",
+      "Ingresos y gastos de un periodo, con margen bruto, resultado de explotación y resultado neto.",
     companyId: {
       label: "Empresa",
       description: "Empresa del informe",
