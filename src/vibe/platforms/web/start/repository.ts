@@ -1733,8 +1733,9 @@ export class ServerStartRepository {
     try {
       const { RemoteConnectionRepository } =
         await import("../../../remote-connection/repository");
-      const { openConnection } =
+      const { openConnection, watchUnheldConnections } =
         await import("../../../realtime/server/connector");
+      watchUnheldConnections(logger);
       const connections =
         await RemoteConnectionRepository.getAllActiveConnectionsForSync();
       let opened = 0;

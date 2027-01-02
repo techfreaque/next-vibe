@@ -175,8 +175,9 @@ export class DevDatabaseSetup {
     try {
       const { RemoteConnectionRepository } =
         await import("../../../remote-connection/repository");
-      const { openConnection } =
+      const { openConnection, watchUnheldConnections } =
         await import("../../../realtime/server/connector");
+      watchUnheldConnections(logger);
       // A previous run may have died without clearing its liveness marker; this
       // process is about to (re)open every socket, so start from a clean slate.
       await RemoteConnectionRepository.clearOutboundSocketLiveness();

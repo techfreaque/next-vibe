@@ -21,7 +21,7 @@
  *   isConnected()                             (health check)
  */
 
-import { and, eq } from "drizzle-orm";
+import { and, eq, isNull } from "drizzle-orm";
 import { z } from "zod";
 
 import type { CreateApiEndpointAny } from "../../core/definition/endpoint-base";
@@ -1203,6 +1203,72 @@ function configNeedsSocket(config: ConnectionConfig): boolean {
     config.transportMode === "reverse-ws" ||
     config.remoteTransportMode === "reverse-ws"
   );
+}
+
+const UNHELD_CHECK_MS = 60_000;
+
+/** Links found without a socket at the last check. */
+let _unheld = new Set<string>();
+let _unheldTimer: ReturnType<typeof setInterval> | null = null;
+
+/**
+ * Open the socket of a link no process holds. A connect run by another process
+ * (`vibe remote-connect` beside a running server) stores the row and exits, so
+ * the server never opened it and the peer stayed unreachable until a restart
+ * (prod 2bCl7A68: 8 minutes). Two checks in a row, so a socket another process
+ * is just opening is never doubled.
+ */
+export async function openUnheldConnections(): Promise<void> {
+  const rows = await db
+    .select({
+      instanceId: remoteConnections.instanceId,
+      userId: remoteConnections.userId,
+      isReverseEntry: remoteConnections.isReverseEntry,
+      transportMode: remoteConnections.transportMode,
+      remoteTransportMode: remoteConnections.remoteTransportMode,
+    })
+    .from(remoteConnections)
+    .where(
+      and(
+        eq(remoteConnections.isActive, true),
+        remoteConnectionOwnerActive,
+        isNull(remoteConnections.wsConnectedAt),
+      ),
+    );
+  const unheld = rows.filter(
+    (row) =>
+      !_connections.has(row.instanceId) &&
+      !isUndialableReverseEntry(row) &&
+      (row.transportMode === "reverse-ws" ||
+        row.remoteTransportMode === "reverse-ws"),
+  );
+  for (const row of unheld) {
+    if (!_unheld.has(row.instanceId)) {
+      continue;
+    }
+    const config = await loadRowByInstanceId(row.instanceId, row.userId);
+    if (config && config !== "undialable") {
+      openConnection(config);
+    }
+  }
+  _unheld = new Set(unheld.map((row) => row.instanceId));
+}
+
+/** Called once by the process that opens the sockets at boot. */
+export function watchUnheldConnections(logger: EndpointLogger): void {
+  if (
+    _unheldTimer !== null ||
+    coreClientEnv.NEXT_PUBLIC_VIBE_MODE === VibeMode.CLOUD
+  ) {
+    return;
+  }
+  _unheldTimer = setInterval(() => {
+    void openUnheldConnections().catch((error: Error) => {
+      logger.warn("[Connector] Could not check for links without a socket", {
+        ...databaseFailureDiagnostics(error),
+      });
+    });
+  }, UNHELD_CHECK_MS);
 }
 
 /**
