@@ -495,9 +495,9 @@ describe("same-model image route failover", () => {
 
   it("never fails over to a remote unbottled instance (another wallet and price)", async () => {
     const { logger } = await harness();
-    const fluxPro = models.ImageGenModelId.FLUX_PRO;
+    const fluxUltra = models.ImageGenModelId.FLUX_PRO_1_1_ULTRA;
     expect(
-      models.getImageGenRoutes(fluxPro).map((route) => route.apiProvider),
+      models.getImageGenRoutes(fluxUltra).map((route) => route.apiProvider),
     ).toEqual([
       ApiProvider.AIMLAPI,
       ApiProvider.MODELSLAB,
@@ -515,16 +515,11 @@ describe("same-model image route failover", () => {
       unavailable,
     );
     const remote = spyOn(unbottledProvider, "generateImageWithUnbottled");
-    expect((await generate(fluxPro, logger)).success).toBe(false);
+    expect((await generate(fluxUltra, logger)).success).toBe(false);
     expect(remote).not.toHaveBeenCalled();
   });
 
   it.each([
-    {
-      model: models.ImageGenModelId.FLUX_PRO,
-      aiMlModel: "blackforestlabs/flux-pro-1.1",
-      modelsLabModel: "flux-pro-1.1",
-    },
     {
       model: models.ImageGenModelId.FLUX_PRO_1_1_ULTRA,
       aiMlModel: "blackforestlabs/flux-pro-1.1-ultra",
@@ -599,10 +594,12 @@ describe("same-model image route failover", () => {
       "generateImageWithModelsLab",
     ).mockImplementation(unavailable);
 
-    await generate(models.ImageGenModelId.FLUX_PRO, logger);
+    await generate(models.ImageGenModelId.FLUX_PRO_1_1_ULTRA, logger);
     expect(aimlapi).not.toHaveBeenCalled();
     expect(modelsLab).toHaveBeenCalledTimes(1);
-    expect(modelsLab.mock.calls[0]?.[0].providerModel).toBe("flux-pro-1.1");
+    expect(modelsLab.mock.calls[0]?.[0].providerModel).toBe(
+      "flux-pro-1.1-ultra",
+    );
   });
 
   it("fails FLUX over to ModelsLab when AI/ML API restricts the account family", async () => {
@@ -618,7 +615,7 @@ describe("same-model image route failover", () => {
         }),
         "handler-result",
         AIMLAPI_IMAGE_ACCOUNT_POLICY,
-        { model: "blackforestlabs/flux-pro-1.1", status: 403 },
+        { model: "blackforestlabs/flux-pro-1.1-ultra", status: 403 },
       ),
     );
     const modelsLab = spyOn(
@@ -640,11 +637,16 @@ describe("same-model image route failover", () => {
       }),
     );
 
-    const res = await generate(models.ImageGenModelId.FLUX_PRO, logger);
+    const res = await generate(
+      models.ImageGenModelId.FLUX_PRO_1_1_ULTRA,
+      logger,
+    );
     expect(res.success).toBe(true);
     expect(aimlapi).toHaveBeenCalledTimes(1);
     expect(modelsLab).toHaveBeenCalledTimes(1);
-    expect(modelsLab.mock.calls[0]?.[0].providerModel).toBe("flux-pro-1.1");
+    expect(modelsLab.mock.calls[0]?.[0].providerModel).toBe(
+      "flux-pro-1.1-ultra",
+    );
   });
 
   it("rejects a single-route model before any provider call while its family is held", async () => {

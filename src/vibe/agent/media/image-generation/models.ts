@@ -146,14 +146,8 @@ export const imageGenModelDefinitions: Record<
     inputs: ["text"], // updated: 2026-04-04 from image-gen-deterministic
     outputs: ["image"], // updated: 2026-04-04 from image-gen-deterministic
     providers: [
-      {
-        id: ImageGenModelId.FLUX_PRO,
-        apiProvider: ApiProvider.AIMLAPI,
-        providerModel: "blackforestlabs/flux-pro-1.1",
-        creditCostPerImage: 4, // updated: 2026-12-16 from aimlapi.com
-        supportedSizes: [],
-        supportedQualities: [],
-      },
+      // No AI/ML API route: it closed blackforestlabs/flux-pro-1.1 for our
+      // account (HTTP 403 on every request since 2026-12-22).
       {
         id: ImageGenModelId.FLUX_PRO,
         apiProvider: ApiProvider.MODELSLAB,
