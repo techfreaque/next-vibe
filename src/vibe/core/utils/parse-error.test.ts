@@ -3,7 +3,11 @@ import { expect, it } from "bun:test";
 import { scopedTranslation as hooksTranslation } from "../../unified-ui/hooks/i18n";
 import { defaultLocale } from "../i18n/core/config";
 import { ErrorResponseTypes, fail, failInline } from "../route/response.schema";
-import { isBrowserNetworkLossFailure, parseError } from "./parse-error";
+import {
+  isBrowserNetworkLossFailure,
+  isBrowserNetworkLossMessage,
+  parseError,
+} from "./parse-error";
 
 it("extracts a provider error message without serializing the rest of the response", () => {
   const error = { error: { message: "Invalid format", request: { body: "sample text" } } };
@@ -39,4 +43,13 @@ it("sees a network loss behind callApi's translated message", () => {
   expect(
     isBrowserNetworkLossFailure(lost(ErrorResponseTypes.PAYMENT_REQUIRED)),
   ).toBe(false);
+});
+
+// A body cut after the headers (prod QL2haFS-eCbbG_hg, Firefox Android).
+it.each([
+  "Content-Length header of network response exceeds response Body.",
+  "Error in input stream",
+  "network error",
+])("counts a cut response body as a network loss: %s", (message) => {
+  expect(isBrowserNetworkLossMessage(message)).toBe(true);
 });

@@ -2859,6 +2859,43 @@ describe("request id propagation", () => {
     }
   });
 
+  it("answers a credit refusal whose body Firefox cut as that refusal (prod QL2haFS-eCbbG_hg)", async () => {
+    const { callApi } = await import("./call-api");
+    queuedResponses.push(
+      new Response(
+        new ReadableStream({
+          start(controller): void {
+            controller.error(
+              new TypeError(
+                "Content-Length header of network response exceeds response Body.",
+              ),
+            );
+          },
+        }),
+        { status: 402, headers: { "content-type": "application/json" } },
+      ),
+    );
+
+    const result = await callApi<CreateApiEndpointAny>(
+      funnelDefinition.POST,
+      recordingLogger([]),
+      {
+        isPublic: true,
+        leadId: "00000000-0000-4000-8000-000000000002",
+        roles: [],
+      },
+      "en-GLOBAL",
+      { metric: "shown", stage: "prompt", prompt: "signup" },
+      undefined,
+      undefined,
+    );
+
+    expect(result.success).toBe(false);
+    if (!result.success) {
+      expect(result.errorType).toEqual(ErrorResponseTypes.PAYMENT_REQUIRED);
+    }
+  });
+
   it("reports and retries interrupted reads and unstructured HTTP failures once", async () => {
     const previousBrowser = platform.isBrowser;
     const currentPath = spyOn(location, "getCurrentPathname").mockReturnValue(

@@ -44,16 +44,18 @@ export function isErrorResponseType(
 }
 
 /**
- * True when a failure message is the browser's own "the request never got a
- * response" text: Chrome "Failed to fetch", Safari "Load failed" / "The
- * network connection was lost", Firefox "NetworkError when attempting to
- * fetch resource". callApi wraps these as `Request to <path> failed: <text>`,
+ * True when a failure message is the browser's own text for a lost connection.
+ * No response: Chrome "Failed to fetch", Safari "Load failed" / "The network
+ * connection was lost", Firefox "NetworkError when attempting to fetch
+ * resource". Body cut after the headers: Firefox "Content-Length header of
+ * network response exceeds response Body." (also without that header) and
+ * "Error in input stream", Chrome "network error". callApi wraps these as `Request to <path> failed: <text>`,
  * so match anywhere in the message. Causes: offline, page navigated/closed
  * mid-request, or the server/proxy dropped the connection - pair with
  * navigator.onLine + document.visibilityState to tell them apart.
  */
 export function isBrowserNetworkLossMessage(message: string): boolean {
-  return /load failed|failed to fetch|networkerror|network connection was lost/i.test(
+  return /load failed|failed to fetch|networkerror|network connection was lost|content-length header of network response exceeds response body|error in input stream|(?:^|failed: )network error$/i.test(
     message,
   );
 }

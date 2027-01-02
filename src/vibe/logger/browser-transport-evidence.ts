@@ -51,11 +51,7 @@ export function recordBrowserRequestFailure(
   reason: Error,
   receipt: RequestTransportEvidence,
 ): void {
-  const interruptedBody =
-    reason.name === "TypeError" &&
-    reason.message === "Error in input stream" &&
-    (receipt.phase === "response-body" || receipt.phase === "read-body");
-  if (isBrowserNetworkLossMessage(reason.message) || interruptedBody) {
+  if (isBrowserNetworkLossMessage(reason.message)) {
     requestFailures.set(reason, receipt);
   }
 }

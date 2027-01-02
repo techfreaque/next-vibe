@@ -2791,13 +2791,6 @@ async function callApiTracked<TEndpoint extends CreateApiEndpointAny>(
       (endpoint.method === Methods.POST && isFunnelBeaconPath(endpointPath));
     const isIdempotentRead =
       endpoint.method === Methods.GET || retryIdempotentTransport;
-    // Firefox reports this after headers on reads and writes. A write with
-    // a receipt check can prove admission, and only safe requests can replay.
-    const truncatedBody =
-      diag.phase === "response-body" &&
-      diag.thrown?.name === "TypeError" &&
-      diag.thrown.message ===
-        "Content-Length header of network response exceeds response Body.";
     const bodyEvidence = diag.bodyReadEvidence;
     // WebKit hands over a cut body as if it were complete and has no timing for
     // it, so the bytes read count too (prod V1EiGigBxsVAKmFP 2026-12-30).
@@ -2822,7 +2815,6 @@ async function callApiTracked<TEndpoint extends CreateApiEndpointAny>(
       diag.recordDeadlineState === "expired" &&
       !signal?.aborted;
     const interruptedResponse =
-      truncatedBody ||
       shortJsonBody ||
       recordReadUnanswered ||
       ((diag.phase === "fetch" || diag.phase === "response-body") &&
