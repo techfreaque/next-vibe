@@ -164,6 +164,110 @@ os.environ.update({"HOME": "/home/pyodide", "MPLBACKEND": "Agg", "TZ": "UTC"})
 sys.modules.pop("pyodide_js", None)
 `;
 
+// A script starts another one with subprocess.run([sys.executable, "tool.py"]).
+// There are no processes here, so that child runs inside this interpreter with
+// its own argv, streams, folder and environment (prod gYwTReZF). Every other
+// program is still refused. Errors that name a gap of the sandbox stay errors
+// of the whole run, so they are explained and logged.
+const PYTHON_CHILD = `
+def __run_code_patch_subprocess():
+    import contextlib, io, os, runpy, subprocess, sys, traceback
+
+    start_program = subprocess.run
+    interpreters = {sys.executable, "python", "python3"} - {""}
+    gaps = ("does not support processes", "Host is unreachable", "can't start new thread")
+
+    def python_argv(args):
+        if not isinstance(args, (list, tuple)) or len(args) < 2:
+            return None
+        argv = [os.fsdecode(part) for part in args]
+        if argv.pop(0) not in interpreters:
+            return None
+        while argv and argv[0] in ("-u", "-B"):
+            argv.pop(0)
+        if len(argv) > 1 and argv[0] in ("-c", "-m"):
+            return argv
+        return argv if argv and argv[0].endswith(".py") else None
+
+    def execute(argv):
+        if argv[0] == "-c":
+            sys.argv = ["-c", *argv[2:]]
+            exec(compile(argv[1], "<string>", "exec"), {"__name__": "__main__"})
+        elif argv[0] == "-m":
+            sys.argv = argv[1:]
+            runpy.run_module(argv[1], run_name="__main__", alter_sys=True)
+        else:
+            sys.argv = argv
+            sys.path.insert(0, os.path.dirname(os.path.abspath(argv[0])))
+            runpy.run_path(argv[0], run_name="__main__")
+
+    def run(*popenargs, input=None, capture_output=False, timeout=None, check=False, **kwargs):
+        args = popenargs[0] if popenargs else kwargs.get("args")
+        argv = python_argv(args)
+        if argv is None:
+            return start_program(*popenargs, input=input, capture_output=capture_output, timeout=timeout, check=check, **kwargs)
+        encoding = kwargs.get("encoding") or "utf-8"
+        as_text = bool(kwargs.get("text") or kwargs.get("universal_newlines") or kwargs.get("encoding") or kwargs.get("errors"))
+        def stream():
+            return io.TextIOWrapper(io.BytesIO(), encoding=encoding, errors="replace", write_through=True)
+        stdout_target = subprocess.PIPE if capture_output else kwargs.get("stdout")
+        stderr_target = subprocess.PIPE if capture_output else kwargs.get("stderr")
+        out = sys.stdout if stdout_target is None else stream()
+        err = out if stderr_target == subprocess.STDOUT else sys.stderr if stderr_target is None else stream()
+        if isinstance(input, str):
+            input = input.encode(encoding)
+        saved = (sys.argv, list(sys.path), sys.stdin, os.getcwd(), dict(os.environ), set(sys.modules))
+        code = 0
+        try:
+            sys.stdin = io.TextIOWrapper(io.BytesIO(input or b""), encoding=encoding)
+            if kwargs.get("env") is not None:
+                os.environ.clear()
+                os.environ.update(kwargs["env"])
+            if kwargs.get("cwd") is not None:
+                os.chdir(kwargs["cwd"])
+            with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+                try:
+                    execute(argv)
+                except SystemExit as exit:
+                    if isinstance(exit.code, int):
+                        code = exit.code
+                    elif exit.code is not None:
+                        print(exit.code, file=sys.stderr)
+                        code = 1
+                except ModuleNotFoundError:
+                    raise
+                except Exception as error:
+                    if any(gap in str(error) for gap in gaps):
+                        raise
+                    traceback.print_exc()
+                    code = 1
+        finally:
+            sys.argv, sys.path[:], sys.stdin = saved[0], saved[1], saved[2]
+            os.chdir(saved[3])
+            os.environ.clear()
+            os.environ.update(saved[4])
+            # A child process forgets its imports: a helper file edited before the next call is read again.
+            for name in set(sys.modules) - saved[5]:
+                source = getattr(sys.modules.get(name), "__file__", None)
+                if source and not source.startswith("/lib/"):
+                    del sys.modules[name]
+
+        def captured(target, handle):
+            if target != subprocess.PIPE:
+                return None
+            data = handle.buffer.getvalue()
+            return data.decode(encoding, "replace") if as_text else data
+
+        completed = subprocess.CompletedProcess(args, code, captured(stdout_target, out), captured(stderr_target, err))
+        if check:
+            completed.check_returncode()
+        return completed
+
+    subprocess.run = run
+
+globals().pop("__run_code_patch_subprocess")()
+`;
+
 // Pyodide runs the program as an asyncio task. An uncaught SystemExit reaches
 // the host rejection handler before the JavaScript await can catch it. Handle
 // script exit inside the executing Python task so its files can be collected.
@@ -524,6 +628,7 @@ async function run(
     }
     enterPhase("code", packages);
     runtime.runPython(PREAMBLE);
+    runtime.runPython(PYTHON_CHILD);
     runtime.globals.set("__run_code_source", request.code);
     const escapedProgramExit = Promise.withResolvers<never>();
     rejectEscapedProgramExit = escapedProgramExit.reject;

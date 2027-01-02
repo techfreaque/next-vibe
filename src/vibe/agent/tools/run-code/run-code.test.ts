@@ -371,6 +371,74 @@ print("system", os.waitstatus_to_exitcode(os.system("ls")))
     }
   }, 60_000);
 
+  it("runs a Python script that subprocess.run names, without a process (prod gYwTReZF)", async () => {
+    const outcome = await runInSandbox(
+      {
+        code: `
+import os, subprocess, sys
+os.makedirs("/tmp/tool")
+open("/tmp/tool/helper.py", "w").write("WORD = 'first'")
+open("/tmp/tool/main.py", "w").write(
+    "import os, sys, helper\\nprint(helper.WORD, sys.argv[1], os.environ.get('MARK'), sys.stdin.read())\\n"
+    "print('warn', file=sys.stderr)\\nsys.exit(int(sys.argv[2]))"
+)
+def child(code, **kwargs):
+    return subprocess.run([sys.executable, "/tmp/tool/main.py", "arg", code], **kwargs)
+done = child("0", capture_output=True, text=True, env={"MARK": "m"}, input="in")
+print(done.returncode, repr(done.stdout), repr(done.stderr))
+open("/tmp/tool/helper.py", "w").write("WORD = 'second one'")
+merged = child("3", stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+print(merged.returncode, merged.stdout, merged.stderr)
+try:
+    child("2", capture_output=True, check=True)
+except subprocess.CalledProcessError as error:
+    print("check", error.returncode)
+print(subprocess.check_output(["python3", "-c", "print(1 + 1)"]))
+failed = subprocess.run(["python", "-c", "1/0"], capture_output=True, text=True)
+print(failed.returncode, failed.stderr.splitlines()[-1])
+print("MARK" in os.environ, "helper" in sys.modules, sys.argv[:1] != ["/tmp/tool/main.py"])
+child("0")
+`,
+        cwd: "/work",
+        files: [],
+        writableRoots: ["/documents"],
+      },
+      logger,
+    );
+    expect(outcome.ok, outcome.ok ? "" : outcome.detail).toBe(true);
+    if (outcome.ok) {
+      expect(outcome.result.error).toBeNull();
+      expect(outcome.result.stdout).toBe(
+        [
+          "0 'first arg m in\\n' 'warn\\n'",
+          "3 b'second one arg None \\nwarn\\n' None",
+          "check 2",
+          "b'2\\n'",
+          "1 ZeroDivisionError: division by zero",
+          "False False True",
+          "second one arg None ",
+        ].join("\n"),
+      );
+      expect(outcome.result.stderr).toBe("warn");
+    }
+  }, 60_000);
+
+  it("keeps a missing module of a child script a gap of the run", async () => {
+    const outcome = await runInSandbox(
+      {
+        code: 'import subprocess, sys\nsubprocess.run([sys.executable, "-c", "import tkinter"], capture_output=True)',
+        cwd: "/work",
+        files: [],
+        writableRoots: ["/documents"],
+      },
+      logger,
+    );
+    expect(outcome.ok).toBe(true);
+    if (outcome.ok) {
+      expect(outcome.result.error).toContain("ModuleNotFoundError");
+    }
+  }, 60_000);
+
   it("returns a Python error as a result, not a failure", async () => {
     const outcome = await runInSandbox(
       { code: "1/0", cwd: "/work", files: [], writableRoots: ["/documents"] },
