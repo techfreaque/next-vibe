@@ -51,6 +51,14 @@ export function ReplenishmentOrderWidget(_props: {
   const rows = (report?.rows ?? []).filter(
     (row) => !row.noVendor && (!chosen || chosen.includes(row.id)),
   );
+  // Why it is proposed: what is there, what is promised, and the least to keep.
+  const stockOf = (row: (typeof rows)[number]): string =>
+    (["onHand", "reserved", "onOrder", "reorderPoint"] as const)
+      .filter((key) => key === "onHand" || row[key] > 0)
+      .map(
+        (key) => `${t(`response.${key}`)}: ${formatQuantity(row[key], locale)}`,
+      )
+      .join(" · ");
   const orders = data?.orders;
   const skipped = data?.withoutVendor.length ?? 0;
 
@@ -92,7 +100,13 @@ export function ReplenishmentOrderWidget(_props: {
                     {[
                       order.warehouseName,
                       `${order.lineCount} ${t("order.response.lineCount")}`,
-                      formatMoney(order.total, order.currency, locale),
+                      t("order.widget.gross", {
+                        amount: formatMoney(
+                          order.total,
+                          order.currency,
+                          locale,
+                        ),
+                      }),
                     ].join(" · ")}
                   </Span>
                 </Div>
@@ -156,14 +170,17 @@ export function ReplenishmentOrderWidget(_props: {
                     .filter(Boolean)
                     .join(", ")}
                 </Span>
+                <Span className="text-muted-foreground">{stockOf(row)}</Span>
               </Div>
               {row.unitPrice !== null && (
                 <Span className="shrink-0 tabular-nums">
-                  {formatMoney(
-                    row.unitPrice * row.suggestedQuantity,
-                    row.currency,
-                    locale,
-                  )}
+                  {t("order.widget.net", {
+                    amount: formatMoney(
+                      row.unitPrice * row.suggestedQuantity,
+                      row.currency,
+                      locale,
+                    ),
+                  })}
                 </Span>
               )}
             </Div>

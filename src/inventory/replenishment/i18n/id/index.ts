@@ -123,6 +123,8 @@ export const translations: typeof enTranslations = {
       withoutVendor: "Tidak dipesan: tanpa pemasok",
     },
     widget: {
+      net: "{{amount}} sebelum pajak",
+      gross: "{{amount}} termasuk pajak",
       created: "Draf pesanan dibuat: {{count}}",
       none: "Tidak ada yang perlu dipesan. Semua produk yang punya aturan sudah tercukupi.",
       open: "Buka",

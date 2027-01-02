@@ -122,6 +122,8 @@ export const translations: typeof enTranslations = {
       withoutVendor: "Neobjednané: chýba dodávateľ",
     },
     widget: {
+      net: "{{amount}} bez DPH",
+      gross: "{{amount}} s DPH",
       created: "Vytvorené koncepty objednávok: {{count}}",
       none: "Nie je čo objednať. Každý produkt s pravidlom je pokrytý.",
       open: "Otvoriť",

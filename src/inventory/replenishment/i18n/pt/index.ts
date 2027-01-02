@@ -121,6 +121,8 @@ export const translations: typeof enTranslations = {
       withoutVendor: "Não pedido: sem fornecedor",
     },
     widget: {
+      net: "{{amount}} sem impostos",
+      gross: "{{amount}} com impostos",
       created: "Rascunhos de pedido criados: {{count}}",
       none: "Nada para pedir. Todo produto com regra está coberto.",
       open: "Abrir",

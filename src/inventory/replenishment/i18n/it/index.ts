@@ -122,6 +122,8 @@ export const translations: typeof enTranslations = {
       withoutVendor: "Non ordinato: nessun fornitore",
     },
     widget: {
+      net: "{{amount}} + IVA",
+      gross: "{{amount}} IVA inclusa",
       created: "Bozze d'ordine create: {{count}}",
       none: "Niente da ordinare. Ogni prodotto con una regola è coperto.",
       open: "Apri",

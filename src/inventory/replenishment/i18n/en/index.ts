@@ -121,6 +121,8 @@ export const translations = {
       withoutVendor: "Not ordered: no supplier",
     },
     widget: {
+      net: "{{amount}} before tax",
+      gross: "{{amount}} with tax",
       created: "Draft orders created: {{count}}",
       none: "Nothing to order. Every product with a rule is covered.",
       open: "Open",

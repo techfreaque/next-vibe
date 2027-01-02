@@ -121,6 +121,8 @@ export const translations: typeof enTranslations = {
       withoutVendor: "ऑर्डर नहीं हुआ: कोई वेंडर नहीं",
     },
     widget: {
+      net: "टैक्स के बिना {{amount}}",
+      gross: "टैक्स के साथ {{amount}}",
       created: "मसौदा ऑर्डर बने: {{count}}",
       none: "ऑर्डर करने को कुछ नहीं है। रूल वाला हर प्रोडक्ट कवर है।",
       open: "खोलें",
