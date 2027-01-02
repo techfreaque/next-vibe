@@ -1,4 +1,7 @@
-/** Browser first, with the request lane and our own fetch beside a quiet one. */
+/**
+ * The one race of a page's calls: a lead scraper lane, a second lane after it
+ * or beside it, and our own fetch. The first good answer wins.
+ */
 
 import "server-only";
 
@@ -18,23 +21,54 @@ import {
   type FetchResult,
   type KeptStatuslessPage,
   type ScrapeAttempt,
+  type ScrapeMode,
   type ScrappeyResponse,
   TERMINAL_VERIFIED_TARGET_STATUSES,
 } from "./types";
 
-/** A lane that never wins the race: it ends with the race, nothing waits on it. */
-function neverSettles<T>(): Promise<T> {
-  return new Promise<T>((): void => {
-    // Intentionally never resolves.
-  });
+/** What the calls of one page share. */
+export interface LaneContext {
+  service: FetchUrlService;
+  url: string;
+  urlKey: string;
+  fetchImpl: typeof globalThis.fetch;
+  allowTargetErrorHtml: boolean;
+  kept: KeptStatuslessPage;
+  directStandIn: (() => Promise<DirectLaneResult>) | undefined;
 }
 
-/** What a browser win over a failed request lane teaches for later
- * fetches. Every hedge path that ends on the browser lane records it. */
+export interface LanePlan {
+  lead: ScrapeMode;
+  leadPremium?: boolean;
+  /**
+   * The second lane. It runs after a lead that failed early, and beside a lead
+   * still silent after `besideAfterMs` (never beside it when null).
+   */
+  other?: { mode: ScrapeMode; besideAfterMs: number | null; premium: boolean };
+  /**
+   * How our own fetch takes part:
+   * - "probe": from the first second, answers with a page of real text. A
+   *   request lane failing beside the browser then gets the premium pool and
+   *   our fetch as stand-in.
+   * - "when-quiet": from the quiet mark, answers with any page
+   * - "site-only": already running, only the site's final answer counts
+   */
+  own: "probe" | "when-quiet" | "site-only";
+  ownAllowed: () => boolean;
+  /** The failure reported when the site's final answer ends the race. */
+  prior?: Extract<FetchResult<ScrappeyResponse>, { ok: false }>;
+}
+
+type Lane = "lead" | "other" | "premium";
+type Settled =
+  | { event: Lane; result: FetchResult<ScrappeyResponse> }
+  | { event: "own"; standIn: DirectLaneResult }
+  | { event: "quiet" }
+  | { event: "beside-due" };
+
+/** What a browser win over a failed request lane teaches for later fetches. */
 async function rememberBrowserWin(
-  service: FetchUrlService,
-  url: string,
-  urlKey: string,
+  { service, url, urlKey }: LaneContext,
   request: FetchResult<ScrappeyResponse>,
 ): Promise<void> {
   if (request.ok) {
@@ -60,311 +94,307 @@ async function rememberBrowserWin(
   }
 }
 
-/**
- * Browser first; when it stays quiet past BROWSER_QUIET_HEDGE_MS, request
- * mode starts beside it and the first successful lane wins (the other is
- * cancelled). Without a hedge this is the plain browser-then-request
- * fallback. Attempts are reported browser first, request second.
- */
-export async function hedgedScrappeyAttempts(
-  service: FetchUrlService,
-  url: string,
-  urlKey: string,
-  fetchImpl: typeof globalThis.fetch,
-  allowTargetErrorHtml: boolean,
-  quietBrowserHost: boolean,
-  kept: KeptStatuslessPage,
-  directStandIn?: () => Promise<DirectLaneResult>,
-): Promise<FetchResult<ScrappeyResponse>> {
-  const browserAttempts: ScrapeAttempt[] = [];
-  const requestAttempts: ScrapeAttempt[] = [];
-  const ordered = (): ScrapeAttempt[] => [
-    ...browserAttempts,
-    ...requestAttempts,
-  ];
-  const browserCancel = new AbortController();
-  const requestCancel = new AbortController();
-  const premiumCancel = new AbortController();
-  const startedAt = performance.now();
-  const browserRun = timedScrappeyAttempt(
-    service,
-    url,
-    "browser",
-    fetchImpl,
-    allowTargetErrorHtml,
-    browserAttempts,
-    kept,
-    browserCancel.signal,
+function terminalSiteAnswer(result: FetchResult<ScrappeyResponse>): boolean {
+  return (
+    !result.ok &&
+    result.solutionVerified === true &&
+    result.failureStage === "target-status" &&
+    result.targetStatusCode !== undefined &&
+    TERMINAL_VERIFIED_TARGET_STATUSES.has(result.targetStatusCode)
   );
-  let quietTimer: ReturnType<typeof setTimeout> | undefined;
-  const quiet = new Promise<"quiet">((resolve) => {
-    quietTimer = setTimeout(
-      () => resolve("quiet"),
-      quietBrowserHost ? 0 : service.BROWSER_QUIET_HEDGE_MS,
+}
+
+export async function raceLanes(
+  context: LaneContext,
+  plan: LanePlan,
+): Promise<FetchResult<ScrappeyResponse>> {
+  const { service, url, kept, directStandIn } = context;
+  const probing = plan.own === "probe";
+  const startedAt = performance.now();
+  const running = new Map<Settled["event"], Promise<Settled>>();
+  const timers: ReturnType<typeof setTimeout>[] = [];
+  const cancels: AbortController[] = [];
+  // Each lane owns its list: two running calls would write the same position.
+  const attempts: Record<Lane, ScrapeAttempt[]> = {
+    lead: [],
+    other: [],
+    premium: [],
+  };
+  const results = new Map<Lane, FetchResult<ScrappeyResponse>>();
+  const ordered = (): ScrapeAttempt[] => [
+    ...attempts.lead,
+    ...attempts.other,
+    ...attempts.premium,
+  ];
+
+  const start = (
+    lane: Lane,
+    mode: ScrapeMode,
+    premium: boolean,
+    hedgeStartedAtMs?: number,
+  ): Promise<FetchResult<ScrappeyResponse>> => {
+    const cancel = new AbortController();
+    cancels.push(cancel);
+    const run = timedScrappeyAttempt(
+      service,
+      url,
+      mode,
+      context.fetchImpl,
+      context.allowTargetErrorHtml,
+      attempts[lane],
+      kept,
+      cancel.signal,
+      hedgeStartedAtMs,
+      premium,
     );
-  });
-  // Our own plain fetch starts with the browser. Ordinary pages answer it in
-  // well under a second, while the browser lane needs 10 to 30 s on a first
-  // visit (prod 01WZYSiY_a6BbeGc / aBqiM7oj: every ordinary page of a host
-  // not yet learned direct-first waited for the scraper). Only a page with
-  // real text counts; a refusal, a challenge or an empty script shell leaves
-  // the scraper lanes in charge exactly as before.
-  const earlyDirect =
-    directStandIn !== undefined &&
-    service.EARLY_DIRECT_PROBE &&
-    service.memory.recentHostRefusal(url) === undefined
-      ? directStandIn()
-      : undefined;
-  const challengeSeen = { current: false };
-  void earlyDirect?.then((standIn) => {
-    challengeSeen.current =
-      !standIn.ok && standIn.evidence.challengeMarker !== undefined;
-    return standIn;
-  });
-  const directWin: Promise<{ lane: "direct"; standIn: DirectLaneResult }> =
-    earlyDirect === undefined
-      ? neverSettles()
-      : earlyDirect.then((standIn) =>
-          standIn.ok && directPageHasContent(standIn)
-            ? { lane: "direct" as const, standIn }
-            : neverSettles(),
-        );
-  // The site's final answer to our own fetch can arrive before either vendor
-  // answers or while a fallback is running. It settles all lanes.
-  const siteWin: Promise<{ lane: "site"; standIn: DirectLaneResult }> =
-    earlyDirect === undefined
-      ? neverSettles()
-      : earlyDirect.then((standIn) =>
-          siteAnswerIsFinal(standIn.evidence)
-            ? { lane: "site" as const, standIn }
-            : neverSettles(),
-        );
-  const siteWon = (
-    standIn: DirectLaneResult,
-    priorFailure?: Extract<FetchResult<ScrappeyResponse>, { ok: false }>,
+    running.set(
+      lane,
+      run.then((result) => ({ event: lane, result })),
+    );
+    return run;
+  };
+  const after = (event: "quiet" | "beside-due", ms: number): void => {
+    running.set(
+      event,
+      new Promise<Settled>((resolve) => {
+        timers.push(setTimeout(() => resolve({ event }), ms));
+      }),
+    );
+  };
+  // Our own fetch runs once per page (the service keeps its promise).
+  let challenged = false;
+  const startOwn = (): void => {
+    if (directStandIn && plan.ownAllowed()) {
+      running.set(
+        "own",
+        directStandIn().then((standIn) => {
+          challenged =
+            !standIn.ok && standIn.evidence.challengeMarker !== undefined;
+          return { event: "own" as const, standIn };
+        }),
+      );
+    }
+  };
+  // Every way out ends what still runs. A cancelled call has already added
+  // its attempt, so nothing waits for its transport.
+  const end = (
+    result: FetchResult<ScrappeyResponse>,
+    standIn?: DirectLaneResult,
   ): FetchResult<ScrappeyResponse> => {
-    browserCancel.abort();
-    requestCancel.abort();
-    premiumCancel.abort();
+    timers.forEach(clearTimeout);
+    cancels.forEach((cancel) => cancel.abort());
     return {
-      ...(priorFailure ?? siteAnswerFailure(standIn.evidence)),
+      ...result,
       scraperAttempts: ordered(),
-      directStandIn: standIn,
+      ...(standIn && !result.ok && { directStandIn: standIn }),
     };
   };
-  const directWon = async (
-    standIn: DirectLaneResult,
-  ): Promise<FetchResult<ScrappeyResponse>> => {
-    browserCancel.abort();
-    const browser = await browserRun;
-    return browser.ok
-      ? { ...browser, scraperAttempts: ordered() }
-      : { ...browser, scraperAttempts: ordered(), directStandIn: standIn };
-  };
-  const early = await Promise.race([browserRun, quiet, directWin, siteWin]);
-  clearTimeout(quietTimer);
-  if (typeof early === "object" && "lane" in early) {
-    return early.lane === "site"
-      ? siteWon(early.standIn)
-      : directWon(early.standIn);
+
+  const lead = start("lead", plan.lead, plan.leadPremium === true);
+  if (plan.own !== "when-quiet") {
+    startOwn();
   }
-  if (early !== "quiet") {
-    if (early.ok || !shouldRetryScrapeMode(early)) {
-      return { ...early, scraperAttempts: ordered() };
-    }
-    const fallback = await Promise.race([
-      timedScrappeyAttempt(
-        service,
-        url,
-        "request",
-        fetchImpl,
-        allowTargetErrorHtml,
-        requestAttempts,
-        kept,
-        requestCancel.signal,
-      ),
-      siteWin,
-    ]);
-    return "lane" in fallback
-      ? siteWon(fallback.standIn, early)
-      : { ...fallback, scraperAttempts: ordered() };
+  const other = plan.other;
+  const besideAfterMs = other?.besideAfterMs ?? null;
+  if (plan.own === "when-quiet") {
+    after("quiet", service.BROWSER_QUIET_HEDGE_MS);
+  }
+  if (besideAfterMs !== null) {
+    after("beside-due", besideAfterMs);
   }
 
-  // Our own fetch already met the site's anti-bot challenge: the default
-  // request pool cannot pass one, so the hedge starts with the premium pool
-  // at once instead of after that certain refusal (prod 01WZYSiY_a6BbeGc
-  // 2026-12-27: 7.7 s and a second failed call before each recovery).
-  const challenged = challengeSeen.current;
-  const hedgeStartedAtMs = Math.round(performance.now() - startedAt);
-  const requestRun = timedScrappeyAttempt(
-    service,
-    url,
-    "request",
-    fetchImpl,
-    allowTargetErrorHtml,
-    requestAttempts,
-    kept,
-    requestCancel.signal,
-    hedgeStartedAtMs,
-    challenged,
-  );
-  const first = await Promise.race([
-    browserRun.then((result) => ({ lane: "browser" as const, result })),
-    requestRun.then((result) => ({ lane: "request" as const, result })),
-    directWin,
-    siteWin,
-  ]);
-  if (first.lane === "site") {
-    return siteWon(first.standIn);
-  }
-  if (first.lane === "direct") {
-    requestCancel.abort();
-    return directWon(first.standIn);
-  }
-  if (
-    first.result.ok ||
-    first.result.blockedByPolicy ||
-    (!first.result.ok &&
-      first.result.solutionVerified === true &&
-      first.result.failureStage === "target-status" &&
-      first.result.targetStatusCode !== undefined &&
-      TERMINAL_VERIFIED_TARGET_STATUSES.has(first.result.targetStatusCode))
-  ) {
-    (first.lane === "browser" ? requestCancel : browserCancel).abort();
-    if (challenged && first.lane === "browser" && first.result.ok) {
-      await service.memory.rememberBrowserHost(url);
+  let quiet = false;
+  let otherStarted = false;
+  let standingIn = false;
+  let standInFailed: DirectLaneResult | undefined;
+  const startOther = (mode: ScrapeMode, premium: boolean): void => {
+    running.delete("beside-due");
+    // A page whose time is used up starts no further call.
+    if (!otherStarted && (kept.endsAtMs ?? Infinity) - performance.now() >= 1) {
+      otherStarted = true;
+      void start(
+        "other",
+        mode,
+        premium || (probing && challenged),
+        probing ? Math.round(performance.now() - startedAt) : undefined,
+      );
     }
-    return { ...first.result, scraperAttempts: ordered() };
-  }
-  // The supplier says the default pool could not pass the site's anti-bot
-  // challenge in request mode. Its premium pool can, in about 2 s (prod
-  // 01WZYSiY_a6BbeGc 2026-12-19 09:38 www.patreon.com: request lane
-  // CODE-0004, browser lane silent to its 50 s deadline, our own fetch got
-  // a 403; the same request with premiumProxy answered the verified page).
-  // It races the browser lane; whichever answers first wins. Cost: a
-  // request-mode call bills 0.1 Scrappey balance with or without the
-  // premium pool (balance delta of 4 live calls 2026-12-19: 0.4), a
-  // browser call 1.0, failed calls nothing; the fixed fetch price
-  // (FEATURE_COSTS.FETCH_URL_CONTENT) is set from the browser price.
-  const premiumRun =
-    !challenged &&
-    first.lane === "request" &&
-    isUnsolvedRequestChallenge(first.result)
-      ? timedScrappeyAttempt(
-          service,
-          url,
-          "request",
-          fetchImpl,
-          allowTargetErrorHtml,
-          requestAttempts,
-          kept,
-          premiumCancel.signal,
-          Math.round(performance.now() - startedAt),
-          true,
-        )
-      : undefined;
-  if (premiumRun) {
-    const next = await Promise.race([
-      browserRun.then(() => "browser" as const),
-      premiumRun.then(() => "premium" as const),
-      siteWin,
-    ]);
-    if (typeof next === "object") {
-      return siteWon(next.standIn, first.result);
-    }
-    const premium = next === "premium" ? await premiumRun : undefined;
-    if (premium && premiumAnswered(premium)) {
-      browserCancel.abort();
-      return { ...premium, scraperAttempts: ordered() };
-    }
-    if (next === "browser") {
-      const browser = await browserRun;
-      if (browser.ok || browser.blockedByPolicy) {
-        premiumCancel.abort();
-        // Same lane memory as the plain hedge below: without it every
-        // later page of this host paid the request and premium calls
-        // again (and logged both refusals) before the browser answered.
-        if (browser.ok) {
-          await rememberBrowserWin(service, url, urlKey, first.result);
-        }
-        return { ...browser, scraperAttempts: ordered() };
-      }
-      const late = await Promise.race([premiumRun, siteWin]);
-      if ("lane" in late) {
-        return siteWon(late.standIn, first.result);
-      }
-      if (premiumAnswered(late)) {
-        return { ...late, scraperAttempts: ordered() };
-      }
-    }
-  }
-  // The request lane failed at the supplier while the browser still runs.
-  // Our own plain fetch reads the same unrendered page the request lane
-  // would have, so it stands in for it now instead of after the browser
-  // deadline (prod cWfOefSy / yM6fG744 2026-12-18 12:45: request lane
-  // CODE-0004 at 10 s, browser quiet until its 50 s deadline, then our own
-  // fetch answered 200 in 577 ms). A challenge page or refusal from the
-  // site fails the stand-in and the browser keeps its chance.
-  const directRun =
-    first.lane === "request" &&
-    directStandIn !== undefined &&
-    directStandInEligible(service, url, first.result)
-      ? directStandIn()
-      : undefined;
-  if (directRun) {
-    const next = await Promise.race([
-      browserRun.then(() => "browser" as const),
-      directRun.then(() => "direct" as const),
-    ]);
-    if (next === "direct") {
-      const standIn = await directRun;
-      // A file the page reader cannot open is the site's answer too
-      // (prod b-eDW_6IS9ASqxXX 14:17: browser quiet to 50 s, our fetch
-      // saw the binary file in 958 ms).
-      // A retrieved robots.txt disallow settles it as well: our lane will
-      // not read the page, so the caller gets the failure now (prod
-      // yM6fG744NllD3z5M 2026-12-18 20:43: request lane deadline at 37 s,
-      // our lane read the disallow in 502 ms, the browser lane then held
-      // the caller to its 50 s deadline).
-      if (
-        standIn.ok ||
-        targetRefusedByPolicy(standIn.evidence) ||
-        siteAnswerIsFinal(standIn.evidence)
-      ) {
-        browserCancel.abort();
-        return {
-          ...first.result,
-          scraperAttempts: ordered(),
-          directStandIn: standIn,
-        };
-      }
-    }
-  }
-  const other = await Promise.race([
-    first.lane === "browser" ? requestRun : browserRun,
-    siteWin,
-  ]);
-  if ("lane" in other) {
-    return siteWon(other.standIn, first.result);
-  }
-  const [browser, request] =
-    first.lane === "browser" ? [first.result, other] : [other, first.result];
-  if (browser.blockedByPolicy || request.blockedByPolicy) {
-    return policyBlocked();
-  }
-  if (browser.ok) {
-    await rememberBrowserWin(service, url, urlKey, request);
-    return { ...browser, scraperAttempts: ordered() };
-  }
-  if (request.ok) {
-    return { ...request, scraperAttempts: ordered() };
-  }
-  // Same final result as the sequential fallback: a browser failure that
-  // the other mode cannot recover stays the reported one.
-  const final = shouldRetryScrapeMode(browser) ? request : browser;
-  return {
-    ...final,
-    scraperAttempts: ordered(),
-    ...(directRun && { directStandIn: await directRun }),
   };
+  /** The request lane failed at the supplier while the browser still runs:
+   * our own fetch reads the same unrendered page and stands in for it. */
+  const standIn = (failed: FetchResult<ScrappeyResponse>): void => {
+    if (directStandIn && directStandInEligible(service, url, failed)) {
+      standingIn = true;
+      running.set(
+        "own",
+        directStandIn().then((own) => ({
+          event: "own" as const,
+          standIn: own,
+        })),
+      );
+    }
+  };
+
+  while (
+    running.has("lead") ||
+    running.has("other") ||
+    running.has("premium")
+  ) {
+    const settled = await Promise.race(running.values());
+    running.delete(settled.event);
+
+    if (settled.event === "quiet") {
+      quiet = true;
+      startOwn();
+      continue;
+    }
+    if (settled.event === "beside-due") {
+      if (other) {
+        startOther(other.mode, other.premium);
+      }
+      continue;
+    }
+    if (settled.event === "own") {
+      const own = settled.standIn;
+      if (plan.own !== "when-quiet" && siteAnswerIsFinal(own.evidence)) {
+        // Beside a probe, a failure that already came stays the reported one.
+        const prior = probing ? [...results.values()][0] : undefined;
+        return end(
+          plan.prior ??
+            (prior && !prior.ok ? prior : siteAnswerFailure(own.evidence)),
+          own,
+        );
+      }
+      const answers = standingIn
+        ? own.ok || targetRefusedByPolicy(own.evidence)
+        : probing
+          ? results.size === 0 && own.ok && directPageHasContent(own)
+          : plan.own === "when-quiet" &&
+            (own.ok || targetRefusedByPolicy(own.evidence));
+      if (answers) {
+        // The lane our fetch answers for stays the reported one.
+        const reported = standingIn ? results.get("other") : undefined;
+        if (reported) {
+          return end(reported, own);
+        }
+        cancels.forEach((cancel) => cancel.abort());
+        return end(await lead, own);
+      }
+      if (plan.own === "when-quiet") {
+        if (siteAnswerIsFinal(own.evidence)) {
+          return end(siteAnswerFailure(own.evidence), own);
+        }
+        standInFailed = own;
+      }
+      continue;
+    }
+
+    const { event, result } = settled;
+    results.set(event, result);
+    if (event === "premium") {
+      if (premiumAnswered(result)) {
+        return end(result);
+      }
+      const request = results.get("other");
+      if (request) {
+        standIn(request);
+      }
+      continue;
+    }
+    // Beside a probe, only the first lane to settle can end the race by the
+    // site's terminal status; later ones are weighed against each other.
+    const first = results.size === 1;
+    if (
+      result.ok ||
+      result.blockedByPolicy ||
+      ((!probing || first) && terminalSiteAnswer(result))
+    ) {
+      if (probing && event === "lead" && result.ok) {
+        const request = results.get("other");
+        if (request) {
+          await rememberBrowserWin(context, request);
+        } else if (challenged && otherStarted) {
+          await service.memory.rememberBrowserHost(url);
+        }
+      }
+      return end(result);
+    }
+
+    if (event === "lead" && other && !otherStarted) {
+      // The lead failed before the second lane ran beside it.
+      const retry = shouldRetryScrapeMode(result);
+      if (besideAfterMs !== null && quiet) {
+        if (retry) {
+          startOther(other.mode, other.premium);
+        } else {
+          running.delete("beside-due");
+        }
+        continue;
+      }
+      if (!retry || (kept.endsAtMs ?? Infinity) - performance.now() < 1) {
+        return end(result, standInFailed);
+      }
+      timers.forEach(clearTimeout);
+      const next = await raceLanes(context, {
+        lead: other.mode,
+        leadPremium: other.premium,
+        own: probing ? "site-only" : "when-quiet",
+        ownAllowed: probing
+          ? plan.ownAllowed
+          : (): boolean => directStandInEligible(service, url, result),
+        ...(probing && { prior: result }),
+      });
+      return {
+        ...next,
+        scraperAttempts: [...ordered(), ...(next.scraperAttempts ?? [])],
+      };
+    }
+
+    if (
+      probing &&
+      first &&
+      event === "other" &&
+      !challenged &&
+      isUnsolvedRequestChallenge(result)
+    ) {
+      // The supplier's default pool could not pass the site's challenge in
+      // request mode; its premium pool can, in about 2 s (prod
+      // 01WZYSiY_a6BbeGc 2026-12-19 www.patreon.com). It races the browser.
+      // A request call bills 0.1 Scrappey balance with or without the pool, a
+      // browser call 1.0, failed calls nothing (balance delta 2026-12-19).
+      void start(
+        "premium",
+        "request",
+        true,
+        Math.round(performance.now() - startedAt),
+      );
+    } else if (probing && first && event === "other") {
+      standIn(result);
+    }
+  }
+  timers.forEach(clearTimeout);
+
+  const byMode = new Map<ScrapeMode, FetchResult<ScrappeyResponse>>();
+  for (const [lane, result] of results) {
+    const mode = lane === "lead" ? plan.lead : other?.mode;
+    if (lane !== "premium" && mode) {
+      byMode.set(mode, result);
+    }
+  }
+  const browser = byMode.get("browser");
+  const request = byMode.get("request");
+  if (browser?.blockedByPolicy || request?.blockedByPolicy) {
+    return end(policyBlocked());
+  }
+  // A browser failure that the other mode cannot recover stays the reported one.
+  const final =
+    browser && request
+      ? shouldRetryScrapeMode(browser)
+        ? request
+        : browser
+      : await lead;
+  return end(
+    final,
+    standingIn && directStandIn ? await directStandIn() : standInFailed,
+  );
 }

@@ -117,7 +117,7 @@ export class FetchUrlService {
   readonly BROWSER_QUIET_HEDGE_MS = 12_000;
   /**
    * Start our own plain fetch with the first scraper lane (see
-   * hedgedScrappeyAttempts). Lane-sequencing tests switch it off so their
+   * raceLanes). Lane-sequencing tests switch it off so their
    * scripted fetch answers reach the lane under test.
    */
   readonly EARLY_DIRECT_PROBE = true;

@@ -148,7 +148,7 @@ export async function requestScrappey(
    */
   bodySignal: AbortSignal = signal,
   /** Scrappey's premium proxy pool: passes anti-bot challenges the default
-   * pool cannot (see hedgedScrappeyAttempts). */
+   * pool cannot (see raceLanes). */
   premiumProxy = false,
 ): Promise<ScrappeyAttemptResult> {
   const apiUrl = new URL(SCRAPPEY_API_URL);
