@@ -115,7 +115,7 @@ describe("weekly plan", () => {
     sendTestRequest({
       toolExecutionContext: undefined,
       endpoint: planWeek.GET,
-      data: { companyId, day, scope },
+      data: { companyId, day: new Date(day), scope },
       user,
     });
   const add = (
@@ -128,7 +128,7 @@ describe("weekly plan", () => {
       toolExecutionContext: undefined,
       endpoint: planAdd.POST,
       data: {
-        date,
+        date: new Date(date),
         startTime: "07:00",
         endTime: "15:30",
         projectId: project,
@@ -196,7 +196,7 @@ describe("weekly plan", () => {
         toolExecutionContext: undefined,
         endpoint: assignmentUpdate.PATCH,
         urlPathParams: { assignmentId: double?.id ?? "" },
-        data: { date: TUESDAY },
+        data: { date: new Date(TUESDAY) },
         user: owner,
       });
       expect(moved.success && moved.data.assignment).toMatchObject({
@@ -219,7 +219,12 @@ describe("weekly plan", () => {
         sendTestRequest({
           toolExecutionContext: undefined,
           endpoint: planCopy.POST,
-          data: { companyId, fromWeek, toWeek, move },
+          data: {
+            companyId,
+            fromWeek: new Date(fromWeek),
+            toWeek: new Date(toWeek),
+            move,
+          },
           user: owner,
         });
       const copied = await copy(MONDAY, NEXT_MONDAY, false);
