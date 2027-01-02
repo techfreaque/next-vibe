@@ -1145,7 +1145,13 @@ async function bill(params: {
     locale,
     upstreamCost,
     model.apiProvider,
-    params.wireCharge?.tokenUsage ?? { cachedInputTokens, cacheWriteTokens },
+    // The lengths go on the row too: without them the ledger cannot say which
+    // part of a prompt came from the cache.
+    params.wireCharge?.tokenUsage ?? {
+      cachedInputTokens,
+      cacheWriteTokens,
+      ...(usage && { inputTokens, outputTokens }),
+    },
     params.wireCharge?.providerJob ??
       (params.providerJobId
         ? { providerJobId: params.providerJobId }

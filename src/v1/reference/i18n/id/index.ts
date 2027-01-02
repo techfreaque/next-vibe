@@ -236,7 +236,7 @@ export const translations: typeof enTranslations = {
       price:
         "Untuk mengetahui biaya tertinggi sebuah panggilan, kalikan setiap jumlah token dengan tarif kreditnya per juta. Hitung setiap token input sekali saja: tanpa cache, dibaca, atau ditulis. Kalau penyedia pertama gagal dan yang lebih mahal menjawab, Anda tetap membayar tarif ini. Kalau penyedia menagih kami lebih murah, Anda membayar lebih murah.",
       usage:
-        "Setiap response melaporkan `usage.credits_charged`. Saldo Anda ada di aplikasi, di menu Kredit.",
+        "Setiap response melaporkan `usage.credits_charged`. Saldo Anda ada di aplikasi, di menu Kredit. Prompt caching juga berlaku lewat API: token input yang dibaca dari cache dihitung di response (`cached_tokens`, atau `cache_read_input_tokens` dalam format Anthropic) dan ditagih dengan tarif baca cache model, jika model mencantumkannya.",
       preflight:
         "Sebelum panggilan berjalan, kami mengecek saldo Anda terhadap estimasi terburuk. Jika kurang: HTTP 402 `insufficient_credits`, tidak ada yang berjalan, tidak ada yang ditagih.",
       real: "Jika penyedia melaporkan biaya sebuah panggilan, Anda membayar biaya itu ditambah markup kami, paling banyak sebesar tarif token yang tercantum. Jika tidak, berlaku tarif token yang tercantum. Biaya akhir ada di usage.credits_charged.",

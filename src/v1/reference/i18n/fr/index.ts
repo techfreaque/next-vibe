@@ -237,7 +237,7 @@ export const translations: typeof enTranslations = {
       price:
         "Pour connaître le coût maximal d’un appel, appliquez à chaque catégorie de tokens son tarif par million. Comptez chaque token d’entrée une seule fois, hors cache, en lecture ou en écriture. Si le premier fournisseur tombe en panne et qu’un autre, plus cher, répond, vous payez toujours ces tarifs. Si le fournisseur nous facture moins, vous payez moins.",
       usage:
-        "Chaque réponse indique `usage.credits_charged`. Votre solde se trouve dans l'app, sous Crédits.",
+        "Chaque réponse indique `usage.credits_charged`. Votre solde se trouve dans l'app, sous Crédits. Le cache de prompts fonctionne aussi via l'API : la réponse compte les tokens d'entrée lus dans le cache (`cached_tokens`, ou `cache_read_input_tokens` au format Anthropic), facturés au tarif de lecture du cache du modèle quand il en affiche un.",
       preflight:
         "Avant chaque appel, nous comparons votre solde à une estimation du pire cas. Solde insuffisant : HTTP 402 `insufficient_credits`, rien ne tourne, rien n'est facturé.",
       real: "Si le fournisseur communique le coût d’un appel, vous payez ce coût plus notre marge, dans la limite des tarifs par token affichés. Sinon, les tarifs affichés s’appliquent. Le montant final figure dans usage.credits_charged.",

@@ -237,7 +237,7 @@ export const translations: typeof enTranslations = {
       price:
         "So berechnest du die Höchstkosten eines Aufrufs: jede Tokenmenge mit ihrem Tarif pro Million verrechnen. Jedes Eingabetoken zählt einmal, entweder ohne Cache, als Lesezugriff oder als Schreibzugriff. Fällt der erste Anbieter aus und ein teurerer antwortet, zahlst du trotzdem nur diese Tarife. Berechnet uns der Anbieter weniger, zahlst du weniger.",
       usage:
-        "Jede Antwort nennt `usage.credits_charged`. Dein Guthaben findest du in der App unter Credits.",
+        "Jede Antwort nennt `usage.credits_charged`. Dein Guthaben findest du in der App unter Credits. Prompt-Caching wirkt auch über die API: Aus dem Cache gelesene Eingabetokens stehen in der Antwort (`cached_tokens`, im Anthropic-Format `cache_read_input_tokens`) und kosten den Cache-Lesetarif des Modells, sofern es einen hat.",
       preflight:
         "Vor jedem Aufruf prüfen wir dein Guthaben gegen eine Worst-Case-Schätzung. Reicht es nicht: HTTP 402 `insufficient_credits`, nichts läuft, nichts wird berechnet.",
       real: "Meldet der Anbieter die Kosten eines Aufrufs, zahlst du diese Kosten plus unseren Aufschlag, höchstens aber die gelisteten Token-Tarife. Sonst gelten die gelisteten Token-Tarife. Den endgültigen Betrag nennt usage.credits_charged.",

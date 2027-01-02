@@ -201,6 +201,8 @@ async function call(
 interface UsageRow {
   id: string;
   amount: number;
+  inputTokens: number | undefined;
+  outputTokens: number | undefined;
   cachedInputTokens: number;
   cacheWriteTokens: number;
   usageAttribution: ReturnType<typeof readCreditUsageAttribution>;
@@ -242,6 +244,10 @@ async function usageRows(user: JwtPrivatePayloadType): Promise<UsageRow[]> {
     id: row.id,
     amount: row.amount,
     usageAttribution: readCreditUsageAttribution(row.metadata),
+    inputTokens:
+      "inputTokens" in row.metadata ? row.metadata.inputTokens : undefined,
+    outputTokens:
+      "outputTokens" in row.metadata ? row.metadata.outputTokens : undefined,
     cachedInputTokens:
       ("cachedInputTokens" in row.metadata
         ? row.metadata.cachedInputTokens
@@ -626,6 +632,9 @@ describe("/v1 bills OpenRouter models at real upstream cost", () => {
       expect(
         rows.reduce((total, row) => total + row.cachedInputTokens, 0),
       ).toBe(5000);
+      expect(rows.map((row) => [row.inputTokens, row.outputTokens])).toEqual([
+        [USAGE.inputTokens, USAGE.outputTokens],
+      ]);
       expect(rows.reduce((total, row) => total + row.cacheWriteTokens, 0)).toBe(
         2000,
       );

@@ -233,7 +233,7 @@ export const translations = {
       price:
         "To get the most a call can cost, multiply each token count by its credit rate per million. Count each input token once as uncached, read or written. If the first provider fails and a more expensive one answers, you still pay these rates. If the provider charges us less, you pay less.",
       usage:
-        "Every response reports `usage.credits_charged`. Your balance is in the app under Credits.",
+        "Every response reports `usage.credits_charged`. Your balance is in the app under Credits. Prompt caching works through the API too: input tokens read from the cache are counted in the response (`cached_tokens`, or `cache_read_input_tokens` in the Anthropic format) and bill at the model's cache read rate, where it lists one.",
       preflight:
         "Before a call runs we check your balance against a worst-case estimate. Not enough: HTTP 402 `insufficient_credits`, nothing runs, nothing is charged.",
       real: "When the provider reports what a call cost, you pay that cost plus our markup, up to the listed token rates. Otherwise you pay the listed token rates. The final charge is in usage.credits_charged.",

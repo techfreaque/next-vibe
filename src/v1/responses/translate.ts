@@ -426,7 +426,10 @@ function itemIdPrefix(kind: ResponsesToolKind): string {
 export function responsesUsage(totals: V1Totals): ResponsesOutputItem {
   return {
     input_tokens: totals.inputTokens,
-    input_tokens_details: { cached_tokens: totals.cachedInputTokens },
+    input_tokens_details: {
+      cached_tokens: totals.cachedInputTokens,
+      cache_write_tokens: totals.cacheWriteTokens ?? 0,
+    },
     output_tokens: totals.outputTokens,
     output_tokens_details: { reasoning_tokens: totals.reasoningTokens },
     total_tokens: totals.inputTokens + totals.outputTokens,

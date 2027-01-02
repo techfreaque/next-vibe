@@ -238,7 +238,7 @@ export const translations: typeof enTranslations = {
       price:
         "Para saber lo máximo que puede costar una llamada, aplica a cada grupo de tokens su tarifa por millón. Cuenta cada token de entrada una sola vez, como entrada sin caché, lectura o escritura. Si el primer proveedor falla y responde otro más caro, sigues pagando estas tarifas. Si el proveedor nos cobra menos, pagas menos.",
       usage:
-        "Cada respuesta incluye `usage.credits_charged`. Puedes ver tu saldo en la aplicación, en Créditos.",
+        "Cada respuesta incluye `usage.credits_charged`. Puedes ver tu saldo en la aplicación, en Créditos. La caché de prompts también funciona por la API: la respuesta cuenta los tokens de entrada leídos de la caché (`cached_tokens`, o `cache_read_input_tokens` en formato Anthropic) y se cobran a la tarifa de lectura de caché del modelo, si tiene una.",
       preflight:
         "Antes de ejecutar una llamada, comprobamos si tu saldo cubre el coste máximo estimado. Si no alcanza, devolvemos HTTP 402 con `insufficient_credits`. La llamada no se ejecuta y no se cobra nada.",
       real: "Si el proveedor comunica el coste de una llamada, pagas ese coste más nuestro margen, como máximo las tarifas por token publicadas. En caso contrario, se aplican las tarifas publicadas. El cargo final figura en usage.credits_charged.",

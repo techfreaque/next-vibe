@@ -239,7 +239,7 @@ export const translations: typeof enTranslations = {
       price:
         "Najvyššiu možnú cenu volania zistíš tak, že počet tokenov každej skupiny vydelíš miliónom a vynásobíš príslušnou sadzbou. Každý vstupný token započítaj iba raz: mimo vyrovnávacej pamäte, pri načítaní z nej alebo pri zápise do nej. Ak prvý poskytovateľ zlyhá a odpovie drahší, stále platíš tieto sadzby. Ak nám poskytovateľ účtuje menej, zaplatíš menej.",
       usage:
-        "Každá odpoveď uvádza `usage.credits_charged`. Zostatok nájdeš v aplikácii v sekcii Kredity.",
+        "Každá odpoveď uvádza `usage.credits_charged`. Zostatok nájdeš v aplikácii v sekcii Kredity. Cache promptov funguje aj cez API: vstupné tokeny prečítané z cache vidíš v odpovedi (`cached_tokens`, vo formáte Anthropic `cache_read_input_tokens`) a platíš za ne sadzbu čítania z cache, ak ju model má.",
       preflight:
         "Pred volaním porovnáme zostatok s najvyšším odhadom ceny. Ak nestačí, dostaneš HTTP 402 `insufficient_credits`. Volanie sa nespustí a nič neúčtujeme.",
       real: "Ak poskytovateľ nahlási cenu volania, zaplatíš túto cenu s našou prirážkou, najviac však zverejnené sadzby za tokeny. Inak platia zverejnené sadzby. Konečnú sumu nájdeš v `usage.credits_charged`.",

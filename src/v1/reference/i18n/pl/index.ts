@@ -238,7 +238,7 @@ export const translations: typeof enTranslations = {
       price:
         "Aby poznać najwyższy możliwy koszt wywołania, pomnóż liczbę tokenów każdego rodzaju przez stawkę za milion. Każdy token wejściowy policz raz, jako zwykły token, odczyt lub zapis. Jeśli pierwszy dostawca zawiedzie i odpowie droższy, nadal płacisz według tych stawek. Gdy dostawca policzy nam mniej, zapłacisz mniej.",
       usage:
-        "Każda odpowiedź zawiera `usage.credits_charged`. Saldo znajdziesz w aplikacji w zakładce Kredyty.",
+        "Każda odpowiedź zawiera `usage.credits_charged`. Saldo znajdziesz w aplikacji w zakładce Kredyty. Cache promptów działa też przez API: tokeny wejściowe odczytane z cache widzisz w odpowiedzi (`cached_tokens`, w formacie Anthropic `cache_read_input_tokens`), a płacisz za nie stawkę odczytu z cache, jeśli model ją ma.",
       preflight:
         "Przed wywołaniem porównujemy saldo z oszacowaniem na najgorszy przypadek. Za mało: HTTP 402 `insufficient_credits`, nic się nie wykonuje, nic nie jest pobierane.",
       real: "Jeśli dostawca poda koszt wywołania, płacisz ten koszt plus naszą marżę, ale najwyżej tyle, ile wynika z podanych stawek za tokeny. W pozostałych przypadkach obowiązują podane stawki. Ostateczną opłatę znajdziesz w usage.credits_charged.",
