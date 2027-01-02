@@ -231,7 +231,7 @@ export const translations: typeof enTranslations = {
     office: {
       title: "Chaque contrat a\nson dernier jour.",
       text: "Si vous le ratez, vous continuez à payer. Le programme le calcule et vous prévient avant.",
-      by: "À résilier avant le {{date}}",
+      by: "À résilier au plus tard le {{date}}",
     },
     security: {
       title: "Qui a fait quoi,\net quand ?",
@@ -243,7 +243,7 @@ export const translations: typeof enTranslations = {
     },
     townHall: {
       title: "Du vote\nau lampadaire.",
-      text: "L’aire de jeux est dans le noir. Le conseil vote. Et après ?",
+      text: "Voter, c’est rapide. Et après ?",
       order: {
         title: "Le lampadaire est commandé",
         text: "Prix, quantité et date de livraison sont dans la commande. Pour savoir quand il arrive, il suffit de regarder.",

@@ -243,7 +243,7 @@ export const translations: typeof enTranslations = {
     },
     townHall: {
       title: "Del pleno\na la farola.",
-      text: "El parque infantil está a oscuras. El pleno vota. ¿Y luego?",
+      text: "Votar es rápido. ¿Y luego?",
       order: {
         title: "La farola está pedida",
         text: "Precio, cantidad y fecha de entrega están en el pedido. Quien quiera saber cuándo llega, lo mira.",

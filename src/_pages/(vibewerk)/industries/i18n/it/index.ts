@@ -243,7 +243,7 @@ export const translations: typeof enTranslations = {
     },
     townHall: {
       title: "Dalla delibera\nal lampione.",
-      text: "Il parco giochi è al buio. Il consiglio vota. E poi?",
+      text: "Votare è un attimo. E poi?",
       order: {
         title: "Il lampione è ordinato",
         text: "Prezzo, quantità e data di consegna sono nell’ordine. Chi vuole sapere quando arriva, guarda lì.",

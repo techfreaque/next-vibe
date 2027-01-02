@@ -242,7 +242,7 @@ export const translations: typeof enTranslations = {
     },
     townHall: {
       title: "Vom Beschluss\nbis zur Lampe.",
-      text: "Am Spielplatz ist es dunkel. Der Rat stimmt ab. Und dann?",
+      text: "Abgestimmt ist schnell. Und dann?",
       order: {
         title: "Die Lampe ist bestellt",
         text: "Preis, Menge und Liefertag stehen in der Bestellung. Wer fragt, wann sie kommt, sieht nach.",

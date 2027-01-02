@@ -243,7 +243,7 @@ export const translations: typeof enTranslations = {
     },
     townHall: {
       title: "Da votação\nao poste de luz.",
-      text: "O parquinho está no escuro. A câmara vota. E depois?",
+      text: "Votar é rápido. E depois?",
       order: {
         title: "O poste está encomendado",
         text: "Preço, quantidade e data de entrega estão no pedido. Quem quer saber quando chega, é só olhar.",

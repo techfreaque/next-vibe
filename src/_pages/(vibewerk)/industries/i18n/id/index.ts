@@ -243,7 +243,7 @@ export const translations: typeof enTranslations = {
     },
     townHall: {
       title: "Dari keputusan\nsampai lampu.",
-      text: "Taman bermain gelap. Dewan memutuskan. Lalu?",
+      text: "Memutuskan itu cepat. Lalu?",
       order: {
         title: "Lampunya sudah dipesan",
         text: "Harga, jumlah dan tanggal kirim ada di pesanan. Siapa pun yang ingin tahu kapan datang, tinggal lihat.",

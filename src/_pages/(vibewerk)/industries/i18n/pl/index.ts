@@ -243,7 +243,7 @@ export const translations: typeof enTranslations = {
     },
     townHall: {
       title: "Od uchwały\ndo lampy.",
-      text: "Na placu zabaw jest ciemno. Rada głosuje. I co dalej?",
+      text: "Głosowanie trwa chwilę. A potem?",
       order: {
         title: "Lampa jest zamówiona",
         text: "Cena, ilość i termin dostawy są w zamówieniu. Kto chce wiedzieć, kiedy przyjdzie, po prostu sprawdza.",

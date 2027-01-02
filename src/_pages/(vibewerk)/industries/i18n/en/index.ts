@@ -240,7 +240,7 @@ export const translations = {
     },
     townHall: {
       title: "From the vote\nto the light.",
-      text: "The playground is dark. The council votes. And then?",
+      text: "Voting is quick. And then?",
       order: {
         title: "The light is on order",
         text: "Price, quantity and delivery date are in the order. Anyone who wonders when it’s coming can look.",

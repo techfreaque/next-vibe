@@ -243,7 +243,7 @@ export const translations: typeof enTranslations = {
     },
     townHall: {
       title: "Od uznesenia\npo lampu.",
-      text: "Na ihrisku je tma. Zastupiteľstvo hlasuje. A čo potom?",
+      text: "Hlasovanie trvá chvíľu. A potom?",
       order: {
         title: "Lampa je objednaná",
         text: "Cena, množstvo a termín dodania sú v objednávke. Kto chce vedieť, kedy príde, pozrie sa.",
