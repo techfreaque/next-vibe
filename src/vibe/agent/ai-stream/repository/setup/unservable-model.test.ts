@@ -20,10 +20,7 @@ import { getUserTextChatRoute } from "@/v1/shared/models";
 import { DefaultFolderId } from "../../../../core/execution-context";
 import { ChatMessageRole } from "../../../chat/enum";
 import * as agentEnvironment from "../../../env";
-import {
-  type AgentEnvAvailability,
-  getEnvAvailability,
-} from "../../../availability/env-availability";
+import * as availabilityState from "../../../availability/env-availability";
 import { ApiProvider } from "../../../models/models";
 import {
   resolveManualPick,
@@ -56,7 +53,7 @@ const logger = createEndpointLogger(false, defaultLocale);
 const { t: aiStreamT } = scopedTranslation.scopedT(defaultLocale);
 
 /** Production-like: every key set, no unbottled inference connection. */
-const prodLike: AgentEnvAvailability = {
+const prodLike: availabilityState.AgentEnvAvailability = {
   openRouter: true,
   claudeCode: false,
   voice: true,
@@ -86,7 +83,7 @@ const prodLike: AgentEnvAvailability = {
   unbottledSystem: false,
   unbottledForce: false,
 };
-const connected: AgentEnvAvailability = { ...prodLike, unbottledSystem: true };
+const connected: availabilityState.AgentEnvAvailability = { ...prodLike, unbottledSystem: true };
 
 const customer: JwtPayloadType = {
   isPublic: false,
@@ -211,7 +208,7 @@ it("shares a confirmed supplier account hold across the picker, exact API quote 
   ).mockReturnValue("fixture-provider-key");
 
   try {
-    const snapshot = await getEnvAvailability();
+    const snapshot = await availabilityState.getEnvAvailability();
     const paused = { ...prodLike, heldRoutes: snapshot.heldRoutes };
     expect(snapshot.heldRoutes).toEqual([
       {
@@ -269,7 +266,7 @@ it("shares a confirmed supplier account hold across the picker, exact API quote 
   }
   const recovered = {
     ...prodLike,
-    heldRoutes: (await getEnvAvailability()).heldRoutes,
+    heldRoutes: (await availabilityState.getEnvAvailability()).heldRoutes,
   };
   expect(getUserTextChatRoute(model, customer, recovered)).toMatchObject({
     id: model,
@@ -302,7 +299,7 @@ it("keeps a model paused until its last applicable provider hold expires", async
     now,
   );
   try {
-    const snapshot = await getEnvAvailability();
+    const snapshot = await availabilityState.getEnvAvailability();
     expect(isRouteProviderPaused(route, snapshot, now)?.code).toBe(
       "tee_verification_unavailable",
     );
@@ -352,7 +349,7 @@ it("offers available models when both suppliers refuse a chat model", async () =
   ).mockReturnValue("fixture-provider-key");
 
   try {
-    const snapshot = await getEnvAvailability();
+    const snapshot = await availabilityState.getEnvAvailability();
     const availability = { ...prodLike, heldRoutes: snapshot.heldRoutes };
     const selection = {
       selectionType: ModelSelectionType.MANUAL,
@@ -409,7 +406,7 @@ it("reports a held model as a temporary supplier failure before admitting a turn
     "resolveWalletProviderApiKey",
   ).mockReturnValue("fixture-provider-key");
   try {
-    const snapshot = await getEnvAvailability();
+    const snapshot = await availabilityState.getEnvAvailability();
     const result = await runModelCreditPhase({
       data: request(model),
       user: customer,
@@ -463,6 +460,11 @@ it("resolves a preloaded setup through its skill variant and refuses its retired
     accountAccess,
     "isAgentAccessSuspended",
   ).mockResolvedValue(false);
+  // The notice depends on what runs here, never on the keys of this machine.
+  const instance = spyOn(
+    availabilityState,
+    "getEnvAvailability",
+  ).mockResolvedValue(prodLike);
   try {
     expect(
       await resolveModelSkill({ ...source, favoriteConfig }),
@@ -471,25 +473,33 @@ it("resolves a preloaded setup through its skill variant and refuses its retired
       data: { model: ChatModelId.GLM_5_3_UNCENSORED },
     });
     const retired = ChatModelId.GLM_5_TURBO;
-    expect(
-      await resolveModelSkill({
-        ...source,
-        favoriteConfig: {
-          ...favoriteConfig,
-          modelSelection: {
-            selectionType: ModelSelectionType.MANUAL,
-            manualModelId: retired,
-          },
+    const overridden = {
+      ...source,
+      favoriteConfig: {
+        ...favoriteConfig,
+        modelSelection: {
+          selectionType: ModelSelectionType.MANUAL,
+          manualModelId: retired,
         },
-      }),
-    ).toMatchObject({
+      },
+    };
+    expect(await resolveModelSkill(overridden)).toMatchObject({
       success: false,
       message: aiStreamT("modelRetiredNotice", {
         model: chatModelDefinitions[retired].name,
         successor: chatModelDefinitions[ChatModelId.GLM_5_3].name,
       }),
     });
+    // A replacement that cannot run here is not named.
+    instance.mockResolvedValue({ ...prodLike, unbottledForce: true });
+    expect(await resolveModelSkill(overridden)).toMatchObject({
+      success: false,
+      message: aiStreamT("errors.modelRetired", {
+        model: chatModelDefinitions[retired].name,
+      }),
+    });
   } finally {
+    instance.mockRestore();
     access.mockRestore();
   }
 });
