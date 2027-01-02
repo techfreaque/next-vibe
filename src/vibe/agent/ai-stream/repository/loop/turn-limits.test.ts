@@ -2721,6 +2721,8 @@ it("reports malformed wire JSON separately from a missing wrapper target", async
         streamBoundary: "tool-calls",
         jsonFailure: "unterminated-string",
       },
+      // The masked shape, without which a wire failure cannot be replayed.
+      argumentsJson: { shape: expect.any(String) },
     },
   });
   expect(JSON.stringify(warning)).not.toContain("private marker");

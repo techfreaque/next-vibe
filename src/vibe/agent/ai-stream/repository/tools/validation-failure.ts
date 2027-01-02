@@ -325,9 +325,9 @@ export async function logValidationFailure(
   // the JSON failure detail recorded by native tool-call deltas.
   const invalidWireJson = wire?.repair === "unparsable";
   const invalidJson = invalidWireJson || argumentsEncoding === "malformed-json";
-  const argumentsJson = wire?.jsonFailure
-    ? undefined
-    : describeMalformedToolJson(raw, argumentsEncoding);
+  // The wire names the failure, only this has the shape to replay it from: a
+  // turn that stores no messages leaves nothing else (prod 35b4mJKB).
+  const argumentsJson = describeMalformedToolJson(raw, argumentsEncoding);
   const jsonFailure = wire?.jsonFailure ?? argumentsJson?.reason;
   const jsonCorrection =
     jsonFailure === "trailing-content"
