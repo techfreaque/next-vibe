@@ -13,6 +13,7 @@ import {
   recordBrowserRequestFailure,
   recordBrowserSocketRead,
   recordBrowserTransportFailure,
+  recentRequestAbortEvidence,
   resetBrowserTransportEvidenceForTests,
 } from "./browser-transport-evidence";
 
@@ -253,4 +254,24 @@ it("knows the first answer of our edge only while the kept answers reach back th
   }
   expect(browserHttpPathSince(1_000).firstEdgeAnswerIsKnown).toBe(false);
   resetBrowserTransportEvidenceForTests();
+});
+
+it("names our latest cancels for an abort that matches no record", () => {
+  resetBrowserTransportEvidenceForTests();
+  recordBrowserRequestAbort(new Error("cancel"), {
+    endpoint: "threads/GET",
+    requestId: "cancelled",
+    phase: "response-body",
+    responseStatus: 200,
+  });
+  // WebKit rejects the body read with its own error, without a stack.
+  const webkit = new DOMException("Fetch is aborted", "AbortError");
+  expect(browserRequestAbortEvidence(webkit)).toBeUndefined();
+  expect(recentRequestAbortEvidence(Date.now() + 500)).toEqual([
+    {
+      endpoint: "threads/GET",
+      phase: "response-body",
+      ageMs: expect.any(Number),
+    },
+  ]);
 });

@@ -73,8 +73,23 @@ export function browserRequestFailureEvidence(
  */
 const recentAbortStacks: {
   stack: string;
+  at: number;
   receipts: RequestTransportEvidence[];
 }[] = [];
+
+/**
+ * Our latest cancels and how long ago they were, for a rejection no record
+ * matches (WebKit rejects with its own, stackless error). Evidence only.
+ */
+export function recentRequestAbortEvidence(
+  now = Date.now(),
+): { endpoint: string; phase: string | null; ageMs: number }[] {
+  return recentAbortStacks.map(({ at, receipts: [receipt] }) => ({
+    endpoint: receipt?.endpoint ?? "",
+    phase: receipt?.phase ?? null,
+    ageMs: now - at,
+  }));
+}
 
 /**
  * Match an unhandled abort by the actual AbortSignal reason, or by the stack
@@ -89,7 +104,11 @@ export function recordBrowserRequestAbort(
     const recorded = [receipt];
     requestAborts.set(reason, recorded);
     if (reason.stack) {
-      recentAbortStacks.push({ stack: reason.stack, receipts: recorded });
+      recentAbortStacks.push({
+        stack: reason.stack,
+        at: Date.now(),
+        receipts: recorded,
+      });
       if (recentAbortStacks.length > TRANSPORT_SAMPLE_LIMIT) {
         recentAbortStacks.shift();
       }
@@ -488,6 +507,7 @@ export function resetBrowserTransportEvidenceForTests(): void {
   failures.http.length = 0;
   failures.websocket.length = 0;
   edgeResponses.length = 0;
+  recentAbortStacks.length = 0;
   httpAttempts.length = 0;
   lastSocketRead = null;
   latestApplicationScriptFailure = undefined;

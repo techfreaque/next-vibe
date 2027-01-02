@@ -72,6 +72,7 @@ import {
   browserTransportComparison,
   foreignFetchWrapperEvidence,
   ownRequestAbort,
+  recentRequestAbortEvidence,
   routeRenderTransportEvidence,
 } from "./browser-transport-evidence";
 import {
@@ -3169,6 +3170,7 @@ function handleUnhandledRejection(
           ...routeRenderTransportEvidence(Date.now()),
           exceptionStackShape: readExceptionStackShape(reason.stack),
           linkedRequestAbort,
+          recentOwnAborts: recentRequestAbortEvidence(),
           fetchWrapper,
           // null: a promise derived from ours by code that is not ours.
           rejectedPromise: ownPromiseName(event.promise),
