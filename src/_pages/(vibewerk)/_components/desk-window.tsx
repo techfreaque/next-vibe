@@ -92,6 +92,7 @@ export function DeskWindow({
   finishLabel,
   onDone,
   onClose,
+  focusNext,
 }: {
   locale: CountryLanguage;
   app: SiteApp;
@@ -109,6 +110,8 @@ export function DeskWindow({
   finishLabel?: string;
   onDone?: () => void;
   onClose: (finished: boolean) => void;
+  /** Puts the focus where the visitor goes on, once the window is gone. */
+  focusNext?: (finished: boolean) => void;
 }): JSX.Element {
   const { t } = scopedTranslation.scopedT(locale);
   const logger = useLogger();
@@ -191,6 +194,12 @@ export function DeskWindow({
           leaving && "opacity-0",
         )}
         startOnDialog
+        onCloseAutoFocus={(event) => {
+          if (focusNext) {
+            event?.preventDefault();
+            focusNext(finished);
+          }
+        }}
         // The place around the window belongs to the backdrop: a tap there closes.
         className={cn(
           THEME,

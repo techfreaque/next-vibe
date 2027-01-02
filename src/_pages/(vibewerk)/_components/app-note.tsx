@@ -13,7 +13,7 @@ import { useId, useState } from "react";
 import { scopedTranslation as appsTranslation } from "../apps/i18n";
 import { scopedTranslation } from "../i18n";
 import { DeskWindow, type Place, placeOf } from "./desk-window";
-import { Done, FOCUS_AFTER_MS, NoteFace, PAPER } from "./note";
+import { Done, NoteFace, PAPER } from "./note";
 import type { DeskNote } from "./notes";
 import { resetSampleCompany } from "./sample-company/stage";
 import type { SiteApp } from "./site-app";
@@ -93,17 +93,13 @@ export function AppNote({
           landingId={doneId}
           result={note.done}
           onDone={() => setDone(true)}
-          onClose={() => {
-            setFrom(undefined);
-            // The note again, or what puts it back once it is done.
-            setTimeout(
-              () =>
-                getElementById(id)
-                  ?.parentElement?.querySelector("button")
-                  ?.focus({ preventScroll: true }),
-              FOCUS_AFTER_MS,
-            );
-          }}
+          onClose={() => setFrom(undefined)}
+          // The note again, or what puts it back once it is done.
+          focusNext={() =>
+            getElementById(id)
+              ?.parentElement?.querySelector("button")
+              ?.focus({ preventScroll: true })
+          }
         />
       )}
     </Div>

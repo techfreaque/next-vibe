@@ -15,7 +15,7 @@ import { scopedTranslation } from "../i18n";
 import { APPS_PATH } from "../offer";
 import { DeskWindow, type Place, placeOf } from "./desk-window";
 import { useEvening } from "./evening";
-import { Done, FOCUS_AFTER_MS, NoteFace, PAPER, WORDS } from "./note";
+import { Done, NoteFace, PAPER, WORDS } from "./note";
 import { deskNotes, type DeskOf } from "./notes";
 import { JOB_APPS, type SampleJob } from "./sample-company/jobs";
 import { resetSampleCompany } from "./sample-company/stage";
@@ -68,18 +68,13 @@ export function Desk({
     }
   };
   /** The key that opened the note goes on with the next one. */
-  const close = (note: SampleJob, finished: boolean): void => {
-    setOpen(undefined);
+  const focusNext = (note: SampleJob, finished: boolean): void => {
     const next = finished
       ? jobs.find((other) => other !== note && !done.includes(other))
       : note;
-    setTimeout(
-      () =>
-        getElementById(next ? noteId(next) : YOURS_NOTE_ID)
-          ?.querySelector("a")
-          ?.focus({ preventScroll: true }),
-      FOCUS_AFTER_MS,
-    );
+    getElementById(next ? noteId(next) : YOURS_NOTE_ID)
+      ?.querySelector("a")
+      ?.focus({ preventScroll: true });
   };
   useEffect(() => setOver(left === 0), [left, setOver]);
   const startAgain = (): void => {
@@ -185,7 +180,8 @@ export function Desk({
               before.includes(open.note) ? before : [...before, open.note],
             )
           }
-          onClose={(finished) => close(open.note, finished)}
+          onClose={() => setOpen(undefined)}
+          focusNext={(finished) => focusNext(open.note, finished)}
         />
       )}
     </>

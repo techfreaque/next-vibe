@@ -11,9 +11,6 @@ import type { JSX, ReactNode } from "react";
 import { preloadSampleStage } from "./sample-company/stage";
 import type { SiteApp } from "./site-app";
 
-/** The closing window gives the focus back first. */
-export const FOCUS_AFTER_MS = 60;
-
 /** The paper every note is made of. */
 export const PAPER = cn(
   "group relative flex min-w-0 flex-col overflow-hidden rounded-sm text-left text-[#191b1c] outline-offset-4 focus-visible:outline-3 focus-visible:outline-white",
