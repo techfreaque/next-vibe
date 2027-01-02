@@ -713,7 +713,7 @@ export const translations: typeof enTranslations = {
       folderAdminOnly:
         "Só um chat próprio de um administrador pode trabalhar em uma pasta deste computador. Chats de convidados, públicos, anônimos e retransmitidos não podem. Remova cwd e sandbox.",
       folderLeft:
-        "Este chat trabalha em {{folder}} neste computador. Esta resposta seria executada sem os limites dessa pasta, porque o chat é público ou anônimo, ou porque há uma instância conectada envolvida. Nada foi executado. Escolha um modelo que rode neste computador ou comece um novo chat sem pasta.",
+        "Este chat trabalha em {{folder}} neste computador. Esta resposta seria executada sem os limites dessa pasta, porque o chat é público ou anônimo, ou porque há uma instância conectada envolvida. Nada foi executado. Continue em um chat privado ou comece um novo chat sem pasta.",
       accessNeedsFolder:
         "sandbox define o acesso a uma pasta de projeto, e esta execução não tem nenhuma. Informe a pasta em cwd ou remova sandbox.",
       missingModelOrSkill:

@@ -703,7 +703,7 @@ export const translations = {
       folderAdminOnly:
         "Only an admin's own chat can work in a folder on this computer. Guest, public, incognito and relayed chats cannot. Leave out cwd and sandbox.",
       folderLeft:
-        "This chat works in {{folder}} on this computer. This turn would run without the limits of that folder, because the chat is public or incognito or a connected instance takes part. Nothing ran. Pick a model that runs on this computer, or start a new chat without a folder.",
+        "This chat works in {{folder}} on this computer. This turn would run without the limits of that folder, because the chat is public or incognito or a connected instance takes part. Nothing ran. Go on in a private chat, or start a new chat without a folder.",
       accessNeedsFolder:
         "sandbox sets the access to a project folder, and this run has none. Add cwd with the folder, or leave out sandbox.",
       missingModelOrSkill:

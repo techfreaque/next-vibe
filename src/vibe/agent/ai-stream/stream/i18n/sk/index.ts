@@ -707,7 +707,7 @@ export const translations: typeof enTranslations = {
       folderAdminOnly:
         "V priečinku na tomto počítači môže pracovať iba vlastný čet administrátora. Čety hostí, verejné, inkognito a presmerované nemôžu. Vynechaj cwd a sandbox.",
       folderLeft:
-        "Tento čet pracuje v {{folder}} na tomto počítači. Táto odpoveď by bežala bez obmedzení tohto priečinka, lebo čet je verejný alebo inkognito, alebo sa na ňom podieľa pripojená inštancia. Nič sa nespustilo. Vyber model, ktorý beží na tomto počítači, alebo začni nový čet bez priečinka.",
+        "Tento čet pracuje v {{folder}} na tomto počítači. Táto odpoveď by bežala bez obmedzení tohto priečinka, lebo čet je verejný alebo inkognito, alebo sa na ňom podieľa pripojená inštancia. Nič sa nespustilo. Pokračuj v súkromnom čete alebo začni nový čet bez priečinka.",
       accessNeedsFolder:
         "sandbox určuje prístup k priečinku projektu a toto spustenie žiadny nemá. Zadaj priečinok v cwd alebo vynechaj sandbox.",
       missingModelOrSkill:

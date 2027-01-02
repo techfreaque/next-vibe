@@ -712,7 +712,7 @@ export const translations: typeof enTranslations = {
       folderAdminOnly:
         "Hanya chat milik admin sendiri yang bisa bekerja di folder komputer ini. Chat tamu, publik, penyamaran, dan yang diteruskan tidak bisa. Hapus cwd dan sandbox.",
       folderLeft:
-        "Chat ini bekerja di {{folder}} di komputer ini. Jawaban ini akan berjalan tanpa batasan folder tersebut, karena chat ini publik atau penyamaran, atau ada instance terhubung yang terlibat. Tidak ada yang dijalankan. Pilih model yang berjalan di komputer ini, atau mulai chat baru tanpa folder.",
+        "Chat ini bekerja di {{folder}} di komputer ini. Jawaban ini akan berjalan tanpa batasan folder tersebut, karena chat ini publik atau penyamaran, atau ada instance terhubung yang terlibat. Tidak ada yang dijalankan. Lanjutkan di chat pribadi, atau mulai chat baru tanpa folder.",
       accessNeedsFolder:
         "sandbox mengatur akses ke folder proyek, dan proses ini tidak punya folder. Isi cwd dengan foldernya, atau hapus sandbox.",
       missingModelOrSkill:

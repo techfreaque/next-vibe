@@ -705,7 +705,7 @@ export const translations: typeof enTranslations = {
       folderAdminOnly:
         "Nur ein eigener Chat eines Admins kann in einem Ordner auf diesem Computer arbeiten. Gast-Chats, öffentliche, Inkognito- und weitergeleitete Chats können das nicht. Lass cwd und sandbox weg.",
       folderLeft:
-        "Dieser Chat arbeitet in {{folder}} auf diesem Computer. Diese Antwort würde ohne die Grenzen des Ordners laufen, weil der Chat öffentlich oder inkognito ist oder eine verbundene Instanz beteiligt ist. Es wurde nichts ausgeführt. Wähle ein Modell, das auf diesem Computer läuft, oder beginne einen neuen Chat ohne Ordner.",
+        "Dieser Chat arbeitet in {{folder}} auf diesem Computer. Diese Antwort würde ohne die Grenzen des Ordners laufen, weil der Chat öffentlich oder inkognito ist oder eine verbundene Instanz beteiligt ist. Es wurde nichts ausgeführt. Mach in einem privaten Chat weiter oder beginne einen neuen Chat ohne Ordner.",
       accessNeedsFolder:
         "sandbox legt den Zugriff auf einen Projektordner fest, und dieser Lauf hat keinen. Gib mit cwd den Ordner an oder lass sandbox weg.",
       missingModelOrSkill:
