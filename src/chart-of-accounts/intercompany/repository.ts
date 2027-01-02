@@ -78,10 +78,6 @@ import {
 
 type T = ReturnType<typeof scopedTranslation.scopedT>["t"];
 
-function today(): string {
-  return new Date().toISOString().slice(0, 10);
-}
-
 function day(value: string): Date {
   return new Date(`${value}T00:00:00.000Z`);
 }
@@ -689,7 +685,12 @@ export class IntercompanyRepository {
         return group;
       }
       const { members, hidden } = group.data;
-      const asOfText = data.asOf ?? today();
+      // Up to the company's day: postings carry it, not the server's.
+      const asOfText =
+        data.asOf ??
+        (await companyBookingDay(db, data.companyId))
+          .toISOString()
+          .slice(0, 10);
       const fromText = data.from ?? `${asOfText.slice(0, 4)}-01-01`;
       if (fromText > asOfText) {
         return invalid(t("errors.fromAfterAsOf"));

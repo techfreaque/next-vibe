@@ -19,6 +19,7 @@ import {
 } from "next-vibe/tooling/testing/testing-suite/test-users";
 
 import { journalEntries } from "@/chart-of-accounts/db";
+import { bookingDay } from "@/chart-of-accounts/shared/booking-day";
 import { contactPartners } from "@/contacts/db";
 import partnerUpdate from "@/contacts/partner/[partnerId]/update/definition";
 import billCreate from "@/payment/bill/create/definition";
@@ -50,12 +51,9 @@ function utcDay(iso: string): Date {
   return new Date(`${iso}T00:00:00.000Z`);
 }
 
+/** Days from the company's day: after 22:00 UTC Germany is a day ahead. */
 function todayPlus(days: number): Date {
-  const today = new Date();
-  return new Date(
-    Date.UTC(today.getUTCFullYear(), today.getUTCMonth(), today.getUTCDate()) +
-      days * DAY_MS,
-  );
+  return new Date(bookingDay(new Date(), "DE").getTime() + days * DAY_MS);
 }
 
 const line = (

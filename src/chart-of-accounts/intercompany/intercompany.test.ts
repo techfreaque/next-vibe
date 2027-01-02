@@ -17,6 +17,7 @@ import {
   AccountType,
   PeriodStatus,
 } from "@/chart-of-accounts/enum";
+import { bookingDay } from "@/chart-of-accounts/shared/booking-day";
 import { CompanyMemberRole } from "@/companies/enum";
 import {
   LEDGER_BALANCES_SQL,
@@ -49,8 +50,10 @@ const acc = {
   subExpense: crypto.randomUUID(),
   strangerAsset: crypto.randomUUID(),
 };
-const year = new Date().getUTCFullYear();
-const today = new Date().toISOString().slice(0, 10);
+// The German companies' day: after 22:00 UTC it is a day ahead, on Dec 31 a
+// year ahead.
+const today = bookingDay(new Date(), "DE").toISOString().slice(0, 10);
+const year = Number(today.slice(0, 4));
 
 describe("pair math, pure", () => {
   it("matches mirrored balances and flags differences", () => {

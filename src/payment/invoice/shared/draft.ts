@@ -16,7 +16,10 @@ import {
 import { UserRole, type UserRoleValue } from "next-vibe/identity/roles/enum";
 import { z } from "zod";
 
-import type { LedgerTransaction } from "@/chart-of-accounts/shared/ledger-write";
+import {
+  companyBookingDay,
+  type LedgerTransaction,
+} from "@/chart-of-accounts/shared/ledger-write";
 import {
   dueDateFromTerms,
   resolveDocumentCustomer,
@@ -159,15 +162,17 @@ export async function prepareInvoiceDraft(
   ) {
     return notFound;
   }
+  // The day the invoice is issued on: the company's, not the server's.
+  const today = await companyBookingDay(tx, companyId);
   const termsDueDate = paymentTermsId
-    ? await termDueDate(tx, companyId, paymentTermsId, new Date())
+    ? await termDueDate(tx, companyId, paymentTermsId, today)
     : null;
   const dueDate =
     termsDueDate ??
     (data.dueDate
       ? new Date(data.dueDate)
       : dueDateFromTerms(
-          new Date(),
+          today,
           partner?.customerPaymentTermsDays ?? DEFAULT_PAYMENT_DAYS,
         ));
 
@@ -215,7 +220,7 @@ export async function prepareInvoiceDraft(
       errorType: ErrorResponseTypes.VALIDATION_ERROR,
     });
   }
-  const regime = await getCompanyTaxRegime(tx, companyId, new Date());
+  const regime = await getCompanyTaxRegime(tx, companyId, today);
   if (regime.exempt && lines.some((line) => line.taxRate > 0)) {
     return fail({
       message: regimeTranslation.scopedT(locale).t("saleConflict"),
@@ -231,7 +236,7 @@ export async function prepareInvoiceDraft(
           tx,
           companyId,
           paymentTermsId,
-          new Date(),
+          today,
           totalCents / 100,
         )
       : null;
