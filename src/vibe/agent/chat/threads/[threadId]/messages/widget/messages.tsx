@@ -367,6 +367,8 @@ export function ChatMessages({ showBranding }: ChatMessagesProps): JSX.Element {
   const messagesContainerRef = useRef<DivRefObject>(null);
   /** The view follows the end of the chat. */
   const stickyBottomRef = useRef(true);
+  /** A public chat opened at its first message and nobody has scrolled it yet. */
+  const restsAtStartRef = useRef(false);
   /** How far above the end the reader stood before the newest change, in pixels. */
   const distanceFromEndRef = useRef(0);
   /** Where the reader is while an older page is on its way into the list. */
@@ -582,6 +584,7 @@ export function ChatMessages({ showBranding }: ChatMessagesProps): JSX.Element {
                 // A reader above the end does not follow it, even where the
                 // loaded part was too short to scroll.
                 stickyBottomRef.current = false;
+                restsAtStartRef.current = false;
                 readingPlaceRef.current = {
                   firstMessageId: older[0].id,
                   distanceFromEnd: container.scrollHeight - container.scrollTop,
@@ -938,7 +941,8 @@ export function ChatMessages({ showBranding }: ChatMessagesProps): JSX.Element {
 
   // Whether the view follows the end, decided when a chat opens and with every
   // new message. A public chat opens at its first message, so files of its old
-  // answers that finish loading below must not pull the reader down.
+  // answers that finish loading below must not pull the reader down. The next
+  // message does, unless the reader has scrolled to a place of their own.
   const newestMessageId = activeThreadMessages.at(-1)?.id;
   const answerIsRunning =
     messagesData?.streamingState !== undefined &&
@@ -958,8 +962,13 @@ export function ChatMessages({ showBranding }: ChatMessagesProps): JSX.Element {
     newestSeenRef.current = { threadId, messageId: newestMessageId };
     if (seen?.threadId !== threadId || seen.messageId === undefined) {
       stickyBottomRef.current = !opensAtStart;
-    } else if (distanceFromEndRef.current < BOTTOM_THRESHOLD) {
+      restsAtStartRef.current = opensAtStart;
+    } else if (
+      restsAtStartRef.current ||
+      distanceFromEndRef.current < BOTTOM_THRESHOLD
+    ) {
       stickyBottomRef.current = true;
+      restsAtStartRef.current = false;
     }
   }, [activeThreadId, newestMessageId, opensAtStart]);
 
@@ -1029,6 +1038,7 @@ export function ChatMessages({ showBranding }: ChatMessagesProps): JSX.Element {
       if (top !== viewport.scrollTop) {
         const distance = container.scrollHeight - container.clientHeight - top;
         stickyBottomRef.current = distance < BOTTOM_THRESHOLD;
+        restsAtStartRef.current = false;
         viewport.scrollTop = top;
       }
       updateButton();
