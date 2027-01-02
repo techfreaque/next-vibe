@@ -70,7 +70,10 @@ import { AUDIO_TRIM_ALIAS } from "next-vibe/agent/media/audio-trim/constants";
 import { DESCRIBE_AUDIO_ALIAS } from "next-vibe/agent/media/describe-audio/constants";
 import { DESCRIBE_IMAGE_ALIAS } from "next-vibe/agent/media/describe-image/constants";
 import { DESCRIBE_VIDEO_ALIAS } from "next-vibe/agent/media/describe-video/constants";
-import { IMAGE_CONCAT_ALIAS } from "next-vibe/agent/media/image-concat/constants";
+import {
+  IMAGE_CONCAT_ALIAS,
+  IMAGE_CONCAT_LAYOUTS,
+} from "next-vibe/agent/media/image-concat/constants";
 import { IMAGE_CROP_ALIAS } from "next-vibe/agent/media/image-crop/constants";
 import { IMAGE_GEN_ALIAS } from "next-vibe/agent/media/image-generation/constants";
 import { ImageGenModelId } from "next-vibe/agent/media/image-generation/models";
@@ -2287,6 +2290,38 @@ export function renameToolFieldAliases(
         return { from, to };
       }
     }
+  }
+  if (
+    [IMAGE_CROP_ALIAS, UPSCALE_IMAGE_ALIAS, IMAGE_GEN_ALIAS].some(
+      (alias) => toolName === alias || toolName.endsWith(`__${alias}`),
+    ) &&
+    (schemaFields === null || schemaFields.includes("inputMediaUrl")) &&
+    !Object.hasOwn(result, "inputMediaUrl")
+  ) {
+    for (const key of ["imageUrls", "inputMediaUrls"]) {
+      const list = result[key];
+      if (
+        !schemaFields?.includes(key) &&
+        Array.isArray(list) &&
+        list.length === 1 &&
+        typeof list[0] === "string"
+      ) {
+        // concat_image's list holding the one picture these tools take
+        // (crop_image { imageUrls: [name], layout }, prod ZgXUivru).
+        result = { ...without(result, key), inputMediaUrl: list[0] };
+        break;
+      }
+    }
+  }
+  const layout = result["layout"];
+  if (
+    (toolName === IMAGE_CROP_ALIAS ||
+      toolName.endsWith(`__${IMAGE_CROP_ALIAS}`)) &&
+    !schemaFields?.includes("layout") &&
+    IMAGE_CONCAT_LAYOUTS.some((known) => known === layout)
+  ) {
+    // One picture has nothing to arrange, so every layout gives the same file.
+    result = without(result, "layout");
   }
   const repeatedMediaInput = result["input"];
   const isMediaDescription = [

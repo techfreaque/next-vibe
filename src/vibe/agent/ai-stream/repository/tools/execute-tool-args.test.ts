@@ -4174,3 +4174,37 @@ describe("a file type asked of generate_image (prod 2027-01-02 efLshwn8)", () =>
     expect(renameToolFieldAliases("generate_image", null, args)).toEqual(args);
   });
 });
+
+describe("one picture sent as concat_image's list (prod 2027-01-02 ZgXUivru)", () => {
+  it("crops the logged wrapped call", () => {
+    expect(
+      normalizeExecuteToolArgs({
+        toolName: "crop_image",
+        input: {
+          imageUrls: ["cedar.jpeg"],
+          layout: "grid",
+          width: 2580,
+          height: 2580,
+        },
+      }),
+    ).toEqual({
+      toolName: "crop_image",
+      input: {
+        inputMediaUrl: "cedar.jpeg",
+        cropWidth: 2580,
+        cropHeight: 2580,
+      },
+    });
+  });
+
+  it("keeps two pictures and an unknown layout for validation", () => {
+    const two = { imageUrls: ["a.png", "b.png"] };
+    expect(renameToolFieldAliases("crop_image", null, two)).toEqual(two);
+    const other = { inputMediaUrl: "a.png", layout: "circle" };
+    expect(renameToolFieldAliases("crop_image", null, other)).toEqual(other);
+    const combine = { imageUrls: ["a.png"], layout: "grid" };
+    expect(renameToolFieldAliases("concat_image", null, combine)).toEqual(
+      combine,
+    );
+  });
+});
