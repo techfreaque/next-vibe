@@ -45,7 +45,7 @@ export const translations: typeof enTranslations = {
         sample: "Večer vo firme Elektro Vŕbik, 12 ľudí. Ukážkové údaje.",
         notes: {
           reminder: {
-            text: "Ambulancia MUDr. Sýkorku stále nezaplatila.",
+            text: "Ambulancia MUDr. Sýkorkovej stále nezaplatila.",
             done: "Upomienka odoslaná.",
           },
           payment: {
@@ -109,7 +109,7 @@ export const translations: typeof enTranslations = {
           "Večer v Projektovej kancelárii Sokolík, 12 ľudí. Ukážkové údaje.",
         notes: {
           reminder: {
-            text: "Ambulancia MUDr. Sýkorku stále nezaplatila.",
+            text: "Ambulancia MUDr. Sýkorkovej stále nezaplatila.",
             done: "Upomienka odoslaná.",
           },
           quoteToInvoice: {
@@ -194,7 +194,7 @@ export const translations: typeof enTranslations = {
     finding: {
       message: "Pripomeň administrátorské účty. Komu: {{name}}.",
       letter:
-        "Dobrý deň,\n\nzo správy z auditu je ešte otvorená jedna vec: {{task}}. Termín je {{due}}. Stihnete to dovtedy?",
+        "Dobrý deň, {{name}},\n\nzo správy z auditu je ešte otvorená jedna vec: {{task}}. Termín je {{due}}. Stihnete to dovtedy?",
       confirmed: "Upomienka odoslaná: {{name}}.",
     },
   },
@@ -524,11 +524,11 @@ export const translations: typeof enTranslations = {
   },
   job: {
     title: "Stačí to napísať raz.",
-    text: "Auto Lindava prijme ponuku. Z ponuky je zákazka, zo zákazky faktúra. Keď prídu peniaze, nahráte súbor z banky a program vie, za čo platba je.",
+    text: "Auto Lindava prijme ponuku. Z ponuky je objednávka, z objednávky faktúra. Keď prídu peniaze, nahráte súbor z banky a program vie, za čo platba je.",
     label: "Jedna zákazka od ponuky po peniaze",
     steps: {
       quote: "Ponuka",
-      order: "Zákazka",
+      order: "Objednávka",
       invoice: "Faktúra",
       bank: "Peniaze",
     },

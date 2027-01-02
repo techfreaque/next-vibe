@@ -62,11 +62,11 @@ export const translations: typeof enTranslations = {
       more: "Viac pre remeselníkov",
       pageTitle: "{{name}} pre remeselníkov",
       hook: "Lístok ostal v dodávke.",
-      text: "Ponuka, zákazka, hodiny, materiál, faktúra: jedna robota na jednom mieste, od kancelárie po stavbu.",
+      text: "Ponuka, objednávka, hodiny, materiál, faktúra: jedna robota na jednom mieste, od kancelárie po stavbu.",
       things: {
         first: {
           title: "Najprv ponuka",
-          text: "Auto Lindava ju dostane e-mailom a rovno v ňom súhlasí. Z ponuky je zákazka a nikto ju neprepisuje.",
+          text: "Auto Lindava ju dostane e-mailom a rovno v ňom súhlasí. Z ponuky je objednávka a nikto ju neprepisuje.",
         },
         second: {
           title: "Potom hodiny",
@@ -74,7 +74,7 @@ export const translations: typeof enTranslations = {
         },
         third: {
           title: "A nakoniec faktúra",
-          text: "Zo zákazky alebo z hodín vznikne faktúra pre Auto Lindava. Keď prídu peniaze, priradíte ich tu.",
+          text: "Z objednávky alebo z hodín vznikne faktúra pre Auto Lindava. Keď prídu peniaze, priradíte ich tu.",
         },
       },
       know: {

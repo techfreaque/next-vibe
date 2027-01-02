@@ -20,7 +20,7 @@ export const translations: typeof enTranslations = {
     account: "Konto",
   },
   hero: {
-    title: "Wyjść z pracy\nz czystym biurkiem.",
+    title: "Do domu\nz czystym biurkiem.",
     text: "Vibewerk to jeden program dla całej firmy: faktury, godziny, magazyn, ludzie. Śmiało, proszę wziąć kartkę z biurka.",
     action: "Zapytaj o ofertę",
     price: "Jedna cena za cały zespół, nie od osoby",
@@ -198,7 +198,7 @@ export const translations: typeof enTranslations = {
     finding: {
       message: "Przypomnij o kontach administratorów. Adresat: {{name}}.",
       letter:
-        "Dzień dobry,\n\nz raportu z audytu została jeszcze jedna sprawa: {{task}}. Termin to {{due}}. Czy uda się do tego czasu?",
+        "Dzień dobry, {{name}},\n\nz raportu z audytu została jeszcze jedna sprawa: {{task}}. Termin to {{due}}. Czy uda się do tego czasu?",
       confirmed: "Przypomnienie wysłane do: {{name}}.",
     },
   },
@@ -528,11 +528,11 @@ export const translations: typeof enTranslations = {
   },
   job: {
     title: "Wpisane raz. Wystarczy.",
-    text: "Auto Borkowicz przyjmuje ofertę. Z oferty robi się zlecenie, ze zlecenia faktura. Gdy przyjdą pieniądze, wgrywają Państwo plik z banku, a program wie, za co to wpłata.",
-    label: "Jedno zlecenie, od oferty do pieniędzy",
+    text: "Auto Borkowicz przyjmuje ofertę. Z oferty robi się zamówienie, z zamówienia faktura. Gdy przyjdą pieniądze, wgrywają Państwo plik z banku, a program wie, za co to wpłata.",
+    label: "Jedna robota, od oferty do pieniędzy",
     steps: {
       quote: "Oferta",
-      order: "Zlecenie",
+      order: "Zamówienie",
       invoice: "Faktura",
       bank: "Pieniądze",
     },

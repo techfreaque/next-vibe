@@ -62,11 +62,11 @@ export const translations: typeof enTranslations = {
       more: "Więcej dla fachowców",
       pageTitle: "{{name}} dla fachowców",
       hook: "Kartka została w busie.",
-      text: "Oferta, zlecenie, godziny, materiał, faktura: jedna robota w jednym miejscu, od biura po budowę.",
+      text: "Oferta, zamówienie, godziny, materiał, faktura: jedna robota w jednym miejscu, od biura po budowę.",
       things: {
         first: {
           title: "Najpierw oferta",
-          text: "Auto Borkowicz dostaje ją e-mailem i od razu się zgadza. Z oferty robi się zlecenie i nikt nie przepisuje tego drugi raz.",
+          text: "Auto Borkowicz dostaje ją e-mailem i od razu się zgadza. Z oferty robi się zamówienie i nikt nie przepisuje tego drugi raz.",
         },
         second: {
           title: "Potem godziny",
@@ -74,7 +74,7 @@ export const translations: typeof enTranslations = {
         },
         third: {
           title: "Na koniec faktura",
-          text: "Ze zlecenia albo z godzin powstaje faktura dla Auto Borkowicz. Gdy wpłynie przelew, przypisuje się go tutaj.",
+          text: "Z zamówienia albo z godzin powstaje faktura dla Auto Borkowicz. Gdy wpłynie przelew, przypisuje się go tutaj.",
         },
       },
       know: {
