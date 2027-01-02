@@ -406,8 +406,11 @@ export class StreamingTTSHandler {
     }
 
     const cleanText = this.stripMarkdownForTTS(text);
-    if (cleanText.trim().length === 0) {
-      this.logger.debug("[Streaming TTS] Empty text after cleanup - skipping");
+    // A piece of an answer can be only emoji or punctuation: there is nothing
+    // to read, and the rest of the answer must still be spoken.
+    const { t } = ttsTranslation.scopedT(this.locale);
+    if (TtsSynthesis.validateText(cleanText, t)) {
+      this.logger.debug("[Streaming TTS] Nothing speakable - skipping");
       return skipped;
     }
 

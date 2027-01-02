@@ -84,3 +84,39 @@ describe("streaming TTS voice language", () => {
     expect(voice.enabled).toBe(false);
   }, 60_000);
 });
+
+describe("streaming TTS pieces without words", () => {
+  it("skips a piece of only emoji and keeps the voice on", async () => {
+    const errors: string[] = [];
+    const voice = new StreamingTTSHandler({
+      wsEmit: (slug): { delivered: boolean; relayed: boolean; dropped: boolean } => {
+        if (slug === "error") {
+          errors.push(slug);
+        }
+        return { delivered: true, relayed: false, dropped: false };
+      },
+      logger: createEndpointLogger(false, defaultLocale),
+      locale: defaultLocale,
+      voiceModelSelection: {
+        selectionType: ModelSelectionType.MANUAL,
+        manualModelId: TtsModelId.KOKORO_BELLA,
+      },
+      user: publicUser,
+      enabled: true,
+      availability: { ...(await getEnvAvailability()), nanoGPT: true },
+      toolExecutionContext: makeHeadlessContext(
+        undefined,
+        crypto.randomUUID(),
+        "UTC",
+      ),
+    });
+    voice.setThreadId(crypto.randomUUID());
+    voice.setMessageId(crypto.randomUUID());
+
+    voice.addDelta("🎉 ✨ ...");
+    await voice.flush();
+
+    expect(errors).toHaveLength(0);
+    expect(voice.enabled).toBe(true);
+  }, 60_000);
+});
