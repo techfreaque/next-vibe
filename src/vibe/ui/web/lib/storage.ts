@@ -1366,7 +1366,10 @@ export function createIndexedDbBackend(options?: {
           }),
         );
         tx.addEventListener("abort", () => {
-          const error = domError(tx.error, "transaction aborted");
+          // WebKit can abort without an error object. A string would skip
+          // every check of the error's name, the reconnect below included.
+          const error =
+            tx.error ?? new DOMException("transaction aborted", "UnknownError");
           // WebKit rolled back the commit of a request that succeeded with
           // UnknownError: this connection's link to the backing store is
           // broken, and the foreground retry on the same connection fails
@@ -1376,7 +1379,6 @@ export function createIndexedDbBackend(options?: {
           // fresh connection.
           if (
             requestSucceededAfterMs !== null &&
-            typeof error !== "string" &&
             error.name === "UnknownError"
           ) {
             discardConnection(db.value);

@@ -890,7 +890,10 @@ describe("largeStorage (IndexedDB with localStorage migration)", () => {
     }
   });
 
-  it("reopens IndexedDB after WebKit rolls back a commit whose put succeeded (prod BLJ3Ray5Lq6jVpFN)", async () => {
+  it.each([
+    ["an UnknownError", new DOMException("transaction aborted", "UnknownError")],
+    ["no error object", null],
+  ])("reopens IndexedDB after WebKit rolls back a commit whose put succeeded with %s (prod BLJ3Ray5Lq6jVpFN)", async (_label, abortError) => {
     function database(abort: boolean): EventTarget & {
       closed: boolean;
       close: () => void;
@@ -905,9 +908,7 @@ describe("largeStorage (IndexedDB with localStorage migration)", () => {
         transaction: () => {
           const tx = Object.assign(new EventTarget(), {
             durability: "default",
-            error: abort
-              ? new DOMException("transaction aborted", "UnknownError")
-              : null,
+            error: abort ? abortError : null,
             objectStore: () => ({
               put: () => {
                 const request = Object.assign(new EventTarget(), {
