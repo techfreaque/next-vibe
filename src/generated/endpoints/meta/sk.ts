@@ -1112,7 +1112,7 @@ export const endpointsMeta: EndpointMeta[] = translateEndpointsMeta(english, {
     title: "Napísať človeku",
     titleShort: "Kontaktujte nás",
     description:
-      "Niečo nefunguje alebo sa chceš porozprávať s človekom? Napíš nášmu tímu podpory.",
+      "Niečo nefunguje alebo sa chceš porozprávať s človekom? Napíš nášmu tímu podpory. AI vytvorí tiket, len keď o to človek požiada alebo s tým súhlasí, nikdy nie o ňom ani o tom, čo píše, nahráva či vytvára, a nič si nevymýšľa. Najprv si človek prečíta celý text a potvrdí ho.",
     tags: [
       "Kontaktný formulár",
       "Kontaktujte nás",
@@ -1145,14 +1145,14 @@ export const endpointsMeta: EndpointMeta[] = translateEndpointsMeta(english, {
     title: "Odpovedať na tiket podpory",
     titleShort: "Odpovedať",
     description:
-      "Pridajte správu k svojmu tiketu. Vyriešený alebo uzatvorený tiket sa znova otvorí a podpora vašu správu dostane.",
+      "Pridajte správu k svojmu tiketu. Vyriešený alebo uzatvorený tiket sa znova otvorí a podpora vašu správu dostane. AI ju odošle, len keď o to človek požiada alebo s tým súhlasí, nikdy nie o ňom ani o jeho obsahu a bez vymýšľania. Najprv si človek prečíta celý text a potvrdí ho.",
     tags: ["Tikety podpory"],
   },
   "support-ticket-resolve": {
     title: "Označiť tiket podpory ako vyriešený",
     titleShort: "Označiť ako vyriešený",
     description:
-      "Potvrďte, že váš tiket podpory je vyriešený. Prejde do stavu vyriešený; nová správa ho znova otvorí.",
+      "Potvrďte, že váš tiket podpory je vyriešený. Prejde do stavu vyriešený; nová správa ho znova otvorí. AI to urobí, len keď človek povie, že je to vyriešené, alebo o to požiada.",
     tags: ["Tikety podpory"],
   },
   "support-ticket-admin": {
@@ -8867,7 +8867,7 @@ export const endpointsMeta: EndpointMeta[] = translateEndpointsMeta(english, {
   run_code: {
     title: "Spustiť Python",
     description:
-      'Spúšťa Python 3 v sandboxe nad súbormi používateľa v Cortexe. Slúži na vytváranie a konverziu súborov (Excel .xlsx, Word .docx, PDF, CSV, JSON, grafy ako PNG) a na čistenie, filtrovanie, spájanie, triedenie a sumarizáciu dát. Pripravené na import: pandas, numpy, scipy, openpyxl, xlsxwriter, python-docx (import docx), pypdf, matplotlib, lxml, pillow, cryptography, reportlab (PDF). Bez shellu, podprocesov a vlákien. Nie je tu ffmpeg: zvuk ani video sa tu nespracujú. Systémové písma tu nie sú: v Pillow použi ImageFont.load_default(size=24) a v reportlab zaregistruj matplotlib.get_data_path()/fonts/ttf/DejaVuSans.ttf pre slovenské, poľské, grécke písmená alebo cyriliku. Bez siete a bez pip: dáta najprv stiahni cez fetch-url (saveTo), potom ich načítaj tu. Súbory: Cortex je dostupný na svojich bežných cestách. Každý textový súbor v /documents a /memories je k dispozícii. Uložené súbory (xlsx, pdf...) a cesty /uploads/... a /gens/... sa načítajú, keď ich kód uvádza ako reťazcový literál alebo ich zadáš vo files (priečinok načíta všetky svoje súbory). Výsledky ukladaj do /documents/ (napr. /documents/exports/report.xlsx): nové alebo zmenené súbory sa tam uložia do Cortexu a vrátia sa s odkazom na stiahnutie. Všetko zapísané inde (pracovný adresár /work, /tmp) sa zahodí. Nový priečinok najprv vytvorte: os.makedirs("/documents/exports", exist_ok=True). V inkognito chatoch je Cortex vypnutý: zadaj vlastné URL súborov vo files (objavia sa v /inputs/) a výsledky zapisuj do /outputs/. Každé volanie beží v novom interpreteri (medzi volaniami sa nič nezachováva). Volania bežia jedno po druhom, aj tie poslané naraz: kroky, ktoré nepotrebujú vidieť skorší výsledok, daj do jedného skriptu. Limity na jedno spustenie: 120 sekúnd CPU, 1,5 GB pamäte, 5 minút, 50 výstupných súborov s veľkosťou najviac 50 MB. Čakanie aj sleep sa rátajú do 5 minút. Zastavené spustenie neuloží súbory a vráti len koniec toho, čo vypísalo: prácu, ktorá môže prekročiť limit, rozdeľ na viac volaní, z ktorých každé uloží medzivýsledok do /documents/. stdout a stderr sa vrátia (dlhý výstup sa skráti v strede; text súboru čítajte cez cortex-read, po stránkach), chyba Pythonu sa vráti ako error s tracebackom. Odkazy na stiahnutie: vždy ich uvádzaj ako markdown odkaz [názov súboru](url), nikdy v spätných apostrofoch ani v bloku kódu. Odkaz funguje v prehliadači prihláseného používateľa (cookie), po kliknutí alebo v novej karte; nie je určený pre nástroje fetch ani iné relácie.',
+      'Spúšťa Python 3 v sandboxe nad súbormi používateľa v Cortexe. Slúži na vytváranie a konverziu súborov (Excel .xlsx, Word .docx, PDF, CSV, JSON, grafy ako PNG) a na čistenie, filtrovanie, spájanie, triedenie a sumarizáciu dát. Pripravené na import: pandas, numpy, scipy, openpyxl, xlsxwriter, python-docx (import docx), pypdf, matplotlib, lxml, pillow, cryptography, reportlab (PDF). Bez shellu, podprocesov a vlákien. Nie je tu ffmpeg: zvuk ani video sa tu nespracujú. Systémové písma tu nie sú: v Pillow použi ImageFont.load_default(size=24) a v reportlab zaregistruj matplotlib.get_data_path()/fonts/ttf/DejaVuSans.ttf pre slovenské, poľské, grécke písmená alebo cyriliku. Bez siete a bez pip: dáta najprv stiahni cez fetch-url (saveTo), potom ich načítaj tu. Súbory: Cortex je dostupný na svojich bežných cestách. Každý textový súbor v /documents a /memories je k dispozícii. Uložené súbory (xlsx, pdf...) a cesty /uploads/... a /gens/... sa načítajú, keď ich kód uvádza ako reťazcový literál alebo ich zadáš vo files (priečinok načíta všetky svoje súbory). Výsledky ukladaj do /documents/ (napr. /documents/exports/report.xlsx): nové alebo zmenené súbory sa tam uložia do Cortexu a vrátia sa s odkazom na stiahnutie. Všetko zapísané inde (pracovný adresár /work, /tmp) sa zahodí. Nový priečinok najprv vytvorte: os.makedirs("/documents/exports", exist_ok=True). Vo verejných a inkognito chatoch a pri vypnutej pamäti je Cortex vypnutý: zadaj vlastné URL súborov vo files (objavia sa v /inputs/) a výsledky zapisuj do /outputs/. Každé volanie beží v novom interpreteri (medzi volaniami sa nič nezachováva). Volania bežia jedno po druhom, aj tie poslané naraz: kroky, ktoré nepotrebujú vidieť skorší výsledok, daj do jedného skriptu. Limity na jedno spustenie: 120 sekúnd CPU, 1,5 GB pamäte, 5 minút, 50 výstupných súborov s veľkosťou najviac 50 MB. Čakanie aj sleep sa rátajú do 5 minút. Zastavené spustenie neuloží súbory a vráti len koniec toho, čo vypísalo: prácu, ktorá môže prekročiť limit, rozdeľ na viac volaní, z ktorých každé uloží medzivýsledok do /documents/. stdout a stderr sa vrátia (dlhý výstup sa skráti v strede; text súboru čítajte cez cortex-read, po stránkach), chyba Pythonu sa vráti ako error s tracebackom. Odkazy na stiahnutie: vždy ich uvádzaj ako markdown odkaz [názov súboru](url), nikdy v spätných apostrofoch ani v bloku kódu. Odkaz funguje v prehliadači prihláseného používateľa (cookie), po kliknutí alebo v novej karte; nie je určený pre nástroje fetch ani iné relácie.',
     tags: ["Kód", "Súbory"],
   },
   "brave-search": {
