@@ -125,8 +125,9 @@ export const translations = {
     vat: "VAT {{rate}}%",
     vatOpen: "VAT follows from the country and VAT ID.",
     total: "Due now",
-    later: "After that {{price}} per month plus AI usage",
-    laterPlusVat: "After that {{price}} net per month plus AI usage",
+    later: "After that {{price}} per month plus AI usage. Cancel any month.",
+    laterPlusVat:
+      "After that {{price}} net per month plus AI usage. Cancel any month.",
     starts:
       "The first month starts when your installation is ready, not today.",
     methodHints: {

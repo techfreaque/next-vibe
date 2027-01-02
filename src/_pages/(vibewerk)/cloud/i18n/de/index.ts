@@ -128,8 +128,9 @@ export const translations: typeof enTranslations = {
     vat: "Umsatzsteuer {{rate}} %",
     vatOpen: "Die Umsatzsteuer richtet sich nach Land und USt-IdNr.",
     total: "Jetzt fällig",
-    later: "Danach {{price}} im Monat, dazu die KI-Nutzung",
-    laterPlusVat: "Danach {{price}} netto im Monat, dazu die KI-Nutzung",
+    later: "Danach {{price}} im Monat, dazu die KI-Nutzung. Monatlich kündbar.",
+    laterPlusVat:
+      "Danach {{price}} netto im Monat, dazu die KI-Nutzung. Monatlich kündbar.",
     starts:
       "Der erste Monat beginnt, wenn Ihre Installation bereit ist, nicht heute.",
     methodHints: {
