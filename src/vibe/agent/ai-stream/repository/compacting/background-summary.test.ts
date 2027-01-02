@@ -209,6 +209,33 @@ describe("background summary use", () => {
     }
   });
 
+  it("does not wait for a summary the turn must refuse (prod 2027-01-02 r1VohPNv)", async () => {
+    const { store: summaries, absorbed } = store();
+    const summary = prepared();
+    const pending = Promise.withResolvers<PreparedSummary>();
+    summaries.put(
+      threadId,
+      userId,
+      pending.promise,
+      logger,
+      Promise.resolve(summary),
+    );
+
+    // The person switched the model while the summary was still being written.
+    const taken = await summaries.take(
+      threadId,
+      { ...sameHistory, summarizerModelId: ChatModelId.GPT_5_MINI },
+      logger,
+      new AbortController().signal,
+    );
+    expect(taken).toBeNull();
+    expect(absorbed).toEqual([]);
+
+    pending.resolve(summary);
+    await pending.promise;
+    expect(absorbed).toEqual([{ id: summary.id, reason: "model-changed" }]);
+  });
+
   it("is used for the exact history it covers and billed by the using turn", async () => {
     const { store: summaries, absorbed } = store();
     const summary = prepared();

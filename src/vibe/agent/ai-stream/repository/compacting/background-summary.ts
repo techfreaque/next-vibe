@@ -116,6 +116,12 @@ export interface PreparedSummary {
   };
 }
 
+/** What a summary covers, known before it is written. */
+export type PlannedSummary = Pick<
+  PreparedSummary,
+  "userId" | "summarizerModelId" | "baselineCompactingId" | "messagesToCompact"
+>;
+
 /** What the turn about to compact sees. */
 export interface PreparedSummaryRequest {
   userId: string;
@@ -129,13 +135,7 @@ export interface PreparedSummaryRequest {
  * and baseline. Pure, so every refusal reason is testable.
  */
 export function matchPreparedSummary(
-  prepared: Pick<
-    PreparedSummary,
-    | "userId"
-    | "summarizerModelId"
-    | "baselineCompactingId"
-    | "messagesToCompact"
-  >,
+  prepared: PlannedSummary,
   request: PreparedSummaryRequest,
 ): "use" | BackgroundSummaryUnusedReason {
   if (prepared.userId !== request.userId) {
@@ -257,6 +257,7 @@ function unrefTimer(handle: number | { unref?: () => void }): void {
 
 interface StoreEntry {
   userId: string;
+  plan: Promise<PlannedSummary | null>;
   result: Promise<PreparedSummary | null>;
   expiry: ReturnType<typeof setTimeout>;
 }
@@ -282,6 +283,7 @@ export class BackgroundSummaryStore {
     userId: string,
     result: Promise<PreparedSummary | null>,
     logger: EndpointLogger,
+    plan: Promise<PlannedSummary | null> = result,
   ): void {
     this.discard(threadId, "replaced", logger);
     const expiry = setTimeout(() => {
@@ -290,7 +292,7 @@ export class BackgroundSummaryStore {
       }
     }, this.deps.ttlMs);
     unrefTimer(expiry);
-    this.entries.set(threadId, { userId, result, expiry });
+    this.entries.set(threadId, { userId, plan, result, expiry });
     void this.releaseWhenEmpty(threadId, result);
   }
 
@@ -317,8 +319,8 @@ export class BackgroundSummaryStore {
 
   /**
    * The summary for the turn about to compact, or null (the turn runs the
-   * live summary). Waits for one still being made: it started earlier than
-   * a new one would. Anything not used is booked as unused.
+   * live summary). Waits for one still being made only if it fits: it started
+   * earlier than a new one would. Anything not used is booked as unused.
    */
   async take(
     threadId: string,
@@ -339,13 +341,21 @@ export class BackgroundSummaryStore {
     const onAbort = (): void => cancelled.resolve(null);
     signal.addEventListener("abort", onAbort, { once: true });
     const waitStartedAt = performance.now();
-    const prepared = await Promise.race([
-      entry.result,
-      cancelled.promise,
-    ]).finally(() => signal.removeEventListener("abort", onAbort));
+    // Waiting for a summary this turn must refuse only delays its own one
+    // (prod 2027-01-02 r1VohPNv: 24 s after a model switch).
+    const plan = await Promise.race([entry.plan, cancelled.promise]);
+    const verdict = plan ? matchPreparedSummary(plan, request) : "use";
+    const prepared =
+      verdict === "use"
+        ? await Promise.race([entry.result, cancelled.promise])
+        : null;
+    signal.removeEventListener("abort", onAbort);
     if (signal.aborted) {
       void this.absorbWhenDone(entry.result, "cancelled", logger);
       return null;
+    }
+    if (verdict !== "use") {
+      void this.absorbWhenDone(entry.result, verdict, logger);
     }
     if (!prepared) {
       return null;
@@ -368,11 +378,6 @@ export class BackgroundSummaryStore {
         sdkProviderMs: supplierMs,
         summaryChars: prepared.done.content.length,
       });
-    }
-    const verdict = matchPreparedSummary(prepared, request);
-    if (verdict !== "use") {
-      await this.deps.absorb(prepared, verdict, logger);
-      return null;
     }
     logger.info("[Compacting] Using the background summary", {
       summaryId: prepared.id,
@@ -468,7 +473,8 @@ export function scheduleBackgroundSummary(
   ) {
     return;
   }
-  const result = prepareBackgroundSummary(params).catch(
+  const plan = Promise.withResolvers<PlannedSummary | null>();
+  const result = prepareBackgroundSummary(params, plan.resolve).catch(
     (error: Error): null => {
       params.logger.error("[Compacting] Background summary crashed", {
         threadId: params.threadId,
@@ -477,16 +483,20 @@ export function scheduleBackgroundSummary(
       return null;
     },
   );
+  // A run that ends before it has a plan has none.
+  void result.then(() => plan.resolve(null));
   backgroundSummaries.put(
     params.threadId,
     params.userId,
     result,
     params.logger,
+    plan.promise,
   );
 }
 
 async function prepareBackgroundSummary(
   params: BackgroundSummaryParams,
+  announce: (plan: PlannedSummary) => void,
 ): Promise<PreparedSummary | null> {
   const { logger, threadId, user, userId, toolExecutionContext } = params;
   const check = await shouldTriggerCompacting({
@@ -547,6 +557,13 @@ async function prepareBackgroundSummary(
     return null;
   }
 
+  const planned: PlannedSummary = {
+    userId,
+    summarizerModelId: summarizer.modelConfig.id,
+    baselineCompactingId: check.lastCompactingMessage?.id ?? null,
+    messagesToCompact: check.messagesToCompact,
+  };
+  announce(planned);
   const id = uuidv4();
   const compactingMessages = await buildSummarizerMessages({
     historyMessages,
@@ -643,10 +660,7 @@ async function prepareBackgroundSummary(
   return {
     id,
     threadId,
-    userId,
-    summarizerModelId: summarizer.modelConfig.id,
-    baselineCompactingId: check.lastCompactingMessage?.id ?? null,
-    messagesToCompact: check.messagesToCompact,
+    ...planned,
     done,
     codeBlocks: captured.codeBlocks,
     charges,
