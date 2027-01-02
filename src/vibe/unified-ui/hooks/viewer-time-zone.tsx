@@ -85,6 +85,35 @@ export function useRenderedAt(): number | null {
   return useContext(ViewerTimeZoneContext).renderedAt;
 }
 
+/** True during the server render and while the browser takes that HTML over. */
+export function useIsHydrating(): boolean {
+  return useSyncExternalStore(
+    subscribeNever,
+    () => false,
+    () => true,
+  );
+}
+
+/**
+ * For words that depend on what time it is now. A page from the browser's
+ * history can be days old, so it is taken over with the server's moment;
+ * `now` is undefined afterwards and where no layout says when it was written.
+ */
+export function useHydrationClock(): {
+  hydrating: boolean;
+  now: Date | undefined;
+} {
+  const hydrating = useIsHydrating();
+  const renderedAt = useRenderedAt();
+  return useMemo(
+    () => ({
+      hydrating,
+      now: hydrating && renderedAt !== null ? new Date(renderedAt) : undefined,
+    }),
+    [hydrating, renderedAt],
+  );
+}
+
 /** Writes a moment as the reader's calendar day. */
 export function useViewerDay(locale: CountryLanguage): (date: Date) => string {
   const { timeZone } = useViewerTimeZone();

@@ -90,11 +90,15 @@ import {
 } from "next-vibe/unified-ui/_shared/use-widget-context";
 import { apiClient } from "next-vibe/unified-ui/hooks/store";
 import { useEndpoint } from "next-vibe/unified-ui/hooks/use-endpoint";
+import {
+  useHydrationClock,
+  useIsHydrating,
+} from "next-vibe/unified-ui/hooks/viewer-time-zone";
 import { EndpointsPage } from "next-vibe/unified-ui/renderers/web/EndpointsPage";
 import { Icon } from "next-vibe/unified-ui/widgets/form-fields/icon-field/icon-component";
 import type { IconKey } from "next-vibe/unified-ui/widgets/form-fields/icon-field/icons";
 import { NavigateButtonWidget } from "next-vibe/unified-ui/widgets/interactive/navigate-button/widget";
-import { useMemo, useState, useSyncExternalStore } from "react";
+import { useMemo, useState } from "react";
 
 import { REMOTE_CONNECTIONS_ALIAS } from "../../../../remote-connection/list/constants";
 import { isDefaultFolderId } from "../../config";
@@ -784,17 +788,6 @@ function ThreadRow({
 // ---------------------------------------------------------------------------
 // timeAgo helper
 // ---------------------------------------------------------------------------
-
-const noopUnsubscribe = (): void => undefined;
-const subscribeNever = (): (() => void) => noopUnsubscribe;
-
-function useIsHydrating(): boolean {
-  return useSyncExternalStore(
-    subscribeNever,
-    () => false,
-    () => true,
-  );
-}
 
 /* eslint-disable i18next/no-literal-string */
 function timeAgo(date: Date | string): string {
@@ -1930,7 +1923,7 @@ export function FolderContentsWidget({
   const widgetSubFolderId = form.watch("subFolderId");
   const isPublicRootLevel =
     activeRootFolderId === DefaultFolderId.PUBLIC && !widgetSubFolderId;
-  const isHydrating = useIsHydrating();
+  const clock = useHydrationClock();
 
   const grouped = useMemo(() => {
     // Filter out stub items that arrived via partial SSE merge (missing rootFolderId means
@@ -1964,9 +1957,9 @@ export function FolderContentsWidget({
         pinned.push(item);
         continue;
       }
-      // Match the server's UTC day boundaries during SSR/hydration, then switch
-      // to local midnight once hydrated so visitors outside UTC never hit #418.
-      const group = getTimeGroup(item.updatedAt, isHydrating);
+      // The server's UTC days and moment while its HTML is taken over, the
+      // visitor's own afterwards: otherwise the section names differ (#418).
+      const group = getTimeGroup(item.updatedAt, clock.hydrating, clock.now);
       if (group === "today") {
         today.push(item);
       } else if (group === "lastWeek") {
@@ -1991,7 +1984,7 @@ export function FolderContentsWidget({
       lastMonth: lastMonth.toSorted(byUpdatedAtDesc),
       older: older.toSorted(byUpdatedAtDesc),
     };
-  }, [fieldItems, isPublicRootLevel, isHydrating]);
+  }, [fieldItems, isPublicRootLevel, clock]);
 
   if (!isDefaultFolderId(activeRootFolderId)) {
     return <Div />;

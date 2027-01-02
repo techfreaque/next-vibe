@@ -424,6 +424,8 @@ export interface HydrationClientEnvironment {
   timeZone: string | null;
   /** Minutes east of UTC right now. */
   utcOffsetMinutes: number;
+  /** What the browser takes for now; off from the report's receive time = a wrong clock. */
+  browserTime: string;
 }
 
 /** The client settings that make the same render differ from the server's. */
@@ -433,6 +435,7 @@ export function readHydrationClientEnvironment(): HydrationClientEnvironment {
     intlLocale: resolved.locale ?? null,
     timeZone: resolved.timeZone ?? null,
     utcOffsetMinutes: -new Date().getTimezoneOffset(),
+    browserTime: new Date().toISOString(),
   };
 }
 

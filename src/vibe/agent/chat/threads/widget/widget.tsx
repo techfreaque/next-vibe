@@ -64,13 +64,9 @@ import {
 } from "next-vibe/unified-ui/_shared/use-widget-context";
 import { apiClient } from "next-vibe/unified-ui/hooks/store";
 import { useEndpoint } from "next-vibe/unified-ui/hooks/use-endpoint";
+import { useHydrationClock } from "next-vibe/unified-ui/hooks/viewer-time-zone";
 import { Icon } from "next-vibe/unified-ui/widgets/form-fields/icon-field/icon-component";
-import React, {
-  useEffect,
-  useMemo,
-  useState,
-  useSyncExternalStore,
-} from "react";
+import React, { useEffect, useMemo, useState } from "react";
 
 import { ThreadStreamingState } from "../../enum";
 import type { FolderListResponseOutput } from "../../folders/[rootFolderId]/definition";
@@ -647,17 +643,6 @@ function ThreadRow({
   );
 }
 
-const noopUnsubscribe = (): void => undefined;
-const subscribeNever = (): (() => void) => noopUnsubscribe;
-
-function useIsHydrating(): boolean {
-  return useSyncExternalStore(
-    subscribeNever,
-    () => false,
-    () => true,
-  );
-}
-
 /**
  * Renders a time-grouped section of threads
  */
@@ -776,12 +761,12 @@ export function ThreadsList({
   );
 
   const activeThreadId = useChatNavigationStore((s) => s.activeThreadId);
-  const isHydrating = useIsHydrating();
-  // Match the server's UTC day boundaries during SSR/hydration, then switch
-  // to local midnight once hydrated so visitors outside UTC never hit #418.
+  const clock = useHydrationClock();
+  // The server's UTC days and moment while its HTML is taken over, the
+  // visitor's own afterwards: otherwise the section names differ (#418).
   const grouped = useMemo(
-    () => groupByTime(sorted, isHydrating),
-    [sorted, isHydrating],
+    () => groupByTime(sorted, clock.hydrating, clock.now),
+    [sorted, clock],
   );
 
   if (isLoading) {
