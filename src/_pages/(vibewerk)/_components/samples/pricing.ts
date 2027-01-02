@@ -12,6 +12,8 @@ export interface Position {
 export interface Priced {
   lines: (Position & {
     net: number;
+    /** With tax, as it stands on quotes, invoices and bills. */
+    gross: number;
     taxRate: number;
     taxAmount: number;
     sortOrder: number;
@@ -44,17 +46,43 @@ export function priced(
 ): Priced {
   const lines = positions.map((position, sortOrder) => {
     const net = cents(position.quantity * position.unitPrice);
+    const taxAmount = cents(net * rate);
     return {
       ...position,
       net,
+      gross: cents(net + taxAmount),
       taxRate: rate,
-      taxAmount: cents(net * rate),
+      taxAmount,
       sortOrder,
     };
   });
   const subtotal = sumOf(lines.map(({ net }) => net));
   const taxAmount = sumOf(lines.map((line) => line.taxAmount));
   return { lines, subtotal, taxAmount, total: cents(subtotal + taxAmount) };
+}
+
+/** A line as quotes, invoices and bills carry it: its total is with tax. */
+export function onPaper({
+  description,
+  quantity,
+  unitPrice,
+  taxRate,
+  taxAmount,
+  sortOrder,
+  gross: lineTotal,
+}: Priced["lines"][number]): Omit<
+  Priced["lines"][number],
+  "good" | "net" | "gross"
+> & { lineTotal: number } {
+  return {
+    description,
+    quantity,
+    unitPrice,
+    taxRate,
+    taxAmount,
+    sortOrder,
+    lineTotal,
+  };
 }
 
 /** Lines out of the catalogue. */

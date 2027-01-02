@@ -236,9 +236,15 @@ test.each(FIELDS)("%s: a delivered order becomes an invoice with its lines, and 
   });
   expect(order.total).toBe(accepted.total);
   expect(waiting.orders[0]?.total).toBe(order.total);
-  expect(ready.lines.map(({ lineTotal }) => lineTotal)).toEqual(
-    order.lines.map(({ lineTotal }) => lineTotal),
-  );
+  // An order shows its lines without tax, an invoice with it.
+  expect(
+    ready.lines.map(({ lineTotal, taxAmount }) =>
+      Number((lineTotal - taxAmount).toFixed(2)),
+    ),
+  ).toEqual(order.lines.map(({ lineTotal }) => lineTotal));
+  expect(
+    ready.lines.reduce((sum, { lineTotal }) => sum + lineTotal, 0),
+  ).toBeCloseTo(Number(ready.amount), 2);
   await ask(company, send.POST, {}, { invoiceId });
   expect(company.isDone("quoteToInvoice")).toBe(true);
   const { steps } = await ask(company, trail.GET, {

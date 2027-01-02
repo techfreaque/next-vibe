@@ -15,8 +15,8 @@ import { GOODS, productOf, WAREHOUSES } from "../../samples/app-samples";
 import { sampleCalendar } from "../../samples/calendar";
 import { samplePlace } from "../../samples/place";
 import {
-  cents,
   fromCatalogue,
+  onPaper,
   type Position,
   priced,
 } from "../../samples/pricing";
@@ -215,11 +215,10 @@ export const purchasingAnswers = [
       return {
         result: {
           ...sums,
-          lines: sums.lines.map(({ net, good, ...line }, index) => ({
-            ...line,
-            productId: productOf(good),
+          lines: sums.lines.map((line, index) => ({
+            ...onPaper(line),
+            productId: productOf(line.good),
             id: `00000000-0000-4000-8003-${String(index).padStart(12, "0")}`,
-            lineTotal: cents(net + line.taxAmount),
             quantityReceived: billed ? line.quantity : 0,
             quantityBilled: billed ? line.quantity : 0,
           })),

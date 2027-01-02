@@ -29,6 +29,7 @@ import {
 } from "../../samples/app-samples";
 import {
   fromCatalogue,
+  onPaper,
   type Position,
   priced,
   sumOf,
@@ -253,11 +254,10 @@ export const salesAnswers = [
         portalDeclineReason: null,
         portalDeclinedAt: null,
         customerLink: null,
-        lines: lines.map(({ net, good, ...line }, index) => ({
-          ...line,
-          productId: productOf(good),
+        lines: lines.map((line, index) => ({
+          ...onPaper(line),
+          productId: productOf(line.good),
           id: `${row.id.slice(0, -2)}8${String(index)}`,
-          lineTotal: net,
         })),
       };
     }),
@@ -346,18 +346,19 @@ export const salesAnswers = [
         notes: null,
         canWrite: false,
         canInvoice: order.invoiceStatus === SalesInvoiceStatus.TO_INVOICE,
-        lines: lines.map(({ net, good, sortOrder, ...line }) => ({
-          ...line,
-          productId: productOf(good),
-          id: lineId(sortOrder),
+        lines: lines.map((line) => ({
+          ...onPaper(line),
+          productId: productOf(line.good),
+          id: lineId(line.sortOrder),
           discountPercent: 0,
-          lineTotal: net,
+          // An order counts without tax.
+          lineTotal: line.net,
           quantityDelivered: delivered ? line.quantity : 0,
           quantityInvoiced: bill ? line.quantity : 0,
           quantityReturned: 0,
           stocked: company.records.products.products.some(
             ({ id, type }) =>
-              id === productOf(good) && type === ProductType.PHYSICAL,
+              id === productOf(line.good) && type === ProductType.PHYSICAL,
           ),
         })),
         deliveries: delivered

@@ -5,6 +5,7 @@ import list, {
 import { BillStatus, BillStatusDB } from "@/payment/enum";
 
 import { noon } from "../../samples/app-samples";
+import { onPaper } from "../../samples/pricing";
 import { found, pageOf, sampleAnswer, toLookAt } from "./answer";
 
 type Bill = BillListResponseOutput["bills"][number];
@@ -93,12 +94,7 @@ export const billAnswers = [
         updatedAt: bill.createdAt,
         lines: lines.map((line, index) => ({
           id: `${bill.id.slice(0, -5)}7${bill.id.slice(-3)}${String(index)}`,
-          description: line.description,
-          quantity: line.quantity,
-          unitPrice: line.unitPrice,
-          taxRate: line.taxRate,
-          taxAmount: line.taxAmount,
-          lineTotal: line.net,
+          ...onPaper(line),
         })),
       };
     }),

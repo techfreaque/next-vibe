@@ -13,6 +13,7 @@ import { PAYMENT_TERM } from "../../samples/ledger";
 import { samplePlace } from "../../samples/place";
 import {
   cents,
+  onPaper,
   type Position,
   type Priced,
   priced,
@@ -131,16 +132,13 @@ function linesOf(
     company.ledger.sold.find(({ number }) => number === invoiceSequenceNumber)
       ?.positions ??
     [];
-  return priced(company.shop, positions).lines.map(
-    ({ net, good, ...line }, index) => ({
-      ...line,
-      productId: productOf(good),
-      id: lineId(id, index),
-      lineTotal: net,
-      createdAt,
-      updatedAt: createdAt,
-    }),
-  );
+  return priced(company.shop, positions).lines.map((line, index) => ({
+    ...onPaper(line),
+    productId: productOf(line.good),
+    id: lineId(id, index),
+    createdAt,
+    updatedAt: createdAt,
+  }));
 }
 
 /** Where the mail with the invoice goes. */
