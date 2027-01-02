@@ -6,7 +6,7 @@ import {
   isInjectedWalletProviderRejection,
   isWebExtensionApiRejection,
   nonErrorAbortEvidence,
-  readHonorAdEmptyResponseRequestId,
+  readHonorAdFailure,
   translateRejectionSource,
 } from "./global-error-listeners";
 
@@ -92,18 +92,29 @@ describe("describeNonErrorRejection", () => {
   });
 });
 
-describe("readHonorAdEmptyResponseRequestId", () => {
+describe("readHonorAdFailure", () => {
   it("recognizes the Honor advertising signature without guessing from the code", () => {
     const requestId = "0123456789abcdef0123456789abcdef";
     const message = `Ad loaded,but response or ad data is empty, and reqId is : ${requestId}`;
     const reason = { code: 30005, message };
     const userAgent = "Mozilla/5.0 (Android) HonorBrowser/5.0.5.303";
     expect(
-      readHonorAdEmptyResponseRequestId(
+      readHonorAdFailure(
         describeNonErrorRejection(reason),
         userAgent,
       ),
-    ).toBe(requestId);
+    ).toEqual({ failure: "Empty ad response", requestId });
+    // Prod G_hunfjDG7vNLKZj and 9gQeEDmm13z2tDJu, one group per route before.
+    expect(
+      readHonorAdFailure(
+        describeNonErrorRejection({
+          code: 30013,
+          message:
+            "The ad loading process exceeded the timeout period set by the developer.The expected time is less than 30s",
+        }),
+        userAgent,
+      ),
+    ).toEqual({ failure: "Ad load timeout", requestId: null });
     for (const [value, agent] of [
       [reason, "Mozilla/5.0 Chrome/143.0.0.0"],
       [{ ...reason, code: 30101 }, userAgent],
@@ -111,10 +122,7 @@ describe("readHonorAdEmptyResponseRequestId", () => {
       [{ ...reason, stack: "at app (https://example.test/x.js:1:4)" }, userAgent],
     ] as const) {
       expect(
-        readHonorAdEmptyResponseRequestId(
-          describeNonErrorRejection(value),
-          agent,
-        ),
+        readHonorAdFailure(describeNonErrorRejection(value), agent),
       ).toBeNull();
     }
   });

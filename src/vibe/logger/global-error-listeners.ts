@@ -3409,12 +3409,9 @@ function handleUnhandledRejection(
     logger.info(OperationalOutcome.MEDIA_START_CANCELLED, cancelledStart);
     return;
   }
-  const honorAdRequestId = readHonorAdEmptyResponseRequestId(
-    details,
-    getUserAgent(),
-  );
-  const message = honorAdRequestId
-    ? "Unhandled promise rejection [third-party-script: Honor Browser Ads SDK]: Empty ad response"
+  const honorAd = readHonorAdFailure(details, getUserAgent());
+  const message = honorAd
+    ? `Unhandled promise rejection [third-party-script: Honor Browser Ads SDK]: ${honorAd.failure}`
     : `Unhandled promise rejection: ${details.summary}`;
   const abortEvidence = nonErrorAbortEvidence(
     details,
@@ -3430,13 +3427,13 @@ function handleUnhandledRejection(
     reasonEventType: details.reasonEventType,
     reasonCode: details.reasonCode,
     reasonKeys: details.reasonKeys,
-    ...(honorAdRequestId
+    ...(honorAd
       ? {
           errorSource: "third-party-script",
           injectedBy: "Honor Browser Ads SDK",
           browserTransportDetail: {
             ...navigationTimingEvidence(),
-            honorAdsRequestId: honorAdRequestId,
+            honorAdsRequestId: honorAd.requestId,
           },
         }
       : fetchEvidence
@@ -3489,27 +3486,42 @@ export function nonErrorAbortEvidence(
   };
 }
 
-/** Honor Ads code 30005 identifies an empty ad response when paired with its
- * exact stackless browser error. Keep the receipt out of the group message. */
-export function readHonorAdEmptyResponseRequestId(
+/**
+ * Honor Browser injects its ads SDK into pages, whose stackless rejections are
+ * only known by code and wording (we load no ads). One group per failure, and
+ * the request id stays out of the group message.
+ */
+export function readHonorAdFailure(
   details: Pick<
     NonErrorRejectionDetails,
     "reasonCode" | "reasonStack" | "summary"
   >,
   userAgent: string,
-): string | null {
+): {
+  failure: "Empty ad response" | "Ad load timeout";
+  requestId: string | null;
+} | null {
   if (
-    details.reasonCode !== 30005 ||
     details.reasonStack !== null ||
     !/\bHonorBrowser\/[\d.]+\b/i.test(userAgent)
   ) {
     return null;
   }
-  return (
-    /^Object: Ad loaded,but response or ad data is empty, and reqId is\s*:\s*([a-f0-9]{32})$/i.exec(
-      details.summary,
-    )?.[1] ?? null
-  );
+  if (
+    details.reasonCode === 30013 &&
+    details.summary.startsWith(
+      "Object: The ad loading process exceeded the timeout period set by the developer.",
+    )
+  ) {
+    return { failure: "Ad load timeout", requestId: null };
+  }
+  const requestId =
+    details.reasonCode === 30005
+      ? /^Object: Ad loaded,but response or ad data is empty, and reqId is\s*:\s*([a-f0-9]{32})$/i.exec(
+          details.summary,
+        )?.[1]
+      : undefined;
+  return requestId ? { failure: "Empty ad response", requestId } : null;
 }
 
 /**
