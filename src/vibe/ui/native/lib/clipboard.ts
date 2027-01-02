@@ -16,6 +16,8 @@ export async function copyImageToClipboard(
   return copyToClipboard(url, _logger);
 }
 
+export const canCopyPictures: () => boolean = () => false;
+
 export const copyPngToClipboard: (
   png: Blob,
   logger: EndpointLogger,

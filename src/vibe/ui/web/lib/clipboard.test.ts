@@ -9,6 +9,8 @@ const browserGlobals = [
   { target: globalThis, name: "window" },
   { target: navigator, name: "clipboard" },
   { target: navigator, name: "userActivation" },
+  { target: navigator, name: "userAgent" },
+  { target: globalThis, name: "location" },
   { target: globalThis, name: "ClipboardItem" },
   { target: globalThis, name: "createImageBitmap" },
   { target: globalThis, name: "fetch" },
@@ -565,4 +567,30 @@ it("waits for a hanging write when the click no longer counts", async () => {
 
   expect(await copyToClipboard("fixture", logger)).toBe(true);
   expect(execCommand).not.toHaveBeenCalled();
+});
+
+it("copies the address inside the click where pictures cannot be copied (prod 8yUt-2knqmzFk8nV)", async () => {
+  Object.defineProperty(navigator, "userAgent", {
+    configurable: true,
+    value:
+      "Mozilla/5.0 (Android 17; Mobile; rv:162.0) Gecko/162.0 Firefox/162.0",
+  });
+  const write = mock(() => Promise.resolve());
+  Object.defineProperty(navigator, "clipboard", {
+    configurable: true,
+    value: { writeText, write },
+  });
+
+  Object.defineProperty(globalThis, "location", {
+    configurable: true,
+    value: { href: "https://example.com/threads/1" },
+  });
+
+  const copying = copyImageToClipboard("/files/image.webp", logger);
+  expect(writeText).toHaveBeenCalledWith(
+    "https://example.com/files/image.webp",
+  );
+  expect(await copying).toBe(true);
+  expect(write).not.toHaveBeenCalled();
+  expect(warn).not.toHaveBeenCalled();
 });

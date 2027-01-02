@@ -29,7 +29,10 @@ import { Span } from "next-vibe/ui/components/span";
 import { Switch } from "next-vibe/ui/components/switch";
 import { useThemeToggle } from "next-vibe/ui/components/use-theme-toggle";
 import { useWindowSize } from "next-vibe/ui/hooks/use-window-size";
-import { copyPngToClipboard } from "next-vibe/ui/lib/clipboard";
+import {
+  canCopyPictures,
+  copyPngToClipboard,
+} from "next-vibe/ui/lib/clipboard";
 import { downloadBinaryFile } from "next-vibe/ui/lib/download";
 import { canShareFiles, shareFiles } from "next-vibe/ui/lib/share-file";
 import { cn } from "next-vibe/unified-ui/_shared/cn";
@@ -306,6 +309,7 @@ export function SharePictureDialog({
   const [canShare] = useState(() =>
     canShareFiles([new File(["x"], `${host}.png`, { type: "image/png" })]),
   );
+  const [canCopy] = useState(canCopyPictures);
   const isReady = files.length > 0;
 
   const save = async (): Promise<void> => {
@@ -515,20 +519,22 @@ export function SharePictureDialog({
                   <Download className="h-4 w-4" />
                   {t("save")}
                 </Button>
-                <Button
-                  variant="outline"
-                  className="min-w-0 flex-auto gap-1.5 px-2"
-                  // The clipboard takes one picture.
-                  disabled={files.length !== 1}
-                  onClick={copy}
-                >
-                  {copied ? (
-                    <Check className="h-4 w-4 text-success" />
-                  ) : (
-                    <Copy className="h-4 w-4" />
-                  )}
-                  {copied ? t("copied") : t("copy")}
-                </Button>
+                {canCopy && (
+                  <Button
+                    variant="outline"
+                    className="min-w-0 flex-auto gap-1.5 px-2"
+                    // The clipboard takes one picture.
+                    disabled={files.length !== 1}
+                    onClick={copy}
+                  >
+                    {copied ? (
+                      <Check className="h-4 w-4 text-success" />
+                    ) : (
+                      <Copy className="h-4 w-4" />
+                    )}
+                    {copied ? t("copied") : t("copy")}
+                  </Button>
+                )}
               </Div>
             </Div>
           </Div>

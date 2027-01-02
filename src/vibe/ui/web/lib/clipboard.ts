@@ -274,12 +274,33 @@ async function toPngBlob(blob: Blob): Promise<Blob> {
   }
 }
 
+/**
+ * Firefox on Android puts only text and HTML on the system clipboard
+ * (widget/android/nsClipboard.cpp), so a picture write always fails there, and
+ * only after the click's permission may be gone (prod 8yUt-2knqmzFk8nV).
+ */
+export function canCopyPictures(): boolean {
+  const userAgent = globalThis.navigator?.userAgent ?? "";
+  // Chromium and WebKit say "like Gecko", only Gecko itself says "Gecko/".
+  return !(userAgent.includes("Android") && userAgent.includes("Gecko/"));
+}
+
+/** A picture's address that still works where it is pasted. */
+function copyPictureAddress(
+  url: string,
+  logger: EndpointLogger,
+  source: ClipboardCopyContext | undefined,
+): Promise<boolean> {
+  const page = globalThis.location?.href;
+  return copyToClipboard(page ? new URL(url, page).href : url, logger, source);
+}
+
 /** The picture on its way to the clipboard. */
 let runningImageCopy: { url: string; result: Promise<boolean> } | null = null;
 let imageCopies = 0;
 
 /**
- * Copy a picture, or its address where the browser refuses pictures.
+ * Copy a picture, or its address where the browser cannot take pictures.
  *
  * A second click while the picture still loads joins the running copy: Safari
  * cancels a pending write when the next one starts, and refuses the address
@@ -290,6 +311,10 @@ export function copyImageToClipboard(
   logger: EndpointLogger,
   source?: ClipboardCopyContext,
 ): Promise<boolean> {
+  if (!canCopyPictures()) {
+    // Still inside the click, which the address needs.
+    return copyPictureAddress(url, logger, source);
+  }
   if (runningImageCopy?.url === url) {
     return runningImageCopy.result;
   }
@@ -311,6 +336,7 @@ async function writeImage(
   source: ClipboardCopyContext | undefined,
   isReplaced: () => boolean,
 ): Promise<boolean> {
+  const startedAt = Date.now();
   let sourceType: string | null = null;
   let imageStatus: number | null = null;
   // A refusal by the browser does not say whether the promised picture itself
@@ -350,8 +376,10 @@ async function writeImage(
       sourceType,
       imageStatus,
       imageFailure,
+      // The address needs the click too, which browsers forget after seconds.
+      msAfterClick: Date.now() - startedAt,
     });
-    return copyToClipboard(url, logger, source);
+    return copyPictureAddress(url, logger, source);
   }
 }
 

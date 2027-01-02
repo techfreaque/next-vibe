@@ -34,6 +34,8 @@ export const copyImageToClipboard: (
   logger: EndpointLogger,
 ) => Promise<boolean> = (): Promise<boolean> => Promise.resolve(false);
 
+export const canCopyPictures: () => boolean = () => false;
+
 export const copyPngToClipboard: (
   png: Blob,
   logger: EndpointLogger,
