@@ -167,6 +167,7 @@ export const translations = {
       requestTimedOut: "Timed out waiting for video generation",
       providerPolicyRefused:
         "The video provider refused this request under its content policy. No credits were charged.",
+      looserModels: "{{refusal}} Models with looser content rules: {{models}}.",
       providerPolicyRefusedTool:
         "The video provider refused this request under its content policy. No credits were charged. Tell the user why the video was refused. Wait for them to choose a change before retrying.",
       contentRejected:

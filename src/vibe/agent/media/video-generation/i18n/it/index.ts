@@ -174,6 +174,8 @@ export const translations: typeof enTranslations = {
       requestTimedOut: "Timed out in attesa di generazione video",
       providerPolicyRefused:
         "Il fornitore video ha rifiutato la richiesta in base alle sue regole sui contenuti. Non è stato addebitato alcun credito.",
+      looserModels:
+        "{{refusal}} Modelli con regole sui contenuti più permissive: {{models}}.",
       providerPolicyRefusedTool:
         "Il fornitore video ha rifiutato la richiesta in base alle sue regole sui contenuti. Non è stato addebitato alcun credito. Spiega il motivo del rifiuto. Prima di riprovare, aspetta che la persona indichi cosa cambiare.",
       contentRejected:

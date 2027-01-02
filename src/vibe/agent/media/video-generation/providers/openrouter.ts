@@ -806,7 +806,12 @@ export async function generateVideoWithOpenRouter(params: {
         const hailuoOutputRefusal =
           providerModel.startsWith("minimax/hailuo-") &&
           /\boutput\s+new_sensitive\s*\(1027\)/i.test(reason ?? "");
+        // The bare code xAI's failed job answers with instead of a sentence
+        // (prod 2027-01-02, grok-imagine-video-1.5-lite).
+        const policyCodeRefusal =
+          reason?.trim().toUpperCase() === "CONTENT_POLICY_VIOLATION";
         const moderationRefusal =
+          policyCodeRefusal ||
           wanInputRefusal ||
           hailuoOutputRefusal ||
           (reason !== undefined &&
@@ -822,11 +827,13 @@ export async function generateVideoWithOpenRouter(params: {
           moderationRefusal &&
           !statusData.unsigned_urls?.length
         ) {
-          if (wanInputRefusal || hailuoOutputRefusal) {
+          if (wanInputRefusal || hailuoOutputRefusal || policyCodeRefusal) {
             const receipt = {
               ...terminalReceipt,
               failureKind: ImageProviderFailureKind.CONTENT_POLICY,
-              policySubject: wanInputRefusal ? "input" : "output",
+              ...((wanInputRefusal || hailuoOutputRefusal) && {
+                policySubject: wanInputRefusal ? "input" : "output",
+              }),
             };
             logger.error("[OpenRouter Video] Job terminal failure", {
               ...receipt,

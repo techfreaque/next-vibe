@@ -173,6 +173,8 @@ export const translations: typeof enTranslations = {
       requestTimedOut: "Tiempo de espera para la generación de vídeo",
       providerPolicyRefused:
         "El proveedor de video rechazó la solicitud por sus normas de contenido. No se cobraron créditos.",
+      looserModels:
+        "{{refusal}} Modelos con normas de contenido más abiertas: {{models}}.",
       providerPolicyRefusedTool:
         "El proveedor de video rechazó la solicitud por sus normas de contenido. No se cobraron créditos. Explica el motivo del rechazo. Antes de volver a intentarlo, espera a que la persona indique qué cambiar.",
       contentRejected:

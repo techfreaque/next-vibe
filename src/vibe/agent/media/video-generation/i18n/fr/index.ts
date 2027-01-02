@@ -175,6 +175,8 @@ export const translations: typeof enTranslations = {
       requestTimedOut: "Délai dépassé en attendant la génération vidéo",
       providerPolicyRefused:
         "Le fournisseur vidéo a refusé la demande en vertu de ses règles de contenu. Aucun crédit n’a été débité.",
+      looserModels:
+        "{{refusal}} Modèles aux règles de contenu plus souples : {{models}}.",
       providerPolicyRefusedTool:
         "Le fournisseur vidéo a refusé la demande en vertu de ses règles de contenu. Aucun crédit n’a été débité. Explique le refus à la personne. Attends qu’elle indique quoi changer avant de réessayer.",
       contentRejected:

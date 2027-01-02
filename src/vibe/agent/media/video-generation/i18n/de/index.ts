@@ -170,6 +170,8 @@ export const translations: typeof enTranslations = {
       requestTimedOut: "Zeitüberschreitung bei der Videogenerierung",
       providerPolicyRefused:
         "Der Videoanbieter hat die Anfrage wegen seiner Inhaltsrichtlinien abgelehnt. Es wurden keine Credits abgebucht.",
+      looserModels:
+        "{{refusal}} Modelle mit lockereren Inhaltsregeln: {{models}}.",
       providerPolicyRefusedTool:
         "Der Videoanbieter hat die Anfrage wegen seiner Inhaltsrichtlinien abgelehnt. Es wurden keine Credits abgebucht. Nenne den Grund für die Ablehnung. Frag, was geändert werden soll, bevor du es erneut versuchst.",
       contentRejected:

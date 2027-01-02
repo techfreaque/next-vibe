@@ -167,6 +167,8 @@ export const translations: typeof enTranslations = {
       requestTimedOut: "Przekroczono czas oczekiwania na generowanie wideo",
       providerPolicyRefused:
         "Dostawca wideo odrzucił prośbę ze względu na swoje zasady dotyczące treści. Nie pobrano kredytów.",
+      looserModels:
+        "{{refusal}} Modele z luźniejszymi zasadami dotyczącymi treści: {{models}}.",
       providerPolicyRefusedTool:
         "Dostawca wideo odrzucił prośbę ze względu na swoje zasady dotyczące treści. Nie pobrano kredytów. Powiedz użytkownikowi, dlaczego film nie powstał. Przed kolejną próbą poczekaj, aż wskaże, co zmienić.",
       contentRejected:

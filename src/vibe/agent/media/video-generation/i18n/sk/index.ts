@@ -169,6 +169,8 @@ export const translations: typeof enTranslations = {
       requestTimedOut: "Čas na vytvorenie videa vypršal.",
       providerPolicyRefused:
         "Poskytovateľ videa žiadosť odmietol pre svoje pravidlá týkajúce sa obsahu. Neodpočítali sme žiadne kredity.",
+      looserModels:
+        "{{refusal}} Modely s voľnejšími pravidlami obsahu: {{models}}.",
       providerPolicyRefusedTool:
         "Poskytovateľ videa žiadosť odmietol pre svoje pravidlá týkajúce sa obsahu. Neodpočítali sme žiadne kredity. Povedz používateľovi dôvod odmietnutia. S ďalším pokusom počkaj, kým určí, čo chce zmeniť.",
       contentRejected:

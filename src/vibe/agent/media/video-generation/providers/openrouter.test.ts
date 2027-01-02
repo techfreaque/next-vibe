@@ -334,12 +334,19 @@ it.each([Platform.AI, Platform.NEXT_API])(
     expect(result).toMatchObject({
       success: false,
       errorType: ErrorResponseTypes.BAD_REQUEST,
-      message: t(
+    });
+    const message = result.success ? "" : result.message;
+    expect(message).toContain(
+      t(
         platform === Platform.AI
           ? "post.errors.providerPolicyRefusedTool"
           : "post.errors.providerPolicyRefused",
       ),
-    });
+    );
+    // A tool caller also reads which models take such a prompt.
+    expect(message.includes("Wan 3.0 Uncensored")).toBe(
+      platform === Platform.AI,
+    );
     expect(!result.success && hasReportedHttpRefusal(result)).toBe(true);
     expect(fetchFixture).toHaveBeenCalledTimes(3);
     expect(debit).not.toHaveBeenCalled();
@@ -432,6 +439,39 @@ it("keeps a billed refusal classified as a refusal when the poll already include
   });
   expect(fetchFixture).toHaveBeenCalledTimes(2);
   expect(error).not.toHaveBeenCalled();
+});
+
+it("takes the bare CONTENT_POLICY_VIOLATION code as a refusal and keeps the vendor's error row", async () => {
+  const logger = createEndpointLogger(false, "en-US");
+  const error = spyOn(logger, "error").mockImplementation(() => undefined);
+  const fetchFixture = mock(async (input: RequestInfo | URL) =>
+    String(input).endsWith("/videos")
+      ? Response.json(
+          { id: "fixture-job", status: "pending" },
+          { status: 202, headers: { "x-vibe-fixture-replay": "true" } },
+        )
+      : Response.json({
+          status: "failed",
+          error: "CONTENT_POLICY_VIOLATION",
+          usage: { cost: 0.05 },
+        }),
+  );
+  const result = await generateVideoWithOpenRouter({
+    providerModel: "x-ai/grok-imagine-video-1.5-lite",
+    prompt: "Animate the lighthouse",
+    fetchImpl: Object.assign(fetchFixture, { preconnect: fetch.preconnect }),
+    logger,
+    locale: "en-US",
+  });
+
+  expect(result).toMatchObject({
+    success: true,
+    data: { policyRefused: true, stage: "poll", upstreamCostUsd: 0.05 },
+  });
+  expect(error).toHaveBeenCalledTimes(1);
+  expect(error.mock.calls[0]?.[0]).toBe(
+    "[OpenRouter Video] Job terminal failure",
+  );
 });
 
 it("keeps a Wan input moderation refusal and omits the flagged content", async () => {

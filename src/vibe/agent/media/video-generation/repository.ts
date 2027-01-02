@@ -1199,16 +1199,30 @@ export class VideoGenerationRepository {
                   },
                 );
             }
+            const forModel =
+              platform === Platform.AI ||
+              Boolean(toolExecutionContext.currentToolMessageId);
+            const looserModels = forModel
+              ? lessFilteredModelNames(
+                  filterVideoGenModels(null, user, runAvailability),
+                  catalogModel,
+                )
+              : "";
+            const refusedMessage =
+              chargedMessage ??
+              t(
+                forModel
+                  ? "post.errors.providerPolicyRefusedTool"
+                  : "post.errors.providerPolicyRefused",
+              );
             const refusal = withRouteFailureSource(
               fail({
-                message:
-                  chargedMessage ??
-                  t(
-                    platform === Platform.AI ||
-                      toolExecutionContext.currentToolMessageId
-                      ? "post.errors.providerPolicyRefusedTool"
-                      : "post.errors.providerPolicyRefused",
-                  ),
+                message: looserModels
+                  ? t("post.errors.looserModels", {
+                      refusal: refusedMessage,
+                      models: looserModels,
+                    })
+                  : refusedMessage,
                 errorType: ErrorResponseTypes.BAD_REQUEST,
               }),
               "handler-result",
@@ -1421,12 +1435,15 @@ export class VideoGenerationRepository {
         // A third-party reference link the provider could not use (a web page,
         // a 404 like the made-up example.com frame of prod 2026-11-27): name
         // the link problem, not the provider's wording.
+        // The seed image is usually one of the frames: count it once.
         const referenceUrls = [
-          ...(resolvedFrameReferences ?? []).map((frame) => frame.url),
-          ...(resolvedSeedImageUrl ? [resolvedSeedImageUrl] : []),
+          ...new Set([
+            ...(resolvedFrameReferences ?? []).map((frame) => frame.url),
+            ...(resolvedSeedImageUrl ? [resolvedSeedImageUrl] : []),
+          ]),
         ];
         const unusable = await findUnusableReference({
-          urls: [...new Set(referenceUrls)],
+          urls: referenceUrls,
           fetchImpl,
           logger,
           logTag: "VideoGen",

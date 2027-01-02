@@ -172,6 +172,8 @@ export const translations: typeof enTranslations = {
       requestTimedOut: "Waktu tunggu pembuatan video habis.",
       providerPolicyRefused:
         "Penyedia video menolak permintaan ini sesuai aturan kontennya. Tidak ada kredit yang dipotong.",
+      looserModels:
+        "{{refusal}} Model dengan aturan konten lebih longgar: {{models}}.",
       providerPolicyRefusedTool:
         "Penyedia video menolak permintaan ini sesuai aturan kontennya. Tidak ada kredit yang dipotong. Jelaskan alasan penolakan. Tunggu pengguna menentukan apa yang ingin diubah sebelum mencoba lagi.",
       contentRejected:

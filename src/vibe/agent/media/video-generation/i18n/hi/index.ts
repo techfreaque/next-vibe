@@ -167,6 +167,7 @@ export const translations: typeof enTranslations = {
       requestTimedOut: "वीडियो जनरेशन का इंतज़ार करते हुए टाइमआउट हो गया",
       providerPolicyRefused:
         "वीडियो सेवा ने अपने सामग्री नियमों के तहत यह अनुरोध ठुकरा दिया। कोई क्रेडिट नहीं काटा गया।",
+      looserModels: "{{refusal}} ढीले कंटेंट नियमों वाले मॉडल: {{models}}।",
       providerPolicyRefusedTool:
         "वीडियो सेवा ने अपने सामग्री नियमों के तहत यह अनुरोध ठुकरा दिया। कोई क्रेडिट नहीं काटा गया। यूज़र को वजह बताओ। दोबारा कोशिश करने से पहले उनके बताए बदलाव का इंतज़ार करो।",
       contentRejected:
