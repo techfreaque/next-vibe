@@ -192,6 +192,8 @@ function robotsCacheWindows(
 function isPlainTextContentType(mime: string | undefined): boolean {
   return (
     mime === "application/javascript" ||
+    // Stream playlists (m3u8) are line-based text under application/ and audio/.
+    mime?.endsWith("mpegurl") === true ||
     (mime?.startsWith("text/") === true && mime !== "text/html")
   );
 }

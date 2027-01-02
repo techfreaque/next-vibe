@@ -132,7 +132,12 @@ describe("fetchDirect application/octet-stream", () => {
     const { fetchDirect, skipsHtmlConversion } = await loadDirect();
     answers = { "raw.example.com": ["93.184.215.14"] };
     const source = "#include <stdio.h>\nint main(void) { return 0; }\n";
-    for (const type of ["text/x-c", "text/csv; charset=utf-8"]) {
+    for (const type of [
+      "text/x-c",
+      "text/csv; charset=utf-8",
+      // prod FGEzvWBO 2027-01-02: a stream playlist.
+      "application/vnd.apple.mpegurl",
+    ]) {
       const result = await fetchDirect(
         "https://raw.example.com/main.c",
         recordingFetch([], (url) =>

@@ -2128,6 +2128,20 @@ export function renameToolFieldAliases(
     // exactly as supplied and leave a different title for validation.
     result = without(result, "title");
   }
+  if (result[toolName] === true && !schemaFields?.includes(toolName)) {
+    // A switch named after the tool only says "run this tool"
+    // (crop_image { crop_image: true }, prod 2027-01-02 TTOybQ_z).
+    result = without(result, toolName);
+  }
+  if (
+    (toolName === CORTEX_READ_ALIAS ||
+      toolName.endsWith(`__${CORTEX_READ_ALIAS}`)) &&
+    (schemaFields === null || !schemaFields.includes("download")) &&
+    typeof result["download"] === "boolean"
+  ) {
+    // The answer carries downloadUrl either way (prod 2027-01-01 2CbOOiUo).
+    result = without(result, "download");
+  }
   const startLine = result["startLine"];
   const endLine = result["endLine"];
   if (

@@ -3413,6 +3413,8 @@ describe("renameToolFieldAliases: one meaning under another name (prod 2026-12-2
       { prompt: "A kite.", model: "chroma", duration: 5 },
       { prompt: "A kite.", model: "chroma" },
     ],
+    // prod 2027-01-02 TTOybQ_z: a switch named after the tool.
+    ["crop_image", { ...crop, crop_image: true }, crop],
     [
       "text-to-speech",
       { text: "Hi", customVoiceId: "kokoro-bella" },
@@ -3866,4 +3868,17 @@ describe("the one text of a tool under another name (prod 2026-12-28 _AE6KaIx)",
       ["text"],
     ]);
   });
+});
+
+describe("renameToolFieldAliases against the tool's fields", () => {
+  it("drops a download flag on a read, whose answer has the link anyway", () => {
+    // prod 2027-01-01 2CbOOiUo
+    expect(
+      renameToolFieldAliases("cortex-read", ["path"], {
+        path: "/documents/a.md",
+        download: true,
+      }),
+    ).toEqual({ path: "/documents/a.md" });
+  });
+
 });
