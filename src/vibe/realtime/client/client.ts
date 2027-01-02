@@ -107,6 +107,7 @@ import {
   describeEventStreamMode,
   type EventStreamSocketFactory,
   HELD_STREAM_CLOSE_REASON,
+  noteBufferedEventStream,
   type RealtimeMessageEvent,
   type RealtimeSocket,
   TRANSPORT_RACE_CLOSE_REASON,
@@ -182,9 +183,11 @@ interface ChannelState {
   isPresenceOnly: boolean;
 }
 
-/** RFC 6455 close code the server sends on a restart or deploy drain. */
 /** Our own close code: the tab's identity changed, reconnect with new cookies. */
 const WS_IDENTITY_CHANGED_CODE = 4001;
+/** Our own close code: an attempt past its deadline made room for a fresh one. */
+const HANDSHAKE_OVERDUE_CODE = 4003;
+const HANDSHAKE_OVERDUE_REASON = "reconnect-handshake-timeout";
 /** Browser close code when the connection ends without a close frame. */
 const WS_ABNORMAL_CLOSE_CODE = 1006;
 /** How long the new socket waits before resubscribing pre-switch channels. */
@@ -200,13 +203,19 @@ const HTTP_ACROSS_CLOSE_HOLD_MAX_MS = 30_000;
 const DROP_CHECK_INTERVAL_MS = 5_000;
 /** Bound a foreground browser upgrade, including the first connection. */
 const HANDSHAKE_TIMEOUT_MS = 15_000;
+/**
+ * How long an attempt past its deadline may go on before a fresh one of its
+ * kind takes its place. Our server had already accepted attempts that the page
+ * cut 0.6 and 0.9 s later (prod 2026-12-22 to 2027-01-02).
+ */
+const ATTEMPT_LIFE_MS = 2 * HANDSHAKE_TIMEOUT_MS;
 /** A drained node has a serving peer. Retry one slow foreground upgrade early. */
 const FIRST_RESTART_HANDSHAKE_MS = 5_000;
 /**
  * First foreground retry after an established-socket drop (`1006` / `4002` /
  * `4004`). Reusing a wedged TCP/H2 flow used to burn 15 s of the 20 s outage
  * window, starving the second retry to ~2.8 s (prod `8YJqDpD3i5wDO2Mv`,
- * `PhBgxALrYEsYw4zo`). Abort a stalled first retry at 5 s so Retry 2 starts
+ * `PhBgxALrYEsYw4zo`). At 5 s a second attempt starts beside it, so that one
  * around ~7 s and gets the full 15 s budget inside the 20 s outage deadline.
  */
 const FIRST_DROP_RETRY_HANDSHAKE_MS = 5_000;
@@ -392,6 +401,8 @@ let pendingHandshake: {
   resumedFromBackgroundPark: boolean;
   wakeVisibleMs: number;
   wakeVisibleSince: number | null;
+  /** Past its deadline once and the page's attempt again: runs its full time. */
+  continued: boolean;
   /** The tab hid while this upgrade was connecting, before any deadline
    *  could fire: `refreshHandshakeDeadline` suspends it until the tab is back. */
   hiddenBeforeDeadlineAt: number | null;
@@ -401,9 +412,8 @@ let handshakeTimer: ReturnType<typeof setTimeout> | null = null;
 let lineOpenMs: number | null = null;
 
 /**
- * A short retry limit renews a stuck connection early. On a line that just
- * needed longer than that to connect, it only cuts attempts that were on their
- * way (prod 76VcMk1v9iafeBT3: opened after 10.9 s, retries cut at 5 and 10.3 s).
+ * A short retry limit starts a second attempt early. On a line that just
+ * needed longer than that to connect, the first one is still on its way (prod 76VcMk1v9iafeBT3: opened after 10.9 s, retries cut at 5 and 10.3 s).
  */
 function limitForLine(limitMs: number): number {
   return Math.max(
@@ -802,6 +812,69 @@ function raceEventStream(proof: EdgeResponse, forcePoll = false): void {
   });
 }
 
+type AttemptKind = RealtimeTransport | "long-poll";
+
+/**
+ * Attempts past their deadline, one per kind. A deadline starts the next
+ * attempt and ends nothing: on a slow line the first one is often still on its
+ * way, and the first to open wins. Before, each attempt was cut and begun
+ * anew: a line that needs 16 s per connection never came back.
+ */
+interface OverdueAttempt {
+  socket: RealtimeSocket;
+  startedAt: number;
+  /** Makes it the attempt the page waits for again. */
+  resume: () => void;
+}
+const overdueAttempts = new Map<AttemptKind, OverdueAttempt>();
+
+function endOverdueAttempt(
+  kind: AttemptKind,
+  code: number,
+  reason: string,
+): void {
+  const attempt = overdueAttempts.get(kind);
+  if (!attempt) {
+    return;
+  }
+  overdueAttempts.delete(kind);
+  try {
+    attempt.socket.close(code, reason);
+  } catch {
+    // The browser may already have closed it.
+  }
+}
+
+/** A connection is open, or the page wants none: nobody waits for these. */
+function endOverdueAttempts(reason = TRANSPORT_RACE_CLOSE_REASON): void {
+  for (const kind of [...overdueAttempts.keys()]) {
+    endOverdueAttempt(kind, 1000, reason);
+  }
+}
+
+function nextAttemptKind(): AttemptKind {
+  if (!usesEventStream()) {
+    return "websocket";
+  }
+  return describeEventStreamMode() === "stream" ? "event-stream" : "long-poll";
+}
+
+/**
+ * An overdue attempt of this kind that still has time. Browsers run one
+ * WebSocket handshake per address (RFC 6455, 4.1), so a second one would only
+ * wait behind it. Without the HTTP stream a fresh upgrade is the only other
+ * try there is, and replaces it.
+ */
+function overdueAttemptWithTime(kind: AttemptKind): OverdueAttempt | null {
+  const attempt = overdueAttempts.get(kind);
+  return attempt !== undefined &&
+    eventStreamFactory !== null &&
+    attempt.socket.readyState === WS_CONNECTING &&
+    Date.now() - attempt.startedAt < ATTEMPT_LIFE_MS
+    ? attempt
+    : null;
+}
+
 /** Channels still waiting for their first ack read their data again after it. */
 function markFirstAckDelayed(): void {
   for (const state of channels.values()) {
@@ -942,19 +1015,18 @@ function noteFailedWsHandshake(
   if (timedOut && edgeAnsweredDuringHandshake) {
     return "handshake-timeout-edge-answered";
   }
-  // During an outage the page may send no HTTP request at all, so nothing can
-  // prove the path either way (prod 8YJqDpD3i5wDO2Mv 12-26: a reader on an open
-  // thread, two upgrades hung 5 s and 13 s, no HTTP traffic, no fallback tried
-  // before the deadline). Ask over the other transport instead of repeating the
-  // upgrade that just hung. If the stream does not open either, the next try is
-  // a WebSocket again.
-  if (timedOut && pendingDrop !== null) {
-    return "handshake-timeout-during-outage";
+  // The upgrade goes on beside the next attempt, which has to take the other
+  // transport: a second upgrade would wait behind this one. Without any HTTP
+  // traffic nothing else could prove the path (prod 8YJqDpD3i5wDO2Mv 12-26).
+  if (timedOut) {
+    return pendingDrop === null
+      ? "handshake-timeout"
+      : "handshake-timeout-during-outage";
   }
   if (failedWsHandshakes < WS_FALLBACK_AFTER_FAILED_HANDSHAKES) {
     return null;
   }
-  return timedOut ? "handshake-timeout" : "handshake-failed";
+  return "handshake-failed";
 }
 
 function switchToEventStream(
@@ -1011,10 +1083,19 @@ function probeWebSocket(logger: EndpointLogger): void {
   ) {
     return;
   }
-  if (!isTabVisible() || !isOnline()) {
+  if (
+    !isTabVisible() ||
+    !isOnline() ||
+    overdueAttemptWithTime("websocket") !== null
+  ) {
     scheduleWsProbe(logger);
     return;
   }
+  endOverdueAttempt(
+    "websocket",
+    HANDSHAKE_OVERDUE_CODE,
+    HANDSHAKE_OVERDUE_REASON,
+  );
   wsProbeAttempts++;
   let candidate: WebSocket | null = null;
   const cancel = (): void => {
@@ -2927,6 +3008,7 @@ function handleOpen(
   requestId: string,
   connectStartedAt: number,
   handshakeVisibleAtStart: boolean,
+  openedOverdue: boolean,
 ): void {
   pageLifecycle().checkDeviceSleep();
   openedAt = Date.now();
@@ -2936,7 +3018,10 @@ function handleOpen(
     isTabVisible() &&
     (lastVisibilityChangeAt ?? 0) < connectStartedAt &&
     // After a failed attempt a long wait measured the outage, not the line.
-    (failedHandshakesDuringDrop === 0 || openMs < (lineOpenMs ?? 0))
+    // One that opened past its deadline measured the line all the same.
+    (openedOverdue ||
+      failedHandshakesDuringDrop === 0 ||
+      openMs < (lineOpenMs ?? 0))
   ) {
     lineOpenMs = openMs;
   }
@@ -3021,6 +3106,7 @@ function handleOpen(
       reconnectRequestId: requestId,
       realtimeTransport: transportMode,
       reconnectHandshakeMs,
+      ...(openedOverdue && { openedPastDeadline: true }),
       reconnectOpenedVisible: isTabVisible(),
       reconnectReplayableChannels: [...channels.values()].filter(
         (channel) => channel.lastSeq !== null,
@@ -3911,6 +3997,13 @@ function connect(logger: EndpointLogger): void {
   clearReconnectTimer();
   clearVisibilityResumeTimer();
   watchLine();
+  const kind = nextAttemptKind();
+  const overdue = overdueAttemptWithTime(kind);
+  if (overdue !== null) {
+    overdue.resume();
+    return;
+  }
+  endOverdueAttempt(kind, HANDSHAKE_OVERDUE_CODE, HANDSHAKE_OVERDUE_REASON);
   probeAfterHttpReadFailure(logger);
   if (upgradeTicketMode && wsTicketProvider !== null && !usesEventStream()) {
     // Tickets are single-use: every WebSocket upgrade asks for its own.
@@ -4003,6 +4096,8 @@ function openSocket(
     transport === "event-stream" &&
     !race?.longPoll &&
     describeEventStreamMode() === "stream";
+  const kind: AttemptKind =
+    transport === "event-stream" && !streamingBody ? "long-poll" : transport;
   const requestId = upgraded?.requestId ?? race?.requestId ?? mintRequestId();
   const url = socketUrl(transport, requestId, ticket);
   const ws: RealtimeSocket =
@@ -4023,10 +4118,6 @@ function openSocket(
       ? Math.max(0, connectStartedAt - backgroundParkedAt)
       : null;
   backgroundParkedAt = null;
-  slowestSubscribeAckMs = null;
-  browserHeartbeatGapMs = null;
-  subscribeSentAt.clear();
-  clearResumeProbe();
   const handshakeContext = readHandshakeContext();
   const handshakeVisibleAtStart = isTabVisible();
   let socketErrorPhase: DropInfo["socketErrorPhase"] = null;
@@ -4035,9 +4126,17 @@ function openSocket(
   let serverRestartNotice: { reason: string } | null = null;
   // The hub's greeting made the page adopt an upgraded connection.
   let lastBrowserHeartbeatAt: number | null = upgraded ? Date.now() : null;
-  lastHeartbeatAt = lastBrowserHeartbeatAt;
-  sharedWs = ws;
-  sharedWsRequestId = requestId;
+  /** Makes this the page's connection: at its start, or back from overdue. */
+  const own = (): void => {
+    slowestSubscribeAckMs = null;
+    browserHeartbeatGapMs = null;
+    subscribeSentAt.clear();
+    clearResumeProbe();
+    lastHeartbeatAt = lastBrowserHeartbeatAt;
+    sharedWs = ws;
+    sharedWsRequestId = requestId;
+    checkSocketHeartbeat = checkHeartbeat;
+  };
   if (pendingDrop !== null) {
     dropReconnectCount++;
     if (!handshakeVisibleAtStart) {
@@ -4120,7 +4219,11 @@ function openSocket(
     source: DropInfo["closeObservation"]["source"],
   ): void => {
     if (sharedWs !== ws) {
-      return; // replaced on purpose (identity change); the new socket owns state
+      // Replaced on purpose, or past its deadline: the page's attempt owns state.
+      if (overdueAttempts.get(kind)?.socket === ws) {
+        overdueAttempts.delete(kind);
+      }
+      return;
     }
     clearDeferredRace();
     const handshake = pendingHandshake;
@@ -4224,7 +4327,11 @@ function openSocket(
         const fallbackReason = noteFailedWsHandshake(
           requestId,
           timedOut,
-          handshakeVisibleAtStart && visibleAtClose && onlineAtClose,
+          // Begun hidden and old: the device slept on it, a fresh upgrade is next.
+          (handshakeVisibleAtStart ||
+            (timedOut && closedAt - connectStartedAt < ATTEMPT_LIFE_MS)) &&
+            visibleAtClose &&
+            onlineAtClose,
           !handshake?.racedEventStream &&
             browserHttpPathSince(connectStartedAt).edgeAnswered,
         );
@@ -4268,10 +4375,7 @@ function openSocket(
         durationMs: lastFailedHandshakeMs,
         closeCode: event.code,
         closeReason: event.reason.slice(0, 200),
-        transport:
-          transport === "event-stream" && !streamingBody
-            ? "long-poll"
-            : transport,
+        transport: kind,
         timedOut,
         visibleAtStart: handshakeVisibleAtStart,
         onlineAtClose,
@@ -4550,7 +4654,7 @@ function openSocket(
     scheduleReconnect(logger, delay);
   };
 
-  checkSocketHeartbeat = (now, givenUp): void => {
+  const checkHeartbeat = (now: number, givenUp?: GivenUpReason): void => {
     if (sharedWs !== ws || ws.readyState !== WS_OPEN || channels.size === 0) {
       return;
     }
@@ -4578,7 +4682,7 @@ function openSocket(
     ws.close(code, reason);
   };
 
-  pendingHandshake = {
+  const handshake: NonNullable<typeof pendingHandshake> = {
     requestId,
     startedAt: connectStartedAt,
     visibleAtStart: handshakeVisibleAtStart,
@@ -4588,16 +4692,45 @@ function openSocket(
     edgeAnswered: race?.edgeAnswered ?? false,
     errorObserved: false,
     expire: (): void => {
-      // The browser can defer the native close event while its transport is
-      // suspended. Release this attempt now so a fresh upgrade can start.
-      const code = 4003;
-      const reason = streamingBody
-        ? HELD_STREAM_CLOSE_REASON
-        : "reconnect-handshake-timeout";
-      handleClose({ code, reason, wasClean: false }, "handshake-deadline");
-      ws.close(code, reason);
+      if (streamingBody) {
+        // Its open event may be held back until the body ends: poll next.
+        noteBufferedEventStream();
+      }
+      if (ws.readyState === WS_CONNECTING) {
+        endOverdueAttempt(
+          kind,
+          HANDSHAKE_OVERDUE_CODE,
+          HANDSHAKE_OVERDUE_REASON,
+        );
+        overdueAttempts.set(kind, {
+          socket: ws,
+          startedAt: connectStartedAt,
+          resume: (): void => {
+            overdueAttempts.delete(kind);
+            own();
+            handshake.timedOut = false;
+            handshake.continued = true;
+            pendingHandshake = handshake;
+            refreshHandshakeDeadline();
+          },
+        });
+      }
+      handleClose(
+        {
+          code: HANDSHAKE_OVERDUE_CODE,
+          reason: streamingBody
+            ? HELD_STREAM_CLOSE_REASON
+            : HANDSHAKE_OVERDUE_REASON,
+          wasClean: false,
+        },
+        "handshake-deadline",
+      );
+      if (channels.size === 0 || pageUnloading || reconnectHeldForCookieLoss) {
+        endOverdueAttempts();
+      }
     },
     resumedFromBackgroundPark,
+    continued: false,
     wakeVisibleMs: 0,
     wakeVisibleSince:
       resumedFromBackgroundPark && handshakeVisibleAtStart && isOnline()
@@ -4605,11 +4738,36 @@ function openSocket(
         : null,
     hiddenBeforeDeadlineAt: null,
   };
+  own();
+  pendingHandshake = handshake;
   refreshHandshakeDeadline();
   raceEventStreamAfterProof();
 
   const onOpen = (): void => {
+    const openedOverdue =
+      sharedWs !== ws && overdueAttempts.get(kind)?.socket === ws;
+    if (openedOverdue) {
+      // It was only slow. The attempt the page waits for now has lost.
+      overdueAttempts.delete(kind);
+      const waiting = sharedWs;
+      clearReconnectTimer();
+      clearVisibilityResumeTimer();
+      clearEventStreamRace();
+      if (transport === "websocket") {
+        clearWsProbe();
+        eventStreamSince = null;
+      }
+      transportMode = transport;
+      // Install the new owner before the old close callback can run.
+      own();
+      try {
+        waiting?.close(1000, TRANSPORT_RACE_CLOSE_REASON);
+      } catch {
+        /* already closing */
+      }
+    }
     if (sharedWs === ws) {
+      endOverdueAttempts();
       if (transport === "websocket") {
         clearEventStreamRace("websocket");
       }
@@ -4627,10 +4785,12 @@ function openSocket(
           handshakeMs: Date.now() - connectStartedAt,
         });
       }
-      noteHiddenStreamAttempt(
-        handshakeVisibleAtStart,
-        Date.now() - connectStartedAt,
-      );
+      if (!openedOverdue) {
+        noteHiddenStreamAttempt(
+          handshakeVisibleAtStart,
+          Date.now() - connectStartedAt,
+        );
+      }
       pendingHandshake = null;
       refreshHandshakeDeadline();
       if (transport === "websocket") {
@@ -4643,7 +4803,13 @@ function openSocket(
         }
         scheduleWsProbe(logger);
       }
-      handleOpen(logger, requestId, connectStartedAt, handshakeVisibleAtStart);
+      handleOpen(
+        logger,
+        requestId,
+        connectStartedAt,
+        handshakeVisibleAtStart,
+        openedOverdue,
+      );
     }
   };
   ws.addEventListener("message", handleMessage);
@@ -4709,15 +4875,17 @@ function refreshHandshakeDeadline(
   const firstDropRetry =
     pendingDrop !== null && failedHandshakesDuringDrop === 0;
   const timeout = limitForLine(
-    (pendingDrop?.plannedRestart ||
-      pendingDrop?.code === WS_SERVICE_RESTART_CODE) &&
-      failedHandshakesDuringDrop === 0
-      ? FIRST_RESTART_HANDSHAKE_MS
-      : firstWakeRetry
-        ? FIRST_WAKE_HANDSHAKE_MS
-        : firstDropRetry
-          ? FIRST_DROP_RETRY_HANDSHAKE_MS
-          : HANDSHAKE_TIMEOUT_MS,
+    handshake.continued
+      ? ATTEMPT_LIFE_MS
+      : (pendingDrop?.plannedRestart ||
+            pendingDrop?.code === WS_SERVICE_RESTART_CODE) &&
+          failedHandshakesDuringDrop === 0
+        ? FIRST_RESTART_HANDSHAKE_MS
+        : firstWakeRetry
+          ? FIRST_WAKE_HANDSHAKE_MS
+          : firstDropRetry
+            ? FIRST_DROP_RETRY_HANDSHAKE_MS
+            : HANDSHAKE_TIMEOUT_MS,
   );
   const budget =
     handshake.streamingBody && handshake.edgeAnswered
@@ -4726,7 +4894,7 @@ function refreshHandshakeDeadline(
   // An active stream still needs replay while hidden. Bound its upgrade by
   // the existing wake budget and the time left in the stream's activity window.
   const deadline =
-    hiddenStreamDeadline === null
+    hiddenStreamDeadline === null || handshake.continued
       ? handshake.startedAt + budget
       : Math.min(
           handshake.startedAt + FIRST_WAKE_HANDSHAKE_MS,
@@ -5180,6 +5348,7 @@ if (typeof document !== "undefined") {
   });
   addWindowListener("pagehide", () => {
     pageUnloading = true;
+    endOverdueAttempts("pagehide");
     clearWsProbe();
     clearResumeProbe();
     clearSubscriptionRecovery();
@@ -5408,6 +5577,7 @@ function addListener(
       channels.delete(channel);
       if (channels.size === 0) {
         clearEventStreamRace();
+        endOverdueAttempts();
       }
       resyncAfterAck.delete(channel);
       settleResumeProbeChannel(channel);
@@ -5625,6 +5795,8 @@ export function onChannelResync(
  * as the recovered session cookies are readable and the tab can connect.
  */
 export function reconnectForIdentityChange(logger: EndpointLogger): void {
+  // Their identity is the one the cookies had when they started.
+  endOverdueAttempts("identity-changed");
   clearWsProbe();
   clearVisibilityResumeTimer();
   clearSubscriptionRecovery();

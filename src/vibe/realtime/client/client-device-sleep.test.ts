@@ -141,7 +141,6 @@ it("does not count a device sleep with the tab in front as visible outage time",
     // upgrade that started before it is released at once.
     jest.advanceTimersByTime(5_000);
     expect(errors).toHaveLength(0);
-    expect(hanging?.closeRequest).not.toBeNull();
     hanging?.drop(1006, "");
     jest.advanceTimersByTime(2_000);
     const afterWake = FakeSocket.sockets.at(-1);

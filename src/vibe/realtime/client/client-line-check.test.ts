@@ -359,7 +359,7 @@ it("gives a retry as long as this line just needed to connect", async () => {
   last.drop();
   await pass(1_500);
   const stuck = latest();
-  await pass(5_000);
+  await pass(7_500);
   expect(stuck.closeRequest?.code).toBe(4003);
   latest().open();
   await pass(500);

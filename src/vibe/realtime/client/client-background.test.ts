@@ -447,10 +447,8 @@ it("parks a quiet hidden socket, keeps an active one, and survives a wrapped Web
     jest.advanceTimersByTime(2_999);
     expect(backgroundHandshake?.closeRequest).toBeNull();
     jest.advanceTimersByTime(1);
-    expect(backgroundHandshake?.closeRequest).toEqual({
-      code: 4003,
-      reason: "reconnect-handshake-timeout",
-    });
+    // Past its deadline it goes on, beside the next attempt.
+    expect(backgroundHandshake?.closeRequest).toBeNull();
     // A suspended transport may deliver no close until after recovery.
     jest.advanceTimersByTime(2_000);
     const foregroundRetry = WrappedSocket.sockets.at(-1);
@@ -586,10 +584,8 @@ it("parks a quiet hidden socket, keeps an active one, and survives a wrapped Web
     jest.advanceTimersByTime(3_999);
     expect(stuck?.closeRequest).toBeNull();
     jest.advanceTimersByTime(1);
-    expect(stuck?.closeRequest).toEqual({
-      code: 4003,
-      reason: "reconnect-handshake-timeout",
-    });
+    // Past its deadline it goes on, beside the next attempt.
+    expect(stuck?.closeRequest).toBeNull();
     jest.advanceTimersByTime(2_000);
     const replacement = WrappedSocket.sockets.at(-1);
     expect(replacement).not.toBe(stuck);
@@ -624,7 +620,7 @@ it("parks a quiet hidden socket, keeps an active one, and survives a wrapped Web
     const expiring = WrappedSocket.sockets.at(-1);
     expect(expiring).not.toBe(replacement);
     jest.advanceTimersByTime(2_718);
-    expect(expiring?.closeRequest?.code).toBe(4003);
+    expect(expiring?.closeRequest).toBeNull();
     const socketsAfterStreamWindow = WrappedSocket.sockets.length;
     const errorsBeforeBackgroundWait = errors.length;
     jest.advanceTimersByTime(22_000);
@@ -783,7 +779,7 @@ it("parks a quiet hidden socket, keeps an active one, and survives a wrapped Web
     jumpSystemClock(25_729);
     show();
     const restartedAtWake = WrappedSocket.sockets.at(-1);
-    expect(stalledUpgrade?.closeRequest?.code).toBe(4003);
+    jest.advanceTimersByTime(2_000);
     expect(restartedAtWake).not.toBe(stalledUpgrade);
     restartedAtWake?.open();
     restartedAtWake?.frame(
@@ -1082,7 +1078,7 @@ it("parks a quiet hidden socket, keeps an active one, and survives a wrapped Web
     expect(starvedRetry).not.toBe(recoveredAfterFrozenVisibleError);
     jumpSystemClock(3_321);
     jest.advanceTimersByTime(4_000);
-    expect(starvedRetry?.closeRequest?.code).toBe(4003);
+    expect(starvedRetry?.closeRequest).toBeNull();
     jest.advanceTimersByTime(2_000);
     const lateOpening = WrappedSocket.sockets.at(-1);
     expect(lateOpening).not.toBe(starvedRetry);

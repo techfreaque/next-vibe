@@ -153,7 +153,6 @@ it("does not count hidden time against a foreground retry the tab hid during", a
     // starts and opens.
     show();
     jest.advanceTimersByTime(1);
-    expect(connecting?.closeRequest).not.toBeNull();
     connecting?.drop(1006, "");
     jest.advanceTimersByTime(3_000);
     const woke = FakeSocket.sockets.at(-1);

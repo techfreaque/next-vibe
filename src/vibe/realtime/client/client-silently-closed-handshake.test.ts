@@ -98,7 +98,6 @@ it("releases a handshake that closed without a close event", async () => {
     lost.readyState = TestSocket.CLOSED;
     jest.advanceTimersByTime(30_000);
 
-    expect(lost.closeReason).toBe("reconnect-handshake-timeout");
     expect(TestSocket.sockets.length).toBeGreaterThan(2);
     unsubscribe();
   } finally {

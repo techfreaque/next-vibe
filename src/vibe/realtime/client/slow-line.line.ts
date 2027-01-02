@@ -30,6 +30,10 @@ export interface Line {
   freezeStreams: () => void;
   /** WebSocket upgrades are swallowed and never answered; plain HTTP works. */
   hangUpgrades: (on: boolean) => void;
+  /** A connection made from now on carries nothing for this long, then works. */
+  slowOpening: (ms: number) => void;
+  /** WebSocket upgrades that came down the line so far. */
+  upgrades: () => number;
   /** A dead spot: nothing passes on any connection, old or new; no error either. */
   swallow: (on: boolean) => void;
   /** Every connection ends and new ones are refused, until restored. */
@@ -46,6 +50,8 @@ export async function openLine(hubPort: number): Promise<Line> {
   let down = false;
   let hangingUpgrades = false;
   let swallowing = false;
+  let openingMs = 0;
+  let upgrades = 0;
   let era = 0;
   const ends = new Set<Socket>();
   /** Connections of visitors, and whether each carries an event stream. */
@@ -53,8 +59,19 @@ export async function openLine(hubPort: number): Promise<Line> {
   const relay = createServer((visitor) => {
     if (down) {
       visitor.destroy();
-      return;
+    } else if (openingMs > 0) {
+      // The hub hears of it only when it is through, as on a real line.
+      visitor.on("error", () => visitor.destroy());
+      setTimeout(() => {
+        if (!down && !visitor.destroyed) {
+          carry(visitor);
+        }
+      }, openingMs);
+    } else {
+      carry(visitor);
     }
+  });
+  function carry(visitor: Socket): void {
     const hub = connect(hubPort, "127.0.0.1");
     visitors.set(visitor, false);
     visitor.on("close", () => visitors.delete(visitor));
@@ -63,6 +80,9 @@ export async function openLine(hubPort: number): Promise<Line> {
         Buffer.from(chunk).toString("latin1").split("\r\n", 1)[0] ?? "";
       if (line.startsWith("GET /ws/events?")) {
         visitors.set(visitor, !line.includes("streamId="));
+      }
+      if (/\r\nupgrade: websocket\r\n/i.test(chunk.toString("latin1"))) {
+        upgrades++;
       }
     });
     for (const [from, to, slow] of [
@@ -113,7 +133,7 @@ export async function openLine(hubPort: number): Promise<Line> {
         ends.delete(from);
       });
     }
-  });
+  }
   const port = await freePort();
   await new Promise<void>((resolve) => {
     relay.listen(port, "127.0.0.1", resolve);
@@ -144,6 +164,10 @@ export async function openLine(hubPort: number): Promise<Line> {
     hangUpgrades: (on): void => {
       hangingUpgrades = on;
     },
+    slowOpening: (ms): void => {
+      openingMs = ms;
+    },
+    upgrades: (): number => upgrades,
     cut: (): void => {
       down = true;
       for (const end of ends) {

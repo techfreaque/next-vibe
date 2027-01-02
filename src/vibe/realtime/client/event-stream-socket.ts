@@ -639,7 +639,7 @@ async function postStreamFrames(
  */
 let bufferedEventStreamSeen = false;
 
-function noteBufferedEventStream(): void {
+export function noteBufferedEventStream(): void {
   bufferedEventStreamSeen = true;
 }
 

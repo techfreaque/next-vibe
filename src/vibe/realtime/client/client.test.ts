@@ -470,10 +470,8 @@ it("reports quick reconnects and holds hidden drops until the tab is back", asyn
     jest.advanceTimersByTime(500);
     const stalled = TestSocket.sockets.at(-1);
     jest.advanceTimersByTime(5_000);
-    expect(stalled?.closeRequest).toEqual({
-      code: 4003,
-      reason: "reconnect-handshake-timeout",
-    });
+    // Past its deadline it goes on, beside the next attempt.
+    expect(stalled?.closeRequest).toBeNull();
     stalled?.drop(1006, "");
     jest.advanceTimersByTime(2_000);
     expect(TestSocket.sockets.at(-1)).not.toBe(stalled);
@@ -552,7 +550,7 @@ it("reports quick reconnects and holds hidden drops until the tab is back", asyn
       false,
     );
     jest.advanceTimersByTime(15_000);
-    expect(firstUpgrade?.closeRequest?.code).toBe(4003);
+    expect(firstUpgrade?.closeRequest).toBeNull();
     firstUpgrade?.drop(1006, "");
     jest.advanceTimersByTime(1_000);
     TestSocket.sockets.at(-1)?.open();
@@ -584,7 +582,7 @@ it("reports quick reconnects and holds hidden drops until the tab is back", asyn
     jest.advanceTimersByTime(3_999);
     expect(stalledWake?.closeRequest).toBeNull();
     jest.advanceTimersByTime(1);
-    expect(stalledWake?.closeRequest?.code).toBe(4003);
+    expect(stalledWake?.closeRequest).toBeNull();
 
     stalledWake?.drop(1006, "");
     jest.advanceTimersByTime(2_000);
@@ -866,7 +864,7 @@ it("reports quick reconnects and holds hidden drops until the tab is back", asyn
     );
 
     // Foreground silent-drop (prod 8YJqDpD3i5wDO2Mv / PhBgxALrYEsYw4zo):
-    // when Retry 1 hangs on a wedged flow, abort it at 5s (not 15s) so Retry 2
+    // when Retry 1 hangs on a wedged flow, try again at 5s (not 15s) so Retry 2
     // starts around ~7s and gets the full 15s handshake budget inside the 20s
     // outage window, allowing a slow 6.6s Retry 2 to recover cleanly.
     const errorsBeforeForegroundDrop = errors.length;
@@ -878,10 +876,8 @@ it("reports quick reconnects and holds hidden drops until the tab is back", asyn
     jest.advanceTimersByTime(4_500);
     expect(wedgedFirstRetry?.closeRequest).toBeNull();
     jest.advanceTimersByTime(500);
-    expect(wedgedFirstRetry?.closeRequest).toEqual({
-      code: 4003,
-      reason: "reconnect-handshake-timeout",
-    });
+    // Past its deadline it goes on, beside the next attempt.
+    expect(wedgedFirstRetry?.closeRequest).toBeNull();
     wedgedFirstRetry?.drop(1006, "");
     jest.advanceTimersByTime(2_000);
     const slowSecondRetry = TestSocket.sockets.at(-1);
@@ -1023,7 +1019,6 @@ it("reports quick reconnects and holds hidden drops until the tab is back", asyn
     expect(errors).toHaveLength(errorsBeforeMidDropSleep);
     // Pre-sleep handshake was expired immediately on wake; a fresh post-wake
     // retry opens and recovers cleanly without an error.
-    expect(preSleepRetry?.closeRequest?.code).toBe(4003);
     preSleepRetry?.drop(4003, "handshake-deadline");
     jest.advanceTimersByTime(4_500);
     const postWakeRetry = TestSocket.sockets.at(-1);

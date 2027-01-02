@@ -9,7 +9,7 @@
 
 import { eq } from "drizzle-orm";
 import type { Browser, Page } from "playwright";
-import { chromium } from "playwright";
+import { chromium, firefox } from "playwright";
 import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
 
 import { LEAD_ID_COOKIE_NAME } from "@/env/constants";
@@ -860,5 +860,185 @@ describe("E2E: slow, stalling and lost lines", () => {
         async () => undefined,
       ).finally(() => line?.hangUpgrades(false)),
     150_000,
+  );
+
+  /** What the browser tells a page that leaves or returns to the screen. */
+  const show = (page: Page, visible: boolean): Promise<void> =>
+    page.evaluate((state) => {
+      Object.defineProperty(document, "visibilityState", {
+        configurable: true,
+        value: state,
+      });
+      document.dispatchEvent(new Event("visibilitychange"));
+    }, visible ? "visible" : "hidden");
+
+  // A woken radio or a far, lossy line needs longer for a new connection than
+  // our deadline for the first attempt after a return (4 s).
+  it.each([6_000, 16_000])(
+    "a tab that returns on a line needing %i ms per connection is back on its first attempt",
+    async (openingMs) => {
+      const sockets: { openedAt: number; closedAt: number | null }[] = [];
+      let watching = false;
+      let subscribes = 0;
+      const countSubscribes = (payload: string): void => {
+        subscribes += watching
+          ? payload.split(/\\?"type\\?":\\?"subscribe\\?"/).length - 1
+          : 0;
+      };
+      const { page, job } = await openLivePage(async (target) => {
+        target.on("websocket", (socket) => {
+          if (isLineCheck(socket.url())) {
+            return;
+          }
+          const entry = { openedAt: Date.now(), closedAt: null };
+          sockets.push(entry);
+          socket.on("framesent", ({ payload }) =>
+            countSubscribes(String(payload)),
+          );
+          socket.on("close", () => {
+            Object.assign(entry, { closedAt: Date.now() });
+          });
+        });
+        target.on("request", (request) => {
+          if (request.method() === "POST") {
+            countSubscribes(request.postData() ?? "");
+          }
+        });
+      });
+      send(job, 1);
+      await receives(page, 1, 5_000);
+      await show(page, false);
+      line?.cut();
+      await page.waitForTimeout(2_000);
+      line?.restore();
+      line?.slowOpening(openingMs);
+      // Answered beside the line, they would prove a path that is not there.
+      await page.route(/\/(?:job|other)$/, (route) => route.abort());
+      try {
+        send(job, 2);
+        watching = true;
+        const shownAt = Date.now();
+        await show(page, true);
+        await receives(page, 2, 60_000).catch(() => undefined);
+        const tookMs = Date.now() - shownAt;
+        const attempts = sockets
+          .filter(({ openedAt }) => openedAt >= shownAt)
+          .map(
+            ({ openedAt, closedAt }) =>
+              `${String(openedAt - shownAt)}-${closedAt === null ? "" : String(closedAt - shownAt)}`,
+          )
+          .join(", ");
+        const row = `opening ${String(openingMs)} ms: text after ${String(tookMs)} ms, WebSockets [${attempts}], subscribes ${String(subscribes)}`;
+        testLogger.info(row);
+        await page.waitForTimeout(6_000);
+        expect(tookMs, row).toBeLessThan(openingMs + 2_500);
+        expect(subscribes, row).toBe(1);
+        expect(pageErrors).toEqual([]);
+      } finally {
+        line?.slowOpening(0);
+        await page.context().close();
+      }
+    },
+    120_000,
+  );
+
+  it("a restart on a slow line makes no wave: each page tries its two transports once", async () => {
+    const tries = new Map<Page, number>();
+    const pages = await Promise.all(
+      Array.from({ length: 12 }, () =>
+        openLivePage(async (target) => {
+          const count = (): void => {
+            tries.set(target, (tries.get(target) ?? 0) + 1);
+          };
+          target.on("websocket", (socket) => {
+            if (!isLineCheck(socket.url())) count();
+          });
+          target.on("request", (request) => {
+            const url = new URL(request.url());
+            if (url.pathname === "/ws/events" && opensConnection(url)) count();
+          });
+        }),
+      ),
+    );
+    tries.clear();
+    line?.slowOpening(7_000);
+    // Answered beside the line, they would prove a path that is not there.
+    await Promise.all(
+      pages.map(({ page }) =>
+        page.route(/\/(?:job|other)$/, (route) => route.abort()),
+      ),
+    );
+    try {
+      const startedAt = Date.now();
+      line?.cut();
+      line?.restore();
+      for (const { job } of pages) {
+        send(job, 0);
+      }
+      await Promise.all(pages.map(({ page }) => receives(page, 0, 30_000)));
+      const tookMs = Date.now() - startedAt;
+      await pages[0]?.page.waitForTimeout(8_000);
+      const counts = pages.map(({ page }) => tries.get(page) ?? 0);
+      const row = `12 pages back after ${String(tookMs)} ms, attempts per page ${counts.join(" ")}`;
+      testLogger.info(row);
+      expect(tookMs, row).toBeLessThan(12_000);
+      expect(Math.max(...counts), row).toBeLessThanOrEqual(2);
+      expect(pageErrors).toEqual([]);
+    } finally {
+      line?.slowOpening(0);
+      await Promise.all(pages.map(({ page }) => page.context().close()));
+    }
+  }, 120_000);
+
+  // RFC 6455, 4.1: one handshake per address at a time. It decides what a
+  // second attempt may be: a WebSocket would wait behind the one that hangs.
+  it.each(["chromium", "firefox"] as const)(
+    "%s starts a second WebSocket handshake only after the first has ended",
+    async (name) => {
+      // Firefox has no CDP guard: behind this proxy only this machine answers.
+      const own =
+        name === "firefox"
+          ? await firefox.launch({
+              proxy: { server: "http://127.0.0.1:9", bypass: "127.0.0.1" },
+            })
+          : browser;
+      const context = await own.newContext();
+      try {
+        const page =
+          name === "firefox"
+            ? await context.newPage()
+            : await newTestBrowserPage(context);
+        await page.route(`${origin}/page`, (route) =>
+          route.fulfill({ contentType: "text/html", body: "<body>Page" }),
+        );
+        await page.goto(`${origin}/page`);
+        line?.hangUpgrades(true);
+        const before = line?.upgrades() ?? 0;
+        const openSocket = (): Promise<void> =>
+          page.evaluate((url) => {
+            const socket = new WebSocket(url);
+            Object.assign(window, { first: Object(window).first ?? socket });
+          }, `${origin.replace("http", "ws")}/ws?requestId=lock-test`);
+        await openSocket();
+        await page.waitForTimeout(1_000);
+        await openSocket();
+        await page.waitForTimeout(3_000);
+        const whileHanging = (line?.upgrades() ?? 0) - before;
+        await page.evaluate(() => Object(window).first.close());
+        await page.waitForTimeout(2_000);
+        const afterClose = (line?.upgrades() ?? 0) - before;
+        testLogger.info(
+          `${name}: ${String(whileHanging)} upgrades while the first hangs, ${String(afterClose)} after its close`,
+        );
+        expect([whileHanging, afterClose]).toEqual([1, 2]);
+      } finally {
+        line?.hangUpgrades(false);
+        await context.close();
+        if (own !== browser) {
+          await own.close();
+        }
+      }
+    },
+    60_000,
   );
 });

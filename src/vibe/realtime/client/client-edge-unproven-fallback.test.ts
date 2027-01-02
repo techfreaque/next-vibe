@@ -149,14 +149,9 @@ async function runBlockedUpgrade(edgeAnswersDuringHandshake: boolean): Promise<{
         endpoint: "credits/GET",
       });
     }
-    // The handshake deadline closes the retry.
-    for (let i = 0; i < 20 && retry?.closeRequest === null; i++) {
-      jest.advanceTimersByTime(1_000);
-    }
-    if (retry && retry.readyState !== 3) {
-      retry.drop(4003, "");
-    }
+    // Past its deadline the retry goes on, beside the event stream.
     jest.advanceTimersByTime(10_000);
+    expect(retry?.closeRequest).toBeNull();
     return { fallbacks, streamSockets };
   } finally {
     unsubscribe();

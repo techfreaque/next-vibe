@@ -292,7 +292,7 @@ it("ends a held stream early and stays on HTTP for the poll (prod 3thVegwKB6zS4A
   jest.advanceTimersByTime(1_000);
   edgeAnswers();
   const poll = nextSocket(stream, 8_000);
-  expect(stream.closeReason).toBe(HELD_STREAM_CLOSE_REASON);
+  expect(stream.closeReason).toBeNull();
   expect(poll.isStream).toBe(true);
   expect(Date.now() - askedAt).toBeLessThan(5_000);
 });
