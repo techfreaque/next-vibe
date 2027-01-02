@@ -150,6 +150,7 @@ export function reportProviderErrorPart(
       waitingToolResults: ctx.pendingToolMessages.size,
       providerRequestCount: ctx.providerJobIds.length,
       failedHttpAttempts,
+      attemptMs: p.timing?.stepAttemptMs(),
       upstreamConnectionCodes: upstreamConnectionCodes(upstreamError),
       upstreamFailureStage: !upstreamError
         ? "stream-part"

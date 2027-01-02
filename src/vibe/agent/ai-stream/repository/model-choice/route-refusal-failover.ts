@@ -418,7 +418,10 @@ const PROVIDERS_WITH_RETRY_RECEIPTS: ReadonlySet<ApiProvider> = new Set([
 export function logRouteRefusalOutcome(
   refused: ChatModelOption,
   outcome: RouteRefusalOutcome,
-  context: Pick<RouteRefusalContext, "logger" | "threadId" | "source">,
+  context: Pick<
+    RouteRefusalContext,
+    "logger" | "threadId" | "source" | "timing"
+  >,
   next: ChatModelOption | undefined,
   /** The refused request only followed up on renames after the answer. */
   promptOwedNoAnswer = false,
@@ -458,6 +461,7 @@ export function logRouteRefusalOutcome(
         : null,
       replacementStream: outcome.replacementStream ?? null,
       brokenAnswerChars: outcome.brokenAnswer?.outputChars ?? null,
+      attemptMs: context.timing?.stepAttemptMs() ?? null,
       nextAttempt: APICallError.isInstance(outcome.nextError)
         ? upstreamHttpAttempt(outcome.nextError)
         : null,

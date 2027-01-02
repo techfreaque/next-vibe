@@ -1139,6 +1139,18 @@ export class TurnTiming {
     return failure && requestId ? { ...failure, requestId } : failure;
   }
 
+  /**
+   * How long each provider request of the current step ran. A host that cuts
+   * every answer at the same duration shows here, which the step's sum hides.
+   */
+  stepAttemptMs(): number[] {
+    return (this.evidence.steps.at(-1)?.attempts ?? []).flatMap((attempt) =>
+      attempt.endedAtMs === undefined
+        ? []
+        : [Math.round(attempt.endedAtMs - attempt.sentAtMs)],
+    );
+  }
+
   /** The current attempt's receipt before the SDK has delivered a finish. */
   latestBodyReadFailure():
     | {
