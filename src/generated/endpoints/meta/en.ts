@@ -58327,6 +58327,7 @@ const chunk5: EndpointMeta[] = [
     category: "ai",
     subCategory: "Inference",
     tags: ["AI", "Chat"],
+    allowedInPublicChat: true,
     defaultAiPinned: [
       "enums.userRole.public",
       "enums.userRole.customer",
@@ -61535,7 +61536,7 @@ const chunk5: EndpointMeta[] = [
         default: {
           linkId: "123e4567-e89b-12d3-a456-426614174001",
           label: "Updated Label",
-          allowPosting: true,
+          allowPosting: false,
           requireAuth: true,
           threadId: "123e4567-e89b-12d3-a456-426614174000",
         },
@@ -61543,7 +61544,7 @@ const chunk5: EndpointMeta[] = [
       responses: {
         default: {
           label: "Updated Label",
-          allowPosting: true,
+          allowPosting: false,
           requireAuth: true,
           id: "123e4567-e89b-12d3-a456-426614174001",
         },
@@ -61879,6 +61880,7 @@ const chunk6: EndpointMeta[] = [
     category: "ai",
     subCategory: "threadsManagement",
     tags: ["Threads"],
+    allowedInPublicChat: true,
     examples: {
       inputs: {
         default: {
@@ -63617,6 +63619,7 @@ const chunk6: EndpointMeta[] = [
     category: "ai",
     subCategory: "Generation",
     tags: ["Audio", "Join", "AI"],
+    allowedInPublicChat: true,
     examples: {
       inputs: {
         default: {
@@ -63654,6 +63657,7 @@ const chunk6: EndpointMeta[] = [
     category: "ai",
     subCategory: "Generation",
     tags: ["Audio", "Trim", "AI"],
+    allowedInPublicChat: true,
     examples: {
       inputs: {
         default: {
@@ -63693,6 +63697,7 @@ const chunk6: EndpointMeta[] = [
     category: "ai",
     subCategory: "Tools",
     tags: ["Audio", "Analysis", "AI"],
+    allowedInPublicChat: true,
     examples: {
       inputs: {
         default: {
@@ -63727,6 +63732,7 @@ const chunk6: EndpointMeta[] = [
     category: "ai",
     subCategory: "Tools",
     tags: ["Image", "Vision", "AI"],
+    allowedInPublicChat: true,
     examples: {
       inputs: { default: { fileUrl: "https://example.com/photo.jpg" } },
       responses: {
@@ -63756,6 +63762,7 @@ const chunk6: EndpointMeta[] = [
     category: "ai",
     subCategory: "Tools",
     tags: ["Video", "Vision", "AI"],
+    allowedInPublicChat: true,
     examples: {
       inputs: { default: { fileUrl: "https://example.com/video.mp4" } },
       responses: {
@@ -63786,6 +63793,7 @@ const chunk6: EndpointMeta[] = [
     category: "ai",
     subCategory: "Generation",
     tags: ["Video", "Audio", "AI"],
+    allowedInPublicChat: true,
     examples: {
       inputs: {
         default: {
@@ -63822,6 +63830,7 @@ const chunk6: EndpointMeta[] = [
     category: "ai",
     subCategory: "Generation",
     tags: ["Image", "Combine", "AI"],
+    allowedInPublicChat: true,
     examples: {
       inputs: {
         default: {
@@ -63879,6 +63888,7 @@ const chunk6: EndpointMeta[] = [
     category: "ai",
     subCategory: "Generation",
     tags: ["Image", "Crop", "AI"],
+    allowedInPublicChat: true,
     examples: {
       inputs: {
         default: {
@@ -63936,6 +63946,7 @@ const chunk6: EndpointMeta[] = [
     category: "ai",
     subCategory: "Generation",
     tags: ["Image", "Generation", "AI"],
+    allowedInPublicChat: true,
     defaultWebPinned: [
       "enums.userRole.admin",
       "enums.userRole.customer",
@@ -63990,6 +64001,7 @@ const chunk6: EndpointMeta[] = [
     category: "ai",
     subCategory: "Generation",
     tags: ["Image", "Upscale", "AI"],
+    allowedInPublicChat: true,
     examples: {
       inputs: {
         default: {
@@ -64394,6 +64406,7 @@ const chunk6: EndpointMeta[] = [
     category: "ai",
     subCategory: "Generation",
     tags: ["Music", "Generation", "AI"],
+    allowedInPublicChat: true,
     defaultWebPinned: [
       "enums.userRole.admin",
       "enums.userRole.customer",
@@ -64434,6 +64447,7 @@ const chunk6: EndpointMeta[] = [
     category: "ai",
     subCategory: "Generation",
     tags: ["Sound effects", "Audio", "Generation", "AI"],
+    allowedInPublicChat: true,
     examples: {
       inputs: {
         default: {
@@ -64556,6 +64570,7 @@ const chunk6: EndpointMeta[] = [
     category: "ai",
     subCategory: "Generation",
     tags: ["Speech", "Text-to-Speech", "AI"],
+    allowedInPublicChat: true,
     defaultWebPinned: [
       "enums.userRole.admin",
       "enums.userRole.customer",
@@ -64750,6 +64765,7 @@ const chunk6: EndpointMeta[] = [
     category: "ai",
     subCategory: "Generation",
     tags: ["Video", "Audio", "AI"],
+    allowedInPublicChat: true,
     examples: {
       inputs: {
         default: { inputVideoUrl: "https://example.com/chapter-1.mp4" },
@@ -64784,6 +64800,7 @@ const chunk6: EndpointMeta[] = [
     category: "ai",
     subCategory: "Generation",
     tags: ["Video", "Audio", "AI"],
+    allowedInPublicChat: true,
     examples: {
       inputs: {
         default: {
@@ -64826,6 +64843,7 @@ const chunk6: EndpointMeta[] = [
     category: "ai",
     subCategory: "Generation",
     tags: ["Video", "Join", "AI"],
+    allowedInPublicChat: true,
     examples: {
       inputs: {
         default: {
@@ -64864,6 +64882,7 @@ const chunk6: EndpointMeta[] = [
     category: "ai",
     subCategory: "Generation",
     tags: ["Video", "Frame", "Image"],
+    allowedInPublicChat: true,
     examples: {
       inputs: {
         default: {
@@ -64906,6 +64925,7 @@ const chunk6: EndpointMeta[] = [
     category: "ai",
     subCategory: "Generation",
     tags: ["Video", "Generation", "AI"],
+    allowedInPublicChat: true,
     defaultWebPinned: [
       "enums.userRole.admin",
       "enums.userRole.customer",
@@ -64945,6 +64965,7 @@ const chunk6: EndpointMeta[] = [
     category: "ai",
     subCategory: "Generation",
     tags: ["Video", "Trim", "AI"],
+    allowedInPublicChat: true,
     examples: {
       inputs: {
         default: {
@@ -64986,6 +65007,7 @@ const chunk6: EndpointMeta[] = [
     category: "ai",
     subCategory: "Generation",
     tags: ["Upscale video"],
+    allowedInPublicChat: true,
     examples: {
       inputs: {
         default: {
@@ -65016,6 +65038,7 @@ const chunk6: EndpointMeta[] = [
     category: "ai",
     subCategory: "Tools",
     tags: ["Vision", "AI"],
+    allowedInPublicChat: true,
     examples: {
       inputs: { default: { url: "https://example.com/screenshot.png" } },
     },
@@ -65157,6 +65180,7 @@ const chunk6: EndpointMeta[] = [
     category: "ai",
     subCategory: "Inference",
     tags: ["Models"],
+    allowedInPublicChat: true,
     examples: {
       inputs: {
         chatModels: { modelType: "text" },
@@ -65723,6 +65747,7 @@ const chunk6: EndpointMeta[] = [
     category: "ai",
     subCategory: "Inference",
     tags: ["Refusal Index"],
+    allowedInPublicChat: true,
     examples: {
       inputs: { default: { withContent: false } },
       responses: {
@@ -65814,6 +65839,7 @@ const chunk6: EndpointMeta[] = [
     category: "ai",
     subCategory: "Inference",
     tags: ["Refusal Index"],
+    allowedInPublicChat: true,
     examples: {
       responses: {
         default: {
@@ -65852,6 +65878,7 @@ const chunk6: EndpointMeta[] = [
     category: "ai",
     subCategory: "Inference",
     tags: ["Refusal Index"],
+    allowedInPublicChat: true,
     examples: {
       inputs: { default: { modelId: "kimi-k3" } },
       responses: {
@@ -68653,6 +68680,7 @@ const chunk6: EndpointMeta[] = [
     subCategory: "Tools",
     tags: ["Scraping", "Web", "Content"],
     credits: 0.176577,
+    allowedInPublicChat: true,
     examples: {
       inputs: {
         default: { url: "https://example.com" },
@@ -68709,6 +68737,7 @@ const chunk6: EndpointMeta[] = [
     subCategory: "Tools",
     tags: ["Code", "Files"],
     credits: 0.5,
+    allowedInPublicChat: true,
     defaultAiPinned: ["enums.userRole.customer", "enums.userRole.admin"],
     examples: {
       inputs: {
@@ -68777,6 +68806,7 @@ const chunk6: EndpointMeta[] = [
     subCategory: "Search",
     tags: ["Search", "Web", "Internet"],
     credits: 0.882883,
+    allowedInPublicChat: true,
     examples: {
       inputs: {
         default: { query: "latest AI news", maxResults: 5 },
@@ -68844,6 +68874,7 @@ const chunk6: EndpointMeta[] = [
     subCategory: "Search",
     tags: ["Search", "Web", "Internet"],
     credits: 0.882883,
+    allowedInPublicChat: true,
     defaultAiPinned: [
       "enums.userRole.public",
       "enums.userRole.customer",
@@ -68915,6 +68946,7 @@ const chunk6: EndpointMeta[] = [
     subCategory: "Search",
     tags: ["Search", "Web", "AI"],
     credits: 2.648648,
+    allowedInPublicChat: true,
     examples: {
       inputs: {
         default: { query: "What is quantum computing?" },
@@ -68965,6 +68997,7 @@ const chunk6: EndpointMeta[] = [
     subCategory: "Search",
     tags: ["Search", "Web", "Internet"],
     credits: 0.706306,
+    allowedInPublicChat: true,
     examples: {
       inputs: {
         default: { query: "latest AI news", maxResults: 5 },
@@ -69016,6 +69049,7 @@ const chunk6: EndpointMeta[] = [
     subCategory: "Search",
     tags: ["Search", "Web", "Internet"],
     credits: 0.176577,
+    allowedInPublicChat: true,
     examples: {
       inputs: {
         default: { query: "latest AI news", maxResults: 5 },
@@ -71466,6 +71500,7 @@ const chunk7: EndpointMeta[] = [
     category: "ai",
     subCategory: "Tools",
     tags: ["tools"],
+    allowedInPublicChat: true,
     defaultAiPinned: [
       "enums.userRole.public",
       "enums.userRole.customer",
