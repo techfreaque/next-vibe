@@ -92,6 +92,7 @@ export const translations: typeof enTranslations = {
     qty: "Množstvo",
     unitPrice: "Jednotková cena",
     tax: "DPH",
+    net: "Základ dane",
     total: "Spolu",
     subtotal: "Medzisúčet",
     sendEstimate: "Odoslať",

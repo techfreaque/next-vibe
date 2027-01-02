@@ -484,7 +484,7 @@ export function EstimateGetWidget({
               quantity: t("widget.qty"),
               unitPrice: t("widget.unitPrice"),
               tax: t("widget.tax"),
-              total: t("widget.total"),
+              total: t("widget.net"),
             }}
             money={money}
             action={

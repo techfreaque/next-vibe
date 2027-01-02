@@ -174,6 +174,7 @@ export const translations: typeof enTranslations = {
     qty: "Qté",
     unitPrice: "Prix unitaire",
     tax: "TVA",
+    net: "Hors taxe",
     total: "Total",
     subtotal: "Sous-total",
     addLine: "Ajouter une ligne",

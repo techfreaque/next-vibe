@@ -83,6 +83,7 @@ export const translations: typeof enTranslations = {
     qty: "मात्रा",
     unitPrice: "यूनिट कीमत",
     tax: "टैक्स",
+    net: "नेट",
     total: "कुल",
     subtotal: "उप-योग",
     sendEstimate: "भेजें",
