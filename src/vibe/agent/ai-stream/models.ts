@@ -3,6 +3,7 @@ import { UserPermissionRole } from "next-vibe/identity/roles/enum";
 import { z } from "zod";
 
 import type { AgentEnvAvailability } from "../availability/env-availability";
+import { withoutRouteHolds } from "../availability/route-availability";
 import { onInstallationModels } from "../models/access/installation-store";
 import { type Modality, ModelUtility } from "../models/enum";
 import {
@@ -602,7 +603,9 @@ export function shownRoute(
 /**
  * The route a listed price describes: the first one this instance can serve
  * to everybody. The catalog's cheapest route may belong to a provider that is
- * not set up here, and its price is never charged.
+ * not set up here, and its price is never charged. Live provider holds do not
+ * count: a hold ends by the clock, so a cached page would render one price and
+ * the browser another.
  */
 export function getListedChatRoute(
   modelId: string,
@@ -611,11 +614,12 @@ export function getListedChatRoute(
   if (!isChatModelId(modelId)) {
     return undefined;
   }
+  const configured = withoutRouteHolds(availability);
   return chatModelOptionsPool.find(
     (option) =>
       option.id === modelId &&
       option.adminOnly !== true &&
-      isModelProviderAvailable(option, availability),
+      isModelProviderAvailable(option, configured),
   );
 }
 

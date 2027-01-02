@@ -8,6 +8,7 @@ import { CREDIT_DECIMAL_PLACES } from "@/credits/precision";
 import {
   ChatModelId,
   chatModelOptionsPool,
+  getListedChatRoute,
   routeLacksImageInput,
 } from "../../ai-stream/models";
 import { getEnvAvailability } from "../../availability/env-availability";
@@ -276,4 +277,28 @@ test("a listed price is one this instance can charge", async () => {
   expect(cheaper).toBeDefined();
   expect(served).toBeDefined();
   expect(served).not.toBe(cheaper);
+});
+
+test("a provider hold never changes the listed route of a cached page", async () => {
+  const availability = { ...(await getEnvAvailability()), heldRoutes: [] };
+  const listed = getListedChatRoute(ChatModelId.GEMINI_3_8_FLASH, availability);
+  if (!listed?.providerModel) {
+    expect.unreachable("A listed route is needed for the hold fixture");
+  }
+  // Rendered while the hold runs, read again by a browser after it ended.
+  for (const until of [Date.now() + 60_000, Date.now() - 60_000]) {
+    expect(
+      getListedChatRoute(ChatModelId.GEMINI_3_8_FLASH, {
+        ...availability,
+        heldRoutes: [
+          {
+            apiProvider: listed.apiProvider,
+            providerModel: listed.providerModel,
+            until,
+            code: "model-family-restricted",
+          },
+        ],
+      }),
+    ).toBe(listed);
+  }
 });
