@@ -4,6 +4,7 @@ import {
   closeOpenReasoning,
   decodeReasoningText,
   encodeReasoningDelta,
+  splitReasoning,
 } from "./reasoning-content";
 
 it("quotes typed reasoning before concatenating deltas and decodes once", () => {
@@ -29,4 +30,24 @@ it("closes only reasoning that is still open", () => {
   for (const done of ["", "answer", "<think>a</think>b"]) {
     expect(closeOpenReasoning(done)).toBe(done);
   }
+});
+
+it("gives a reader the answer and the reasoning apart, without escapes", () => {
+  const thought = encodeReasoningDelta("a </think> b & c");
+  expect(
+    splitReasoning(
+      `<think>${thought}</think>\n\nFirst.<think>more</think> Done.`,
+    ),
+  ).toEqual({
+    answer: "First. Done.",
+    reasoning: "a </think> b & c\n\nmore",
+  });
+  expect(splitReasoning("<think>cut while thinking")).toEqual({
+    answer: "",
+    reasoning: "cut while thinking",
+  });
+  expect(splitReasoning("Plain.")).toEqual({
+    answer: "Plain.",
+    reasoning: null,
+  });
 });

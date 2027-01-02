@@ -153,6 +153,12 @@ const completionCases: {
     messageKey: "info.turnOutputLimit",
   },
   {
+    scenario: "complete answer in headless mode",
+    finishReason: "stop",
+    hasAnswer: true,
+    headless: true,
+  },
+  {
     scenario: "visible partial answer in headless mode",
     finishReason: "length",
     hasAnswer: true,
@@ -343,6 +349,12 @@ it.each(completionCases)(
       errorFinish && completion ? { ...completion, finishReason: "error" } : completion,
     );
     expect(replayStream).not.toHaveBeenCalled();
+    // Only a last step that stopped by itself after text is an answer.
+    expect(ctx.answerOutcome).toBe(
+      finishReason === "stop" && hasAnswer && !providerError && !errorFinish
+        ? "answered"
+        : "noFinalAnswer",
+    );
 
     expect(ctx.providerFinishReason).toBe(
       errorFinish ? "error" : finishReason === "content_filter" ? "content-filter" : finishReason,

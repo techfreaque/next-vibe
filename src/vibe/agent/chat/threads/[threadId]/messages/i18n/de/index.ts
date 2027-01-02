@@ -134,7 +134,7 @@ export const translations: typeof enTranslations = {
     title: "List Thread Messages",
     titleShort: "Nachrichten",
     description:
-      "Chatnachrichten seitenweise abrufen. Die neuesten erscheinen zuerst.",
+      "Lies eine Seite Chat-Nachrichten, beginnend mit den neuesten. content ist der Antworttext, reasoning die Überlegung des Modells davor.",
     pagination: {
       before: "Vor dieser Nachrichten-ID",
       after: "Nach dieser Nachrichten-ID",

@@ -914,6 +914,12 @@ const { GET } = createEndpoint({
               type: WidgetType.TEXT,
               schema: z.string().nullable(),
             }),
+            // For models and the command line; pages read it inside content.
+            reasoning: responseField(scopedTranslation, {
+              type: WidgetType.TEXT,
+              hidden: true,
+              schema: z.string().optional(),
+            }),
             parentId: responseField(scopedTranslation, {
               type: WidgetType.TEXT,
               schema: z.string().uuid().nullable(),

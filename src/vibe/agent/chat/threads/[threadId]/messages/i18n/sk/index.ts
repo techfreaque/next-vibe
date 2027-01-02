@@ -133,7 +133,8 @@ export const translations: typeof enTranslations = {
   get: {
     title: "Zoznam správ v konverzácii",
     titleShort: "Správy",
-    description: "Načítaj správy po stranách od najnovších",
+    description:
+      "Prečíta stránku správ z chatu, od najnovších. content je text odpovede, reasoning je uvažovanie modelu pred ňou.",
     pagination: {
       before: "Pred správou s týmto ID",
       after: "Za správou s týmto ID",

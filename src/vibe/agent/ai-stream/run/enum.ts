@@ -12,6 +12,15 @@ export const { enum: AgentStatus } = createEnumOptions(scopedTranslation, {
 });
 export const agentStatusSchema = z.enum(AgentStatus);
 
+/** Whether a run gave its answer, told by how its last step ended. */
+export const { enum: AiRunOutcome } = createEnumOptions(scopedTranslation, {
+  ANSWERED: "answered",
+  NO_FINAL_ANSWER: "noFinalAnswer",
+  STOPPED_BY_PROVIDER: "stoppedByProvider",
+});
+export const aiRunOutcomeSchema = z.enum(AiRunOutcome);
+export type AiRunOutcomeValue = z.infer<typeof aiRunOutcomeSchema>;
+
 export const { enum: AgentEventType } = createEnumOptions(scopedTranslation, {
   START: "start",
   MESSAGE: "message",

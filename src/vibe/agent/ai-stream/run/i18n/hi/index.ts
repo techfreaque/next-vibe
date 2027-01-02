@@ -26,6 +26,7 @@ export const translations: typeof enTranslations = {
         "नीचे के सिलेक्टर से कोई स्किल चुनें या सेव किया फ़ेवरेट लोड करें। मॉडल अपने आप तय हो जाता है।",
     },
     noResponse: "कोई जवाब नहीं",
+    steps: "चरण: {{steps}}",
     notSaved: "सेव नहीं हुई: {{path}}। {{reason}}",
     cli: {
       submitting: "…",
@@ -36,6 +37,9 @@ export const translations: typeof enTranslations = {
       skillLabel: "स्किल: {{skill}}",
     },
   },
+  answered: "जवाब मिला",
+  noFinalAnswer: "अंतिम जवाब नहीं मिला",
+  stoppedByProvider: "प्रोवाइडर ने रोक दिया",
   idle: "निष्क्रिय",
   running: "चल रहा है",
   completed: "पूरा हुआ",

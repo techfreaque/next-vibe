@@ -64,6 +64,7 @@ import {
   type MessagePageRequest,
   messagePageSize,
 } from "../pagination";
+import { splitReasoning } from "../reasoning-content";
 import {
   isOwnDeletedPrivateThread,
   lookupThreadDeletion,
@@ -330,7 +331,8 @@ export async function listMessages(
       rawMessages.flatMap((m) => (m.skill ? [m.skill] : [])),
       user,
     );
-    const renderRemovalText =
+    // Pages take the stored form apart themselves; models and scripts do not.
+    const readsAsText =
       caller &&
       (isAgentPlatform(caller.platform) || isCliPlatform(caller.platform));
     const messages = rawMessages.map((rawMessage) => {
@@ -344,9 +346,14 @@ export async function listMessages(
       const toolCall = storedToolCall
         ? normalizeWaitingExecuteToolCall(storedToolCall)
         : undefined;
-      const content = renderRemovalText
+      const stored = readsAsText
         ? withAttachmentRemovalText(message.content, metadata, locale)
         : message.content;
+      const split =
+        readsAsText && stored?.includes("<think>")
+          ? splitReasoning(stored)
+          : null;
+      const content = split ? split.answer || null : stored;
       if (
         content === message.content &&
         skill === message.skill &&
@@ -357,6 +364,7 @@ export async function listMessages(
       return {
         ...message,
         content,
+        ...(split?.reasoning && { reasoning: split.reasoning }),
         skill,
         metadata:
           toolCall !== storedToolCall ? { ...metadata, toolCall } : metadata,

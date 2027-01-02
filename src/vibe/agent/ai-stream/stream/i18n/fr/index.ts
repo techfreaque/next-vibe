@@ -36,7 +36,7 @@ export const translations: typeof enTranslations = {
       titleShort: "Lancer l'agent",
       dynamicTitle: "Exécution IA{{suffix}} : {{prompt}}",
       description:
-        "Délègue une tâche à un agent IA spécialisé et renvoie sa réponse. Pour créer ou modifier des compétences/personas IA, déléguez toujours à skill='skill-creator', ne le faites jamais vous-même. Passez skill + prompt ; l'agent s'occupe du reste. Les crédits consommés dépendent du modèle.",
+        "Délègue une tâche à un agent IA spécialisé et renvoie sa réponse. Pour créer ou modifier des compétences/personas IA, déléguez toujours à skill='skill-creator', ne le faites jamais vous-même. Passez skill + prompt ; l'agent s'occupe du reste. Les crédits consommés dépendent du modèle. Le champ outcome indique si tu as obtenu une réponse : answered (réponse donnée), noFinalAnswer (l'exécution s'est arrêtée avant la réponse ; text contient ce qui a été écrit jusque-là) ou stoppedByProvider (arrêtée par le fournisseur). steps compte les étapes du modèle, creditCost le coût de l'exécution.",
       container: {
         title: "Exécution d'agent IA",
         description:

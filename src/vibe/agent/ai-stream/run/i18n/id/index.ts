@@ -27,6 +27,7 @@ export const translations: typeof enTranslations = {
         "Gunakan pilihan di bawah untuk memilih skill atau memuat favorit tersimpan. Model dipilih otomatis.",
     },
     noResponse: "Tidak ada respons",
+    steps: "Langkah: {{steps}}",
     notSaved: "Tidak tersimpan: {{path}}. {{reason}}",
     cli: {
       submitting: "…",
@@ -38,6 +39,9 @@ export const translations: typeof enTranslations = {
       skillLabel: "skill: {{skill}}",
     },
   },
+  answered: "Terjawab",
+  noFinalAnswer: "Tidak ada jawaban akhir",
+  stoppedByProvider: "Dihentikan oleh penyedia",
   idle: "Siaga",
   running: "Berjalan",
   completed: "Selesai",

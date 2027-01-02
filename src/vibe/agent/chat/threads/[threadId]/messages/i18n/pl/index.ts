@@ -134,7 +134,7 @@ export const translations: typeof enTranslations = {
     title: "List Thread Messages",
     titleShort: "Wiadomości",
     description:
-      "Pobierz wiadomości z rozmowy po jednej stronie. Zacznij od najnowszych.",
+      "Czyta stronę wiadomości z czatu, od najnowszych. content to treść odpowiedzi, reasoning to rozumowanie modelu przed nią.",
     pagination: {
       before: "Przed wiadomością o tym ID",
       after: "Po wiadomości o tym ID",

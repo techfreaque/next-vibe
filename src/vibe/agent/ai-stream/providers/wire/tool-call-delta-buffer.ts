@@ -186,6 +186,8 @@ export type TextArgMarkers = {
   keyNames: string[];
 };
 
+/** Gab's marker for a failure it writes into the text of the answer. */
+const GAB_ERROR_LINE = "[gab.ai error]";
 const MAX_DELTA_SHAPES = 12;
 
 /**
@@ -1213,6 +1215,7 @@ async function* transformEvents(
   let retried = false;
   let brokenCallNoteSent = false;
   let reportedError = false;
+  let heldGabLine: string | null = null;
   let responseCompleted = false;
   const replacementOutcomes: ((
     recovered: boolean,
@@ -1237,6 +1240,7 @@ async function* transformEvents(
     visibleForwarded = false;
     answerForwarded = false;
     signableReasoningForwarded = false;
+    heldGabLine = null;
   }
 
   /** Output of this attempt that the consumer can neither keep nor take back. */
@@ -2278,13 +2282,21 @@ async function* transformEvents(
         if (
           requiresTerminalEvent === "finish-or-done" &&
           !readProgress.finishBoundary &&
-          !reportedError
+          !reportedError &&
+          heldGabLine === null
         ) {
           // Without a finish reason the layers above take the answer for cut.
           const reason = toolCallsForwarded ? "tool_calls" : "stop";
           readProgress.finishBoundary = finishBoundary(reason);
           yield sseData({
             choices: [{ index: 0, delta: {}, finish_reason: reason }],
+          });
+        }
+        if (heldGabLine !== null && !reportedError) {
+          reportedError = true;
+          yield sseData({
+            ...markStreamFailureReceipt(crypto.randomUUID()),
+            error: { message: heldGabLine },
           });
         }
         responseCompleted = true;
@@ -2392,6 +2404,29 @@ async function* transformEvents(
         });
         continue;
       }
+      // Gab writes its own failure into the answer before (or instead of) an
+      // error event. It is held back here, so it is never saved as the answer.
+      const gabLine =
+        opts.provider === "GabAI" &&
+        choice?.delta?.content?.startsWith(GAB_ERROR_LINE)
+          ? choice.delta.content
+          : null;
+      if (gabLine !== null && choice?.delta) {
+        heldGabLine = gabLine;
+        choice.delta.content = "";
+        if (
+          !nonEmpty(choice.finish_reason) &&
+          !chunk.error &&
+          !nonEmpty(choice.delta.reasoning) &&
+          !nonEmpty(choice.delta.reasoning_content)
+        ) {
+          continue;
+        }
+      }
+      // No error event followed: the line is the only report of the failure.
+      const unreportedGabLine = nonEmpty(choice?.finish_reason)
+        ? heldGabLine
+        : null;
       const codedMalformedToolCall = code === "malformed_tool_call";
       const ouGatewayCode =
         onOpenUncensored &&
@@ -2402,8 +2437,10 @@ async function* transformEvents(
       const errorMessage =
         chunk.error?.message ??
         knownErrorCode ??
+        unreportedGabLine ??
         (failedFinish ? "Upstream returned finish_reason=error" : null);
       if (errorMessage !== null) {
+        heldGabLine = null;
         readProgress.failure ??= { kind: "provider-error" };
         const errorKey = providerErrorTranslationKey(
           knownErrorCode ?? errorMessage,
@@ -2845,12 +2882,15 @@ async function* transformEvents(
         }
         if (
           failedFinish ||
+          unreportedGabLine !== null ||
           ouGatewayCode !== null ||
           (codedMalformedToolCall && !chunk.error?.message)
         ) {
           yield sseData({
             ...chunk,
-            ...(failedFinish && { choices: [] }),
+            ...((failedFinish || unreportedGabLine !== null) && {
+              choices: [],
+            }),
             error: {
               ...chunk.error,
               message:
@@ -2971,7 +3011,7 @@ async function* transformEvents(
         if (nonEmpty(choice?.finish_reason)) {
           yield* flush(finishBoundary(choice?.finish_reason));
         }
-        yield event.raw;
+        yield gabLine === null ? event.raw : sseData(chunk);
         continue;
       }
       for (const delta of toolDeltas) {
@@ -3013,6 +3053,14 @@ async function* transformEvents(
           choices: [{ ...choice, delta: restDelta }],
         });
       }
+    }
+    if (heldGabLine !== null && !reportedError && !callerSignal?.aborted) {
+      reportedError = true;
+      yield sseData({
+        ...markStreamFailureReceipt(crypto.randomUUID()),
+        error: { message: heldGabLine },
+      });
+      return;
     }
     if (requiresTerminalEvent && !readProgress.finishBoundary) {
       if (!reportedError && !callerSignal?.aborted) {

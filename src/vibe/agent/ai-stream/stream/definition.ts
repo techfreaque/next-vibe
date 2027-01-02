@@ -58,6 +58,7 @@ import {
   ChatModelIdOptions,
   chatModelSelectionSchema,
 } from "../models";
+import { aiRunOutcomeSchema } from "../run/enum";
 import {
   audioVisionModelSelectionSchema,
   imageVisionModelSelectionSchema,
@@ -728,6 +729,16 @@ const { POST: postEndpoint } = createEndpoint({
       totalCreditsDeducted: responseField(scopedTranslation, {
         type: WidgetType.TEXT,
         label: "post.response.totalCreditsDeducted",
+        schema: z.coerce.number().optional(),
+      }),
+      answerOutcome: responseField(scopedTranslation, {
+        type: WidgetType.TEXT,
+        hidden: true,
+        schema: aiRunOutcomeSchema.optional(),
+      }),
+      steps: responseField(scopedTranslation, {
+        type: WidgetType.TEXT,
+        hidden: true,
         schema: z.coerce.number().optional(),
       }),
     },

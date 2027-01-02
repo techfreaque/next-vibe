@@ -36,7 +36,7 @@ export const translations: typeof enTranslations = {
       titleShort: "Uruchom agenta",
       dynamicTitle: "AI Run{{suffix}}: {{prompt}}",
       description:
-        "Deleguje zadanie do wyspecjalizowanego agenta AI i zwraca jego odpowiedź. Do tworzenia lub edycji umiejętności/person AI zawsze deleguj do skill='skill-creator' – nigdy nie próbuj samodzielnie. Podaj skill + prompt; agent zajmie się resztą. Kredyty zależne od modelu.",
+        "Deleguje zadanie do wyspecjalizowanego agenta AI i zwraca jego odpowiedź. Do tworzenia lub edycji umiejętności/person AI zawsze deleguj do skill='skill-creator' – nigdy nie próbuj samodzielnie. Podaj skill + prompt; agent zajmie się resztą. Kredyty zależne od modelu. Pole outcome mówi, czy masz odpowiedź: answered (jest odpowiedź), noFinalAnswer (przebieg skończył się przed odpowiedzią; text zawiera to, co powstało do tej pory) albo stoppedByProvider (przerwane przez dostawcę). steps liczy kroki modelu, creditCost to koszt przebiegu.",
       container: {
         title: "Uruchomienie agenta AI",
         description:

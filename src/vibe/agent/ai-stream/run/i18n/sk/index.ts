@@ -27,6 +27,7 @@ export const translations: typeof enTranslations = {
         "Vyber zručnosť alebo načítaj uloženú obľúbenú položku. Model sa určí automaticky.",
     },
     noResponse: "Žiadna odpoveď",
+    steps: "Kroky: {{steps}}",
     notSaved: "Neuložené: {{path}}. {{reason}}",
     cli: {
       submitting: "…",
@@ -37,6 +38,9 @@ export const translations: typeof enTranslations = {
       skillLabel: "zručnosť: {{skill}}",
     },
   },
+  answered: "Odpovedané",
+  noFinalAnswer: "Bez konečnej odpovede",
+  stoppedByProvider: "Zastavené poskytovateľom",
   idle: "Nečinný",
   running: "Prebieha",
   completed: "Dokončené",

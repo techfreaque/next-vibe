@@ -1,3 +1,5 @@
+import { stripThinkTags } from "../../../../media/text-to-speech/content-processing";
+
 /**
  * Chat carries typed reasoning in the legacy <think> envelope. Quote payload
  * characters before appending each delta so even a split delimiter is data.
@@ -29,4 +31,19 @@ export function decodeReasoningText(text: string): string {
 /** Strip nested legacy markers before decoding literal markers in new payloads. */
 export function displayReasoningText(text: string): string {
   return decodeReasoningText(text.replaceAll(/<\/?think>/gi, "").trim());
+}
+
+/**
+ * A stored message as a model or a script reads it: the answer without the
+ * envelope, and the reasoning beside it in plain characters.
+ */
+export function splitReasoning(content: string): {
+  answer: string;
+  reasoning: string | null;
+} {
+  const reasoning = [...content.matchAll(/<think>([\s\S]*?)(?:<\/think>|$)/gi)]
+    .map((section) => displayReasoningText(section[1] ?? ""))
+    .filter(Boolean)
+    .join("\n\n");
+  return { answer: stripThinkTags(content), reasoning: reasoning || null };
 }

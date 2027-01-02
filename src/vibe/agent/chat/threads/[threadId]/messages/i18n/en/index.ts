@@ -129,7 +129,8 @@ export const translations = {
   get: {
     title: "List Thread Messages",
     titleShort: "Messages",
-    description: "Read a page of chat messages, starting with the latest",
+    description:
+      "Read a page of chat messages, starting with the latest. content is the answer text, reasoning is the model's thinking before it.",
     pagination: {
       before: "Before message ID",
       after: "After message ID",

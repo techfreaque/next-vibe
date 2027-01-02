@@ -759,6 +759,10 @@ export async function runWsProviderStream(params: {
       lastAiMessageContent: result.data.lastAiMessageContent ?? null,
       lastGeneratedMediaUrl: result.data.lastGeneratedMediaUrl ?? null,
       totalCreditsDeducted: result.data.totalCreditsDeducted,
+      ...("lastAiMessageId" in result.data && {
+        answerOutcome: result.data.answerOutcome,
+        steps: result.data.steps,
+      }),
     });
   } catch (error) {
     const parsedError = parseError(error);

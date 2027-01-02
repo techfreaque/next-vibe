@@ -36,7 +36,7 @@ export const translations: typeof enTranslations = {
       titleShort: "Jalankan agen",
       dynamicTitle: "Eksekusi AI{{suffix}}: {{prompt}}",
       description:
-        "Delegasikan tugas ke agen AI spesialis dan dapatkan responsnya. Untuk membuat atau mengedit skill atau persona AI, selalu delegasikan ke skill='skill-creator'. Jangan kerjakan sendiri. Kirim skill dan prompt, lalu agen menangani sisanya. Biaya kredit bergantung pada model.",
+        "Delegasikan tugas ke agen AI spesialis dan dapatkan responsnya. Untuk membuat atau mengedit skill atau persona AI, selalu delegasikan ke skill='skill-creator'. Jangan kerjakan sendiri. Kirim skill dan prompt, lalu agen menangani sisanya. Biaya kredit bergantung pada model. Kolom outcome menunjukkan apakah kamu mendapat jawaban: answered (terjawab), noFinalAnswer (proses berakhir sebelum jawabannya; text berisi yang sudah ditulis sampai saat itu) atau stoppedByProvider (dihentikan penyedia). steps menghitung langkah model, creditCost biaya prosesnya.",
       container: {
         title: "Eksekusi agen AI",
         description:

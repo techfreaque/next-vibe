@@ -17,6 +17,7 @@ import type { BudgetCut } from "../../../chat/threads/[threadId]/messages/widget
 import { mergeProviderJobIds } from "../../../media/shared/provider-job-id";
 import { ApiProvider } from "../../../models/models";
 import { publicFailureReason } from "../../providers/wire/provider-failure-detail";
+import { AiRunOutcome } from "../../run/enum";
 import { leftNothing } from "../billing/early-end-charge";
 import {
   accruedModelCreditsForTask,
@@ -337,6 +338,19 @@ export async function complete(
     ctx.drainHandoffBudget !== undefined &&
     !providerFailed &&
     finishReason === "tool-calls";
+  // A last step that only called tools answers when the loop owes nothing.
+  ctx.answerOutcome =
+    !providerFailed &&
+    !finalAnswerMissing &&
+    pausedAt === null &&
+    !checkpointedToolStep &&
+    !ctx.creditBudgetStopped &&
+    (ctx.turnHasAnswerText || producedMedia) &&
+    (finishReason === "stop" ||
+      (finishReason === "tool-calls" &&
+        ctx.consumerEndLoop.hasCompletedAnswer()))
+      ? AiRunOutcome.ANSWERED
+      : AiRunOutcome.NO_FINAL_ANSWER;
   const budgetMessageKey = ctx.creditBudgetStopped
     ? "errors.insufficientCredits"
     : "errors.creditBudgetReached";

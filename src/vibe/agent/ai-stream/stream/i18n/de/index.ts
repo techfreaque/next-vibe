@@ -36,7 +36,7 @@ export const translations: typeof enTranslations = {
       titleShort: "Agent starten",
       dynamicTitle: "AI Run{{suffix}}: {{prompt}}",
       description:
-        "Delegiert eine Aufgabe an einen Spezialisten-KI-Agenten und gibt dessen Antwort zurück. Zum Erstellen oder Bearbeiten von KI-Skills/Personas immer an skill='skill-creator' delegieren – niemals selbst versuchen. skill + prompt übergeben; der Agent erledigt den Rest. Credits je nach Modell.",
+        "Delegiert eine Aufgabe an einen Spezialisten-KI-Agenten und gibt dessen Antwort zurück. Zum Erstellen oder Bearbeiten von KI-Skills/Personas immer an skill='skill-creator' delegieren – niemals selbst versuchen. skill + prompt übergeben; der Agent erledigt den Rest. Credits je nach Modell. Das Feld outcome sagt, ob du eine Antwort bekommen hast: answered (beantwortet), noFinalAnswer (der Lauf endete vor der Antwort; text enthält, was bis dahin geschrieben wurde) oder stoppedByProvider (vom Anbieter abgebrochen). steps zählt die Modellschritte, creditCost nennt die Kosten des Laufs.",
       container: {
         title: "KI-Agent-Ausführung",
         description:

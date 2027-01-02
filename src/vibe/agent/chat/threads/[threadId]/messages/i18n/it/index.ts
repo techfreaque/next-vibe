@@ -132,7 +132,8 @@ export const translations: typeof enTranslations = {
   get: {
     title: "Elenco messaggi filettati",
     titleShort: "Messaggi",
-    description: "Leggi i messaggi a pagine, a partire dai più recenti",
+    description:
+      "Legge una pagina di messaggi della chat, partendo dai più recenti. content è il testo della risposta, reasoning il ragionamento del modello che la precede.",
     pagination: {
       before: "Prima del messaggio con questo ID",
       after: "Dopo il messaggio con questo ID",

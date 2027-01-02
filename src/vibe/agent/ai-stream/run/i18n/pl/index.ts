@@ -26,6 +26,7 @@ export const translations: typeof enTranslations = {
         "Użyj selektora poniżej, aby wybrać skill lub załadować zapisany ulubiony. Model zostanie automatycznie dobrany.",
     },
     noResponse: "Brak odpowiedzi",
+    steps: "Kroki: {{steps}}",
     notSaved: "Nie zapisano: {{path}}. {{reason}}",
     cli: {
       submitting: "…",
@@ -36,6 +37,9 @@ export const translations: typeof enTranslations = {
       skillLabel: "skill: {{skill}}",
     },
   },
+  answered: "Jest odpowiedź",
+  noFinalAnswer: "Brak końcowej odpowiedzi",
+  stoppedByProvider: "Przerwane przez dostawcę",
   idle: "Bezczynny",
   running: "W toku",
   completed: "Ukończono",

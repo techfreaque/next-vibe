@@ -132,7 +132,8 @@ export const translations: typeof enTranslations = {
   get: {
     title: "Listar mensagens da conversa",
     titleShort: "Mensagens",
-    description: "Leia as mensagens por página, começando pelas mais recentes",
+    description:
+      "Lê uma página de mensagens do chat, começando pelas mais recentes. content é o texto da resposta, reasoning o raciocínio do modelo antes dela.",
     pagination: {
       before: "Antes da mensagem com este ID",
       after: "Depois da mensagem com este ID",

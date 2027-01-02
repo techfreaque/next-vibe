@@ -59,6 +59,7 @@ import {
   createNativeRunMeter,
   type NativeRunMeter,
 } from "../../providers/native-agent/billing/native-run-meter";
+import type { AiRunOutcomeValue } from "../../run/enum";
 import { type AiStreamPostRequestOutput } from "../../stream/definition";
 import type { AiStreamT } from "../../stream/i18n";
 import { type SystemPromptParams } from "../../system-prompt/builder";
@@ -117,6 +118,10 @@ export interface HeadlessAiStreamResult {
   providerErrorText?: string | null;
   /** Text of the error card in the chat, when the run ended with one. */
   errorText?: TranslatedKeyType | null;
+  /** How the last step ended. Missing: a peer that does not report it. */
+  answerOutcome?: AiRunOutcomeValue;
+  /** Finished model steps. Missing like `answerOutcome`. */
+  steps?: number;
   /** Provider-declared terminal outcome when the stream ended in a failure. */
   providerFailureFinishReason?: "error" | "content-filter" | null;
   /** Total credits deducted during this stream (model + tools) - for cost display in callers */

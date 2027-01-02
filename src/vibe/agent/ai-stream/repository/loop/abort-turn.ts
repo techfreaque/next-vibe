@@ -6,6 +6,7 @@ import { APICallError, type JSONValue } from "ai";
 import { hasSomeoneToAsk } from "next-vibe/core/execution-context";
 import { ErrorResponseTypes, fail } from "next-vibe/core/route/response.schema";
 
+import { AiRunOutcome } from "../../run/enum";
 import { billCompletedSteps } from "../billing/early-end-charge";
 import {
   AbortReason,
@@ -125,6 +126,16 @@ export async function runAbortHandler(
   const { AbortErrorHandler } = await import("../errors/errors");
   const cutOffStepFailedOver = state.cutOffStepFailedOver?.() ?? false;
   const { ctx, toolExecutionContext, threadId, logger, t, user } = state.p;
+  if (isStreamAbort(error)) {
+    if (isProviderTimeoutAbort(error)) {
+      ctx.answerOutcome = AiRunOutcome.STOPPED_BY_PROVIDER;
+    } else if (
+      error.reason === AbortReason.LOOP_STOP &&
+      (ctx.sdkLastStepWroteAnswer || ctx.consumerEndLoop.hasCompletedAnswer())
+    ) {
+      ctx.answerOutcome = AiRunOutcome.ANSWERED;
+    }
+  }
   // endLoop intentionally stops inference at a settled tool boundary. If the
   // model still owes a reply, expose that boundary without restarting or
   // rebilling the completed work. Background calls keep their endLoop result.

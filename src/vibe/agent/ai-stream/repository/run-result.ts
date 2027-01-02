@@ -17,6 +17,7 @@ import { chatMessages, chatThreads } from "../../chat/db";
 import { ChatMessageRole } from "../../chat/enum";
 import { stripThinkTags } from "../../media/text-to-speech/content-processing";
 import type { AiStreamRunPostResponseOutput } from "../run/definition";
+import { AiRunOutcome, type AiRunOutcomeValue } from "../run/enum";
 import type { AiStreamT } from "../stream/i18n";
 import { providerErrorTranslationKey } from "./errors/provider-error-key";
 import type { RunFiles } from "./run-files";
@@ -119,6 +120,21 @@ export function headlessCreditCost(
 }
 
 /**
+ * Whether the caller got its answer. Read from how the last step ended, never
+ * from the text. Undefined when the peer that ran the turn did not report it.
+ */
+function outcomeOfRun(
+  turn: HeadlessAiStreamResult,
+): AiRunOutcomeValue | undefined {
+  if (turn.answerOutcome === AiRunOutcome.ANSWERED) {
+    return turn.answerOutcome;
+  }
+  return turn.providerFailureFinishReason || turn.providerErrorText
+    ? AiRunOutcome.STOPPED_BY_PROVIDER
+    : turn.answerOutcome;
+}
+
+/**
  * The run's result with the follow-up turns that answered its wakeUp calls:
  * the thread's newest answer and what all turns cost, each as its own meter
  * settled it.
@@ -139,6 +155,9 @@ export async function withFollowUpTurns(
       (turn) => turn.totalCreditsCharged ?? turn.totalCreditsDeducted,
     ),
     budgetCreditsUsed: total((turn) => turn.budgetCreditsUsed),
+    ...(first.steps !== undefined && {
+      steps: turns.reduce((sum, turn) => sum + (turn.steps ?? 0), 0),
+    }),
   };
   const later = await db
     .select({ id: chatMessages.id, content: chatMessages.content })
@@ -166,6 +185,7 @@ export async function withFollowUpTurns(
       providerErrorText: failed.providerErrorText,
       errorText: failed.errorText,
       providerFailureFinishReason: failed.providerFailureFinishReason,
+      answerOutcome: failed.answerOutcome,
     };
   }
   return latest
@@ -179,6 +199,7 @@ export async function withFollowUpTurns(
         providerErrorText: null,
         errorText: null,
         providerFailureFinishReason: null,
+        answerOutcome: followUps.at(-1)?.answerOutcome ?? first.answerOutcome,
       }
     : run;
 }
@@ -305,7 +326,11 @@ export async function shapeRunResult(params: {
     completionTokens,
   });
 
+  const outcome = outcomeOfRun(headlessResult);
+
   return success({
+    ...(outcome && { outcome }),
+    ...(headlessResult.steps !== undefined && { steps: headlessResult.steps }),
     text,
     ...(headlessResult.errorText && { endedEarly: headlessResult.errorText }),
     ...files,

@@ -14,6 +14,7 @@ import "server-only";
 import { z } from "zod";
 
 import type { HeadlessAiStreamResult } from "../../agent/ai-stream/repository/setup/setup";
+import { aiRunOutcomeSchema } from "../../agent/ai-stream/run/enum";
 import { CallbackMode } from "../constants";
 
 /** What a follow-up turn cost and how it failed: its text is in the thread. */
@@ -24,6 +25,8 @@ export const followUpTurnSchema = z.object({
   totalCreditsCharged: z.number().optional(),
   budgetCreditsUsed: z.number().optional(),
   providerErrorText: z.string().nullable().optional(),
+  answerOutcome: aiRunOutcomeSchema.optional(),
+  steps: z.number().optional(),
   providerFailureFinishReason: z
     .enum(["error", "content-filter"])
     .nullable()
@@ -86,6 +89,8 @@ export function noteFollowUpTurn(
     totalCreditsCharged: turn.totalCreditsCharged,
     budgetCreditsUsed: turn.budgetCreditsUsed,
     providerErrorText: turn.providerErrorText,
+    answerOutcome: turn.answerOutcome,
+    steps: turn.steps,
     errorText: turn.errorText,
     providerFailureFinishReason: turn.providerFailureFinishReason,
   };

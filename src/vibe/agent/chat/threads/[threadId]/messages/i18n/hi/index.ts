@@ -130,7 +130,8 @@ export const translations: typeof enTranslations = {
   get: {
     title: "थ्रेड के मैसेज की सूची",
     titleShort: "मैसेज",
-    description: "चैट के संदेश पन्नों में पढ़ें। सबसे नए संदेश पहले मिलेंगे।",
+    description:
+      "चैट के संदेशों का एक पेज पढ़ें, सबसे नए से शुरू करके। content में जवाब का टेक्स्ट होता है, reasoning में उससे पहले मॉडल की सोच।",
     pagination: {
       before: "इस संदेश आईडी से पहले",
       after: "इस संदेश आईडी के बाद",

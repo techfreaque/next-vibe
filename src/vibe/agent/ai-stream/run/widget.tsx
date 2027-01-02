@@ -16,7 +16,7 @@ import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import { ErrorResponseTypes } from "next-vibe/core/route/response.schema";
 import { useToolList } from "next-vibe/help-tool/hooks";
 import { UserPermissionRole } from "next-vibe/identity/roles/enum";
-import { Platform } from "next-vibe/platforms/platforms";
+import { isCliPlatform, Platform } from "next-vibe/platforms/platforms";
 import type { AutocompleteOption } from "next-vibe/ui/components/autocomplete-field";
 import { AutocompleteField } from "next-vibe/ui/components/autocomplete-field";
 import { Badge } from "next-vibe/ui/components/badge";
@@ -1056,6 +1056,9 @@ function AiRunCliView(): JSX.Element {
   if (isMcp) {
     // Compact AI-parseable output
     const lines: string[] = answer ? [answer] : [];
+    if (responseData.outcome) {
+      lines.push(`outcome: ${responseData.outcome}`);
+    }
     if (responseData.endedEarly) {
       lines.push(responseData.endedEarly);
     }
@@ -1073,6 +1076,9 @@ function AiRunCliView(): JSX.Element {
         `tokens: ${responseData.promptTokens ?? 0} in / ${responseData.completionTokens ?? 0} out`,
       );
     }
+    if (responseData.steps !== undefined) {
+      lines.push(`steps: ${responseData.steps}`);
+    }
     if (responseData.creditCost !== null) {
       lines.push(`cost: ${responseData.creditCost} credits`);
     }
@@ -1088,6 +1094,15 @@ function AiRunCliView(): JSX.Element {
 
   // CLI: human-readable with color
   const meta: string[] = [];
+  // The chat's tool card renders this view too and stays as it is.
+  if (isCliPlatform(widgetPlatform)) {
+    if (responseData.outcome) {
+      meta.push(t(responseData.outcome));
+    }
+    if (responseData.steps !== undefined) {
+      meta.push(t("widget.steps", { steps: responseData.steps }));
+    }
+  }
   if (
     responseData.promptTokens !== null ||
     responseData.completionTokens !== null

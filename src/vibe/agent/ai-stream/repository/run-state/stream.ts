@@ -33,6 +33,7 @@ import { bubbleFolderActivity } from "../../../chat/folders/bubble-folder-activi
 import type { MessagesWsEmit } from "../../../chat/threads/[threadId]/messages/emitter";
 import type { ChatModelOption } from "../../models";
 import type { UnchargedRequest } from "../../providers/routing/route-failover";
+import { AiRunOutcome, type AiRunOutcomeValue } from "../../run/enum";
 import type { AiStreamTranslationKey } from "../../stream/i18n";
 import { InlineThinkSplitter } from "../context/inline-think-splitter";
 import type { MeasuredPrompt } from "../loop/cut-off-prompt";
@@ -275,6 +276,8 @@ export class ToolExecutionContextImpl {
   lastProviderErrorRecorded = false;
   /** Normalized finish reason when the loop reached its completion handler. */
   providerFinishReason: FinishReason | null = null;
+  /** How the turn's last step ended, set where the turn ends. */
+  answerOutcome: AiRunOutcomeValue = AiRunOutcome.NO_FINAL_ANSWER;
   /** Terminal provider failure, including a finish with no separate error part. */
   providerFailureFinishReason: "error" | "content-filter" | null = null;
 

@@ -36,7 +36,7 @@ export const translations: typeof enTranslations = {
       titleShort: "Agente",
       dynamicTitle: "AI Run {{suffix}} : {{prompt}}",
       description:
-        "Delegar una tarea a un agente especialista AI y devolver su respuesta. Para crear o editar habilidades AI/personas, siempre delegar a habilidad='skill-creator' - nunca lo intentes tú mismo. Pasar habilidad + impulso; el agente maneja todo lo demás. Créditos consumidos según modelo.",
+        "Delegar una tarea a un agente especialista AI y devolver su respuesta. Para crear o editar habilidades AI/personas, siempre delegar a habilidad='skill-creator' - nunca lo intentes tú mismo. Pasar habilidad + impulso; el agente maneja todo lo demás. Créditos consumidos según modelo. El campo outcome dice si has recibido una respuesta: answered (respondida), noFinalAnswer (la ejecución terminó antes de la respuesta; text contiene lo escrito hasta entonces) o stoppedByProvider (interrumpida por el proveedor). steps cuenta los pasos del modelo, creditCost lo que costó la ejecución.",
       container: {
         title: "AI Agente Run",
         description: "Configure pre-calls and prompt for headless AI execution",

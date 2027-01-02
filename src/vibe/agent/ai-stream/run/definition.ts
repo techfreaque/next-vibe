@@ -57,6 +57,7 @@ import {
   hasAiRunModelSource,
   isValidAgentName,
 } from "./constants";
+import { AiRunOutcome, aiRunOutcomeSchema } from "./enum";
 import {
   modelIdForName,
   subscriptionModels,
@@ -531,6 +532,20 @@ const { POST: runPost } = createEndpoint({
         schema: z.string().nullable(),
       }),
 
+      /** Missing: not known (an older peer ran it, or a terminal was opened). */
+      outcome: responseField(scopedTranslation, {
+        type: WidgetType.TEXT,
+        hidden: true,
+        schema: aiRunOutcomeSchema.optional(),
+      }),
+
+      /** Finished model steps of the run. */
+      steps: responseField(scopedTranslation, {
+        type: WidgetType.TEXT,
+        hidden: true,
+        schema: z.number().optional(),
+      }),
+
       /** Why the run stopped before it was done, as the chat shows it. */
       endedEarly: responseField(scopedTranslation, {
         type: WidgetType.TEXT,
@@ -780,6 +795,8 @@ const { POST: runPost } = createEndpoint({
     },
     responses: {
       default: {
+        outcome: AiRunOutcome.ANSWERED,
+        steps: 2,
         text: "There are 3 skills available: ...",
         threadId: "550e8400-e29b-41d4-a716-446655440000",
         lastAiMessageId: "660e8400-e29b-41d4-a716-446655440001",

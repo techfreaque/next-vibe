@@ -1178,6 +1178,8 @@ export async function runRelayBranch(
         lastAiMessageContent: relayResult.data.lastAiMessageContent ?? null,
         lastGeneratedMediaUrl: relayResult.data.lastGeneratedMediaUrl ?? null,
         providerFailureFinishReason,
+        answerOutcome: relayResult.data.answerOutcome,
+        steps: relayResult.data.steps,
         providerErrorText:
           providerFailureFinishReason === "error"
             ? "Remote provider returned finishReason=error"

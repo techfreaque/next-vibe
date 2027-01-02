@@ -3181,3 +3181,40 @@ describe("socket closed in the middle of an answer", () => {
     );
   });
 });
+
+describe("Gab writes its failure into the answer text", () => {
+  const line = "[gab.ai error] The output budget ran out before an answer.";
+  const read = (events: string[], provider = "GabAI"): Promise<string> =>
+    withBufferedToolCalls(sse(events), { provider, logger }).text();
+  const exhausted = data({
+    error: { code: "response_budget_exhausted", message: "Budget exhausted" },
+  });
+
+  it("drops the line and keeps the error event that follows it", async () => {
+    const result = await read([text(line), exhausted, "data: [DONE]\n\n"]);
+    expect(result).not.toContain("[gab.ai error]");
+    expect(result).toContain("response_budget_exhausted");
+  });
+
+  it.each([
+    ["a stop", [text(line), finish("stop")]],
+    ["a bare [DONE]", [text(line), "data: [DONE]\n\n"]],
+    ["the end of the body", [text(line)]],
+  ])("reports the line as the failure when only %s follows", async (_, events) => {
+    const result = await read(events);
+    expect(result).toContain(`"message":${JSON.stringify(line)}`);
+    expect(result).not.toContain('"content":"[gab.ai error]');
+    expect(result).not.toContain('"finish_reason":"stop"');
+  });
+
+  it("keeps the same words of another provider and inside an answer", async () => {
+    const other = await read([text(line), finish("stop")], "NanoGPT");
+    expect(other).toContain(line);
+    const quoted = await read([
+      text(`The log says ${line}`),
+      finish("stop"),
+    ]);
+    expect(quoted).toContain(line);
+    expect(quoted).toContain('"finish_reason":"stop"');
+  });
+});

@@ -35,7 +35,7 @@ export const translations = {
       titleShort: "Run Agent",
       dynamicTitle: "AI Run{{suffix}}: {{prompt}}",
       description:
-        "Delegate a task to a specialist AI agent and return its response. To create or edit AI skills/personas, always delegate to skill='skill-creator' - never attempt it yourself. Pass skill + prompt; the agent handles everything else. Credits consumed based on model.",
+        "Delegate a task to a specialist AI agent and return its response. To create or edit AI skills/personas, always delegate to skill='skill-creator' - never attempt it yourself. Pass skill + prompt; the agent handles everything else. Credits consumed based on model. The result says in outcome whether you got an answer: answered, noFinalAnswer (the run ended before its answer; text holds what it wrote until then) or stoppedByProvider. steps counts the model steps, creditCost what the run cost.",
       container: {
         title: "AI Agent Run",
         description: "Configure pre-calls and prompt for headless AI execution",

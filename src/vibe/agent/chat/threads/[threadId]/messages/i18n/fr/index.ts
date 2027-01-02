@@ -135,7 +135,7 @@ export const translations: typeof enTranslations = {
     title: "Lister les messages du fil",
     titleShort: "Messages",
     description:
-      "Consulter les messages par page, en commençant par les plus récents",
+      "Lit une page de messages du chat, en commençant par les plus récents. content contient la réponse, reasoning la réflexion du modèle qui la précède.",
     pagination: {
       before: "Avant cet identifiant de message",
       after: "Après cet identifiant de message",

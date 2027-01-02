@@ -27,6 +27,7 @@ export const translations: typeof enTranslations = {
         "Utilizzare il selettore qui sotto per scegliere un'abilità o caricare un favorito salvato. Il modello si risolve automaticamente.",
     },
     noResponse: "Nessuna risposta",
+    steps: "Passaggi: {{steps}}",
     notSaved: "Non salvato: {{path}}. {{reason}}",
     cli: {
       submitting: "…",
@@ -38,6 +39,9 @@ export const translations: typeof enTranslations = {
       skillLabel: "abilità: {{skill}}",
     },
   },
+  answered: "Risposta data",
+  noFinalAnswer: "Nessuna risposta finale",
+  stoppedByProvider: "Interrotta dal fornitore",
   idle: "Inattivo",
   running: "In corso",
   completed: "Completato",

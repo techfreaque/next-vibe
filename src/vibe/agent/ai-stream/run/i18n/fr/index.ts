@@ -28,6 +28,7 @@ export const translations: typeof enTranslations = {
         "Utilisez le sélecteur ci-dessous pour choisir une compétence ou charger un favori enregistré. Le modèle est résolu automatiquement.",
     },
     noResponse: "Aucune réponse",
+    steps: "Étapes : {{steps}}",
     notSaved: "Non enregistré : {{path}}. {{reason}}",
     cli: {
       submitting: "…",
@@ -39,6 +40,9 @@ export const translations: typeof enTranslations = {
       skillLabel: "skill : {{skill}}",
     },
   },
+  answered: "Réponse donnée",
+  noFinalAnswer: "Pas de réponse finale",
+  stoppedByProvider: "Arrêtée par le fournisseur",
   idle: "Inactif",
   running: "En cours",
   completed: "Terminé",

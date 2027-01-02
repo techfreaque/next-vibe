@@ -23,6 +23,8 @@ export class TurnOutcome {
   providerErrorText: string | null = null;
   providerFailureFinishReason: HeadlessAiStreamResult["providerFailureFinishReason"] =
     null;
+  answerOutcome: HeadlessAiStreamResult["answerOutcome"];
+  steps = 0;
   totalCreditsDeducted = 0;
   totalCreditsCharged = 0;
   budgetCredits = 0;
@@ -52,6 +54,8 @@ export class TurnOutcome {
     this.totalCreditsCharged = dbWriter.totalCreditsCharged;
     this.budgetCredits = settledBudgetCredits(dbWriter);
     this.providerFailureFinishReason = ctx.providerFailureFinishReason;
+    this.answerOutcome = ctx.answerOutcome;
+    this.steps = ctx.tokenStepCount;
     this.errorText = dbWriter.lastErrorText;
     this.providerErrorText =
       ctx.providerFailureFinishReason === "content-filter"
@@ -88,6 +92,8 @@ export class TurnOutcome {
       providerErrorText: this.providerErrorText,
       errorText: this.errorText,
       providerFailureFinishReason: this.providerFailureFinishReason,
+      answerOutcome: this.answerOutcome,
+      steps: this.steps,
       totalCreditsDeducted: this.totalCreditsDeducted,
       totalCreditsCharged: this.totalCreditsCharged,
       budgetCreditsUsed: this.budgetCredits,

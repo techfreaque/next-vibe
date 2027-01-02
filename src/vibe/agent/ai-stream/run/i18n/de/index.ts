@@ -27,6 +27,7 @@ export const translations: typeof enTranslations = {
         "Wähle unten ein Skill oder lade einen gespeicherten Favoriten. Das Modell wird automatisch aufgelöst.",
     },
     noResponse: "Keine Antwort",
+    steps: "Schritte: {{steps}}",
     notSaved: "Nicht gespeichert: {{path}}. {{reason}}",
     cli: {
       submitting: "…",
@@ -37,6 +38,9 @@ export const translations: typeof enTranslations = {
       skillLabel: "Skill: {{skill}}",
     },
   },
+  answered: "Beantwortet",
+  noFinalAnswer: "Keine abschließende Antwort",
+  stoppedByProvider: "Vom Anbieter abgebrochen",
   idle: "Inaktiv",
   running: "Läuft",
   completed: "Abgeschlossen",

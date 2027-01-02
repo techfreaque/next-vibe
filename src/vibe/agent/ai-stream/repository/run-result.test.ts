@@ -820,3 +820,55 @@ it("counts a run replaced by a newer run before any output or charge", async () 
     warn.mockRestore();
   }
 });
+
+it("says in outcome how the last step ended, whatever the text says", async () => {
+  const cases: [
+    Partial<HeadlessAiStreamResult>,
+    HeadlessAiStreamResult["answerOutcome"],
+  ][] = [
+    [{ answerOutcome: "answered" }, "answered"],
+    // A failure an earlier request recovered from does not unsay the answer.
+    [{ answerOutcome: "answered", providerErrorText: "error" }, "answered"],
+    [{ answerOutcome: "noFinalAnswer" }, "noFinalAnswer"],
+    [
+      { answerOutcome: "noFinalAnswer", providerErrorText: "error" },
+      "stoppedByProvider",
+    ],
+    [
+      {
+        answerOutcome: "noFinalAnswer",
+        providerFailureFinishReason: "content-filter",
+      },
+      "stoppedByProvider",
+    ],
+    [{ answerOutcome: "stoppedByProvider" }, "stoppedByProvider"],
+    // A peer that does not report it: unknown, not guessed.
+    [{}, undefined],
+  ];
+  for (const [fields, expected] of cases) {
+    const shaped = await result(
+      { ...turn, lastAiMessageContent: "Text.", steps: 3, ...fields },
+      "none",
+    );
+    expect(
+      shaped.success ? [shaped.data.outcome, shaped.data.steps] : null,
+    ).toEqual([expected, 3]);
+  }
+});
+
+it("reports the outcome of the turn that answered a wakeUp call, with all steps", async () => {
+  const first: HeadlessAiStreamResult = {
+    ...turn,
+    lastAiMessageId: "started",
+    threadId: "woken",
+    lastAiMessageContent: "I started it.",
+    answerOutcome: "answered",
+    steps: 1,
+  };
+  const woken = await followUp(
+    first,
+    [{ turnId: "a", answerOutcome: "noFinalAnswer", steps: 2 }],
+    "woken",
+  );
+  expect(woken).toMatchObject({ answerOutcome: "noFinalAnswer", steps: 3 });
+});
