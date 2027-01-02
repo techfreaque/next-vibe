@@ -140,8 +140,18 @@ const live: SettingsValues = {
 const paused: SettingsValues = { ...live, paused: true };
 
 const HOUR = 3_600_000;
-/** Never before the rewritten journeys start. */
-const NOW = new Date(Math.max(Date.now(), REWRITE_START.getTime() + 24 * 3_600_000));
+/**
+ * Never before the rewritten journeys start, and with the days simulated after
+ * it in the same month: free credits refill with the month, so a pool drained
+ * on the 29th is full again when the mail would go out.
+ */
+const NOW = ((): Date => {
+  const base = new Date(Math.max(Date.now(), REWRITE_START.getTime() + 24 * 3_600_000));
+  const end = new Date(base.getTime() + 200 * HOUR);
+  return end.getUTCMonth() === base.getUTCMonth()
+    ? base
+    : new Date(Date.UTC(end.getUTCFullYear(), end.getUTCMonth(), 1));
+})();
 const LATER = new Date(NOW.getTime() + 100 * HOUR);
 const daysFromNow = (n: number): Date =>
   new Date(NOW.getTime() + n * 24 * HOUR);
@@ -197,7 +207,7 @@ async function makeUser(
       locale: defaultLocale,
       emailVerified: true,
       marketingConsent: opts.marketingConsent ?? true,
-      createdAt: opts.createdAt,
+      createdAt: opts.createdAt ?? NOW,
     })
     .returning({ id: users.id });
   userIds.push(u.id);
@@ -230,7 +240,7 @@ async function makePlan(
   return plan.id;
 }
 
-async function makeChat(userId: string, at: Date = new Date()): Promise<void> {
+async function makeChat(userId: string, at: Date = NOW): Promise<void> {
   await db.insert(chatThreads).values({
     userId,
     title: "t",
