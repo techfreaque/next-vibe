@@ -16,6 +16,7 @@ import {
   CODEX_QUOTA_PROBE_PREFIX,
   parseAgyUsage,
   parseClaudeUsage,
+  parseCodexQuotaRefusal,
   readCodexRollouts,
   type Snapshot,
 } from "./snapshots";
@@ -25,6 +26,25 @@ const codexThreadStarted = z.object({
   type: z.literal("thread.started"),
   thread_id: z.uuid(),
 });
+/** How the CLIs report on stdout why they failed: Codex events, Claude's result. */
+const reportedFailure = z.union([
+  z
+    .object({ type: z.literal("error"), message: z.string() })
+    .transform((event) => event.message),
+  z
+    .object({
+      type: z.literal("turn.failed"),
+      error: z.object({ message: z.string() }),
+    })
+    .transform((event) => event.error.message),
+  z
+    .object({
+      type: z.literal("result"),
+      is_error: z.literal(true),
+      result: z.string(),
+    })
+    .transform((event) => event.result),
+]);
 
 export interface QuotaProbeFailure {
   probeFailure: QuotaProbeFailureReason;
@@ -35,7 +55,7 @@ export interface QuotaProbeFailure {
 
 const MAX_DETAIL_CHARS = 400;
 
-/** The last non-empty lines of CLI stderr, short enough for a status row. */
+/** The last non-empty lines of CLI output, short enough for a status row. */
 export function probeDetail(stderr: string): string | undefined {
   const text = stderr
     .split("\n")
@@ -46,11 +66,28 @@ export function probeDetail(stderr: string): string | undefined {
   return text ? text.slice(-MAX_DETAIL_CHARS) : undefined;
 }
 
+/** The last failure a CLI's JSON output names. */
+function reportedError(stdout: string): string | undefined {
+  for (const line of stdout.split("\n").toReversed()) {
+    try {
+      const event = reportedFailure.safeParse(JSON.parse(line));
+      if (event.success) {
+        return event.data;
+      }
+    } catch {
+      // Not a JSON line.
+    }
+  }
+  return undefined;
+}
+
+/** What the CLI said on stdout wins over stderr, which also carries notices. */
 function withDetail(
   failure: QuotaProbeFailure,
   stderr: string,
+  reported?: string,
 ): QuotaProbeFailure {
-  const detail = probeDetail(stderr);
+  const detail = probeDetail(reported ?? stderr);
   return detail ? { ...failure, detail } : failure;
 }
 
@@ -86,9 +123,12 @@ export async function probeCodexQuota(
       const outcome = await new Promise<{
         threadId: string | undefined;
         reason: string;
+        error: string | undefined;
       }>((resolve) => {
         let startedId: string | undefined;
+        let error: string | undefined;
         transport.onLine((line) => {
+          error = reportedError(line) ?? error;
           if (!line.includes('"thread.started"')) {
             return;
           }
@@ -100,7 +140,7 @@ export async function probeCodexQuota(
           }
         });
         transport.onClose((reason) => {
-          resolve({ threadId: startedId, reason });
+          resolve({ threadId: startedId, reason, error });
         });
       });
       if (probeSignal.aborted) {
@@ -114,12 +154,20 @@ export async function probeCodexQuota(
         );
       }
       if (outcome.reason !== "exit 0") {
-        return withDetail(
-          {
-            probeFailure: "command-failed",
-            commandCode: outcome.reason.replace(/^exit /, ""),
-          },
-          stderr,
+        // A used-up account is refused: its rollout has no windows, the sentence does.
+        const full =
+          outcome.error &&
+          parseCodexQuotaRefusal(outcome.error, Date.now() / 1000);
+        return (
+          full ||
+          withDetail(
+            {
+              probeFailure: "command-failed",
+              commandCode: outcome.reason.replace(/^exit /, ""),
+            },
+            stderr,
+            outcome.error,
+          )
         );
       }
       if (!outcome.threadId) {
@@ -143,7 +191,7 @@ function runQuotaCommand(
   args: string[],
   signal: AbortSignal,
   options: { env?: NodeJS.ProcessEnv; cwd?: string } = {},
-): Promise<{ stdout: string } | QuotaProbeFailure> {
+): Promise<{ stdout: string; failure?: QuotaProbeFailure }> {
   return new Promise((resolve) => {
     const child = execFile(
       binary,
@@ -154,8 +202,9 @@ function runQuotaCommand(
           resolve({ stdout });
           return;
         }
-        resolve(
-          withDetail(
+        resolve({
+          stdout,
+          failure: withDetail(
             {
               probeFailure: signal.aborted
                 ? "command-aborted"
@@ -165,13 +214,30 @@ function runQuotaCommand(
               ...(error.code === undefined ? {} : { commandCode: error.code }),
             },
             stderr,
+            reportedError(stdout),
           ),
-        );
+        });
       },
     );
     // The quota commands take no input; an open pipe can make a CLI wait for EOF.
     child.stdin?.end();
   });
+}
+
+/**
+ * The measurement in a command's output. A CLI that refuses a used-up account
+ * exits with an error and still reports its windows, so those count.
+ */
+function readReport(
+  { stdout, failure }: { stdout: string; failure?: QuotaProbeFailure },
+  parse: (report: string, now: number) => Snapshot | undefined,
+): Snapshot | QuotaProbeFailure {
+  return (
+    parse(stdout, Date.now() / 1000) ??
+    failure ?? {
+      probeFailure: stdout.trim() ? "report-unusable" : "report-empty",
+    }
+  );
 }
 
 export async function probeClaudeQuota(
@@ -214,17 +280,7 @@ export async function probeClaudeQuota(
       signal,
       { env, cwd },
     );
-    if ("probeFailure" in report) {
-      return report;
-    }
-    if (!report.stdout.trim()) {
-      return { probeFailure: "report-empty" };
-    }
-    return (
-      parseClaudeUsage(report.stdout, Date.now() / 1000) ?? {
-        probeFailure: "report-unusable",
-      }
-    );
+    return readReport(report, parseClaudeUsage);
   } finally {
     await rmdir(cwd);
   }
@@ -253,15 +309,5 @@ export async function probeAgyQuota(
     ],
     signal,
   );
-  if ("probeFailure" in report) {
-    return report;
-  }
-  if (!report.stdout.trim()) {
-    return { probeFailure: "report-empty" };
-  }
-  return (
-    parseAgyUsage(report.stdout, Date.now() / 1000) ?? {
-      probeFailure: "report-unusable",
-    }
-  );
+  return readReport(report, parseAgyUsage);
 }

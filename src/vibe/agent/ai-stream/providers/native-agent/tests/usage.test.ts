@@ -902,6 +902,96 @@ test("a failed Codex probe reports its exit code and the CLI's own words", async
   );
 });
 
+// Recorded 2027-01-02 from a used-up account, reduced to the frames and fields read.
+const REJECTED_REPORT = [
+  '{"type":"rate_limit_event","rate_limit_info":{"status":"rejected","resetsAt":1798923600,"rateLimitType":"seven_day","unifiedWindows":{"five_hour":{"utilization":0,"resetsAt":1798932000,"status":"allowed"},"seven_day":{"utilization":1,"resetsAt":1798923600,"status":"rejected"}}}}',
+  '{"type":"result","subtype":"success","is_error":true,"api_error_status":429,"result":"You\\u2019ve hit your weekly limit"}',
+];
+
+async function probeFakeClaude(
+  lines: string[],
+): ReturnType<typeof quotaProbes.probeClaudeQuota> {
+  const dir = await mkdtemp(join(tmpdir(), "vibe-claude-rejected-"));
+  const binary = join(dir, "claude");
+  await writeFile(
+    binary,
+    `#!/bin/sh\ncat <<'REPORT'\n${lines.join("\n")}\nREPORT\nexit 1\n`,
+    { mode: 0o755 },
+  );
+  const resolve = spyOn(
+    claudeExecutable,
+    "resolveClaudeExecutable",
+  ).mockReturnValue(binary);
+  try {
+    return await quotaProbes.probeClaudeQuota(
+      new AbortController().signal,
+      "main",
+    );
+  } finally {
+    resolve.mockRestore();
+    await rm(dir, { recursive: true, force: true });
+  }
+}
+
+test("a rejected Claude report is a full week with its reset, not a failed probe", async () => {
+  const result = await probeFakeClaude(REJECTED_REPORT);
+  assert.ok(!("probeFailure" in result));
+  assert.deepEqual(result.rate_limits?.seven_day, {
+    used_percentage: 100,
+    resets_at: 1798923600,
+  });
+});
+
+test("a Claude probe that fails without windows says what the CLI reported", async () => {
+  assert.deepEqual(
+    await probeFakeClaude([
+      '{"type":"result","is_error":true,"result":"Invalid API key"}',
+    ]),
+    { probeFailure: "command-failed", commandCode: 1, detail: "Invalid API key" },
+  );
+});
+
+async function probeFailingCodex(
+  message: string,
+): ReturnType<typeof quotaProbes.probeCodexQuota> {
+  let result: Awaited<ReturnType<typeof quotaProbes.probeCodexQuota>> = {
+    probeFailure: "report-empty",
+  };
+  const event = JSON.stringify({ type: "turn.failed", error: { message } });
+  await withFakeCodex(
+    () =>
+      `#!/bin/sh\ncat <<'REPORT'\n${event}\nREPORT\necho 'Reading additional input from stdin...' >&2\nexit 1\n`,
+    async (home) => {
+      result = await quotaProbes.probeCodexQuota(
+        home,
+        new AbortController().signal,
+      );
+    },
+  );
+  return result;
+}
+
+test("a refused Codex account is a full week until the stated reset", async () => {
+  const year = new Date().getFullYear() + 1;
+  const result = await probeFailingCodex(
+    `You’ve hit your usage limit. Visit https://chatgpt.com/settings/usage to purchase more credits or try again at Dec 12th, ${year} 10:13 AM.`,
+  );
+  assert.ok(!("probeFailure" in result));
+  assert.equal(result.rate_limits?.seven_day?.used_percentage, 100);
+  assert.equal(
+    result.rate_limits?.seven_day?.resets_at,
+    new Date(year, 11, 12, 10, 13).getTime() / 1000,
+  );
+});
+
+test("a Codex failure on stdout is the probe's detail, not the stderr notice", async () => {
+  assert.deepEqual(await probeFailingCodex("The model is not supported."), {
+    probeFailure: "command-failed",
+    commandCode: "1",
+    detail: "The model is not supported.",
+  });
+});
+
 test("a launch re-measures a stale snapshot first and surfaces a failed probe", async () => {
   const savedHome = process.env.CODEX_HOME;
   const savedFile = process.env.CODEX_USAGE_LIMITS_FILE;

@@ -293,6 +293,43 @@ function isCodexProbeRollout(line: string): boolean {
   }
 }
 
+const CODEX_REFUSAL_PATTERN =
+  /^you[’']ve hit your usage limit\b.*\btry again at (?:([a-z]{3} \d{1,2})(?:st|nd|rd|th), (\d{4}) )?(\d{1,2}:\d{2} [ap]m)/i;
+
+/**
+ * The window a refused Codex turn names, as used up until the stated reset. The
+ * time is local and has no date when it is today. A reset more than five hours
+ * out can only be the weekly window.
+ */
+export function parseCodexQuotaRefusal(
+  message: string,
+  now: number,
+): Snapshot | undefined {
+  const match = CODEX_REFUSAL_PATTERN.exec(message);
+  if (!match) {
+    return undefined;
+  }
+  const [, monthDay, year, time] = match;
+  const day = monthDay
+    ? `${monthDay} ${year}`
+    : new Date(now * 1000).toDateString();
+  const reset = seconds(`${day} ${time}`);
+  if (reset === undefined || reset <= now) {
+    return undefined;
+  }
+  const weekly = reset - now > FIVE_HOUR_MINUTES * 60;
+  return {
+    captured_at: now,
+    rate_limits: {
+      [weekly ? "seven_day" : "five_hour"]: {
+        used_percentage: 100,
+        resets_at: reset,
+        window_minutes: weekly ? WEEKLY_MINUTES : FIVE_HOUR_MINUTES,
+      },
+    },
+  };
+}
+
 export function parseClaudeUsage(
   report: string,
   now: number,
