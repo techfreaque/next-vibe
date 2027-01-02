@@ -280,7 +280,12 @@ test("a listed price is one this instance can charge", async () => {
 });
 
 test("a provider hold never changes the listed route of a cached page", async () => {
-  const availability = { ...(await getEnvAvailability()), heldRoutes: [] };
+  // The host is named here: a release test has no provider keys.
+  const availability = {
+    ...(await getEnvAvailability()),
+    aimlApi: true,
+    heldRoutes: [],
+  };
   const listed = getListedChatRoute(ChatModelId.GEMINI_3_8_FLASH, availability);
   if (!listed?.providerModel) {
     expect.unreachable("A listed route is needed for the hold fixture");
