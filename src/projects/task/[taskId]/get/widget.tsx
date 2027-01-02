@@ -599,7 +599,7 @@ function TaskRecord({ data }: { data: Task }): JSX.Element {
         statusbar={statusbar}
         chatter={chatter}
       >
-        {savedNotice}
+        {savedNotice && <Div className="pb-3">{savedNotice}</Div>}
         {sheet}
       </RecordFormView>
     );
