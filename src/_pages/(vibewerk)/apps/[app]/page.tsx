@@ -117,6 +117,7 @@ export function TanstackPage({
             locale={locale}
             apps={apps}
             label={app.name}
+            story={app.key}
             steps={things}
           />
         </Band>

@@ -3,9 +3,10 @@ import { expect, it } from "vitest";
 import { InvoiceStatus } from "@/payment/enum";
 
 import { FIELDS } from "../fields";
-import { business, companySamples, samplesOf, shortened } from "./app-samples";
+import { business, companySamples, firstRows, samplesOf } from "./app-samples";
 import { sumOf } from "./pricing";
 import { invoicesFor } from "./settled";
+import { withThese } from "./steps";
 
 /** One day in each week of a year and a half, in turn another weekday. */
 const DAYS = Array.from(
@@ -213,20 +214,25 @@ it.each(FIELDS)("%s: nobody needs longer for a job than it is big", (field) => {
   }
 });
 
-it("shows what is late first and counts pages as long as the window", () => {
+it("keeps the records a text names and counts pages as long as the window", () => {
   const all = companySamples("trade", "de-DE");
-  const { invoices, quotes } = shortened(all, 3);
-  expect(invoices.invoices[0]?.isOverdue).toBe(true);
-  expect(invoices).toMatchObject({
+  const { invoices } = all.invoices;
+  const named = withThese(invoices, 3, ({ isOverdue }) => isOverdue);
+  const { invoices: shown, quotes, employees } = firstRows(
+    { ...all, invoices: { ...all.invoices, invoices: named } },
+    3,
+  );
+  expect(shown.invoices).toEqual([
+    ...invoices.slice(0, 2),
+    ...invoices.filter(({ isOverdue }) => isOverdue),
+  ]);
+  expect(shown).toMatchObject({
     total: all.invoices.total,
     pageSizeApplied: 3,
     pageCount: Math.ceil(all.invoices.total / 3),
   });
   expect(quotes?.pageCount).toBe(Math.ceil((all.quotes?.total ?? 0) / 3));
-});
-
-it("counts the whole list where a window shows only its first rows", () => {
-  const { employees } = shortened(companySamples("trade", "de-DE"), 3);
+  // The line below counts the whole list, not what the window shows of it.
   expect(employees.employees).toHaveLength(3);
   expect(employees.total).toBe(12);
 });

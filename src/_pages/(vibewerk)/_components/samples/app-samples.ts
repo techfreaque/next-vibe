@@ -116,6 +116,10 @@ export const PROJECTS = {
 
 /** The transfer without a number, for the rest of the invoice of the guest house. */
 export const REST_LINE_ID = id(3999);
+/** The transfer to the cable supplier, whose bill nobody marked as paid. */
+export const CABLE_LINE_ID = id(3996);
+/** The hours of the last two days, once the program made an invoice of them. */
+export const HOURS_DRAFT_ID = id(3995);
 /** How the sale of that customer ends, before the visitor writes the invoice. */
 export const SALE_INVOICE_ID = id(3997);
 export const SALE_LINE_ID = id(3998);
@@ -1678,30 +1682,6 @@ function firstPage<T>(
       pageCount: Math.ceil(total / size),
     },
   };
-}
-
-/** What is late stands first, the rest as it was. */
-function lateFirst<T>(rows: readonly T[], isLate: (row: T) => boolean): T[] {
-  return [...rows.filter(isLate), ...rows.filter((row) => !isLate(row))];
-}
-
-/** What is late comes first, as somebody would look at it. */
-export function shortened(samples: AppSamples, size: number): AppSamples {
-  const { invoices: sold, bills: bought } = samples;
-  return firstRows(
-    {
-      ...samples,
-      invoices: {
-        ...sold,
-        invoices: lateFirst(sold.invoices, ({ isOverdue }) => isOverdue),
-      },
-      bills: {
-        ...bought,
-        bills: lateFirst(bought.bills, ({ isOverdue }) => isOverdue),
-      },
-    },
-    size,
-  );
 }
 
 /**

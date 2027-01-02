@@ -13,6 +13,7 @@ import { type Screen, SCREENS } from "./app-facts";
 import { AppWindow } from "./app-window";
 import type { Field } from "./fields";
 import { SAMPLE_COLOURS } from "./sample-colours";
+import type { AppStep } from "./samples/steps";
 import type { SiteApp } from "./site-app";
 
 // All screens of the product in one chunk: pages load it once it is near.
@@ -26,6 +27,8 @@ interface AppScreenProps {
   apps: readonly SiteApp[];
   /** Fills the task list with the work of this field. */
   field?: Field;
+  /** The step of an app page whose record has to be in the list. */
+  about?: AppStep;
   /** Shows shorter lists, where the place is short. */
   rows?: number;
   /** Puts the sale the page follows on top, all the way to its money. */
@@ -42,6 +45,7 @@ export function AppScreen({
   screen,
   apps,
   field,
+  about,
   rows,
   sale,
 }: AppScreenProps): JSX.Element {
@@ -55,6 +59,7 @@ export function AppScreen({
             locale={locale}
             screen={screen}
             field={field}
+            about={about}
             rows={rows}
             sale={sale}
           />
@@ -69,6 +74,7 @@ export function AppScreenBody({
   locale,
   screen,
   field,
+  about,
   rows,
   sale,
 }: Omit<AppScreenProps, "apps">): JSX.Element {
@@ -85,6 +91,7 @@ export function AppScreenBody({
             locale={locale}
             screen={screen}
             field={field}
+            about={about}
             rows={rows}
             sale={sale}
           />

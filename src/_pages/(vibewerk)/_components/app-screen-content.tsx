@@ -18,36 +18,25 @@ import {
   ScheduleChatSample,
 } from "./sample-chat";
 import { useSampleRecords } from "./sample-company/open-companies";
-import { companySamples, firstRows, shortened } from "./samples/app-samples";
+import { companySamples, firstRows } from "./samples/app-samples";
 import { companyTexts } from "./samples/company-texts";
 import { withSale } from "./samples/sale";
+import { type AppStep, atStep, withThese } from "./samples/steps";
 
 /** What the page talks about, in each list that is longer than its place. */
 const SUBJECTS: Record<
   Field,
   {
     task: "wallbox" | "hall" | "cabinet";
-    bill?: string;
+    supplier?: "kabel" | "licht";
     contract: "care" | "phone";
   }
 > = {
-  trade: { task: "wallbox", bill: "KN-5521", contract: "care" },
-  townHall: { task: "cabinet", bill: "LL-0318", contract: "care" },
+  trade: { task: "wallbox", supplier: "kabel", contract: "care" },
+  townHall: { task: "cabinet", supplier: "licht", contract: "care" },
   office: { task: "wallbox", contract: "phone" },
   security: { task: "hall", contract: "care" },
 };
-
-/** The first rows. The last one gives way to the subject if it comes later. */
-function withSubject<T>(
-  list: readonly T[],
-  rows: number,
-  isSubject: (row: T) => boolean,
-): T[] {
-  const at = list.findIndex(isSubject);
-  return at < rows
-    ? list.slice(0, rows)
-    : [...list.slice(0, rows - 1), ...list.slice(at, at + 1)];
-}
 
 /** Short lists that still show what the page talks about. */
 function shortLists(
@@ -56,17 +45,20 @@ function shortLists(
   field: Field,
   locale: CountryLanguage,
 ): AppSamples {
-  const { quotes, projects, bills, contracts } = all;
-  const { task, bill, contract } = SUBJECTS[field];
+  const { quotes, projects, bills, purchasing, contracts } = all;
+  // Its last step is the invoice of the quote in the first one.
+  const { invoices } = withSale(all, field, locale);
+  const { task, supplier, contract } = SUBJECTS[field];
   const t = companyTexts(field, locale);
   const taskTitle = t(`tasks.${task}`);
+  const supplierName = supplier && t(`names.${supplier}`);
   const contractTitle = t(`contracts.${contract}`);
   const chosen: AppSamples = {
     ...all,
     quotes: quotes && {
       ...quotes,
       // The quote that becomes the order is the first one the customer took.
-      estimates: withSubject(
+      estimates: withThese(
         quotes.estimates,
         rows,
         ({ status }) => status === EstimateStatus.ACCEPTED,
@@ -74,30 +66,47 @@ function shortLists(
     },
     projects: {
       ...projects,
-      tasks: withSubject(
+      tasks: withThese(
         projects.tasks,
         rows,
         ({ title }) => title === taskTitle,
       ),
     },
+    invoices: {
+      ...invoices,
+      invoices: withThese(
+        invoices.invoices,
+        rows,
+        (row) => row === invoices.invoices[0],
+        ({ isOverdue }) => isOverdue,
+      ),
+    },
     bills: {
       ...bills,
-      bills: withSubject(
+      bills: withThese(
         bills.bills,
         rows,
-        ({ billNumber }) => billNumber === bill,
+        (row) => row.supplierName === supplierName,
+      ),
+    },
+    purchasing: {
+      ...purchasing,
+      result: withThese(
+        purchasing.result,
+        rows,
+        ({ vendorName }) => vendorName === supplierName,
       ),
     },
     contracts: {
       ...contracts,
-      contracts: withSubject(
+      contracts: withThese(
         contracts.contracts,
         rows,
         ({ title }) => title === contractTitle,
       ),
     },
   };
-  return shortened(chosen, rows);
+  return firstRows(chosen, rows);
 }
 
 /** What is inside the window of an app. */
@@ -105,12 +114,14 @@ export default function AppScreenContent({
   locale,
   screen,
   field,
+  about,
   rows,
   sale,
 }: {
   locale: CountryLanguage;
   screen: Screen;
   field?: Field;
+  about?: AppStep;
   rows?: number;
   sale?: boolean;
 }): JSX.Element {
@@ -122,10 +133,13 @@ export default function AppScreenContent({
     if (rows === undefined) {
       return all;
     }
-    return sale
-      ? firstRows(withSale(all, company, locale), rows)
+    if (sale) {
+      return firstRows(withSale(all, company, locale), rows);
+    }
+    return about
+      ? firstRows(atStep(all, about, rows, company, locale), rows)
       : shortLists(all, rows, company, locale);
-  }, [live, locale, company, rows, sale]);
+  }, [about, live, locale, company, rows, sale]);
   switch (screen) {
     case "chat":
       return field === "office" ? (

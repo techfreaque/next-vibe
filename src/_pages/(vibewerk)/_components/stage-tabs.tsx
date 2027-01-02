@@ -15,7 +15,7 @@ import { cn } from "next-vibe/unified-ui/_shared/cn";
 import type { JSX, ReactNode } from "react";
 import { useState } from "react";
 
-import { type Screen, SCREENS } from "./app-facts";
+import { type AppKey, type Screen, SCREENS } from "./app-facts";
 import { AppScreen } from "./app-screen";
 import type { Field } from "./fields";
 import type { SiteApp } from "./site-app";
@@ -46,6 +46,7 @@ export function StageTabs({
   label,
   steps,
   field,
+  story,
   tryLabel,
   sale,
   open,
@@ -58,6 +59,8 @@ export function StageTabs({
   label: string;
   steps: ReadonlyArray<{ title: string; text?: string; screen: Screen }>;
   field?: Field;
+  /** The steps are those of this app: each shows the record it talks about. */
+  story?: AppKey;
   /** Says on a button that the screen opens for the visitor to use. */
   tryLabel?: string;
   /** All steps show one sale, each at its own screen. */
@@ -135,7 +138,7 @@ export function StageTabs({
         })}
       </TabsList>
       {children && <Div className="mt-3 xl:mt-5">{children}</Div>}
-      {steps.map(({ title, screen }) => {
+      {steps.map(({ title, screen }, index) => {
         const app = apps.find(({ key }) => key === SCREENS[screen]);
         return (
           <TabsContent
@@ -148,6 +151,7 @@ export function StageTabs({
               <AppScreen
                 locale={locale}
                 screen={screen}
+                about={story && { app: story, step: index }}
                 apps={apps}
                 field={field}
                 sale={sale}

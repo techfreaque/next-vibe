@@ -70,8 +70,9 @@ function firstOf<T extends { id: string }>(
 }
 
 /**
- * The lists with this sale on top, all the way to its money. Until the visitor
- * writes its invoice, they show how it ends. After that, how far it has come.
+ * The lists with this sale on top, each at its own moment: the invoice is out
+ * and open, in the bank is its money. Once the visitor writes the invoice, they
+ * show how far it has come.
  */
 export function withSale(
   samples: AppSamples,
@@ -98,14 +99,14 @@ export function withSale(
     customerId: null,
     customerName: sale.customer,
     currency: sale.currency,
-    status: InvoiceStatus.PAID,
+    status: InvoiceStatus.OPEN,
     amount: sale.total.toFixed(2),
     invoiceDate: day,
     dueDate: new Date(day.getTime() + PAYMENT_TERM * 24 * 60 * 60 * 1000),
     notes: null,
     lineCount: sale.lineCount,
-    amountPaid: sale.total,
-    amountDue: 0,
+    amountPaid: 0,
+    amountDue: sale.total,
     isOverdue: false,
     createdAt: day,
     updatedAt: day,
@@ -121,7 +122,8 @@ export function withSale(
         currency: sale.currency,
         amount: sale.total.toFixed(2),
         counterparty: sale.customer,
-        description: invoiceNumber,
+        // It comes within seconds, or nobody would believe the day.
+        description: `${invoiceNumber}. ${t("thanks")}`,
         isMatched: true,
         matchKind: "exact",
       };

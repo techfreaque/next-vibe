@@ -110,7 +110,8 @@ describe("the sample data", () => {
         ]).size,
       ).toBe(1);
       expect(line?.isMatched).toBe(true);
-      expect(line?.description).toBe(invoice?.invoiceNumber ?? "");
+      expect(line?.description).toContain(invoice?.invoiceNumber ?? "-");
+      expect(invoice?.status).toBe(InvoiceStatus.OPEN);
     },
   );
 
