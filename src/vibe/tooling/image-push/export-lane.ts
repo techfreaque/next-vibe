@@ -18,18 +18,16 @@ import type { EndpointLogger } from "next-vibe/logger/types";
 
 /** The browser tests take hours, so they end after the current file. */
 const YIELDS = "browser-tests";
-/** One browser test file, and the setup before the first one. */
-const YIELD_WAIT_S = 2400;
 
 /**
- * Takes the one release export of this machine. Only a run of the browser
- * tests is asked to give it up; any other holder refuses the caller.
+ * Takes the one release export of this machine. A release waits its turn and
+ * asks a run of the browser tests to give way. The browser tests never wait:
+ * their nightly run tries again later.
  */
 export async function takeExportLane(
   buildRoot: string,
   browserTests: boolean,
   logger: EndpointLogger,
-  waitSeconds = YIELD_WAIT_S,
 ): Promise<{ release: () => void } | { error: string }> {
   const path = join(buildRoot, "context.lock");
   // run-app-replays.sh looks for it between two files.
@@ -39,10 +37,15 @@ export async function takeExportLane(
     mkdirSync(buildRoot, { recursive: true });
     fd = openSync(path, "a");
     let held = await lockOpenFile(fd, ["-n"]);
-    if (!held && !browserTests && readFileSync(path, "utf8") === YIELDS) {
-      writeFileSync(wanted, `${String(process.pid)}\n`);
-      logger.info("Waits for the browser tests to end their current file");
-      held = await lockOpenFile(fd, ["-w", String(waitSeconds)]);
+    if (!held && !browserTests) {
+      const holder = readFileSync(path, "utf8");
+      if (holder === YIELDS) {
+        writeFileSync(wanted, `${String(process.pid)}\n`);
+      }
+      logger.info("Waits for the release export of this machine", {
+        holder: holder || "another release",
+      });
+      held = await lockOpenFile(fd, []);
     }
     if (!held) {
       closeSync(fd);

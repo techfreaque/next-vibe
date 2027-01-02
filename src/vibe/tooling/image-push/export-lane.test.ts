@@ -17,11 +17,8 @@ describe("release export lane", () => {
   afterEach(() => {
     rmSync(root, { recursive: true, force: true });
   });
-  const take = async (
-    browserTests: boolean,
-    waitSeconds?: number,
-  ): Promise<() => void> => {
-    const lane = await takeExportLane(root, browserTests, logger, waitSeconds);
+  const take = async (browserTests: boolean): Promise<() => void> => {
+    const lane = await takeExportLane(root, browserTests, logger);
     expect(lane).not.toHaveProperty("error");
     return "release" in lane ? lane.release : (): void => undefined;
   };
@@ -37,14 +34,26 @@ describe("release export lane", () => {
     expect(existsSync(join(root, "context.wanted"))).toBe(false);
   });
 
-  it("refuses at once while a build holds it, also for the browser tests", async () => {
+  it("lets a second release wait until the first one ends", async () => {
     const release = await take(false);
-    for (const browserTests of [false, true]) {
-      expect(await takeExportLane(root, browserTests, logger)).toEqual({
-        error: "The release export lane is busy",
-      });
-    }
+    let taken = false;
+    const second = take(false).then((end) => {
+      taken = true;
+      return end;
+    });
+    await Bun.sleep(200);
+    expect(taken).toBe(false);
     expect(existsSync(join(root, "context.wanted"))).toBe(false);
+    release();
+    (await second)();
+    expect(taken).toBe(true);
+  });
+
+  it("refuses the browser tests at once while a release holds it", async () => {
+    const release = await take(false);
+    expect(await takeExportLane(root, true, logger)).toEqual({
+      error: "The release export lane is busy",
+    });
     release();
   });
 

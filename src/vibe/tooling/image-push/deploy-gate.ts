@@ -13,7 +13,8 @@
  *      databases and names the failed ones.
  *
  * On pass, writes a sibling `<fullsha>.checked` marker outside the build
- * context so subsequent builds of the exact same commit skip the gate.
+ * context so subsequent builds of the exact same commit skip the gate, also
+ * after another release used the export (`gateOutlivesExport`).
  * `--skipCheck=<reason>` bypasses the gate with an explicit logged warning and
  * never writes the `.checked` marker.
  *
@@ -157,6 +158,17 @@ export interface DeployGateDeps {
 /** Sibling cache marker written outside `.tmp/image-build/<fullsha>/` on pass. */
 export function checkedMarkerPath(buildRoot: string, sha: string): string {
   return join(buildRoot, `${sha}${CHECKED_MARKER_SUFFIX}`);
+}
+
+/** Said by the marker of a commit that held all its generated output. */
+const COMPLETE_COMMIT = "complete";
+
+/**
+ * Whether a green gate still counts for a fresh export of its commit. Output
+ * the gate had to regenerate exists only in the export it checked.
+ */
+export function gateOutlivesExport(marker: string): boolean {
+  return marker.trim().endsWith(` ${COMPLETE_COMMIT}`);
 }
 
 /**
@@ -1122,7 +1134,10 @@ export async function runDeployGate(
 
   if (gateResult.success && !browserTests) {
     try {
-      deps.writeFile(checkedMarker, `${deps.isoNow()}\n`);
+      deps.writeFile(
+        checkedMarker,
+        `${deps.isoNow()}${committedRegenerated ? "" : ` ${COMPLETE_COMMIT}`}\n`,
+      );
     } catch (error) {
       logger.warn(
         t("post.repository.messages.gateMarkerWarn", {

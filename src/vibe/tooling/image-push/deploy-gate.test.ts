@@ -17,6 +17,7 @@ import { createEndpointLogger } from "../../logger/server";
 import {
   buildGateChildEnv,
   checkedMarkerPath,
+  gateOutlivesExport,
   type DeployGateDeps,
   decideDeployGateAction,
   evaluateVibeCheckResult,
@@ -559,7 +560,11 @@ describe("runDeployGate orchestration", () => {
           call.args.includes("--full"),
       ),
     ).toBe(true);
-    expect(written.has(checkedMarkerPath(buildRoot, TEST_SHA))).toBe(true);
+    expect(
+      gateOutlivesExport(
+        written.get(checkedMarkerPath(buildRoot, TEST_SHA)) ?? "",
+      ),
+    ).toBe(true);
     // Gate artifacts and dirty marker were parked (never left in contextDir).
     expect(
       renames.some((r) => r.oldPath === join(contextDir, "node_modules")),
@@ -647,6 +652,12 @@ describe("runDeployGate orchestration", () => {
       calls.some((call) => call.command === "bun" && call.args[1] === "check"),
     ).toBe(true);
     expect(written.has(checkedMarkerPath(buildRoot, TEST_SHA))).toBe(true);
+    // The regenerated files are only in this export.
+    expect(
+      gateOutlivesExport(
+        written.get(checkedMarkerPath(buildRoot, TEST_SHA)) ?? "",
+      ),
+    ).toBe(false);
   });
 
   it("runs a second vibe gen pass when pass 1 updates src/generated/env/*", async () => {

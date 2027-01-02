@@ -66,6 +66,7 @@ import imagePushDefinition, {
 import {
   checkedMarkerPath,
   gateDirtyMarkerPath,
+  gateOutlivesExport,
   runDeployGate,
 } from "./deploy-gate";
 import { edgeManifestSyncFile, writeEdgeManifest } from "./edge-manifest";
@@ -3777,7 +3778,13 @@ export class ImagePushRepository {
 
       rmSync(revisionPath, { force: true });
       rmSync(dir, { recursive: true, force: true });
-      rmSync(checkedMarkerPath(buildRoot, sha), { force: true });
+      const checkedMarker = checkedMarkerPath(buildRoot, sha);
+      if (
+        existsSync(checkedMarker) &&
+        !gateOutlivesExport(readFileSync(checkedMarker, "utf8"))
+      ) {
+        rmSync(checkedMarker, { force: true });
+      }
       rmSync(dirtyMarker, { force: true });
       mkdirSync(dir, { recursive: true });
     } catch (error) {

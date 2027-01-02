@@ -81,7 +81,10 @@ request before allowing the node to serve again.
 `vibe check --full`, then the release tests
 (`src/vibe/tooling/testing/ci/run-release.sh`) against disposable databases on
 this machine. A failure stops it and names the failed tests. A passed commit
-keeps its result and is not tested again.
+keeps its result and is not tested again, also when another release ran in
+between, and its roll ships the image already built for it. One release at a
+time uses the export: the next one waits. To keep a log of a roll use
+`set -o pipefail; ... | tee <file>`, or the exit code is that of `tee`.
 
 `vibe ops-deploy --mode=roll` is the same rollout with these conditions first:
 

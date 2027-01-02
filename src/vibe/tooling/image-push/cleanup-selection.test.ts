@@ -294,7 +294,7 @@ describe("selectExportEntriesToRemove", () => {
     );
   });
 
-  it("removes orphaned old markers including .checked and .gate-dirty, and skips unrelated entries", () => {
+  it("removes orphaned old markers, keeps every green gate, and skips unrelated entries", () => {
     const entries: ExportEntry[] = [
       exportFile(`${exportSha("a")}.done`),
       exportFile(`${exportSha("a")}.checked`),
@@ -320,7 +320,6 @@ describe("selectExportEntriesToRemove", () => {
           exportSha("b"),
           [
             `${exportSha("b")}.done`,
-            `${exportSha("b")}.checked`,
             `${exportSha("b")}.gate-dirty`,
           ],
         ],
@@ -339,7 +338,7 @@ describe("selectExportEntriesToRemove", () => {
       selectExportEntriesToRemove({ entries, currentSha: exportSha("a") }),
     ).toEqual(
       new Map([
-        [exportSha("c"), [exportSha("c"), `${exportSha("c")}.checked`]],
+        [exportSha("c"), [exportSha("c")]],
         [exportSha("d"), [`${exportSha("d")}.done`]],
       ]),
     );

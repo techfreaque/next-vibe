@@ -276,7 +276,8 @@ export function selectLocalImageRefsToRemove(params: {
     .map((entry) => `${entry.repository}:${entry.tag}`);
 }
 
-const EXPORT_MARKER_SUFFIXES = [".done", ".checked", ".gate-dirty"] as const;
+/** Not `.checked`: a green gate stays true for its commit, and its roll may come later. */
+const EXPORT_MARKER_SUFFIXES = [".done", ".gate-dirty"] as const;
 
 /**
  * Groups old full-SHA export dirs and sibling markers by commit, skipping the
