@@ -1,7 +1,9 @@
 import accounts from "@/chart-of-accounts/account/list/definition";
 import { AccountSubtype, AccountType } from "@/chart-of-accounts/enum";
 import candidates from "@/finance/bank/candidates/definition";
+import { BANK_FIGURES_ALIAS } from "@/finance/bank/figures/constants";
 import followup from "@/finance/bank/followup/definition";
+import { scopedTranslation } from "@/finance/bank/i18n";
 import list, { type BankListResponse } from "@/finance/bank/list/definition";
 import split from "@/finance/bank/split/definition";
 
@@ -47,6 +49,51 @@ function changeLine(
   });
 }
 
+/** The panel "accounts and totals": lines, and what is on the account. */
+function figuresOf(
+  { records: { bank }, locale }: SampleCompany,
+  open: number,
+  opening: number,
+  closing: number,
+): BankListResponse["view"]["blocks"] {
+  const { t } = scopedTranslation.scopedT(locale);
+  const all = bank.lines.length;
+  const unit = {
+    kind: "money" as const,
+    precision: 2,
+    currency: bank.selectedCurrency ?? "",
+    scale: "decimal" as const,
+  };
+  const count = { kind: "count" as const };
+  return (
+    [
+      ["open", t("figureNames.open"), open, count],
+      ["matched", t("figureNames.matched"), all - open, count],
+      ["total", t("figureNames.total"), all, count],
+      ["bankOpening", t("balances.bankOpening"), opening, unit],
+      [
+        "statementNet",
+        t("reconciliation.statementNet"),
+        closing - opening,
+        unit,
+      ],
+      ["bankClosing", t("balances.bankClosing"), closing, unit],
+    ] as const
+  ).map(([figure, heading, value, of]) => ({
+    id: figure,
+    source: { tool: BANK_FIGURES_ALIAS, figure },
+    display: "tile" as const,
+    width: 4,
+    heading,
+    result: {
+      kind: "scalar" as const,
+      unit: of,
+      current: { value, state: "ready" as const },
+      baseline: null,
+    },
+  }));
+}
+
 export const bankAnswers = [
   sampleAnswer(list.GET, (company, { data }) => {
     const { bank } = company.records;
@@ -84,6 +131,15 @@ export const bankAnswers = [
     };
     return {
       ...bank,
+      view: {
+        ...bank.view,
+        blocks: figuresOf(
+          company,
+          open.length,
+          OPENING_BALANCE,
+          Number(statement.closingBalance),
+        ),
+      },
       canManage: false,
       statementPeriods: [statement],
       statementComparison:

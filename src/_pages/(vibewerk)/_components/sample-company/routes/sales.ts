@@ -141,7 +141,10 @@ function stepsOf(
       recordId: order.id,
       kind: SaleStepKind.ORDER,
       name: order.orderNumber,
-      status: SaleStepStatus.CONFIRMED,
+      status:
+        order.status === SalesOrderStatus.DELIVERED
+          ? SaleStepStatus.DELIVERED
+          : SaleStepStatus.CONFIRMED,
       amount: order.total,
       currency,
       date: order.orderDate,

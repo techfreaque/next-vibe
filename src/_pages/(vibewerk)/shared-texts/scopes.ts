@@ -18,6 +18,8 @@ import type { translations as greeting } from "@/messenger/greeting/i18n/en";
 import type { translations as mailFrame } from "@/messenger/providers/email/smtp-client/i18n/en";
 import type { translations as notifications } from "@/notifications/i18n/en";
 import type { translations as documentMail } from "@/payment/document-delivery/i18n/en";
+import type { translations as quoteRecord } from "@/payment/estimate/[estimateId]/get/i18n/en";
+import type { translations as quoteSend } from "@/payment/estimate/[estimateId]/send/i18n/en";
 import type { translations as invoiceRecord } from "@/payment/invoice/[invoiceId]/get/i18n/en";
 import type { translations as invoicePage } from "@/payment/invoice/[invoiceId]/public-view/i18n/en";
 import type { translations as invoiceMail } from "@/payment/invoice/[invoiceId]/send/i18n/en";
@@ -60,6 +62,8 @@ export interface SharedScopes {
   "messenger/providers/email/smtp-client": typeof mailFrame;
   notifications: typeof notifications;
   "payment/document-delivery": typeof documentMail;
+  "payment/estimate/[estimateId]/get": typeof quoteRecord;
+  "payment/estimate/[estimateId]/send": typeof quoteSend;
   "payment/invoice/[invoiceId]/get": typeof invoiceRecord;
   "payment/invoice/[invoiceId]/public-view": typeof invoicePage;
   "payment/invoice/[invoiceId]/send": typeof invoiceMail;

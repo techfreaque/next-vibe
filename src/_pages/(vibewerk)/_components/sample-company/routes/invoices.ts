@@ -195,6 +195,12 @@ export function settleInvoice(
   });
 }
 
+/** The mails that went out with an invoice of the visitor. */
+const mails = new WeakMap<
+  SampleCompany,
+  Map<string, NonNullable<InvoiceDetail["sentEmails"]>>
+>();
+
 function receiptsOf(
   company: SampleCompany,
   invoice: Invoice,
@@ -310,7 +316,7 @@ export const invoiceAnswers = [
         id: invoice.id,
         companyId: invoice.companyId,
         companyName: invoice.companyName,
-        canManage: invoice.status === InvoiceStatus.DRAFT,
+        canManage: true,
         canCreateCreditNote: false,
         invoiceNumber: invoice.invoiceNumber ?? null,
         invoiceSequenceNumber: invoice.invoiceSequenceNumber,
@@ -333,6 +339,7 @@ export const invoiceAnswers = [
         updatedAt: invoice.updatedAt,
         receipts: received,
         lines: linesOf(company, invoice),
+        sentEmails: mails.get(company)?.get(invoice.id),
       };
     }),
     // The visitor still has to send a draft.
@@ -398,6 +405,19 @@ export const invoiceAnswers = [
         ),
       },
     });
+    if (data.emailTo) {
+      const sent = mails.get(company) ?? new Map();
+      mails.set(
+        company,
+        sent.set(draft.id, [
+          {
+            id: `${draft.id}-mail`,
+            sentAt: new Date().toISOString(),
+            recipientEmail: data.emailTo,
+          },
+        ]),
+      );
+    }
     payLater(company, draft);
     if (!billedHours(company, draft)) {
       company.finish("quoteToInvoice");

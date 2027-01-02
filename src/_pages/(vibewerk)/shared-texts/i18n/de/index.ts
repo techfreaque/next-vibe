@@ -744,6 +744,33 @@ export const translations = {
       success: { description: "Prüfen und versenden Sie sie im Einkauf." },
     },
   },
+  "payment/estimate/[estimateId]/get": {
+    widget: {
+      nextLines: "Tragen Sie ein, was Sie zu welchem Preis anbieten.",
+      nextSend:
+        "Das Angebot ist gespeichert. Schicken Sie es per E-Mail oder halten Sie fest, dass Sie es schon verschickt haben.",
+      nextAcceptDraft:
+        "Das Angebot ist gespeichert. Wenn der Kunde schon zugesagt hat, können Sie jetzt den Auftrag anlegen.",
+      nextAccept:
+        "Der Versand ist erfasst. Wenn der Kunde zusagt, können Sie den Auftrag anlegen.",
+    },
+  },
+  "payment/estimate/[estimateId]/send": {
+    post: {
+      description:
+        "Schicken Sie das Angebot per E-Mail an den Kunden oder halten Sie fest, dass Sie es schon verschickt haben.",
+      form: {
+        description:
+          "Schicken Sie das Angebot per E-Mail an den Kunden oder halten Sie fest, dass Sie es schon verschickt haben.",
+      },
+    },
+    share: {
+      emailFailed:
+        "Das Angebot ist als gesendet markiert, aber die E-Mail wurde nicht verschickt. Kopieren Sie den Link und schicken Sie ihn selbst.",
+      noEmail:
+        "Es wurde keine E-Mail verschickt. Kopieren Sie den Link, wenn der Kunde online antworten soll.",
+    },
+  },
   "payment/invoice/[invoiceId]/get": {
     get: {
       response: {
@@ -788,6 +815,14 @@ export const translations = {
       scope: {
         description: "Einträge aller Mitarbeiter oder nur Ihre eigenen.",
       },
+      entryDescription: {
+        description:
+          "Wenn Sie nach Aufgaben gruppieren, steht bei Einträgen ohne Aufgabe die Tätigkeit auf der Rechnung.",
+      },
+      taxRate: {
+        description:
+          "Der Steuersatz in Prozent, zum Beispiel 19 für 19 %. Bleibt das Feld leer, gilt der Standardsatz Ihres Unternehmens.",
+      },
     },
     projectList: {
       description:
@@ -796,6 +831,26 @@ export const translations = {
     projectGet: {
       description:
         "Offene Aufgaben, geplante und erfasste Stunden sowie Beträge, die noch auf eine Rechnung gehören. Mit den passenden Rechten sehen Sie auch die Einnahmen abzüglich der Kosten.",
+    },
+    projectInvoice: {
+      description:
+        "Bereiten Sie einen Entwurf für den Kunden aus Projektstunden oder einem Festpreis vor.",
+      success: {
+        description:
+          "Ihr Entwurf ist gespeichert. Öffnen Sie ihn und prüfen Sie Beträge und Positionen. Bis zur Ausstellung oder Stornierung bleiben die Stunden in diesem Entwurf.",
+      },
+      widget: {
+        sample:
+          "Sie sehen die ersten {{entries}} Einträge. Die Summe enthält alle abrechenbaren Einträge im Zeitraum.",
+        previewError:
+          "Die Stunden konnten nicht geladen werden. Öffnen Sie das Formular erneut.",
+        hoursHint:
+          "Nur offene, abrechenbare Stunden kommen in den Entwurf. Lassen Sie ein Datum leer, ist der Zeitraum auf dieser Seite offen.",
+      },
+    },
+    taskMove: {
+      description:
+        "Ändern Sie die Phase der Aufgabe. Wenn Sie sie abschließen, wird der Zeitpunkt gespeichert.",
     },
     taskList: {
       description:

@@ -1149,6 +1149,7 @@ function expenseReports({
       firstExpenseDate: day(date),
       total: books.expenses[key],
       reimbursableTotal: books.expenses[key],
+      openAmount: status === SUBMITTED ? books.expenses[key] : null,
       status,
     })),
   };
