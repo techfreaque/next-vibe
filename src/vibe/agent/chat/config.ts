@@ -3,6 +3,7 @@
  * Default folder definitions and utilities
  */
 
+import { EXECUTE_TOOL_ALIAS } from "next-vibe/execute-tool/constants";
 import {
   type UserPermissionRoleValue,
   UserRole,
@@ -106,6 +107,8 @@ export const FOLDER_DENIED_TOOL_IDS: Partial<
     AGENT_STOP_ALIAS,
     AGENT_LIST_ALIAS,
     AGENT_FOLLOW_ALIAS,
+    // Everybody reads the answer: only tools offered by name, not every one of the writer.
+    EXECUTE_TOOL_ALIAS,
     "await-task",
     "complete-task",
     "cron-create",
