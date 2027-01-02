@@ -930,7 +930,19 @@ export class ChatFileRepository {
               data.threadId !== SKILL_AVATAR_STORAGE_NAMESPACE &&
               namespaceEvidence !== null &&
               referencedByStoredRecord === false;
-            if (isExpiredIncognitoImageLoad) {
+            // Nobody asks for this file: the history builder tries whether a
+            // link in a message's text can get a short name. No record names
+            // it, so it stays text and nothing fails (prod nhHelGT7).
+            const isUnstoredLinkInHistoryText =
+              request === undefined &&
+              refusalCaller?.startsWith("chat-history-media:text") === true &&
+              namespaceEvidence !== null &&
+              referencedByStoredRecord === false;
+            if (isUnstoredLinkInHistoryText) {
+              logger.info(OperationalOutcome.UNSTORED_FILE_LINK_IN_HISTORY, {
+                storage: agentEnv.CHAT_STORAGE_TYPE,
+              });
+            } else if (isExpiredIncognitoImageLoad) {
               // Incognito threads live only in browser storage and leave no
               // server tombstone when their stored files expire or are purged.
               // A same-origin <img> load from /threads/incognito/ targeting an

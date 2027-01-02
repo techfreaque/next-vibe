@@ -152,8 +152,8 @@ export const OperationalOutcome = {
     "[WS] Public folder replay denied until public rules are accepted and page told to reload",
   WS_EVENT_STREAM_POST_ABORTED:
     "[WS] Event stream frame post aborted by client before body completed",
-  MALFORMED_SERVER_ACTION_REFUSED:
-    "[Proxy] Request with a malformed Next-Action id refused before the renderer",
+  SERVER_ACTION_REFUSED:
+    "[Proxy] Next-Action request refused before the renderer",
   ATTACHMENT_LOGIN_REDIRECT: "Attachment document redirected to sign in",
   DELETED_THREAD_ATTACHMENT_NAVIGATED:
     "Deleted thread attachment navigation returned not found",
@@ -188,6 +188,8 @@ export const OperationalOutcome = {
     "Another visitor's chat file asked for by address, not by a page",
   FOREIGN_FILE_LINK_IN_HISTORY:
     "Link to another visitor's chat file typed into a chat, not handed to the model",
+  UNSTORED_FILE_LINK_IN_HISTORY:
+    "Link in a chat's text to a file that was never stored, left as text",
   REFUSED_FILES_NOT_SIGNED:
     "Files of a deleted chat or another account refused a signed link, the page shows them as unavailable",
   INCOGNITO_DELETED_FILES_DROPPED:

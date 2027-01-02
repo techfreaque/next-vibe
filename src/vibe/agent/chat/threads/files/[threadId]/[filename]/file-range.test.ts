@@ -1601,3 +1601,34 @@ test("never lets a user's code file run on our origin, whatever type it came wit
   );
   expect(page && isAllowedFileType(page.type)).toBe(false);
 });
+
+test("a link in a chat's text to a file never stored is not an error, a stored result's is", async () => {
+  const { ChatFileRepository } = await import("./repository");
+  const logger = createEndpointLogger(false, defaultLocale);
+  const error = spyOn(logger, "error").mockImplementation(() => undefined);
+  const read = (caller: string): Promise<{ source: object | null }> =>
+    ChatFileRepository.getFileSourceWithReason(
+      { threadId, filename: "99999999-9999-4999-8999-999999999999.png" },
+      {
+        isPublic: true,
+        leadId: "other-lead",
+        roles: [UserPermissionRole.PUBLIC],
+      },
+      logger,
+      defaultLocale,
+      undefined,
+      caller,
+    );
+  try {
+    expect((await read("chat-history-media:text:this-chat")).source).toBeNull();
+    await new Promise((resolve) => setTimeout(resolve, 500));
+    expect(error).not.toHaveBeenCalled();
+    expect(
+      (await read("chat-history-media:tool-result:this-chat")).source,
+    ).toBeNull();
+    await new Promise((resolve) => setTimeout(resolve, 500));
+    expect(error).toHaveBeenCalled();
+  } finally {
+    error.mockRestore();
+  }
+});
