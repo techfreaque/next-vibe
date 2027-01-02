@@ -91,3 +91,24 @@ it("allows a sibling route to serve after a provider ends the free offer", () =>
   });
   expect(upstreamErrorClass(error)).toBe("upstream_model_unavailable");
 });
+
+it("answers a provider's own window refusal as a context overflow", () => {
+  // Prod 2027-01-01: NanoGPT refused a /v1/responses call, the client read
+  // "upstream_error" and gave up instead of compacting.
+  const refusal = rateLimited(
+    '{"error":{"message":"Your prompt exceeds the model\'s context length.","code":"context_length_exceeded"}}',
+  );
+  expect(
+    upstreamErrorClass(
+      new APICallError({
+        message: refusal.message,
+        url: "https://provider.invalid/chat/completions",
+        requestBodyValues: {},
+        statusCode: 400,
+        responseBody: refusal.responseBody,
+      }),
+    ),
+  ).toBe("context_length_exceeded");
+  // The same words on a rate limit stay a rate limit.
+  expect(upstreamErrorClass(refusal)).toBe("upstream_http_429");
+});

@@ -25,6 +25,7 @@ import {
   explicitUpstreamHttpStatus,
   providerErrorTranslationKey,
 } from "next-vibe/agent/ai-stream/repository/errors/provider-error-key";
+import { isContextOverflowText } from "next-vibe/agent/ai-stream/repository/loop/prompt-size";
 import type {
   InferenceAccessRefusal,
   StreamingResponse,
@@ -214,7 +215,13 @@ export const UPSTREAM_UNREACHABLE = "upstream_unreachable";
  */
 export function upstreamErrorClass(error: Error | undefined): string {
   const apiError = findApiCallError(error);
-  if (apiError instanceof ProviderRequestContextError) {
+  // The provider's own window refusal is ours too: a client compacts its
+  // history on this code and gives up on an upstream error (prod kzF4M-N2).
+  if (
+    apiError instanceof ProviderRequestContextError ||
+    (apiError?.statusCode === 400 &&
+      isContextOverflowText(apiError.responseBody ?? apiError.message))
+  ) {
     return PROVIDER_REQUEST_CONTEXT_CODE;
   }
   if (isUnsupportedModelRoute(apiError?.statusCode, apiError?.responseBody)) {
