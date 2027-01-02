@@ -172,8 +172,11 @@ Once per site:
    free port), `SITE_DB_USER`, `SITE_DB_PASSWORD` (letters and digits),
    `SITE_DB_NAME`, `JWT_SECRET_KEY`, `VIBE_ADMIN_USER_EMAIL` and the mail login.
    Write the database address once: `echo <primary on WireGuard>:5432 > .database`.
-3. Ship it. Then create the administrator with a password that is given to one
-   run only. The seeds leave an existing administrator alone.
+3. Migrate, create the administrator, then ship. `vibe seed` runs as a user of
+   the database and stops on an empty one, so the first administrator comes from
+   one server start with `--seed=true --db-setup=true` and a
+   `VIBE_ADMIN_USER_PASSWORD` that is given to this run only. The seeds leave an
+   existing administrator alone.
 4. `HA_REDIRECT_SITE=<WireGuard address>:<port>` for both edges
    (`edge-lb/README.md`), and `HA_SITES="<site>=<folder>"` in `ha.env` on S2.
 
