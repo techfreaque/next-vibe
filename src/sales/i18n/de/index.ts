@@ -57,7 +57,7 @@ export const translations: typeof enTranslations = {
       cancelled: "Storniert",
     },
     invoiceStatus: {
-      nothing: "Keine Rechnung zu schreiben",
+      nothing: "Noch nichts abzurechnen",
       toInvoice: "Rechnung fehlt",
       partiallyInvoiced: "Ein Teil steht schon auf einer Rechnung",
       invoiced: "Vollständig abgerechnet",

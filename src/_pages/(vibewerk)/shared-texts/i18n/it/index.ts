@@ -1326,7 +1326,7 @@ export const translations = {
       },
       purchasePrice: {
         description:
-          "Inserisca quanto paga per unità, IVA esclusa. Così stimiamo in classifica i costi di acquisto mancanti.",
+          "Quanto paga Lei per unità, IVA esclusa. Così vede quanto Le resta di ogni vendita.",
         invalid: "Inserisca un prezzo di acquisto valido, da zero in su.",
       },
       sku: {

@@ -1766,7 +1766,7 @@ export const translations = {
       },
       purchasePrice: {
         description:
-          "Indique lo que paga por unidad sin impuestos. La clasificación lo usa para estimar los costes de compra que faltan.",
+          "Lo que paga usted por unidad, sin impuestos. Así ve cuánto le queda de cada venta.",
         invalid:
           "Introduzca un precio de compra válido, igual o mayor que cero.",
       },

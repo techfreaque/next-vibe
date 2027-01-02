@@ -57,7 +57,7 @@ export const translations: typeof enTranslations = {
       cancelled: "रद्द",
     },
     invoiceStatus: {
-      nothing: "बिल करने को कुछ नहीं",
+      nothing: "अभी बिल करने को कुछ नहीं",
       toInvoice: "इनवॉइस बनाना बाकी",
       partiallyInvoiced: "आंशिक बिल हुआ",
       invoiced: "पूरा बिल हुआ",

@@ -55,7 +55,7 @@ export const translations = {
       cancelled: "Cancelled",
     },
     invoiceStatus: {
-      nothing: "Nothing to invoice",
+      nothing: "Nothing to invoice yet",
       toInvoice: "To invoice",
       partiallyInvoiced: "Partially invoiced",
       invoiced: "Fully invoiced",

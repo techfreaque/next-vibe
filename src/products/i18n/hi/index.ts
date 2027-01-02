@@ -31,6 +31,12 @@ export const translations: typeof enTranslations = {
       LS: "एकमुश्त",
       C62: "इकाई",
     },
+    counted: {
+      DAY: { one: "दिन", few: "दिन", many: "दिन", other: "दिन" },
+      HUR: { one: "घंटा", few: "घंटे", many: "घंटे", other: "घंटे" },
+      SET: { one: "सेट", few: "सेट", many: "सेट", other: "सेट" },
+      C62: { one: "इकाई", few: "इकाइयाँ", many: "इकाइयाँ", other: "इकाइयाँ" },
+    },
     searchProduct: "नाम या आइटम नंबर",
     noProduct: "कोई प्रोडक्ट नहीं मिला।",
     supplierPrice: "सप्लायर की कीमत",

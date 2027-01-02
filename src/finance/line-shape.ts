@@ -4,6 +4,8 @@
  */
 
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
+import { pluralForm } from "next-vibe/core/i18n/core/language-utils";
+import { formatQuantity } from "next-vibe/unified-ui/_shared/format-money";
 import { z } from "zod";
 
 import { scopedTranslation } from "@/products/i18n";
@@ -81,11 +83,27 @@ export function lineTitle(line: LineShape & { description: string }): string {
     : line.description;
 }
 
-/** "12 m"; the quantity alone without a unit. */
+/** The units written as a word, which has a plural. */
+type CountedUnit = "DAY" | "HUR" | "SET" | "C62";
+
+function isCounted(unit: LineUnit): unit is CountedUnit {
+  return unit === "DAY" || unit === "HUR" || unit === "SET" || unit === "C62";
+}
+
+/** "12 m", "3 days"; the quantity alone without a unit. */
 export function lineQuantity(
-  quantity: string,
+  quantity: number,
   unit: LineUnit | null | undefined,
   locale: CountryLanguage,
+  written = formatQuantity(quantity, locale),
 ): string {
-  return unit ? `${quantity} ${unitName(unit, locale)}` : quantity;
+  if (!unit) {
+    return written;
+  }
+  const name = isCounted(unit)
+    ? scopedTranslation
+        .scopedT(locale)
+        .t(`documentLine.counted.${unit}.${pluralForm(quantity, locale)}`)
+    : unitName(unit, locale);
+  return `${written} ${name}`;
 }

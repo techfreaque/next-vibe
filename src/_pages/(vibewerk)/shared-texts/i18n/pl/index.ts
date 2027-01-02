@@ -1684,7 +1684,7 @@ export const translations = {
       productDescription: { placeholder: "Co klient powinien wiedzieć" },
       purchasePrice: {
         description:
-          "Cena, którą płacą Państwo za jednostkę, bez VAT. Na jej podstawie szacujemy w rankingu brakujące koszty zakupu.",
+          "Ile płacą Państwo za jednostkę, bez VAT. Dzięki temu widać, ile zostaje Państwu z każdej sprzedaży.",
         invalid: "Proszę wpisać poprawną cenę zakupu, od zera w górę.",
       },
       sku: {

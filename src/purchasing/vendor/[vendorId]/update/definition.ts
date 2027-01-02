@@ -165,7 +165,6 @@ const { PATCH } = createEndpoint({
         type: WidgetType.FORM_FIELD,
         fieldType: FieldDataType.TEXT,
         label: "vendorUpdate.patch.postalCode.label" as const,
-        description: "vendorUpdate.patch.postalCode.description" as const,
         placeholder: "vendorUpdate.patch.postalCode.placeholder" as const,
         columns: 4,
         schema: z.string().max(20).optional(),

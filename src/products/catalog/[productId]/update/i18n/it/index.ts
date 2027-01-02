@@ -21,7 +21,7 @@ export const translations: typeof enTranslations = {
       title: "Prezzo di acquisto",
       label: "Prezzo di acquisto per unità",
       description:
-        "Inserisci quanto paghi per unità prima delle imposte. La classifica lo usa per stimare i costi di acquisto mancanti.",
+        "Quanto paghi tu per unità, IVA esclusa. Così vedi quanto ti resta di ogni vendita.",
       invalid:
         "Inserisci un prezzo di acquisto valido, pari o superiore a zero.",
       currencyChanged:
@@ -37,12 +37,10 @@ export const translations: typeof enTranslations = {
     },
     name: {
       label: "Nome del prodotto",
-      description: "Nome aggiornato per il prodotto",
       placeholder: "Pacchetto Web Design",
     },
     productDescription: {
       label: "Designazione",
-      description: "Descrizione del prodotto aggiornata",
       placeholder: "Progettazione completa del sito web con fino a 5 pagine",
     },
     sku: {
@@ -57,7 +55,6 @@ export const translations: typeof enTranslations = {
     },
     type: {
       label: "Tipo di prodotto",
-      description: "Tipo di prodotto aggiornato",
       placeholder: "Selezionare il tipo",
     },
     unit: {
@@ -72,7 +69,6 @@ export const translations: typeof enTranslations = {
     },
     currency: {
       label: "Valuta",
-      description: "Codice ISO a tre lettere della valuta",
       placeholder: "EUR",
     },
     defaultTaxRate: {
@@ -87,7 +83,6 @@ export const translations: typeof enTranslations = {
     },
     imageUrl: {
       label: "Immagine URL",
-      description: "Nuovo URL dell’immagine del prodotto",
       placeholder: "https://example.com/product.jpg",
     },
     isActive: {

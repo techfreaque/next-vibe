@@ -684,8 +684,8 @@ export function InvoiceGetWidget({
   return (
     <>
       <AdminRecordDetail
-        title={data.customerName ?? documentNumber}
-        subtitle={data.customerName ? documentNumber : t("widget.noCustomer")}
+        title={documentNumber}
+        subtitle={data.customerName ?? t("widget.noCustomer")}
         summary={[
           {
             key: "amount",

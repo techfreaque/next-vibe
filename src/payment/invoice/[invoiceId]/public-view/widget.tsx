@@ -11,7 +11,6 @@ import { withValue } from "next-vibe/unified-ui/_shared/field-helpers";
 import {
   formatDocDate,
   formatMoney,
-  formatQuantity,
 } from "next-vibe/unified-ui/_shared/format-money";
 import {
   useWidgetLocale,
@@ -127,11 +126,7 @@ export function InvoicePublicViewWidget({
                   {lineTitle(line)}
                 </Span>
                 <Span className="hidden text-right tabular-nums text-muted-foreground @md:block">
-                  {lineQuantity(
-                    formatQuantity(line.quantity, locale),
-                    line.unit,
-                    locale,
-                  )}
+                  {lineQuantity(line.quantity, line.unit, locale)}
                 </Span>
                 <Span className="hidden text-right tabular-nums text-muted-foreground @md:block">
                   {money(line.unitPrice)}
@@ -140,7 +135,7 @@ export function InvoicePublicViewWidget({
                   {money(line.lineTotal)}
                 </Span>
                 <Span className="col-span-2 text-xs text-muted-foreground @md:hidden">
-                  {`${lineQuantity(formatQuantity(line.quantity, locale), line.unit, locale)} × ${money(line.unitPrice)}`}
+                  {`${lineQuantity(line.quantity, line.unit, locale)} × ${money(line.unitPrice)}`}
                 </Span>
               </Div>
             ))}

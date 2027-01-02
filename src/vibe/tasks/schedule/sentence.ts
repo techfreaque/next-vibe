@@ -3,6 +3,7 @@
 import type { CountryLanguage } from "../../core/i18n/core/config";
 import {
   clockParts,
+  pluralForm,
   stableIntlLocale,
 } from "../../core/i18n/core/language-utils";
 import { dayInTimeZone } from "../../core/utils/time-zone";
@@ -29,8 +30,7 @@ export function countForm(
   if (count === 1) {
     return "one";
   }
-  const form = new Intl.PluralRules(stableIntlLocale(locale)).select(count);
-  return form === "few" ? "few" : "other";
+  return pluralForm(count, locale) === "few" ? "few" : "other";
 }
 
 export function weekdayName(weekday: number, locale: CountryLanguage): string {

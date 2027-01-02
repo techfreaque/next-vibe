@@ -230,7 +230,6 @@ export const translations = {
     },
     postalCode: {
       label: "Postal code",
-      description: "Postal or ZIP code",
       placeholder: "10115",
     },
     country: {
@@ -506,7 +505,6 @@ export const translations = {
       },
       postalCode: {
         label: "Postal code",
-        description: "Postal or ZIP code",
         placeholder: "10115",
       },
       country: {

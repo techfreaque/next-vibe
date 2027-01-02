@@ -443,3 +443,12 @@ test.each(FIELDS)("%s: every file opens, and says that it is made up", async (fi
   ).toBeGreaterThanOrEqual(attachments.length);
   Object.assign(globalThis, { document: page });
 });
+
+test.each(["de-DE", "de-AT", "sk-SK", "pl-PL", "en-US"] as const)(
+  "%s: the table of the VAT return is a file with its amount",
+  (locale) => {
+    const { tax } = createSampleCompany("trade", locale).records;
+    expect(tax?.exportCsvFileName).toEndWith(".csv");
+    expect(tax?.exportCsv).toContain(tax?.headline?.netDue.toFixed(2) ?? "-");
+  },
+);

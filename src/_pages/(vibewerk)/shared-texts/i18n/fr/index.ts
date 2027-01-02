@@ -283,7 +283,7 @@ export const translations = {
       },
       purchasePrice: {
         description:
-          "Saisissez ce que vous payez par unité hors taxes. Le classement s’en sert pour estimer les coûts d’achat manquants.",
+          "Ce que vous payez vous-même par unité, hors taxes. Vous voyez ainsi ce qu’il vous reste sur chaque vente.",
       },
     },
   },

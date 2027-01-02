@@ -9,7 +9,6 @@ import {
 import { SectionGroup } from "next-vibe/ui/components/section-group";
 import { Span } from "next-vibe/ui/components/span";
 import { P } from "next-vibe/ui/components/typography";
-import { formatQuantity } from "next-vibe/unified-ui/_shared/format-money";
 import { useWidgetLocale } from "next-vibe/unified-ui/_shared/use-widget-context";
 import type { JSX, ReactNode } from "react";
 
@@ -115,11 +114,7 @@ export function DocumentLineItems({
                 ) : (
                   description
                 ),
-              quantity: lineQuantity(
-                formatQuantity(line.quantity, locale),
-                line.unit,
-                locale,
-              ),
+              quantity: lineQuantity(line.quantity, line.unit, locale),
               unitPrice: money(line.unitPrice),
               tax: money(line.taxAmount),
               total,
@@ -151,11 +146,7 @@ export function DocumentLineItems({
                 <DetailGrid className="grid-cols-2">
                   <DetailField
                     label={labels.quantity}
-                    value={lineQuantity(
-                      formatQuantity(line.quantity, locale),
-                      line.unit,
-                      locale,
-                    )}
+                    value={lineQuantity(line.quantity, line.unit, locale)}
                   />
                   <DetailField
                     label={labels.unitPrice}

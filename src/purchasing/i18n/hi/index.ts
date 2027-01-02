@@ -229,7 +229,6 @@ export const translations: typeof enTranslations = {
     },
     postalCode: {
       label: "पिन कोड",
-      description: "पोस्टल या ZIP कोड",
       placeholder: "10115",
     },
     country: {
@@ -508,7 +507,6 @@ export const translations: typeof enTranslations = {
       },
       postalCode: {
         label: "पिन कोड",
-        description: "पोस्टल या ZIP कोड",
         placeholder: "10115",
       },
       country: {

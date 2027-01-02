@@ -31,6 +31,12 @@ export const translations: typeof enTranslations = {
       LS: "a corpo",
       C62: "unità",
     },
+    counted: {
+      DAY: { one: "giorno", few: "giorni", many: "giorni", other: "giorni" },
+      HUR: { one: "h", few: "h", many: "h", other: "h" },
+      SET: { one: "set", few: "set", many: "set", other: "set" },
+      C62: { one: "unità", few: "unità", many: "unità", other: "unità" },
+    },
     searchProduct: "Nome o codice articolo",
     noProduct: "Nessun prodotto trovato.",
     supplierPrice: "Prezzo fornitore",

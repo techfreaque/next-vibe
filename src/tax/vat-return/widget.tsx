@@ -37,6 +37,7 @@ import {
   useWidgetLocale,
   useWidgetNavigation,
   useWidgetResponse,
+  useWidgetResponseOnly,
   useWidgetTranslation,
   useWidgetValue,
 } from "next-vibe/unified-ui/_shared/use-widget-context";
@@ -87,6 +88,8 @@ export function VatReturnWidget(): JSX.Element {
   const t = useWidgetTranslation<typeof definition.GET>();
   const result = useWidgetValue<typeof definition.GET>();
   const interactive = useWidgetIsInteractive();
+  // To look at only: the form is what there is to see.
+  const responseOnly = useWidgetResponseOnly();
   const locale = useWidgetLocale();
   const form = useWidgetForm<typeof definition.GET>();
   const navigation = useWidgetNavigation();
@@ -547,7 +550,7 @@ export function VatReturnWidget(): JSX.Element {
           {visibleView !== "documents" && (
             <Details
               className="rounded-lg border bg-card"
-              open={!interactive || undefined}
+              open={!interactive || responseOnly || undefined}
             >
               <Summary className="cursor-pointer px-4 py-3 text-sm font-medium">
                 {t("workflow.detail")}

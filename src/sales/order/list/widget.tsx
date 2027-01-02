@@ -29,7 +29,7 @@ import {
 import { CollectionSlots } from "next-vibe/unified-ui/templates/collection/slots";
 import type { JSX, ReactNode } from "react";
 
-import { SalesOrderStatusDB } from "../../enum";
+import { SalesOrderStatus, SalesOrderStatusDB } from "../../enum";
 import { salesInvoiceStatus, salesOrderStatus } from "../shared/status";
 import type definition from "./definition";
 import type { SalesOrderListResponseOutput } from "./definition";
@@ -108,11 +108,14 @@ export function SalesOrderListWidget(): JSX.Element {
           label={state.label}
           variant={state.variant}
         />
-        <StatusPill
-          status={order.invoiceStatus}
-          label={invoicing.label}
-          variant={invoicing.variant}
-        />
+        {/* A cancelled order is never invoiced, so there is no "yet". */}
+        {order.status !== SalesOrderStatus.CANCELLED && (
+          <StatusPill
+            status={order.invoiceStatus}
+            label={invoicing.label}
+            variant={invoicing.variant}
+          />
+        )}
       </Div>
     );
   };

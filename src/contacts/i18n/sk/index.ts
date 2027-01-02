@@ -175,7 +175,6 @@ export const translations: typeof enTranslations = {
     },
     postalCode: {
       label: "PSČ",
-      description: "Poštové smerovacie číslo.",
       placeholder: "811 01",
     },
     country: {

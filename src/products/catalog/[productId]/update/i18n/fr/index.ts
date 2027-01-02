@@ -21,7 +21,7 @@ export const translations: typeof enTranslations = {
       title: "Prix d’achat",
       label: "Prix d’achat par unité",
       description:
-        "Saisis ce que tu paies par unité hors taxes. Le classement s’en sert pour estimer les coûts d’achat manquants.",
+        "Ce que tu paies toi-même par unité, hors taxes. Tu vois ainsi ce qu’il te reste sur chaque vente.",
       invalid: "Saisis un prix d’achat valide, égal ou supérieur à zéro.",
       currencyChanged:
         "La devise du produit a changé. Rouvre le rapport et saisis de nouveau le prix.",
@@ -36,12 +36,10 @@ export const translations: typeof enTranslations = {
     },
     name: {
       label: "Nom du produit",
-      description: "Nouveau nom du produit",
       placeholder: "Pack conception web",
     },
     productDescription: {
       label: "Description",
-      description: "Nouvelle description du produit",
       placeholder: "Conception complète d'un site web, jusqu'à 5 pages",
     },
     sku: {
@@ -56,7 +54,6 @@ export const translations: typeof enTranslations = {
     },
     type: {
       label: "Type de produit",
-      description: "Nouveau type de produit",
       placeholder: "Sélectionner un type",
     },
     unit: {
@@ -71,7 +68,6 @@ export const translations: typeof enTranslations = {
     },
     currency: {
       label: "Devise",
-      description: "Nouveau code devise ISO à 3 lettres",
       placeholder: "EUR",
     },
     defaultTaxRate: {
@@ -86,7 +82,6 @@ export const translations: typeof enTranslations = {
     },
     imageUrl: {
       label: "URL de l'image",
-      description: "Nouvelle URL de l'image du produit",
       placeholder: "https://example.com/product.jpg",
     },
     isActive: {

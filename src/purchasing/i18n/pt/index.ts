@@ -235,7 +235,6 @@ export const translations: typeof enTranslations = {
     },
     postalCode: {
       label: "Código postal",
-      description: "CEP ou código postal",
       placeholder: "10115",
     },
     country: {
@@ -528,7 +527,6 @@ export const translations: typeof enTranslations = {
       },
       postalCode: {
         label: "Código postal",
-        description: "CEP ou código postal",
         placeholder: "10115",
       },
       country: {

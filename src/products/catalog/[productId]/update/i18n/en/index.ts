@@ -19,7 +19,7 @@ export const translations = {
       title: "Purchase price",
       label: "Purchase price per unit",
       description:
-        "Enter what you pay per unit before tax. The ranking uses this to estimate any missing purchase costs.",
+        "What you pay per unit, before tax. It shows what you keep from each sale.",
       invalid: "Enter a valid purchase price of zero or more.",
       currencyChanged:
         "The product’s currency changed. Reopen the report and enter the price again.",
@@ -34,12 +34,10 @@ export const translations = {
     },
     name: {
       label: "Product name",
-      description: "Updated name for the product",
       placeholder: "Web design package",
     },
     productDescription: {
       label: "Description",
-      description: "Updated product description",
       placeholder: "Full website design including up to 5 pages",
     },
     sku: {
@@ -54,7 +52,6 @@ export const translations = {
     },
     type: {
       label: "Product type",
-      description: "Updated product type",
       placeholder: "Select type",
     },
     unit: {
@@ -69,7 +66,6 @@ export const translations = {
     },
     currency: {
       label: "Currency",
-      description: "Updated 3-letter ISO currency code",
       placeholder: "EUR",
     },
     defaultTaxRate: {
@@ -84,7 +80,6 @@ export const translations = {
     },
     imageUrl: {
       label: "Image URL",
-      description: "Updated product image URL",
       placeholder: "https://example.com/product.jpg",
     },
     isActive: {

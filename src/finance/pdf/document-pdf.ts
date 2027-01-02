@@ -656,10 +656,12 @@ export function generateDocumentPdf(input: DocumentPdfInput): Uint8Array {
       drawText(dl, MARGIN_L + 6, y - idx * 12, 9, idx === 0);
     });
     drawTextRight(
-      lineQuantity(String(item.quantity), item.unit, unitLocale).replaceAll(
-        "ł",
-        "l",
-      ),
+      lineQuantity(
+        item.quantity,
+        item.unit,
+        unitLocale,
+        String(item.quantity),
+      ).replaceAll("ł", "l"),
       340,
       y,
       9,

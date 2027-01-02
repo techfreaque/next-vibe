@@ -132,6 +132,13 @@ export const translations: typeof enTranslations = {
       open: "Ouvrir",
       skipped: "Ignorés, ajoutez d'abord un tarif fournisseur :",
       submit: "Créer les brouillons de commande",
+      submitOne: "Créer le brouillon de commande",
+      products: {
+        one: "{{count}} produit",
+        few: "{{count}} produits",
+        many: "{{count}} produits",
+        other: "{{count}} produits",
+      },
     },
   },
   reorderRuleList: {

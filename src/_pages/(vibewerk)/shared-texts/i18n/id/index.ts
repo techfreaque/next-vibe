@@ -174,7 +174,7 @@ export const translations = {
       productDescription: { placeholder: "Yang perlu diketahui pelanggan" },
       purchasePrice: {
         description:
-          "Isi jumlah yang Anda bayar per satuan sebelum pajak. Harga ini dipakai untuk memperkirakan biaya yang belum tercatat.",
+          "Yang Anda bayar per satuan, sebelum pajak. Jadi terlihat berapa sisa untuk Anda dari tiap penjualan.",
       },
     },
   },

@@ -31,6 +31,12 @@ export const translations: typeof enTranslations = {
       LS: "borongan",
       C62: "unit",
     },
+    counted: {
+      DAY: { one: "hari", few: "hari", many: "hari", other: "hari" },
+      HUR: { one: "jam", few: "jam", many: "jam", other: "jam" },
+      SET: { one: "set", few: "set", many: "set", other: "set" },
+      C62: { one: "unit", few: "unit", many: "unit", other: "unit" },
+    },
     searchProduct: "Nama atau nomor barang",
     noProduct: "Produk tidak ditemukan.",
     supplierPrice: "Harga pemasok",

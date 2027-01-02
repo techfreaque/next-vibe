@@ -378,7 +378,7 @@ export function PartnerGetWidget({
       title={invoice.number}
       subtitle={
         invoice.dueDate
-          ? formatDocDate(invoice.dueDate, locale)
+          ? `${invoiceT("widget.due")}: ${formatDocDate(invoice.dueDate, locale)}`
           : formatDocDate(invoice.createdAt, locale)
       }
       badges={
@@ -398,7 +398,11 @@ export function PartnerGetWidget({
     <ListItem
       key={bill.id}
       title={bill.number ?? formatDocDate(bill.billDate, locale)}
-      subtitle={formatDocDate(bill.dueDate ?? bill.billDate, locale)}
+      subtitle={
+        bill.dueDate
+          ? `${invoiceT("widget.due")}: ${formatDocDate(bill.dueDate, locale)}`
+          : formatDocDate(bill.billDate, locale)
+      }
       badges={
         <>
           <StatusPill

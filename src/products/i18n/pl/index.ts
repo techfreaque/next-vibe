@@ -31,6 +31,12 @@ export const translations: typeof enTranslations = {
       LS: "ryczałt",
       C62: "jedn.",
     },
+    counted: {
+      DAY: { one: "dzień", few: "dni", many: "dni", other: "dnia" },
+      HUR: { one: "godz.", few: "godz.", many: "godz.", other: "godz." },
+      SET: { one: "kpl.", few: "kpl.", many: "kpl.", other: "kpl." },
+      C62: { one: "jedn.", few: "jedn.", many: "jedn.", other: "jedn." },
+    },
     searchProduct: "Nazwa lub numer artykułu",
     noProduct: "Nie znaleziono produktu.",
     supplierPrice: "Cena dostawcy",

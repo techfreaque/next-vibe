@@ -173,7 +173,6 @@ const { POST } = createEndpoint({
         type: WidgetType.FORM_FIELD,
         fieldType: FieldDataType.TEXT,
         label: "vendorCreate.postalCode.label" as const,
-        description: "vendorCreate.postalCode.description" as const,
         placeholder: "vendorCreate.postalCode.placeholder" as const,
         columns: 4,
         schema: z.string().max(20).optional(),

@@ -176,7 +176,6 @@ export const translations: typeof enTranslations = {
     },
     postalCode: {
       label: "CAP",
-      description: "Codice di avviamento postale.",
       placeholder: "20121",
     },
     country: {

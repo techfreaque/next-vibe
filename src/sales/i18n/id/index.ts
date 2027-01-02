@@ -57,7 +57,7 @@ export const translations: typeof enTranslations = {
       cancelled: "Dibatalkan",
     },
     invoiceStatus: {
-      nothing: "Tidak ada yang ditagih",
+      nothing: "Belum ada yang ditagih",
       toInvoice: "Siap ditagih",
       partiallyInvoiced: "Ditagih sebagian",
       invoiced: "Ditagih penuh",

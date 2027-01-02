@@ -116,6 +116,7 @@ export function SalesOrderGetWidget({
     formatMoney(amount, order.currency, locale);
   const status = salesOrderStatus(order.status, t);
   const invoicing = salesInvoiceStatus(order.invoiceStatus, t);
+  const title = `${t("orderGet.titleShort")} ${order.orderNumber}`;
   const isDraft = order.status === SalesOrderStatus.DRAFT;
   const isOpen = SALES_OPEN_STATUSES.includes(order.status);
   const undelivered = order.lines.some(
@@ -392,11 +393,7 @@ export function SalesOrderGetWidget({
       ]}
       lines={order.lines.map((line, index) => {
         const none = t("orderGet.widget.noValue");
-        const amount = lineQuantity(
-          quantity(line.quantity, locale),
-          line.unit,
-          locale,
-        );
+        const amount = lineQuantity(line.quantity, line.unit, locale);
         const price = money(line.unitPrice);
         const discount = line.discountPercent
           ? formatPercent(line.discountPercent / 100, locale)
@@ -641,7 +638,7 @@ export function SalesOrderGetWidget({
       )}
       <RecordSheet>
         <RecordSheetTitle
-          title={t("orderGet.titleShort")}
+          title={title}
           subtitle={[order.partnerName, order.customerReference]
             .filter(Boolean)
             .join(" · ")}
@@ -788,7 +785,7 @@ export function SalesOrderGetWidget({
     return (
       <RecordFormView
         locale={locale}
-        title={t("orderGet.titleShort")}
+        title={title}
         buttons={buttons}
         statusbar={statusbar}
         chatter={attachments}

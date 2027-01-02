@@ -1,7 +1,7 @@
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 
 import { buildAtUva } from "@/tax/vat-return/at-uva";
-import { buildElsterXml } from "@/tax/vat-return/de-elster";
+import { buildDeUstva } from "@/tax/vat-return/de-ustva";
 import type { VatReturnResponseOutput } from "@/tax/vat-return/definition";
 import { VatXmlValidation } from "@/tax/vat-return/enum";
 import {
@@ -82,85 +82,88 @@ export function sampleVatReturn(
   };
   const month = { year: Number(to.slice(0, 4)), month: Number(to.slice(5, 7)) };
   switch (profile.vatReturn) {
-    case "DE_USTVA":
+    case "DE_USTVA": {
+      const filing = buildDeUstva(
+        rows,
+        ONLY_TAXED_SALES,
+        {
+          companyName,
+          steuernummer: SAMPLE_TAX_NUMBER,
+          vatId: null,
+          street: null,
+          postalCode: null,
+          city: null,
+          region: null,
+          phone: null,
+          email: null,
+        },
+        month,
+        returnPeriod,
+      );
       return {
         ...shared,
         filingFormat: "DE_USTVA",
-        lines: [
-          {
-            line: "Kz 81",
-            key: "deKz81",
-            rate: rate * 100,
-            base: sales,
-            amount: headline.outputVat,
-          },
-          { line: "Kz 66", key: "deKz66", amount: headline.inputVat },
-          {
-            line: "Kz 83",
-            key: "deKz83",
-            amount: headline.netDue,
-            isTotal: true,
-          },
-        ],
-        kvXml: buildElsterXml({
-          sender: {
-            name: companyName,
-            street: null,
-            postalCode: null,
-            city: null,
-            phone: null,
-            email: null,
-          },
-          taxNumber: SAMPLE_TAX_NUMBER,
-          year: month.year,
-          period: to.slice(5, 7),
-          fields: {
-            81: { value: sales, cents: false },
-            66: { value: headline.inputVat, cents: true },
-            83: { value: headline.netDue, cents: true },
-          },
-        }),
-        kvFileName: `UStVA-${returnPeriod}.xml`,
+        lines: filing.lines,
+        exportCsv: filing.csv,
+        exportCsvFileName: filing.csvFileName,
+        kvXml: filing.elsterXml,
+        kvFileName: filing.elsterFileName,
         xmlValidation: VatXmlValidation.PORTAL_UPLOAD,
       };
-    case "AT_UVA":
+    }
+    case "AT_UVA": {
+      const filing = buildAtUva(
+        rows,
+        ONLY_TAXED_SALES,
+        { companyName, taxId: null, vatId: null },
+        month,
+        returnPeriod,
+      );
       return {
         ...shared,
         filingFormat: "AT_UVA",
-        lines: buildAtUva(
-          rows,
-          ONLY_TAXED_SALES,
-          { companyName, taxId: null, vatId: null },
-          month,
-          returnPeriod,
-        ).lines,
+        lines: filing.lines,
+        exportCsv: filing.csv,
+        exportCsvFileName: filing.csvFileName,
       };
+    }
     case "SK_DPH": {
       const { t } = scopedTranslation.scopedT(locale);
+      const { lines } = buildSkDphReturn(rows, ONLY_TAXED_SALES);
       return {
         ...shared,
         filingFormat: "SK_DPH",
-        lines: buildSkDphReturn(rows, ONLY_TAXED_SALES).lines.map(
-          ({ line, amount }) => ({
-            line,
-            label: t(`lines.${line}`),
-            amount,
-            isTotal: line === "r17" || line === "r32" || line === "r33",
-          }),
-        ),
+        lines: lines.map(({ line, amount }) => ({
+          line,
+          label: t(`lines.${line}`),
+          amount,
+          isTotal: line === "r17" || line === "r32" || line === "r33",
+        })),
+        exportCsv: [
+          "line;meaning;amount",
+          ...lines.map(
+            ({ line, amount }) =>
+              `${line};"${t(`lines.${line}`)}";${amount.toFixed(2)}`,
+          ),
+        ].join("\n"),
+        exportCsvFileName: `DPH_${returnPeriod}.csv`,
       };
     }
-    default:
+    default: {
+      const filing = buildGenericVatReturn(
+        rows,
+        untaxed,
+        shared.country,
+        currency,
+        returnPeriod,
+      );
       return {
         ...shared,
         filingFormat: "GENERIC_VAT",
-        lines: buildGenericVatReturn(
-          rows,
-          untaxed,
-          shared.country,
-          currency,
-          returnPeriod,
-        ).lines,
+        lines: filing.lines,
+        exportCsv: filing.csv,
+        exportCsvFileName: filing.csvFileName,
       };
+    }
   }
 }

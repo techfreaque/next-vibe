@@ -231,7 +231,6 @@ export const translations: typeof enTranslations = {
     },
     postalCode: {
       label: "Codice Postale",
-      description: "Codice postale o ZIP",
       placeholder: "10115",
     },
     country: {
@@ -520,7 +519,6 @@ export const translations: typeof enTranslations = {
       },
       postalCode: {
         label: "Codice Postale",
-        description: "Codice postale o ZIP",
         placeholder: "10115",
       },
       country: {

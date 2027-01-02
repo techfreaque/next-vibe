@@ -21,7 +21,7 @@ export const translations: typeof enTranslations = {
       title: "खरीद कीमत",
       label: "प्रति इकाई खरीद कीमत",
       description:
-        "कर से पहले की प्रति इकाई कीमत भरें। इससे तुलना के लिए छूटे हुए खरीद खर्च का अनुमान लगेगा।",
+        "आप खुद प्रति इकाई कितना देते हैं, कर के बिना। इससे दिखता है कि हर बिक्री से आपके पास कितना बचता है।",
       invalid: "शून्य या उससे अधिक की सही खरीद कीमत भरें।",
       currencyChanged:
         "उत्पाद की मुद्रा बदल गई है। रिपोर्ट फिर खोलें और कीमत दोबारा भरें।",
@@ -36,12 +36,10 @@ export const translations: typeof enTranslations = {
     },
     name: {
       label: "प्रोडक्ट का नाम",
-      description: "प्रोडक्ट का नया नाम",
       placeholder: "वेब डिज़ाइन पैकेज",
     },
     productDescription: {
       label: "विवरण",
-      description: "प्रोडक्ट का नया विवरण",
       placeholder: "5 पेज तक की पूरी वेबसाइट डिज़ाइन",
     },
     sku: {
@@ -56,7 +54,6 @@ export const translations: typeof enTranslations = {
     },
     type: {
       label: "प्रोडक्ट की किस्म",
-      description: "प्रोडक्ट की नई किस्म",
       placeholder: "किस्म चुनें",
     },
     unit: {
@@ -71,7 +68,6 @@ export const translations: typeof enTranslations = {
     },
     currency: {
       label: "करेंसी",
-      description: "नया 3 अक्षर का ISO करेंसी कोड",
       placeholder: "EUR",
     },
     defaultTaxRate: {
@@ -86,7 +82,6 @@ export const translations: typeof enTranslations = {
     },
     imageUrl: {
       label: "इमेज URL",
-      description: "प्रोडक्ट इमेज का नया URL",
       placeholder: "https://example.com/product.jpg",
     },
     isActive: {

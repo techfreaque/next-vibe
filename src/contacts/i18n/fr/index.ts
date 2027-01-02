@@ -176,7 +176,6 @@ export const translations: typeof enTranslations = {
     },
     postalCode: {
       label: "Code postal",
-      description: "Code postal.",
       placeholder: "75002",
     },
     country: {

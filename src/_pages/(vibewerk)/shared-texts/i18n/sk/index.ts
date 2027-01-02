@@ -1657,7 +1657,7 @@ export const translations = {
       productDescription: { placeholder: "Čo má zákazník vedieť" },
       purchasePrice: {
         description:
-          "Zadajte, koľko platíte za jednotku bez DPH. Podľa toho odhadneme chýbajúce nákupné náklady v rebríčku.",
+          "Koľko platíte za jednotku bez DPH. Uvidíte tak, koľko vám zostane z každého predaja.",
         invalid: "Zadajte platnú nákupnú cenu, najmenej nula.",
       },
       sku: {

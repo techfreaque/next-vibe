@@ -1714,7 +1714,7 @@ export const translations = {
       productDescription: { placeholder: "Was der Kunde wissen soll" },
       purchasePrice: {
         description:
-          "Tragen Sie ein, was Sie pro Einheit ohne Umsatzsteuer zahlen. Damit schätzen wir fehlende Einkaufskosten in der Rangliste.",
+          "Was Sie selbst pro Einheit zahlen, ohne Umsatzsteuer. So sehen Sie, was Ihnen vom Verkauf bleibt.",
         invalid: "Geben Sie einen gültigen Einkaufspreis ab null ein.",
       },
       sku: {

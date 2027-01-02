@@ -287,22 +287,21 @@ const PLAYS: Partial<Record<SampleJob, Play>> = {
   },
   vatReturn: {
     subject: async (company) =>
-      (await ask(company, vatReturn.GET, {})).returnCompanyName ?? null,
+      (await ask(company, vatReturn.GET, {
+        companyId: company.companyId,
+      })).returnCompanyName ?? null,
     expected: ({ t }) => t("names.company"),
     finish: async (company) => {
-      const { headline, kvFileName, kvXml, exportCsvFileName } = await ask(
-        company,
-        vatReturn.GET,
-        {},
-      );
-      expect(kvFileName).toBe(
-        `UStVA-${company.ledger.month.to.slice(0, 7)}.xml`,
-      );
-      expect(kvXml).toContain(
-        `<Kz83>${headline.netDue.toFixed(2)}</Kz83>`,
-      );
-      // The table is not the return.
-      fileSaved(company, exportCsvFileName || "table.csv");
+      const { headline, kvFileName, kvXml, exportCsv, exportCsvFileName } =
+        await ask(company, vatReturn.GET, {
+        companyId: company.companyId,
+      });
+      const period = company.ledger.month.to.slice(0, 7);
+      expect(kvFileName).toEndWith(`_${period}.xml`);
+      expect(kvXml).toContain(`<Kz83>${headline?.netDue.toFixed(2)}</Kz83>`);
+      // The table is a real one too, but it is not the return.
+      expect(exportCsv).toContain(`${headline?.netDue.toFixed(2)}`);
+      fileSaved(company, exportCsvFileName);
       expect(company.isDone("vatReturn")).toBe(false);
       fileSaved(company, kvFileName);
     },

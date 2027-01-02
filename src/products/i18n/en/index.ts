@@ -29,6 +29,13 @@ export const translations = {
       LS: "lump sum",
       C62: "unit",
     },
+    /** After a number: 1 day, 3 days. The other units never change. */
+    counted: {
+      DAY: { one: "day", few: "days", many: "days", other: "days" },
+      HUR: { one: "h", few: "h", many: "h", other: "h" },
+      SET: { one: "set", few: "sets", many: "sets", other: "sets" },
+      C62: { one: "unit", few: "units", many: "units", other: "units" },
+    },
     searchProduct: "Name or article number",
     noProduct: "No product found.",
     supplierPrice: "Supplier price",

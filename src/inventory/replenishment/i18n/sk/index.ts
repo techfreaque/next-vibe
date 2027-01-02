@@ -130,6 +130,13 @@ export const translations: typeof enTranslations = {
       open: "Otvoriť",
       skipped: "Preskočené, najprv pridajte cenu dodávateľa:",
       submit: "Vytvoriť koncepty objednávok",
+      submitOne: "Vytvoriť koncept objednávky",
+      products: {
+        one: "{{count}} produkt",
+        few: "{{count}} produkty",
+        many: "{{count}} produktu",
+        other: "{{count}} produktov",
+      },
     },
   },
   reorderRuleList: {

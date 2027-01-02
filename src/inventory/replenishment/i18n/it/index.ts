@@ -130,6 +130,13 @@ export const translations: typeof enTranslations = {
       open: "Apri",
       skipped: "Prodotti saltati. Aggiungi prima un prezzo del fornitore:",
       submit: "Crea bozze d'ordine",
+      submitOne: "Crea bozza d'ordine",
+      products: {
+        one: "{{count}} prodotto",
+        few: "{{count}} prodotti",
+        many: "{{count}} prodotti",
+        other: "{{count}} prodotti",
+      },
     },
   },
   reorderRuleList: {

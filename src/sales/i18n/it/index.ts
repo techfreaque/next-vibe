@@ -57,7 +57,7 @@ export const translations: typeof enTranslations = {
       cancelled: "Annullato",
     },
     invoiceStatus: {
-      nothing: "Niente da fatturare",
+      nothing: "Ancora niente da fatturare",
       toInvoice: "Da fatturare",
       partiallyInvoiced: "Fatturato in parte",
       invoiced: "Fatturato per intero",

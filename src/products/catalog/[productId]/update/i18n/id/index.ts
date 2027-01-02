@@ -21,7 +21,7 @@ export const translations: typeof enTranslations = {
       title: "Harga beli",
       label: "Harga beli per unit",
       description:
-        "Isi jumlah yang kamu bayar per unit sebelum pajak. Harga ini dipakai untuk memperkirakan biaya yang belum tercatat.",
+        "Yang kamu bayar per unit, sebelum pajak. Jadi kelihatan berapa sisa untukmu dari tiap penjualan.",
       invalid: "Masukkan harga beli yang valid, nol atau lebih.",
       currencyChanged:
         "Mata uang produk berubah. Buka kembali laporan dan masukkan lagi harganya.",
@@ -36,12 +36,10 @@ export const translations: typeof enTranslations = {
     },
     name: {
       label: "Nama produk",
-      description: "Nama baru untuk produk",
       placeholder: "Paket desain web",
     },
     productDescription: {
       label: "Deskripsi",
-      description: "Deskripsi produk yang diperbarui",
       placeholder: "Desain situs web lengkap hingga 5 halaman",
     },
     sku: {
@@ -56,7 +54,6 @@ export const translations: typeof enTranslations = {
     },
     type: {
       label: "Jenis produk",
-      description: "Jenis produk yang diperbarui",
       placeholder: "Pilih jenis",
     },
     unit: {
@@ -71,7 +68,6 @@ export const translations: typeof enTranslations = {
     },
     currency: {
       label: "Mata uang",
-      description: "Kode mata uang ISO 3 huruf yang diperbarui",
       placeholder: "EUR",
     },
     defaultTaxRate: {
@@ -86,7 +82,6 @@ export const translations: typeof enTranslations = {
     },
     imageUrl: {
       label: "URL gambar",
-      description: "URL gambar produk yang diperbarui",
       placeholder: "https://example.com/product.jpg",
     },
     isActive: {

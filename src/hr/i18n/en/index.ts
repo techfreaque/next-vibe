@@ -634,7 +634,7 @@ export const translations = {
       alsoAway: "Also away then",
       nobodyAway: "Nobody",
       consequence:
-        "The time off is fixed then, and the days come off the allowance.",
+        "This confirms the time off. The days come off the allowance.",
     },
   },
   requestRefuse: {

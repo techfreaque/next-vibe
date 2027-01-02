@@ -171,7 +171,6 @@ export const translations: typeof enTranslations = {
     },
     postalCode: {
       label: "पिन कोड",
-      description: "पिन कोड या पोस्टल कोड।",
       placeholder: "400001",
     },
     country: {

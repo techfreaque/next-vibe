@@ -235,7 +235,6 @@ export const translations: typeof enTranslations = {
     },
     postalCode: {
       label: "Kode pos",
-      description: "Kode pos setempat",
       placeholder: "10115",
     },
     country: {
@@ -527,7 +526,6 @@ export const translations: typeof enTranslations = {
       },
       postalCode: {
         label: "Kode pos",
-        description: "Kode pos setempat",
         placeholder: "10115",
       },
       country: {

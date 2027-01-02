@@ -21,7 +21,7 @@ export const translations: typeof enTranslations = {
       title: "Nákupná cena",
       label: "Nákupná cena za jednotku",
       description:
-        "Zadaj, koľko platíš za jednotku bez dane. Podľa tejto ceny odhadneme chýbajúce náklady v poradí.",
+        "Koľko platíš za jednotku bez dane. Uvidíš tak, koľko ti zostane z každého predaja.",
       invalid: "Zadaj platnú nákupnú cenu od nuly vyššie.",
       currencyChanged:
         "Mena produktu sa zmenila. Znovu otvor prehľad a zadaj cenu ešte raz.",
@@ -36,12 +36,10 @@ export const translations: typeof enTranslations = {
     },
     name: {
       label: "Názov produktu",
-      description: "Nový názov produktu",
       placeholder: "Balík návrhu webu",
     },
     productDescription: {
       label: "Opis",
-      description: "Nový opis produktu",
       placeholder: "Kompletný návrh webu s najviac 5 stránkami",
     },
     sku: {
@@ -56,7 +54,6 @@ export const translations: typeof enTranslations = {
     },
     type: {
       label: "Typ produktu",
-      description: "Nový typ produktu",
       placeholder: "Vyberte typ",
     },
     unit: {
@@ -71,7 +68,6 @@ export const translations: typeof enTranslations = {
     },
     currency: {
       label: "Mena",
-      description: "Nový trojpísmenový kód meny podľa ISO",
       placeholder: "EUR",
     },
     defaultTaxRate: {
@@ -86,7 +82,6 @@ export const translations: typeof enTranslations = {
     },
     imageUrl: {
       label: "Adresa URL obrázka",
-      description: "Nová adresa URL obrázka produktu",
       placeholder: "https://example.com/product.jpg",
     },
     isActive: {

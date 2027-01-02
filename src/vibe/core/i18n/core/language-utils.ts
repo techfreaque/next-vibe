@@ -309,6 +309,15 @@ export function stableIntlLocale(locale: string): string {
     : locale;
 }
 
+/** Which form of a word a number takes: 1 day, 2 days; Polish and Slovak more. */
+export function pluralForm(
+  count: number,
+  locale: string,
+): "one" | "few" | "many" | "other" {
+  const form = new Intl.PluralRules(stableIntlLocale(locale)).select(count);
+  return form === "zero" || form === "two" ? "other" : form;
+}
+
 /**
  * Hour and minute for Intl.DateTimeFormat. With `hour: "numeric"` a 24-hour
  * language reads "9:05" on the server and in Chrome, but "09:05" in Firefox,

@@ -236,7 +236,6 @@ export const translations: typeof enTranslations = {
     },
     postalCode: {
       label: "PLZ",
-      description: "Postleitzahl",
       placeholder: "10115",
     },
     country: {
@@ -525,7 +524,6 @@ export const translations: typeof enTranslations = {
       },
       postalCode: {
         label: "PLZ",
-        description: "Postleitzahl",
         placeholder: "10115",
       },
       country: {

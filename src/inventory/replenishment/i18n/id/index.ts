@@ -131,6 +131,13 @@ export const translations: typeof enTranslations = {
       open: "Buka",
       skipped: "Dilewati, tambahkan harga pemasok dulu:",
       submit: "Buat draf pesanan",
+      submitOne: "Buat draf pesanan",
+      products: {
+        one: "{{count}} produk",
+        few: "{{count}} produk",
+        many: "{{count}} produk",
+        other: "{{count}} produk",
+      },
     },
   },
   reorderRuleList: {

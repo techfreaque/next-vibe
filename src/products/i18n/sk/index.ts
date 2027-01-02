@@ -31,6 +31,12 @@ export const translations: typeof enTranslations = {
       LS: "paušál",
       C62: "jedn.",
     },
+    counted: {
+      DAY: { one: "deň", few: "dni", many: "dňa", other: "dní" },
+      HUR: { one: "hod.", few: "hod.", many: "hod.", other: "hod." },
+      SET: { one: "sada", few: "sady", many: "sady", other: "sád" },
+      C62: { one: "jedn.", few: "jedn.", many: "jedn.", other: "jedn." },
+    },
     searchProduct: "Názov alebo číslo tovaru",
     noProduct: "Nenašiel sa žiadny produkt.",
     supplierPrice: "Cena dodávateľa",

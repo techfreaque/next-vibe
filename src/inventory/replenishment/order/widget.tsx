@@ -1,5 +1,6 @@
 "use client";
 
+import { pluralForm } from "next-vibe/core/i18n/core/language-utils";
 import { Button } from "next-vibe/ui/components/button";
 import { Div } from "next-vibe/ui/components/div";
 import { ResultBanner } from "next-vibe/ui/components/result-banner";
@@ -51,6 +52,10 @@ export function ReplenishmentOrderWidget(_props: {
   const rows = (report?.rows ?? []).filter(
     (row) => !row.noVendor && (!chosen || chosen.includes(row.id)),
   );
+  // One draft order per supplier and warehouse.
+  const oneOrder =
+    new Set(rows.map((row) => `${row.vendorName}\n${row.warehouseName}`))
+      .size === 1;
   // Why it is proposed: what is there, what is promised, and the least to keep.
   const stockOf = (row: (typeof rows)[number]): string =>
     (["onHand", "reserved", "onOrder", "reorderPoint"] as const)
@@ -103,7 +108,10 @@ export function ReplenishmentOrderWidget(_props: {
                   <Span className="text-muted-foreground">
                     {[
                       order.warehouseName,
-                      `${order.lineCount} ${t("order.response.lineCount")}`,
+                      t(
+                        `order.widget.products.${pluralForm(order.lineCount, locale)}`,
+                        { count: order.lineCount },
+                      ),
                       t("order.widget.gross", {
                         amount: formatMoney(
                           order.total,
@@ -155,6 +163,7 @@ export function ReplenishmentOrderWidget(_props: {
       submit={
         <SubmitButtonWidget<typeof definition.POST>
           field={{ text: "order.widget.submit" }}
+          label={oneOrder ? t("order.widget.submitOne") : undefined}
         />
       }
     >
@@ -167,12 +176,15 @@ export function ReplenishmentOrderWidget(_props: {
             >
               <Div className="flex min-w-0 flex-col gap-0.5">
                 <Span className="font-medium [overflow-wrap:anywhere]">
-                  {`${formatQuantity(row.suggestedQuantity, locale)} × ${row.productName}`}
+                  {row.productName}
                 </Span>
                 <Span className="text-muted-foreground">
                   {[row.vendorName, row.warehouseName]
                     .filter(Boolean)
                     .join(", ")}
+                </Span>
+                <Span className="tabular-nums">
+                  {`${t("response.suggestedQuantity")}: ${formatQuantity(row.suggestedQuantity, locale)}`}
                 </Span>
                 <Span className="text-muted-foreground">{stockOf(row)}</Span>
               </Div>

@@ -129,6 +129,13 @@ export const translations = {
       open: "Open",
       skipped: "Skipped, add a supplier price first:",
       submit: "Create draft orders",
+      submitOne: "Create draft order",
+      products: {
+        one: "{{count}} product",
+        few: "{{count}} products",
+        many: "{{count}} products",
+        other: "{{count}} products",
+      },
     },
   },
   reorderRuleList: {

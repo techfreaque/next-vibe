@@ -31,6 +31,12 @@ export const translations: typeof enTranslations = {
       LS: "pauschal",
       C62: "Einh.",
     },
+    counted: {
+      DAY: { one: "Tag", few: "Tage", many: "Tage", other: "Tage" },
+      HUR: { one: "Std", few: "Std", many: "Std", other: "Std" },
+      SET: { one: "Satz", few: "Sätze", many: "Sätze", other: "Sätze" },
+      C62: { one: "Einh.", few: "Einh.", many: "Einh.", other: "Einh." },
+    },
     searchProduct: "Name oder Artikelnummer",
     noProduct: "Kein Produkt gefunden.",
     supplierPrice: "Lieferantenpreis",

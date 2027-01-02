@@ -132,6 +132,13 @@ export const translations: typeof enTranslations = {
       open: "Öffnen",
       skipped: "Übersprungen, zuerst Lieferantenpreis anlegen:",
       submit: "Bestellentwürfe anlegen",
+      submitOne: "Bestellentwurf anlegen",
+      products: {
+        one: "{{count}} Artikel",
+        few: "{{count}} Artikel",
+        many: "{{count}} Artikel",
+        other: "{{count}} Artikel",
+      },
     },
   },
   reorderRuleList: {

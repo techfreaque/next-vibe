@@ -237,7 +237,6 @@ export const translations: typeof enTranslations = {
     },
     postalCode: {
       label: "PSČ",
-      description: "Poštové smerovacie číslo",
       placeholder: "10115",
     },
     country: {
@@ -534,7 +533,6 @@ export const translations: typeof enTranslations = {
       },
       postalCode: {
         label: "PSČ",
-        description: "Poštové smerovacie číslo",
         placeholder: "10115",
       },
       country: {
