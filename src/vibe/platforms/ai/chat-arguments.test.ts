@@ -97,6 +97,24 @@ describe("media a tool call left out or misnamed", () => {
     }
   });
 
+  it("answers a made-up file name for cortex-save-media with the real files (prod kFSV7ruu)", async () => {
+    const sent = { source: "clip.mp4" };
+    const listed = await resolveChatMedia("cortex-save-media", sent, lists(cat));
+    expect(listed.input).toBe(sent);
+    expect(listed.issues[0]?.message).toContain(
+      "No file here has the name in source.",
+    );
+    expect(listed.issues[0]?.message).toContain(cat.name);
+    const none = await resolveChatMedia("cortex-save-media", sent, lists());
+    expect(none.issues[0]?.message).toContain("This chat has no file to save");
+    // A link or an id is the handler's to open.
+    for (const source of ["https://example.com/clip.mp4", "cortex-note"]) {
+      expect(
+        (await resolveChatMedia("cortex-save-media", { source }, lists())).issues,
+      ).toEqual([]);
+    }
+  });
+
   it("takes the only file of the right type for a required source", async () => {
     const { input, issues } = await resolveChatMedia(
       "describe_image",

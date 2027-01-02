@@ -452,6 +452,9 @@ type ChatFileLister = (
   named?: readonly string[],
 ) => Promise<readonly ChatMediaFile[]>;
 
+/** "clip.mp4": a file name alone, not a link, an id or a path. */
+const FILE_NAME = /^[^/:]+\.[a-z0-9]{2,5}$/i;
+
 /** Longer texts are inline bytes, never a name or a link. */
 const LONGEST_REFERENCE = 2000;
 
@@ -518,7 +521,9 @@ export async function resolveChatMedia(
     }
     const files = await listFiles();
     const path = fileNamed(shortName, files);
-    if (!path && !isChatMediaName(shortName)) {
+    // Nothing else opens a bare file name, so the handler could only say "not
+    // found" and got the same name again (4 times, prod 2027-01-02 kFSV7ruu).
+    if (!path && !isChatMediaName(shortName) && !FILE_NAME.test(shortName)) {
       return { input, issues: [] };
     }
     return path
@@ -529,11 +534,11 @@ export async function resolveChatMedia(
             {
               field: "source",
               message: files.length
-                ? `Available chat media: ${files
+                ? `No file here has the name in source. Available chat media: ${files
                     .slice(0, FILES_NAMED)
                     .map(({ name }) => name)
                     .join(", ")}. ${DIRECT_CHAT_MEDIA_GUIDANCE}`
-                : "This chat has no available media.",
+                : "This chat has no file to save, and a file whose tool call failed does not exist. Make it first or ask the user to upload it; never make up a name.",
             },
           ],
         };
