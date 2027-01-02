@@ -1901,9 +1901,13 @@ describe("model tool arguments", () => {
     expect(privateTools.systemPrompt).toContain(
       'If you need to find an earlier image in this saved chat, call thread-media-list with type "image". Copy the returned url verbatim into fileUrl.',
     );
-    expect(guestTools.systemPrompt).toContain(
-      "Pass a complete http:// or https:// URL reachable from the internet. Private and local addresses (such as localhost or LAN IPs) are unavailable. For Cortex files use cortex-read.",
+    const publicUrlOnly =
+      "Pass a complete http:// or https:// URL reachable from the internet. Private and local addresses (such as localhost or LAN IPs) are unavailable.";
+    expect(privateTools.systemPrompt).toContain(
+      `${publicUrlOnly} For Cortex files use cortex-read.`,
     );
+    // An incognito chat has no Cortex to point to.
+    expect(guestTools.systemPrompt).toContain(`${publicUrlOnly}\n`);
     expect(guestTools.systemPrompt).toContain(
       "GET only: omit method, headers, and body. fetch-url only reads public web pages or files and cannot send custom HTTP/API requests.",
     );
@@ -3360,12 +3364,12 @@ describe("model tool arguments", () => {
     expect(native.description).toContain(
       "Leave inputMediaUrl out for a new image.",
     );
-    const withTitle = { prompt: input.prompt, title: "Offline fixture" };
+    const withUnknownField = { prompt: input.prompt, mood: "calm" };
     const missingImage = {
       prompt: input.prompt,
       inputMediaUrl: "<the image from earlier>",
     };
-    for (const badInput of [withTitle, missingImage]) {
+    for (const badInput of [withUnknownField, missingImage]) {
       expect(await nativeSchema.validate?.(badInput)).toMatchObject({
         success: false,
       });
