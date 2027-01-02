@@ -1,4 +1,13 @@
 export const translations = {
+  lineShape: {
+    positionNumber: "Position",
+    positionNumberHelp: "Number of the position, for example 01.020.",
+    section: "Section",
+    sectionHelp: "Heading the line belongs under.",
+    unit: "Unit",
+    unitHelp:
+      "Unit of the quantity, as a UN/ECE code: H87 piece, HUR hour, DAY day, MTR metre, MTK square metre, MTQ cubic metre, KGM kg, TNE tonne, LTR litre, KMT km, SET set, LS lump sum, C62 one.",
+  },
   category: "Billing",
   tags: {
     payment: "payment",

@@ -23,6 +23,7 @@ import { CompanyMemberRole } from "@/companies/enum";
 import { contactPartners } from "@/contacts/db";
 import { getInvoiceOpenBalanceParts } from "@/finance/document-balance";
 import { canManageCompanyDocuments } from "@/finance/document-company-scope";
+import { lineShape } from "@/finance/line-shape";
 import { warehouses } from "@/inventory/db";
 import { paymentInvoices } from "@/payment/db";
 import { InvoiceStatus } from "@/payment/enum";
@@ -217,6 +218,7 @@ export class SalesOrderGetRepository {
           id: line.id,
           productId: line.productId,
           description: line.description,
+          ...lineShape(line),
           quantity: line.quantity,
           unitPrice: line.unitPrice,
           discountPercent: line.discountPercent,

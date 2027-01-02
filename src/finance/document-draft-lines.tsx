@@ -10,15 +10,18 @@ import { SectionGroup } from "next-vibe/ui/components/section-group";
 import { Span } from "next-vibe/ui/components/span";
 import { P } from "next-vibe/ui/components/typography";
 import { DecimalInput } from "next-vibe/unified-ui/widgets/form-fields/number-field/decimal-input";
-import { type JSX, type ReactNode, useId } from "react";
+import { type JSX, type ReactNode, useId, useState } from "react";
 
 import { scopedTranslation as productsTranslation } from "@/products/i18n";
+
+import type { LineShape } from "./line-shape";
+import { LineShapeFields } from "./line-shape-fields";
 
 export type DraftNumberKey = "quantity" | "unitPrice" | "taxRate";
 /** Reading order of the fields, for the messages below a line. */
 type LineKey = DraftNumberKey | "description" | "discount";
 
-interface DraftLine {
+interface DraftLine extends LineShape {
   id: string;
   description: string;
   quantity: number;
@@ -63,6 +66,7 @@ export function DocumentDraftLines({
   onNumber,
   onClearPrice,
   onDiscount,
+  onShape,
   onAdd,
   onRemove,
 }: {
@@ -79,11 +83,19 @@ export function DocumentDraftLines({
   onClearPrice?: (index: number) => void;
   /** Adds a discount column. */
   onDiscount?: (index: number, percent: number) => void;
+  /** Adds position, unit and section to every line, once asked for. */
+  onShape?: (index: number, change: LineShape) => void;
   onAdd: () => void;
   onRemove: (index: number) => void;
 }): JSX.Element {
   const errorId = useId();
   const { t } = productsTranslation.scopedT(locale);
+  const [shapeAsked, setShapeAsked] = useState(false);
+  // A document that has them shows them; others stay as short as before.
+  const shaped =
+    onShape !== undefined &&
+    (shapeAsked ||
+      rows.some((row) => row.unit ?? row.positionNumber ?? row.section));
   const keys: readonly (DraftNumberKey | "discount")[] = onDiscount
     ? ["quantity", "unitPrice", "discount", "taxRate"]
     : ["quantity", "unitPrice", "taxRate"];
@@ -234,6 +246,14 @@ export function DocumentDraftLines({
                   <Trash2 className="h-4 w-4" />
                 </Button>
               </Div>
+              {shaped && (
+                <LineShapeFields
+                  value={row}
+                  locale={locale}
+                  disabled={disabled}
+                  onChange={(change) => onShape(index, change)}
+                />
+              )}
             </Div>
           ))}
         </Div>
@@ -252,6 +272,18 @@ export function DocumentDraftLines({
         <Plus className="h-4 w-4" />
         {labels.add}
       </Button>
+      {onShape && !shaped && (
+        <Button
+          type="button"
+          size="sm"
+          variant="ghost"
+          className="-ml-2 self-start text-muted-foreground"
+          disabled={disabled}
+          onClick={() => setShapeAsked(true)}
+        >
+          {t("documentLine.shape")}
+        </Button>
+      )}
     </Div>
   );
   return framed ? (

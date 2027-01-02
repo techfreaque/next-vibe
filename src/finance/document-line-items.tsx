@@ -13,7 +13,14 @@ import { formatQuantity } from "next-vibe/unified-ui/_shared/format-money";
 import { useWidgetLocale } from "next-vibe/unified-ui/_shared/use-widget-context";
 import type { JSX, ReactNode } from "react";
 
-interface DocumentLineItem {
+import {
+  lineQuantity,
+  type LineShape,
+  lineTitle,
+  sectionStarts,
+} from "./line-shape";
+
+interface DocumentLineItem extends LineShape {
   id: string;
   description: string;
   /** Quiet second line, such as the account the line is booked on. */
@@ -53,6 +60,7 @@ export function DocumentLineItems({
   }[];
 }): JSX.Element {
   const locale = useWidgetLocale();
+  const headings = sectionStarts(lines);
   const columns: RecordTableProps["columns"] = [
     { id: "description", label: labels.description ?? title },
     { id: "quantity", label: labels.quantity, numeric: true },
@@ -68,11 +76,22 @@ export function DocumentLineItems({
         label={title}
         plain
         columns={columns}
-        rows={lines.map((line) => {
-          const description = (
+        rows={lines.map((line, index) => {
+          const name = (
             <Span className="font-medium [overflow-wrap:anywhere]">
-              {line.description}
+              {lineTitle(line)}
             </Span>
+          );
+          const heading = headings[index];
+          const description = heading ? (
+            <Div className="flex min-w-0 flex-col gap-1">
+              <Span className="text-xs font-semibold text-muted-foreground">
+                {heading}
+              </Span>
+              {name}
+            </Div>
+          ) : (
+            name
           );
           const total = (
             <Span className="font-medium">{money(line.lineTotal)}</Span>
@@ -96,7 +115,11 @@ export function DocumentLineItems({
                 ) : (
                   description
                 ),
-              quantity: formatQuantity(line.quantity, locale),
+              quantity: lineQuantity(
+                formatQuantity(line.quantity, locale),
+                line.unit,
+                locale,
+              ),
               unitPrice: money(line.unitPrice),
               tax: money(line.taxAmount),
               total,
@@ -106,13 +129,18 @@ export function DocumentLineItems({
         })}
         compact={
           <Div className="flex min-w-0 flex-col gap-2">
-            {lines.map((line) => (
+            {lines.map((line, index) => (
               <Div
                 key={line.id}
                 className="flex min-w-0 flex-col gap-2 rounded-md border p-3"
               >
+                {headings[index] && (
+                  <P className="text-xs font-semibold text-muted-foreground">
+                    {headings[index]}
+                  </P>
+                )}
                 <P className="text-sm font-medium [overflow-wrap:anywhere]">
-                  {line.description}
+                  {lineTitle(line)}
                 </P>
                 {line.detail && (
                   <P className="text-xs text-muted-foreground">{line.detail}</P>
@@ -123,7 +151,11 @@ export function DocumentLineItems({
                 <DetailGrid className="grid-cols-2">
                   <DetailField
                     label={labels.quantity}
-                    value={formatQuantity(line.quantity, locale)}
+                    value={lineQuantity(
+                      formatQuantity(line.quantity, locale),
+                      line.unit,
+                      locale,
+                    )}
                   />
                   <DetailField
                     label={labels.unitPrice}

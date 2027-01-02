@@ -19,6 +19,7 @@ import { db } from "next-vibe/database";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
 import { companies } from "@/companies/db";
+import { lineShape } from "@/finance/line-shape";
 import { buildInvoicePaymentQr } from "@/finance/pdf/payment-qr";
 
 import {
@@ -182,6 +183,7 @@ export class InvoicePublicViewRepository {
         lines: lines.map((l) => ({
           id: l.id,
           description: l.description,
+          ...lineShape(l),
           productId: l.productId ?? null,
           quantity: l.quantity,
           unitPrice: l.unitPrice,

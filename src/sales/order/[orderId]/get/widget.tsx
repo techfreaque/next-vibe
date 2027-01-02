@@ -42,6 +42,7 @@ import { type JSX, type ReactNode, useState } from "react";
 
 import { RecordAttachmentsPanel } from "@/documents/attachment/list/widget";
 import { AttachmentRecordType } from "@/documents/enum";
+import { lineQuantity, lineTitle, sectionStarts } from "@/finance/line-shape";
 import { OrderLinesTable } from "@/finance/order-lines-table";
 import { InvoiceStatus } from "@/payment/enum";
 
@@ -389,9 +390,13 @@ export function SalesOrderGetWidget({
         { id: "tax", label: t("orderGet.widget.colTax") },
         { id: "delivered", label: t("orderGet.widget.colDelivered") },
       ]}
-      lines={order.lines.map((line) => {
+      lines={order.lines.map((line, index) => {
         const none = t("orderGet.widget.noValue");
-        const amount = quantity(line.quantity, locale);
+        const amount = lineQuantity(
+          quantity(line.quantity, locale),
+          line.unit,
+          locale,
+        );
         const price = money(line.unitPrice);
         const discount = line.discountPercent
           ? formatPercent(line.discountPercent / 100, locale)
@@ -400,7 +405,8 @@ export function SalesOrderGetWidget({
         const delivered = quantity(line.quantityDelivered, locale);
         return {
           id: line.id,
-          description: line.description,
+          description: lineTitle(line),
+          heading: sectionStarts(order.lines)[index],
           net: money(line.lineTotal),
           cells: [
             { id: "quantity", text: amount },

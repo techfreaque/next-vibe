@@ -14,6 +14,8 @@ import type { JSX } from "react";
 export interface OrderTableLine {
   id: string;
   description: string;
+  /** The section this line starts. */
+  heading?: string | null;
   /** Quiet remarks under the name, e.g. what is invoiced already. */
   remarks?: readonly { id: string; text: string; warning?: boolean }[];
   /** Quantity, price, VAT and so on, in the order of `columns`. */
@@ -85,6 +87,11 @@ export function OrderLinesTable({
           key={line.id}
           className={cn(rowClass, "items-start border-b last:border-b-0")}
         >
+          {line.heading ? (
+            <Span className="col-span-full text-xs font-semibold text-muted-foreground">
+              {line.heading}
+            </Span>
+          ) : null}
           <Div className="flex min-w-0 flex-col gap-0.5">
             <Span className="[overflow-wrap:anywhere]">{line.description}</Span>
             <Span

@@ -13,6 +13,13 @@
 
 import { type CountryLanguage } from "next-vibe/core/i18n/core/config";
 
+import {
+  lineQuantity,
+  type LineShape,
+  lineTitle,
+  sectionStarts,
+} from "@/finance/line-shape";
+
 import { getQrMatrix, type PaymentQrResult } from "./payment-qr";
 
 export type PdfDocumentKind = "invoice" | "credit_note" | "estimate";
@@ -34,7 +41,7 @@ export interface PdfParty {
   website?: string | null;
 }
 
-export interface PdfLineItem {
+export interface PdfLineItem extends LineShape {
   description: string;
   quantity: number;
   unitPrice: number;
@@ -629,14 +636,32 @@ export function generateDocumentPdf(input: DocumentPdfInput): Uint8Array {
   );
   y -= 18;
 
-  for (const item of input.lines) {
-    const descLines = wrapText(item.description, 46);
+  const headings = sectionStarts(input.lines);
+  // Unit names in the language of the other labels. The font has no "ł".
+  const unitLocale = LABELS_BY_LANG[lang] ? input.locale : "en-US";
+
+  for (const [index, item] of input.lines.entries()) {
+    const descLines = wrapText(lineTitle(item), 46);
     const rowHeight = Math.max(18, descLines.length * 12 + 6);
-    ensureSpace(rowHeight + 10);
+    const heading = headings[index];
+    // A heading never stands alone at the foot of a page.
+    ensureSpace(rowHeight + 10 + (heading ? 18 : 0));
+    if (heading) {
+      drawText(heading, MARGIN_L + 6, y, 9.5, true, [0.3, 0.35, 0.42]);
+      y -= 18;
+    }
     descLines.forEach((dl, idx) => {
       drawText(dl, MARGIN_L + 6, y - idx * 12, 9, idx === 0);
     });
-    drawTextRight(String(item.quantity), 340, y, 9);
+    drawTextRight(
+      lineQuantity(String(item.quantity), item.unit, unitLocale).replaceAll(
+        "ł",
+        "l",
+      ),
+      340,
+      y,
+      9,
+    );
     drawTextRight(fmtAmount(item.unitPrice, input.currency), 420, y, 9);
     drawTextRight(`${Math.round(item.taxRate * 100)}%`, 470, y, 9);
     drawTextRight(

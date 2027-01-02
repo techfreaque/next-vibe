@@ -22,6 +22,8 @@ import { SubmitButtonWidget } from "next-vibe/unified-ui/widgets/interactive/sub
 import type { JSX } from "react";
 import { z } from "zod";
 
+import { lineShape } from "@/finance/line-shape";
+
 import { InvoiceStatus } from "../../../enum";
 import { InvoiceDraftForm } from "../../shared/draft-form";
 import { useInvoiceActionContext } from "../get/hooks";
@@ -68,6 +70,7 @@ export function InvoiceUpdateWidget({
         quantity: line.quantity,
         unitPrice: line.unitPrice,
         taxRate: line.taxRate ?? 0,
+        ...lineShape(line),
       })),
     );
   });

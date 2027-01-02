@@ -25,6 +25,8 @@ import {
 } from "next-vibe/unified-ui/_shared/utils-i18n";
 import { z } from "zod";
 
+import { lineShapeOutput } from "@/finance/line-shape";
+
 import { InvoiceStatus, InvoiceStatusDB } from "../../../enum";
 import { scopedTranslation } from "./i18n";
 
@@ -188,6 +190,21 @@ const { GET } = createEndpoint({
               type: WidgetType.TEXT,
               label: "get.response.lineDescription" as const,
               schema: z.string(),
+            }),
+            unit: responseField(scopedTranslation, {
+              type: WidgetType.TEXT,
+              label: "lineShape.unit" as const,
+              schema: lineShapeOutput.unit,
+            }),
+            positionNumber: responseField(scopedTranslation, {
+              type: WidgetType.TEXT,
+              label: "lineShape.positionNumber" as const,
+              schema: lineShapeOutput.positionNumber,
+            }),
+            section: responseField(scopedTranslation, {
+              type: WidgetType.TEXT,
+              label: "lineShape.section" as const,
+              schema: lineShapeOutput.section,
             }),
             productId: responseField(scopedTranslation, {
               type: WidgetType.TEXT,

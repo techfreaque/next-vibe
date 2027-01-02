@@ -24,6 +24,7 @@ import {
   canManageCompanyDocuments,
   getDocumentCompanies,
 } from "@/finance/document-company-scope";
+import { lineShape } from "@/finance/line-shape";
 import { salesOrders } from "@/sales/db";
 import { SalesOrderStatus } from "@/sales/enum";
 import { getLineSettlementPolicy } from "@/tax/line-settlement";
@@ -159,6 +160,7 @@ export class EstimateGetRepository {
         lines: lines.map((l) => ({
           id: l.id,
           description: l.description,
+          ...lineShape(l),
           productId: l.productId ?? null,
           quantity: l.quantity,
           unitPrice: l.unitPrice,

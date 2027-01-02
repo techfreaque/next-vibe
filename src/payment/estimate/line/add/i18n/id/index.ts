@@ -1,6 +1,15 @@
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
+  lineShape: {
+    positionNumber: "Posisi",
+    positionNumberHelp: "Nomor posisi, misalnya 01.020.",
+    section: "Bagian",
+    sectionHelp: "Bagian tempat baris ini berada.",
+    unit: "Satuan",
+    unitHelp:
+      "Satuan jumlah sebagai kode UN/ECE: H87 buah, HUR jam, DAY hari, MTR meter, MTK meter persegi, MTQ meter kubik, KGM kg, TNE ton, LTR liter, KMT km, SET set, LS borongan, C62 unit.",
+  },
   category: "Penawaran harga",
   tags: { payment: "pembayaran", estimate: "penawaran-harga", lines: "baris" },
   post: {

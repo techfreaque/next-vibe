@@ -1,4 +1,9 @@
 export const translations = {
+  lineShape: {
+    positionNumber: "Position",
+    section: "Section",
+    unit: "Unit",
+  },
   category: "Billing",
   tags: {
     payment: "payment",

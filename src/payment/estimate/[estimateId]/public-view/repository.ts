@@ -21,6 +21,7 @@ import { db } from "next-vibe/database";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
 import { companies } from "@/companies/db";
+import { lineShape } from "@/finance/line-shape";
 
 import { paymentEstimateLines, paymentEstimates } from "../../../db";
 import { EstimateStatus } from "../../../enum";
@@ -114,6 +115,7 @@ export class EstimatePublicViewRepository {
         lines: lines.map((line) => ({
           id: line.id,
           description: line.description,
+          ...lineShape(line),
           quantity: line.quantity,
           unitPrice: line.unitPrice,
           taxRate: line.taxRate,

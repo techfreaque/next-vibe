@@ -461,6 +461,7 @@ export function InvoiceDraftForm({
           startWithLine={!editing}
           maxLines={100}
           listPrice={listPrice}
+          shaped
           money={money}
           lineTotal={(line) =>
             salesLinePreview(line, effectiveCurrency).lineTotal

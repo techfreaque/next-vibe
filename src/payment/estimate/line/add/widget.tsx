@@ -33,6 +33,7 @@ import { SubmitButtonWidget } from "next-vibe/unified-ui/widgets/interactive/sub
 import { useMemo } from "react";
 import { type JSX, useState } from "react";
 
+import { LineShapeFields } from "@/finance/line-shape-fields";
 import { calculateInvoiceLine } from "@/payment/invoice/line/shared/amounts";
 import productLookupEndpoint from "@/pos/product-lookup/definition";
 
@@ -389,6 +390,27 @@ export function EstimateLineAddWidget({
           fieldName="taxRate"
           presentation="percent"
           field={withValue(field.children.taxRate, undefined, null)}
+        />
+        <LineShapeFields
+          locale={locale}
+          value={{
+            positionNumber: form.watch("positionNumber"),
+            unit: form.watch("unit"),
+            section: form.watch("section"),
+          }}
+          onChange={({ positionNumber, unit, section }) => {
+            if (positionNumber !== undefined) {
+              form.setValue("positionNumber", positionNumber, {
+                shouldDirty: true,
+              });
+            }
+            if (unit !== undefined) {
+              form.setValue("unit", unit, { shouldDirty: true });
+            }
+            if (section !== undefined) {
+              form.setValue("section", section, { shouldDirty: true });
+            }
+          }}
         />
 
         {hasPreview ? (

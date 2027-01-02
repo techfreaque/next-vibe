@@ -24,6 +24,7 @@ import { SubmitButtonWidget } from "next-vibe/unified-ui/widgets/interactive/sub
 import type { JSX } from "react";
 
 import { documentStatusVariant } from "@/finance/document-status";
+import { lineQuantity, lineTitle, sectionStarts } from "@/finance/line-shape";
 
 import { EstimateStatus } from "../../../enum";
 import { scopedTranslation as paymentScopedTranslation } from "../../../i18n";
@@ -161,16 +162,25 @@ export function EstimatePublicViewWidget({
             <Span className="text-right">{t("get.response.unitPrice")}</Span>
             <Span className="text-right">{t("get.response.lineTotal")}</Span>
           </Div>
-          {data.lines.map((line) => (
+          {data.lines.map((line, index) => (
             <Div
               key={line.id}
               className="grid grid-cols-[minmax(0,1fr)_auto] gap-x-3 gap-y-1 border-t px-4 py-3 text-sm first:border-t-0 @md:grid-cols-[minmax(0,1fr)_5rem_8rem_8rem] @md:first:border-t"
             >
+              {sectionStarts(data.lines)[index] && (
+                <Span className="col-span-full text-xs font-semibold text-muted-foreground">
+                  {sectionStarts(data.lines)[index]}
+                </Span>
+              )}
               <Span className="font-medium [overflow-wrap:anywhere]">
-                {line.description}
+                {lineTitle(line)}
               </Span>
               <Span className="hidden text-right tabular-nums text-muted-foreground @md:block">
-                {formatQuantity(line.quantity, locale)}
+                {lineQuantity(
+                  formatQuantity(line.quantity, locale),
+                  line.unit,
+                  locale,
+                )}
               </Span>
               <Span className="hidden text-right tabular-nums text-muted-foreground @md:block">
                 {money(line.unitPrice)}
@@ -179,7 +189,7 @@ export function EstimatePublicViewWidget({
                 {money(line.lineTotal)}
               </Span>
               <Span className="col-span-2 text-xs text-muted-foreground @md:hidden">
-                {`${formatQuantity(line.quantity, locale)} × ${money(line.unitPrice)}`}
+                {`${lineQuantity(formatQuantity(line.quantity, locale), line.unit, locale)} × ${money(line.unitPrice)}`}
               </Span>
             </Div>
           ))}

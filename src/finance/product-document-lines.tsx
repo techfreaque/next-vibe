@@ -15,10 +15,11 @@ import { scopedTranslation as productsTranslation } from "@/products/i18n";
 import { DocumentDraftLines } from "./document-draft-lines";
 import { DocumentVatPicker } from "./document-vat-picker";
 import { newLineVatRate, useDocumentVatRates } from "./document-vat-rates";
+import { type LineShape } from "./line-shape";
 import type { ListPrice } from "./list-prices";
 import { ProductPicker } from "./product-picker";
 
-export interface ProductDocumentLine {
+export interface ProductDocumentLine extends LineShape {
   /** The saved line this row changes; a new row has none. */
   id?: string;
   productId?: string;
@@ -46,6 +47,7 @@ export function ProductDocumentLines({
   vatFree = false,
   maxLines = 200,
   startWithLine = true,
+  shaped = false,
   listPrice,
   money,
   lineTotal,
@@ -64,6 +66,8 @@ export function ProductDocumentLines({
   maxLines?: number;
   /** Opens with one empty line, ready to type. */
   startWithLine?: boolean;
+  /** Quote, order and invoice lines can have position, unit and section. */
+  shaped?: boolean;
   /** What a product line costs while its price field is empty. */
   listPrice?: ListPrice;
   money: (amount: number) => string;
@@ -225,6 +229,9 @@ export function ProductDocumentLines({
             total !== undefined && Number.isFinite(total) ? money(total) : "",
           taxControl,
           descriptionExtra,
+          unit: line.unit,
+          positionNumber: line.positionNumber,
+          section: line.section,
           errors: {
             description: Boolean(lineErrors?.description),
             quantity: Boolean(lineErrors?.quantity),
@@ -257,6 +264,7 @@ export function ProductDocumentLines({
           ? (index, discountPercent) => patch(index, { discountPercent })
           : undefined
       }
+      onShape={shaped ? patch : undefined}
       onAdd={() => {
         setKeys([...rowKeys, nextKey + lines.length]);
         onChange(
@@ -266,6 +274,8 @@ export function ProductDocumentLines({
               description: "",
               quantity: 1,
               taxRate: vatFree ? 0 : newLineVatRate(vatRates, lines),
+              // The next line usually belongs to the same section.
+              section: lines.at(-1)?.section,
             },
           ],
           true,

@@ -73,3 +73,19 @@ export function sectionStarts(lines: readonly LineShape[]): (string | null)[] {
       : null,
   );
 }
+
+/** "01.020  Cable tray"; the description alone without a position number. */
+export function lineTitle(line: LineShape & { description: string }): string {
+  return line.positionNumber
+    ? `${line.positionNumber}  ${line.description}`
+    : line.description;
+}
+
+/** "12 m"; the quantity alone without a unit. */
+export function lineQuantity(
+  quantity: string,
+  unit: LineUnit | null | undefined,
+  locale: CountryLanguage,
+): string {
+  return unit ? `${quantity} ${unitName(unit, locale)}` : quantity;
+}

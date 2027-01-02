@@ -6,6 +6,7 @@
  * (eas, vatex) on 2026-11-26. Tooling, not tax advice.
  */
 
+import { type LineUnit } from "@/finance/line-shape";
 import { VatTreatment, type VatTreatmentValue } from "@/tax/compliance/enum";
 import { getCountryProfile } from "@/tax/compliance/profiles";
 
@@ -48,6 +49,8 @@ export interface UblLine {
   taxRate: number;
   taxAmount: number;
   lineTotal: number;
+  /** UN/ECE unit code; without one the line counts in "C62", one. */
+  unit?: LineUnit | null;
 }
 
 export interface UblInvoiceInput {
@@ -285,6 +288,7 @@ interface PreparedLine {
   price: number;
   rate: number;
   category: UblTaxCategory;
+  unitCode: LineUnit;
 }
 
 function prepareLines(input: UblInvoiceInput): PreparedLine[] {
@@ -302,6 +306,7 @@ function prepareLines(input: UblInvoiceInput): PreparedLine[] {
     }
     return {
       name: line.description,
+      unitCode: line.unit ?? "C62",
       quantity,
       netCents,
       taxCents,
@@ -750,7 +755,7 @@ export function buildUblInvoice(
   const body = lines.map((line, index) =>
     wrap(lineTag, [
       el("cbc:ID", String(index + 1)),
-      `<${quantityTag} unitCode="C62">${decimal(line.quantity, 4)}</${quantityTag}>`,
+      `<${quantityTag} unitCode="${line.unitCode}">${decimal(line.quantity, 4)}</${quantityTag}>`,
       amount("cbc:LineExtensionAmount", line.netCents, currency),
       wrap("cac:Item", [
         el("cbc:Name", line.name),

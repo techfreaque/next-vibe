@@ -25,6 +25,7 @@ import {
 import { z } from "zod";
 
 import { accountingDateSchema } from "@/chart-of-accounts/shared/calendar-date";
+import { lineShapeOutput } from "@/finance/line-shape";
 import {
   REMINDER_HOLD_REASONS,
   REMINDER_STAGES,
@@ -448,6 +449,21 @@ const { GET } = createEndpoint({
               type: WidgetType.TEXT,
               label: "get.response.lineDescription" as const,
               schema: z.string(),
+            }),
+            unit: responseField(scopedTranslation, {
+              type: WidgetType.TEXT,
+              label: "lineShape.unit" as const,
+              schema: lineShapeOutput.unit,
+            }),
+            positionNumber: responseField(scopedTranslation, {
+              type: WidgetType.TEXT,
+              label: "lineShape.positionNumber" as const,
+              schema: lineShapeOutput.positionNumber,
+            }),
+            section: responseField(scopedTranslation, {
+              type: WidgetType.TEXT,
+              label: "lineShape.section" as const,
+              schema: lineShapeOutput.section,
             }),
             productId: responseField(scopedTranslation, {
               type: WidgetType.TEXT,

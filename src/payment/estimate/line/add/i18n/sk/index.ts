@@ -1,6 +1,15 @@
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
+  lineShape: {
+    positionNumber: "Položka",
+    positionNumberHelp: "Číslo položky, napríklad 01.020.",
+    section: "Oddiel",
+    sectionHelp: "Oddiel, pod ktorým riadok stojí.",
+    unit: "Jednotka",
+    unitHelp:
+      "Jednotka množstva ako kód UN/ECE: H87 kus, HUR hodina, DAY deň, MTR meter, MTK štvorcový meter, MTQ kubický meter, KGM kg, TNE tona, LTR liter, KMT km, SET sada, LS paušál, C62 jednotka.",
+  },
   category: "Cenové ponuky",
   tags: { payment: "platba", estimate: "cenová ponuka", lines: "položky" },
   post: {

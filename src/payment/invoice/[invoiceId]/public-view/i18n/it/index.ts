@@ -1,6 +1,11 @@
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
+  lineShape: {
+    positionNumber: "Posizione",
+    section: "Sezione",
+    unit: "Unità",
+  },
   category: "Pagamenti",
   tags: { payment: "pagamento", invoice: "fattura" },
   get: {

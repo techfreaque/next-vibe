@@ -1,6 +1,15 @@
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
+  lineShape: {
+    positionNumber: "क्रमांक",
+    positionNumberHelp: "क्रमांक, जैसे 01.020।",
+    section: "खंड",
+    sectionHelp: "वह खंड जिसके नीचे पंक्ति आती है।",
+    unit: "इकाई",
+    unitHelp:
+      "मात्रा की इकाई UN/ECE कोड में: H87 नग, HUR घंटा, DAY दिन, MTR मीटर, MTK वर्ग मीटर, MTQ घन मीटर, KGM किग्रा, TNE टन, LTR लीटर, KMT किमी, SET सेट, LS एकमुश्त, C62 इकाई।",
+  },
   category: "बिलिंग",
   tags: {
     payment: "पेमेंट",

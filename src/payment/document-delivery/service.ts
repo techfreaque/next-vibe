@@ -41,6 +41,7 @@ import {
   readEInvoice,
   suggestDelivery,
 } from "@/finance/e-invoice/from-invoice";
+import { lineShape } from "@/finance/line-shape";
 import {
   generateDocumentPdf,
   type PdfDocumentKind,
@@ -470,6 +471,7 @@ export class DocumentDeliveryService {
         buyer,
         lines: lines.map((l) => ({
           description: l.description,
+          ...lineShape(l),
           quantity: l.quantity,
           unitPrice: l.unitPrice,
           taxRate: l.taxRate,
@@ -595,6 +597,7 @@ export class DocumentDeliveryService {
         buyer,
         lines: lines.map((l) => ({
           description: l.description,
+          ...lineShape(l),
           quantity: l.quantity,
           unitPrice: l.unitPrice,
           taxRate: l.taxRate,

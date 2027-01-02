@@ -139,7 +139,7 @@ export function buildCiiInvoice(
         ]),
       ]),
       wrap("ram:SpecifiedLineTradeDelivery", [
-        `<ram:BilledQuantity unitCode="C62">${line.quantity}</ram:BilledQuantity>`,
+        `<ram:BilledQuantity unitCode="${line.unitCode}">${line.quantity}</ram:BilledQuantity>`,
       ]),
       wrap("ram:SpecifiedLineTradeSettlement", [
         wrap("ram:ApplicableTradeTax", [

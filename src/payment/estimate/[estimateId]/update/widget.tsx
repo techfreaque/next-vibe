@@ -24,6 +24,8 @@ import { AdminForm } from "next-vibe/unified-ui/widgets/containers/admin-form/wi
 import { SubmitButtonWidget } from "next-vibe/unified-ui/widgets/interactive/submit-button/widget";
 import type { JSX } from "react";
 
+import { lineShape } from "@/finance/line-shape";
+
 import { EstimateStatus } from "../../../enum";
 import { EstimateDraftForm } from "../../shared/draft-form";
 import estimateGetDefinition from "../get/definition";
@@ -75,6 +77,7 @@ export function EstimateUpdateWidget({
         quantity: line.quantity,
         unitPrice: line.unitPrice,
         taxRate: line.taxRate,
+        ...lineShape(line),
       })),
     );
   });

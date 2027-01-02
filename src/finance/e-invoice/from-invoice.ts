@@ -193,6 +193,7 @@ export async function readEInvoice(
         taxRate: line.taxRate,
         taxAmount: line.taxAmount,
         lineTotal: line.lineTotal,
+        unit: line.unit,
       })),
     },
   };

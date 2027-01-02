@@ -45,6 +45,7 @@ import {
   readCustomerCreditCents,
 } from "@/finance/document-balance";
 import { getDocumentAccess } from "@/finance/document-company-scope";
+import { lineShape } from "@/finance/line-shape";
 import { VatTreatmentDB } from "@/tax/compliance/enum";
 import { getLineSettlementPolicy } from "@/tax/line-settlement";
 
@@ -510,6 +511,7 @@ export class InvoiceGetRepository {
         lines: lines.map((l) => ({
           id: l.id,
           description: l.description,
+          ...lineShape(l),
           productId: l.productId ?? null,
           quantity: l.quantity,
           unitPrice: l.unitPrice,

@@ -23,6 +23,8 @@ import { TextFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/text-f
 import { SubmitButtonWidget } from "next-vibe/unified-ui/widgets/interactive/submit-button/widget";
 import type { JSX } from "react";
 
+import { LineShapeFields } from "@/finance/line-shape-fields";
+
 import { SalesOrderStatus } from "../../../../enum";
 import { useSalesOrder } from "../../../shared/action-confirm";
 import type definition from "./definition";
@@ -140,6 +142,27 @@ export function SalesOrderLineAddWidget({
               field={withValue(field.children.taxRate, undefined, null)}
             />
           </AdminFormSection>
+          <LineShapeFields
+            locale={locale}
+            value={{
+              positionNumber: form.watch("positionNumber"),
+              unit: form.watch("unit"),
+              section: form.watch("section"),
+            }}
+            onChange={({ positionNumber, unit, section }) => {
+              if (positionNumber !== undefined) {
+                form.setValue("positionNumber", positionNumber, {
+                  shouldDirty: true,
+                });
+              }
+              if (unit !== undefined) {
+                form.setValue("unit", unit, { shouldDirty: true });
+              }
+              if (section !== undefined) {
+                form.setValue("section", section, { shouldDirty: true });
+              }
+            }}
+          />
           {preview && (
             <Span className="text-sm text-muted-foreground">
               {t("orderCreate.widget.lineTotal")}: {preview}

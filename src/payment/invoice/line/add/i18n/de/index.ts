@@ -1,6 +1,15 @@
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
+  lineShape: {
+    positionNumber: "Position",
+    positionNumberHelp: "Nummer der Position, zum Beispiel 01.020.",
+    section: "Abschnitt",
+    sectionHelp: "Überschrift, unter der die Zeile steht.",
+    unit: "Einheit",
+    unitHelp:
+      "Einheit der Menge als UN/ECE-Code: H87 Stück, HUR Stunde, DAY Tag, MTR Meter, MTK Quadratmeter, MTQ Kubikmeter, KGM kg, TNE Tonne, LTR Liter, KMT km, SET Satz, LS pauschal, C62 Einheit.",
+  },
   category: "Abrechnung",
   tags: {
     payment: "zahlung",

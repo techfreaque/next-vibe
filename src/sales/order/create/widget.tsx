@@ -177,6 +177,7 @@ export function SalesOrderCreateWidget({
           disabled={disabled}
           selling
           listPrice={listPrice}
+          shaped
           money={money}
           lineTotal={(line) =>
             salesLinePreview(line, denomination ?? undefined).lineTotal

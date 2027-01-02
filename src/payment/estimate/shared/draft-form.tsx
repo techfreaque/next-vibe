@@ -35,6 +35,7 @@ import {
   type PickedCustomer,
 } from "@/contacts/partner/shared/customer-picker";
 import { DocumentField } from "@/finance/document-form";
+import { type LineShape, lineShape } from "@/finance/line-shape";
 import { useListPrices } from "@/finance/list-prices";
 import {
   type ProductDocumentLine,
@@ -55,13 +56,14 @@ function quoteLine(line: ProductDocumentLine): {
   quantity: number;
   unitPrice?: number;
   taxRate: number;
-} {
+} & Required<LineShape> {
   return {
     productId: line.productId,
     description: line.description,
     quantity: line.quantity,
     unitPrice: line.unitPrice,
     taxRate: line.taxRate ?? 0,
+    ...lineShape(line),
   };
 }
 
@@ -192,6 +194,7 @@ export function EstimateDraftForm({
           discounts={false}
           maxLines={500}
           listPrice={listPrice}
+          shaped
           money={money}
           lineTotal={(line) =>
             salesLinePreview(line, denomination ?? undefined).lineTotal

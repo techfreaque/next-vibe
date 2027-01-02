@@ -19,6 +19,8 @@ import {
 } from "next-vibe/unified-ui/_shared/utils-i18n";
 import { z } from "zod";
 
+import { lineShapeOutput } from "@/finance/line-shape";
+
 import {
   SalesDeliveryKind,
   SalesDeliveryKindDB,
@@ -51,6 +53,7 @@ const lineSchema = z.object({
   taxRate: z.number(),
   taxAmount: z.number(),
   lineTotal: z.number(),
+  ...lineShapeOutput,
   quantityDelivered: z.number(),
   quantityInvoiced: z.number(),
   /** Came back without a replacement. */
@@ -335,6 +338,9 @@ const { GET } = createEndpoint({
             description: "Oak table 180 cm",
             quantity: 2,
             unitPrice: 450,
+            unit: "H87",
+            positionNumber: "1",
+            section: "Furniture",
             discountPercent: 10,
             taxRate: 0.19,
             taxAmount: 153.9,

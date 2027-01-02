@@ -22,6 +22,8 @@ import {
 } from "next-vibe/unified-ui/_shared/utils-i18n";
 import { z } from "zod";
 
+import { lineShapeInput } from "@/finance/line-shape";
+
 import { scopedTranslation } from "../../../../i18n";
 import {
   SALES_EXAMPLE_IDS,
@@ -137,6 +139,33 @@ const { POST } = createEndpoint({
         placeholder: "fields.taxRate.placeholder" as const,
         columns: 3,
         schema: z.coerce.number().min(0).max(1).default(0),
+      }),
+
+      positionNumber: requestField(scopedTranslation, {
+        type: WidgetType.FORM_FIELD,
+        fieldType: FieldDataType.TEXT,
+        label: "lineShape.positionNumber" as const,
+        description: "lineShape.positionNumberHelp" as const,
+        columns: 4,
+        schema: lineShapeInput.positionNumber,
+      }),
+
+      unit: requestField(scopedTranslation, {
+        type: WidgetType.FORM_FIELD,
+        fieldType: FieldDataType.TEXT,
+        label: "lineShape.unit" as const,
+        description: "lineShape.unitHelp" as const,
+        columns: 4,
+        schema: lineShapeInput.unit,
+      }),
+
+      section: requestField(scopedTranslation, {
+        type: WidgetType.FORM_FIELD,
+        fieldType: FieldDataType.TEXT,
+        label: "lineShape.section" as const,
+        description: "lineShape.sectionHelp" as const,
+        columns: 4,
+        schema: lineShapeInput.section,
       }),
 
       order: objectField(scopedTranslation, {
