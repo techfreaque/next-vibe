@@ -303,7 +303,7 @@ async function endTurn(
   if (queued !== "keep") {
     setPhase("queued-message");
     const { processNextQueuedMessage } = await import("../intake/queue");
-    await processNextQueuedMessage(
+    turn.outcome.queuedTurnStarted = await processNextQueuedMessage(
       threadId,
       logger,
       user,
@@ -318,6 +318,7 @@ async function endTurn(
         cause: err.cause instanceof Error ? err.cause.message : undefined,
         threadId,
       });
+      return false;
     });
   }
 

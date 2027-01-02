@@ -38,6 +38,8 @@ export class TurnOutcome {
         remainingCredits: number;
       }
     | undefined;
+  /** The end of this turn started the next one, from a waiting message. */
+  queuedTurnStarted = false;
   /** Finished background results; what the turn did not take in continues after it. */
   readonly wakeUps: WakeUpPayload[] = [];
 
@@ -76,6 +78,19 @@ export class TurnOutcome {
           : last;
       this.lastGeneratedMediaUrl = dbWriter.lastGeneratedMediaUrl;
     }
+  }
+
+  /**
+   * Whether this reply leaves a next turn to prepare a summary for. A turn
+   * that already runs would only wait for it (prod 2027-01-02 r1VohPNv: 21 s).
+   */
+  get leavesNextTurnAhead(): boolean {
+    return (
+      this.assistantMessageWritten &&
+      !this.drainHandoff &&
+      !this.providerErrorText &&
+      !this.queuedTurnStarted
+    );
   }
 
   headlessResult(

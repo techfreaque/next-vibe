@@ -78,3 +78,13 @@ it("keeps the last message when it has text", () => {
     textAfter([{ text: "First." }, { text: "Second." }], "Second."),
   ).toBe("Second.");
 });
+
+it("prepares no summary once the reply's end started the next turn", () => {
+  const outcome = new TurnOutcome(crypto.randomUUID());
+  expect(outcome.leavesNextTurnAhead).toBe(false);
+  outcome.assistantMessageWritten = true;
+  expect(outcome.leavesNextTurnAhead).toBe(true);
+  // A message waited behind the reply and its turn runs already.
+  outcome.queuedTurnStarted = true;
+  expect(outcome.leavesNextTurnAhead).toBe(false);
+});

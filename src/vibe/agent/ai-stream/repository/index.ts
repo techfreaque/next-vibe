@@ -786,11 +786,8 @@ export class AiStreamRepository {
           !userId ||
           isIncognito ||
           isRevival ||
-          outcome.drainHandoff ||
+          !outcome.leavesNextTurnAhead ||
           !threadResultThreadId ||
-          !outcome.assistantMessageWritten ||
-          !outcome.lastAiMessageId ||
-          outcome.providerErrorText ||
           streamAbortController.signal.aborted
         ) {
           return;
