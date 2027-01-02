@@ -30,6 +30,7 @@ import type { JSX } from "react";
 
 import { configScopedTranslation } from "@/env/i18n";
 import { DEV_SEED_PASSWORD, DEV_SEED_USERS } from "@/user/dev-seed-users";
+import { signedInPath } from "@/user/public/login/account-start";
 import { safeCallbackPath } from "@/user/public/login/callback-url";
 import { scopedTranslation as loginScopedTranslation } from "@/user/public/login/i18n";
 import { LoginForm } from "@/user/public/login/page-form";
@@ -155,7 +156,7 @@ export async function tanstackLoader({
       if (callbackUrl) {
         redirect(callbackUrl);
       }
-      redirect(`/${locale}`);
+      redirect(`/${locale}${signedInPath()}`);
     }
   }
 

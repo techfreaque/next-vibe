@@ -61,6 +61,7 @@ import { scopedTranslation as creditsScopedTranslation } from "@/credits/i18n";
 import { AUTH_TOKEN_COOKIE_MAX_AGE_SECONDS } from "@/env/constants";
 import { hasRecipientDeliveryFailure } from "@/messenger/messages/recipient-delivery";
 
+import { signedInPath } from "../login/account-start";
 import { safeCallbackPath } from "../login/callback-url";
 import { sendSignupChallenge } from "./confirmation-mail";
 import { type PendingSignup, pendingSignups, signupEvents } from "./db";
@@ -1225,7 +1226,7 @@ export class SignupRepository {
         deferVerification ? "confirmation.doneDeferred" : "confirmation.done",
       ),
       address: email,
-      redirectTo: safeCallbackPath(data.callbackUrl) ?? `/${locale}`,
+      redirectTo: safeCallbackPath(data.callbackUrl) ?? `/${locale}${signedInPath()}`,
       ...(request &&
         browserLeadId === visitorLeadId && {
           incognitoAccountId: userId,
@@ -1437,7 +1438,7 @@ export class SignupRepository {
           : "confirmation.doneDeferred",
       ),
       address: existing.email,
-      redirectTo: safeCallbackPath(callbackUrl) ?? `/${locale}`,
+      redirectTo: safeCallbackPath(callbackUrl) ?? `/${locale}${signedInPath()}`,
       ...(keepBrowserChats && { incognitoAccountId: existing.id }),
     });
   }

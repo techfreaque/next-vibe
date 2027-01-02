@@ -5,6 +5,7 @@
 "use client";
 
 import { ErrorResponseTypes } from "next-vibe/core/route/response.schema";
+import { hasPage } from "next-vibe/core/site/has-page";
 import { broadcastAuthChange } from "next-vibe/identity/auth/tab-sync";
 import { Button } from "next-vibe/ui/components/button";
 import {
@@ -404,7 +405,7 @@ export function LoginFormContainer({
           >
             {t("footer.forgotPassword")}
           </Link>
-          {!hideSignUp && (
+          {!hideSignUp && hasPage("/user/signup") && (
             <Link
               href={authPageHref(locale, "signup", callbackUrl)}
               className={footerLinkClass}

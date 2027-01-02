@@ -1,6 +1,7 @@
 "use client";
 
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
+import { appHomePath } from "next-vibe/core/site/app-home";
 import { Button } from "next-vibe/ui/components/button";
 import { Card, CardContent } from "next-vibe/ui/components/card";
 import { Div } from "next-vibe/ui/components/div";
@@ -23,7 +24,7 @@ export function NotFoundBackButton({
   locale: CountryLanguage;
 }): JSX.Element {
   const { t } = pageT.scopedT(locale);
-  const home = `/${locale}/threads`;
+  const home = `/${locale}${appHomePath()}`;
   return (
     <Div className="min-h-screen bg-primary/5 bg-linear-to-b from-primary/5 to-background flex flex-col justify-center py-12">
       <Div className={cn(SITE_CONTAINER, "flex justify-center")}>

@@ -27,7 +27,7 @@ import {
 import { FormAlertWidget } from "next-vibe/unified-ui/widgets/interactive/form-alert/widget";
 import type { JSX } from "react";
 
-import { ACCOUNT_START_PATH } from "../login/account-start";
+import { accountStartPath } from "../login/account-start";
 import type definition from "./definition";
 
 export function VerifyEmailWidget(): JSX.Element {
@@ -82,7 +82,7 @@ export function VerifyEmailWidget(): JSX.Element {
       <FormAlertWidget field={{}} />
       {done ? (
         <Link
-          href={`/${locale}${user.isPublic ? "/user/login" : ACCOUNT_START_PATH}`}
+          href={`/${locale}${user.isPublic ? "/user/login" : accountStartPath()}`}
           className="inline-flex min-h-11 items-center rounded-lg bg-primary px-5 font-medium text-primary-foreground"
         >
           {t("widget.continue")}

@@ -17,6 +17,7 @@ import { redirect } from "next-vibe/ui/lib/redirect";
 import type { JSX } from "react";
 
 import { configScopedTranslation } from "@/env/i18n";
+import { signedInPath } from "@/user/public/login/account-start";
 import ResetPasswordForm from "@/user/public/reset-password/request/page-form";
 
 import { scopedTranslation as pageT } from "./i18n";
@@ -98,7 +99,7 @@ export async function tanstackLoader({
 
   // Redirect to dashboard if already authenticated
   if (user && !user.isPublic) {
-    redirect(`/${locale}/`);
+    redirect(`/${locale}${signedInPath()}`);
   }
 
   if (!user) {
@@ -110,10 +111,6 @@ export async function tanstackLoader({
         : verifiedUserResponse.message,
       platform: Platform.NEXT_PAGE,
     };
-  }
-
-  if (!user.isPublic) {
-    redirect(`/${locale}/`);
   }
 
   return { locale, user, errorMessage: null, platform: Platform.NEXT_PAGE };

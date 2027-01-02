@@ -1,6 +1,7 @@
 "use client";
 
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
+import { hasPage } from "next-vibe/core/site/has-page";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import type { Platform } from "next-vibe/platforms/platforms";
 import { Button } from "next-vibe/ui/components/button";
@@ -156,12 +157,16 @@ export function ApiKeysPageClient({
             ))}
           </Div>
           <Div className="flex w-full flex-col gap-2">
-            <Button asChild className="h-11 w-full gap-2">
-              <Link href={`/${locale}/user/signup?callbackUrl=${callbackUrl}`}>
-                <UserPlus className="h-4 w-4" />
-                {t("unauthenticated.signUp")}
-              </Link>
-            </Button>
+            {hasPage("/user/signup") && (
+              <Button asChild className="h-11 w-full gap-2">
+                <Link
+                  href={`/${locale}/user/signup?callbackUrl=${callbackUrl}`}
+                >
+                  <UserPlus className="h-4 w-4" />
+                  {t("unauthenticated.signUp")}
+                </Link>
+              </Button>
+            )}
             <Button asChild variant="outline" className="h-11 w-full gap-2">
               <Link href={`/${locale}/user/login?callbackUrl=${callbackUrl}`}>
                 <LogIn className="h-4 w-4" />

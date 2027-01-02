@@ -1,3 +1,5 @@
+import { hasPage } from "../../core/site/has-page";
+
 /**
  * Endpoint -> real page registry (web only).
  *
@@ -33,14 +35,14 @@ export function endpointPageKey(endpoint: {
 
 /**
  * Page route (below `/[locale]/`) for an endpoint, with path params filled in.
- * Null when the endpoint has no page or a path param is missing.
+ * Null when the site has no page for the endpoint or a path param is missing.
  */
 export function getEndpointPageRoute(
   endpoint: { path: readonly string[]; method: string },
   urlPathParams: Readonly<Record<string, string | number>> | undefined,
 ): string | null {
   const template = ENDPOINT_PAGE_ROUTES[endpointPageKey(endpoint)];
-  if (!template) {
+  if (!template || !hasPage(template)) {
     return null;
   }
   let missing = false;

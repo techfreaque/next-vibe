@@ -7,6 +7,7 @@ import {
   type ErrorResponseType,
   ErrorResponseTypes,
 } from "next-vibe/core/route/response.schema";
+import { hasPage } from "next-vibe/core/site/has-page";
 import { parseUrl } from "next-vibe/core/utils/parse-url";
 import { Environment } from "next-vibe/env/env-util";
 import { broadcastAuthChange } from "next-vibe/identity/auth/tab-sync";
@@ -34,6 +35,7 @@ import { EndpointsPage } from "next-vibe/unified-ui/renderers/web/EndpointsPage"
 import { startTransition, useCallback, useEffect, useState } from "react";
 
 import type { DEV_SEED_USERS } from "@/user/dev-seed-users";
+import { signedInPath } from "@/user/public/login/account-start";
 import loginEndpoints from "@/user/public/login/definition";
 import { scopedTranslation } from "@/user/public/login/i18n";
 import { LoginPresentationProvider } from "@/user/public/login/presentation-context";
@@ -52,7 +54,9 @@ interface LoginFormProps {
 /** The account still has a password the app ships with: /setup sets an own one. */
 function needsOwnPassword(result: ErrorResponseType): boolean {
   return (
-    result.errorType.errorKey === ErrorResponseTypes.PERMISSION_DENIED.errorKey
+    result.errorType.errorKey ===
+      ErrorResponseTypes.PERMISSION_DENIED.errorKey &&
+    hasPage(SETUP_PATH_SEGMENT)
   );
 }
 
@@ -90,7 +94,7 @@ function DevQuickLogin({
       });
       if (result.success) {
         broadcastAuthChange("login", logger);
-        assignUrl(callbackUrl ?? `/${locale}`);
+        assignUrl(callbackUrl ?? `/${locale}${signedInPath()}`);
       } else if (needsOwnPassword(result)) {
         assignUrl(`/${locale}/${SETUP_PATH_SEGMENT}`);
       } else {
@@ -191,7 +195,7 @@ export function LoginForm({
       });
       if (result.success) {
         broadcastAuthChange("login", logger);
-        assignUrl(callbackUrl ?? `/${locale}`);
+        assignUrl(callbackUrl ?? `/${locale}${signedInPath()}`);
       } else {
         setRedirecting(false);
       }
@@ -229,7 +233,7 @@ export function LoginForm({
                 mutationOptions: {
                   onSuccess: () => {
                     setRedirecting(true);
-                    assignUrl(callbackUrl ?? `/${locale}`);
+                    assignUrl(callbackUrl ?? `/${locale}${signedInPath()}`);
                   },
                   onError: ({ error }) => {
                     if (needsOwnPassword(error)) {

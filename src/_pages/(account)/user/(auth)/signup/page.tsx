@@ -17,6 +17,7 @@ import { redirect } from "next-vibe/ui/lib/redirect";
 import type { JSX } from "react";
 
 import { configScopedTranslation } from "@/env/i18n";
+import { signedInPath } from "@/user/public/login/account-start";
 import { safeCallbackPath } from "@/user/public/login/callback-url";
 import SignUpForm from "@/user/public/signup/page-form";
 
@@ -104,7 +105,7 @@ export async function tanstackLoader({
 
   // Only redirect if user is authenticated and not a public user
   if (user.success && !user.data.isPublic) {
-    redirect(callbackUrl ?? `/${locale}/`);
+    redirect(callbackUrl ?? `/${locale}${signedInPath()}`);
   }
 
   if (!user.success) {

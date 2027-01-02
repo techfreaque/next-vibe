@@ -26,6 +26,18 @@ describe("safeCallbackPath", () => {
   });
 });
 
+describe("safeCallbackPath pages", () => {
+  it("drops a page this site does not have", () => {
+    expect(safeCallbackPath("/en-US/no-such-page?x=1")).toBeNull();
+    expect(safeCallbackPath("/en-US")).toBe("/en-US");
+    expect(safeCallbackPath("/en-US?x=1#top")).toBe("/en-US?x=1#top");
+  });
+
+  it("keeps an address without a locale: it is no page", () => {
+    expect(safeCallbackPath("/api/en-US/user/me")).toBe("/api/en-US/user/me");
+  });
+});
+
 describe("safeCallbackPath length", () => {
   it("drops a path the signup field would refuse", () => {
     const fits = `/${"a".repeat(CALLBACK_URL_MAX_LENGTH - 1)}`;

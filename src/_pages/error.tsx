@@ -2,6 +2,7 @@
 // error page has to stay a client component
 import { coreClientEnv as envClient } from "next-vibe/core/env-client";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
+import { appHomePath } from "next-vibe/core/site/app-home";
 import { Environment } from "next-vibe/env/env-util";
 import { Button } from "next-vibe/ui/components/button";
 import { Div } from "next-vibe/ui/components/div";
@@ -60,7 +61,9 @@ export default function ErrorPage({
           {t("pages.error.tryAgain")}
         </Button>
         <Button asChild>
-          <Link href={`/${locale}/threads`}>{t("pages.error.backToHome")}</Link>
+          <Link href={`/${locale}${appHomePath()}`}>
+            {t("pages.error.backToHome")}
+          </Link>
         </Button>
       </Div>
     </Div>

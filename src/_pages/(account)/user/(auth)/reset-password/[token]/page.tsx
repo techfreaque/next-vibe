@@ -31,6 +31,7 @@ import { redirect } from "next-vibe/ui/lib/redirect";
 import type { JSX } from "react";
 
 import { configScopedTranslation } from "@/env/i18n";
+import { signedInPath } from "@/user/public/login/account-start";
 import ResetPasswordConfirmForm from "@/user/public/reset-password/confirm/page-form";
 import { scopedTranslation as resetPasswordScopedTranslation } from "@/user/public/reset-password/i18n";
 import { PasswordRepository } from "@/user/public/reset-password/repository";
@@ -124,7 +125,7 @@ export async function tanstackLoader({
     verifiedUserResponse.data &&
     !verifiedUserResponse.data.isPublic
   ) {
-    redirect(`/${locale}`);
+    redirect(`/${locale}${signedInPath()}`);
   }
 
   const user = verifiedUserResponse.success

@@ -1,5 +1,6 @@
 "use client";
 
+import { hasPage } from "next-vibe/core/site/has-page";
 import { Button } from "next-vibe/ui/components/button";
 import { Div } from "next-vibe/ui/components/div";
 import { Section } from "next-vibe/ui/components/section";
@@ -14,11 +15,12 @@ import passwordDefinition from "@/user/private/me/password/definition";
 
 import { scopedTranslation } from "../../../cloud/i18n";
 import mineDefinition from "../../../cloud/mine/definition";
+import { ORDER_PATH } from "../../../offer";
 
 const HEADING = "border-none pb-0 text-xl font-semibold";
 
 /**
- * The own instance and the sign-in. The full profile of the platform is about
+ * The own instance, where the site takes orders, and the sign-in. The full profile of the platform is about
  * chat and credits, which this site does not sell.
  */
 export function ProfilePageClient({
@@ -32,16 +34,18 @@ export function ProfilePageClient({
   const { t } = scopedTranslation.scopedT(locale);
   return (
     <Div className="flex max-w-3xl flex-col gap-12">
-      <Section className="flex flex-col gap-4">
-        <H2 className={HEADING}>{t("mine.title")}</H2>
-        <EndpointsPage
-          endpoint={{ GET: mineDefinition.GET }}
-          locale={locale}
-          user={user}
-          logger={logger}
-          platform={platform}
-        />
-      </Section>
+      {hasPage(ORDER_PATH) && (
+        <Section className="flex flex-col gap-4">
+          <H2 className={HEADING}>{t("mine.title")}</H2>
+          <EndpointsPage
+            endpoint={{ GET: mineDefinition.GET }}
+            locale={locale}
+            user={user}
+            logger={logger}
+            platform={platform}
+          />
+        </Section>
+      )}
       <Section className="flex flex-col gap-4">
         <H2 className={HEADING}>{t("account.signIn")}</H2>
         <Div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border bg-card p-5">

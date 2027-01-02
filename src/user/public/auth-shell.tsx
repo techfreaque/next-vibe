@@ -1,6 +1,7 @@
 "use client";
 
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
+import { appHomePath } from "next-vibe/core/site/app-home";
 import { legalPagePath } from "next-vibe/core/site/legal-pages";
 import { Div } from "next-vibe/ui/components/div";
 import { ArrowLeft } from "next-vibe/ui/components/icons/ArrowLeft";
@@ -55,7 +56,7 @@ export function AuthShell({
       >
         {!hideBackToHome && (
           <Link
-            href={`/${locale}/threads`}
+            href={`/${locale}${appHomePath()}`}
             className="-ml-2 inline-flex min-h-11 items-center gap-2 rounded-md px-2 text-sm font-medium text-muted-foreground no-underline transition-colors hover:text-foreground"
           >
             <ArrowLeft className="h-4 w-4" />

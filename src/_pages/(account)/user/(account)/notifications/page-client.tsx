@@ -1,6 +1,7 @@
 "use client";
 
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
+import { hasPage } from "next-vibe/core/site/has-page";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import type { Platform } from "next-vibe/platforms/platforms";
 import { Button } from "next-vibe/ui/components/button";
@@ -65,12 +66,14 @@ export function NotificationsPageClient({
                 {t("unauthenticated.logIn")}
               </Button>
             </Link>
-            <Link href={`/${locale}/user/signup`} className="w-full">
-              <Button variant="outline" className="h-11 w-full gap-2">
-                <UserPlus className="h-4 w-4" />
-                {t("unauthenticated.signUp")}
-              </Button>
-            </Link>
+            {hasPage("/user/signup") && (
+              <Link href={`/${locale}/user/signup`} className="w-full">
+                <Button variant="outline" className="h-11 w-full gap-2">
+                  <UserPlus className="h-4 w-4" />
+                  {t("unauthenticated.signUp")}
+                </Button>
+              </Link>
+            )}
           </Div>
         </Div>
       </Div>

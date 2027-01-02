@@ -1,10 +1,15 @@
 /**
  * Post-auth return path ("callbackUrl") shared by the login and signup pages
  * and their widgets. Only same-site absolute paths pass: anything else would
- * be an open redirect (or a javascript: URL in assignUrl).
+ * be an open redirect (or a javascript: URL in assignUrl). A page this site
+ * does not have is no way back either.
  */
 
-import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
+import {
+  type CountryLanguage,
+  CountryLanguageValues,
+} from "next-vibe/core/i18n/core/config";
+import { hasPage } from "next-vibe/core/site/has-page";
 
 export const CALLBACK_URL_PARAM = "callbackUrl";
 
@@ -29,7 +34,10 @@ export function safeCallbackPath(
   ) {
     return null;
   }
-  return value;
+  const [, locale = "", page = ""] = /^\/([^/?#]+)([^?#]*)/.exec(value) ?? [];
+  return Object.hasOwn(CountryLanguageValues, locale) && !hasPage(page)
+    ? null
+    : value;
 }
 
 /**

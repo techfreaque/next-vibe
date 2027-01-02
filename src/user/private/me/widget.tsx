@@ -34,6 +34,7 @@ import {
   useCreditSalesOn,
   useWebsiteOn,
 } from "next-vibe/core/installation-modules/client-modules";
+import { hasPage } from "next-vibe/core/site/has-page";
 import { UserRole } from "next-vibe/identity/roles/enum";
 import { scopedTranslation as userRoleScopedTranslation } from "next-vibe/identity/roles/i18n";
 import { Platform } from "next-vibe/platforms/platforms";
@@ -197,9 +198,9 @@ function HubRow({
   };
   /** Does something on this page. */
   onClick?: () => void;
-  /** Opens a real page: a link, so middle-click / new tab work. */
+  /** Opens a real page: a link, so new tab works. No row on a site without it. */
   href?: string;
-}): JSX.Element {
+}): JSX.Element | null {
   const { push: navigate } = useWidgetNavigation();
   const pathname = usePathname();
   const locale = useWidgetLocale();
@@ -214,6 +215,9 @@ function HubRow({
           { pathname, locale },
         )
       : null;
+  if (href && !hasPage(href.slice(`/${locale}`.length))) {
+    return null;
+  }
   const content = (
     <>
       <Span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-muted/70 text-muted-foreground transition-colors group-hover:bg-muted group-hover:text-foreground">
