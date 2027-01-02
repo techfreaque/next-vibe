@@ -103,6 +103,17 @@ const OU_BODY = `${sse(
   },
 )}data: [DONE]\n\n`;
 
+/** Every provider flag off; lists such as ended routes stay what they are. */
+function providersOff(
+  available: envAvailability.AgentEnvAvailability,
+): Record<string, false> {
+  return Object.fromEntries(
+    Object.entries(available)
+      .filter(([, value]) => value === true)
+      .map(([key]) => [key, false]),
+  );
+}
+
 /** One turn of the real loop on `route`: its charge rows and what it answered. */
 async function runTurn(
   route: ChatModelOption,
@@ -351,7 +362,7 @@ it.each([true, false])(
     const available = await envAvailability.getEnvAvailability();
     spyOn(envAvailability, "getEnvAvailability").mockResolvedValue({
       ...available,
-      ...Object.fromEntries(Object.keys(available).map((key) => [key, false])),
+      ...providersOff(available),
       veniceAI: true,
       openUncensored: anotherHost,
     });
@@ -411,7 +422,7 @@ describe.each(QUIET_END_HOSTS)("a stream of %s that ends quietly", (_, apiProvid
     const available = await envAvailability.getEnvAvailability();
     spyOn(envAvailability, "getEnvAvailability").mockResolvedValue({
       ...available,
-      ...Object.fromEntries(Object.keys(available).map((key) => [key, false])),
+      ...providersOff(available),
     });
     spyOn(recorder, "recordAbsorbedProviderCharge").mockResolvedValue(undefined);
     const answers = answering(bodies);
@@ -523,7 +534,7 @@ it("asks OpenRouter once more, then the model's other host", async () => {
   const available = await envAvailability.getEnvAvailability();
   spyOn(envAvailability, "getEnvAvailability").mockResolvedValue({
     ...available,
-    ...Object.fromEntries(Object.keys(available).map((key) => [key, false])),
+    ...providersOff(available),
     veniceAI: true,
   });
   spyOn(recorder, "recordAbsorbedProviderCharge").mockResolvedValue(undefined);
