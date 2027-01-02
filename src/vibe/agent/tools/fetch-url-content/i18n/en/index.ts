@@ -89,6 +89,8 @@ export const translations = {
           "Saving files needs a free account. Sign up, then ask again.",
         notWritable:
           "Save files under /documents/, for example /documents/data/ or /documents/data/shops.csv.",
+        tooLargeMedia:
+          "The file is larger than {{limit}} MB, the most that can be saved here. Audio and video up to {{mediaLimit}} MB need no saving: pass this link straight to {{tools}}.",
         tooLarge:
           "The file is larger than {{limit}} MB, the most that can be saved here. The same address will fail again: use a smaller extract or a filtered download link, or download the file yourself from its address.",
         notPublic: "Only public http(s) addresses can be downloaded.",

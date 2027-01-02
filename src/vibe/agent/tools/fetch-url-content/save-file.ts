@@ -52,7 +52,13 @@ import {
   normalizePath,
   normalizeToCanonicalPath,
 } from "../../cortex/repository";
+import { AUDIO_TRIM_ALIAS } from "../../media/audio-trim/constants";
 import { storeOwnToolMedia } from "../../media/shared/own-media-file";
+import { VIDEO_FRAME_ALIAS } from "../../media/video-frame/constants";
+import {
+  VIDEO_TRIM_ALIAS,
+  VIDEO_TRIM_MAX_BYTES,
+} from "../../media/video-trim/constants";
 import { RUN_CODE_ALIAS } from "../run-code/constants";
 import {
   decodeUtf8,
@@ -488,16 +494,27 @@ export class FetchUrlSaveRepository {
     } else if (direct.evidence.outcome === "too-large") {
       recordLanes();
       // Its own cause in the log: the arguments were fine (prod qTlIwd6k).
+      const limit = Math.round(DIRECT_FILE_MAX_BYTES / (1024 * 1024));
+      const mimeType = direct.evidence.contentType ?? null;
       return withRouteFailureSource(
         fail({
-          message: t("get.errors.saveTo.tooLarge", {
-            limit: Math.round(DIRECT_FILE_MAX_BYTES / (1024 * 1024)),
-          }),
+          // The media tools open a public link themselves, far past this cap.
+          message: /^(audio|video)\//.test(mimeType ?? "")
+            ? t("get.errors.saveTo.tooLargeMedia", {
+                limit,
+                mediaLimit: Math.round(VIDEO_TRIM_MAX_BYTES / (1024 * 1024)),
+                tools: [
+                  VIDEO_TRIM_ALIAS,
+                  VIDEO_FRAME_ALIAS,
+                  AUDIO_TRIM_ALIAS,
+                ].join(", "),
+              })
+            : t("get.errors.saveTo.tooLarge", { limit }),
           errorType: ErrorResponseTypes.VALIDATION_ERROR,
         }),
         "handler-result",
         "fetch-file-too-large",
-        { bytes: direct.evidence.bodyBytes ?? null },
+        { bytes: direct.evidence.bodyBytes ?? null, mimeType },
       );
     } else if (direct.evidence.outcome === "ssrf-refused") {
       recordLanes();

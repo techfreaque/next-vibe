@@ -93,6 +93,8 @@ export const translations: typeof enTranslations = {
           "Menyimpan file perlu akun gratis. Daftar dulu, lalu minta lagi.",
         notWritable:
           "Simpan file di /documents/, misalnya /documents/data/ atau /documents/data/shops.csv.",
+        tooLargeMedia:
+          "Berkas lebih besar dari {{limit}} MB, batas yang bisa disimpan di sini. Audio dan video hingga {{mediaLimit}} MB tidak perlu disimpan: berikan tautan ini langsung ke {{tools}}.",
         tooLarge:
           "File lebih besar dari {{limit}} MB, batas yang bisa disimpan di sini. Alamat yang sama akan gagal lagi: gunakan potongan yang lebih kecil atau tautan unduhan yang sudah difilter, atau unduh sendiri file itu dari alamatnya.",
         notPublic: "Hanya alamat http(s) publik yang bisa diunduh.",

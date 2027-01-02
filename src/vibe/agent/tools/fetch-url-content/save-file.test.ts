@@ -235,7 +235,46 @@ it("names a file over the size limit as such and says that a repeat fails", asyn
     expect(result.message).toContain("50 MB");
     expect(httpFailureSource(result)).toMatchObject({
       denialCode: "fetch-file-too-large",
-      evidence: { bytes },
+      evidence: { bytes, mimeType: "text/csv" },
+    });
+  }
+});
+
+it("sends a video over the size limit to the tools that open links", async () => {
+  const { t } = scopedTranslation.scopedT(defaultLocale);
+  const callId = `call_${crypto.randomUUID()}`;
+  const bytes = 60 * 1024 * 1024;
+  const result = await FetchUrlSaveRepository.saveToFile({
+    url: "https://example.org/data/clip.mp4",
+    saveTo: "/documents/",
+    user: createCliBypassUser(),
+    locale: defaultLocale,
+    logger: createEndpointLogger(false, defaultLocale),
+    t,
+    platform: Platform.NEXT_API,
+    toolExecutionContext: incognitoCall(callId),
+    fetchImpl: Object.assign(
+      async (input: string | URL | Request) =>
+        String(input instanceof Request ? input.url : input).endsWith(
+          "/robots.txt",
+        )
+          ? new Response("User-agent: *\nAllow: /")
+          : new Response("a", {
+              headers: {
+                "content-type": "video/mp4",
+                "content-length": String(bytes),
+              },
+            }),
+      { preconnect: globalThis.fetch.preconnect },
+    ),
+  });
+  takeFetchUrlTurnTiming(incognitoCall(callId));
+  expect(result.success).toBe(false);
+  if (!result.success) {
+    expect(result.message).toContain("trim_video");
+    expect(httpFailureSource(result)).toMatchObject({
+      denialCode: "fetch-file-too-large",
+      evidence: { bytes, mimeType: "video/mp4" },
     });
   }
 });

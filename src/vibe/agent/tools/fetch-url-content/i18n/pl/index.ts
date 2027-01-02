@@ -91,6 +91,8 @@ export const translations: typeof enTranslations = {
           "Zapisywanie plików wymaga darmowego konta. Załóż je i zapytaj jeszcze raz.",
         notWritable:
           "Zapisuj pliki w /documents/, na przykład /documents/data/ lub /documents/data/shops.csv.",
+        tooLargeMedia:
+          "Plik jest większy niż {{limit}} MB, a tyle da się tu najwyżej zapisać. Audio i wideo do {{mediaLimit}} MB nie trzeba zapisywać: podaj ten link bezpośrednio do {{tools}}.",
         tooLarge:
           "Plik ma więcej niż {{limit}} MB, a większych nie da się tu zapisać. Ten sam adres znów się nie uda: użyj mniejszego wycinka albo linku do przefiltrowanych danych lub pobierz plik samodzielnie z jego adresu.",
         notPublic: "Pobierać można tylko z publicznych adresów http(s).",

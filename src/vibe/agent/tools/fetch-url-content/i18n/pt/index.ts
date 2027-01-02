@@ -92,6 +92,8 @@ export const translations: typeof enTranslations = {
           "Para salvar arquivos é preciso uma conta gratuita. Cadastre-se e peça de novo.",
         notWritable:
           "Salve os arquivos em /documents/, por exemplo /documents/data/ ou /documents/data/shops.csv.",
+        tooLargeMedia:
+          "O ficheiro tem mais de {{limit}} MB, o máximo que se pode guardar aqui. Áudio e vídeo até {{mediaLimit}} MB não precisam de ser guardados: passa este link diretamente a {{tools}}.",
         tooLarge:
           "O arquivo tem mais de {{limit}} MB, o máximo que dá para salvar aqui. O mesmo endereço vai falhar de novo: use um recorte menor ou um link de download filtrado, ou baixe você mesmo o arquivo pelo endereço.",
         notPublic: "Só é possível baixar de endereços http(s) públicos.",

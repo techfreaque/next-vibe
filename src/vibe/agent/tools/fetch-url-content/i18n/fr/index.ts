@@ -93,6 +93,8 @@ export const translations: typeof enTranslations = {
           "Pour enregistrer des fichiers, il faut un compte gratuit. Inscrivez-vous, puis redemandez.",
         notWritable:
           "Enregistrez les fichiers sous /documents/, par exemple /documents/data/ ou /documents/data/shops.csv.",
+        tooLargeMedia:
+          "Le fichier dépasse {{limit}} Mo, le maximum enregistrable ici. L’audio et la vidéo jusqu’à {{mediaLimit}} Mo n’ont pas besoin d’être enregistrés : passez ce lien directement à {{tools}}.",
         tooLarge:
           "Le fichier dépasse {{limit}} Mo, le maximum enregistrable ici. La même adresse échouera encore : prenez un extrait plus petit ou un lien de téléchargement filtré, ou téléchargez vous-même le fichier depuis son adresse.",
         notPublic:
