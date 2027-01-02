@@ -7933,7 +7933,8 @@ export const endpointsMeta: EndpointMeta[] = translateEndpointsMeta(english, {
   "cortex-write": {
     title: "फ़ाइल लिखें",
     titleShort: "फ़ाइल लिखें",
-    description: "फ़ाइल सेव करें। पाथ और कंटेंट दें, बस।",
+    description:
+      "/documents/ या /memories/ में फ़ाइल सेव करें। पाथ और कंटेंट दें।",
   },
   vibe_agent_cortex_write_upload_POST: {
     title: "फ़ाइल अपलोड करें",

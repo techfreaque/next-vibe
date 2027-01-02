@@ -8006,7 +8006,8 @@ export const endpointsMeta: EndpointMeta[] = translateEndpointsMeta(english, {
   "cortex-write": {
     title: "Zapísať súbor",
     titleShort: "Zapísať súbor",
-    description: "Uloží súbor na zadanú cestu a zapíše jeho obsah.",
+    description:
+      "Uloží súbor do /documents/ alebo /memories/. Zadaj cestu a obsah.",
   },
   vibe_agent_cortex_write_upload_POST: {
     title: "Nahrať súbor",

@@ -8080,7 +8080,8 @@ export const endpointsMeta: EndpointMeta[] = translateEndpointsMeta(english, {
   "cortex-write": {
     title: "Gravar arquivo",
     titleShort: "Gravar arquivo",
-    description: "Informe o caminho e o conteúdo para salvar o arquivo.",
+    description:
+      "Salva um arquivo em /documents/ ou /memories/. Informe o caminho e o conteúdo.",
   },
   vibe_agent_cortex_write_upload_POST: {
     title: "Enviar arquivo",

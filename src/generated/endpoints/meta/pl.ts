@@ -7914,7 +7914,8 @@ export const endpointsMeta: EndpointMeta[] = translateEndpointsMeta(english, {
   "cortex-write": {
     title: "Zapisz plik",
     titleShort: "Zapisz plik",
-    description: "Zapisz plik. Podaj ścieżkę i treść - gotowe.",
+    description:
+      "Zapisz plik w /documents/ lub /memories/. Podaj ścieżkę i treść.",
   },
   vibe_agent_cortex_write_upload_POST: {
     title: "Prześlij plik",

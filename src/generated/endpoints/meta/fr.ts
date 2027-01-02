@@ -8086,7 +8086,7 @@ export const endpointsMeta: EndpointMeta[] = translateEndpointsMeta(english, {
     title: "Écrire un fichier",
     titleShort: "Écrire le fichier",
     description:
-      "Enregistre un fichier. Donnez un chemin et un contenu, c'est tout.",
+      "Enregistre un fichier sous /documents/ ou /memories/. Indiquez le chemin et le contenu.",
   },
   vibe_agent_cortex_write_upload_POST: {
     title: "Envoyer un fichier",

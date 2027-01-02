@@ -16,6 +16,15 @@ const events: ModelChangelogEvent[] = [];
 events.push(
   {
     date: "2027-01-02",
+    commit: "4e7d6d710d",
+    type: "added",
+    modelId: "synth-2.6-flash-r",
+    modelType: "text",
+    name: "Synth 2.6 Flash R",
+    content: "uncensored",
+  },
+  {
+    date: "2027-01-02",
     commit: "0d65654351",
     type: "repriced",
     modelId: "deepseek-v4.1-flash-1214",
@@ -396,18 +405,6 @@ events.push(
     content: "mainstream",
     priceChanges: [
       { metric: "character", from: 0.0052973, to: 0.0105946 },
-    ],
-  },
-  {
-    date: "2027-01-01",
-    commit: "8931918ad3",
-    type: "repriced",
-    modelId: "musicgen-stereo",
-    modelType: "audio",
-    name: "MusicGen Stereo",
-    content: "open",
-    priceChanges: [
-      { metric: "clip", from: 8.82883, to: 7.59279 },
     ],
   },
   {

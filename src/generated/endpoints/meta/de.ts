@@ -7981,7 +7981,7 @@ export const endpointsMeta: EndpointMeta[] = translateEndpointsMeta(english, {
     title: "Datei speichern",
     titleShort: "Datei schreiben",
     description:
-      "Datei anlegen oder überschreiben. Pfad und Inhalt angeben - fertig.",
+      "Speichert eine Datei unter /documents/ oder /memories/. Gib Pfad und Inhalt an.",
   },
   vibe_agent_cortex_write_upload_POST: {
     title: "Datei hochladen",

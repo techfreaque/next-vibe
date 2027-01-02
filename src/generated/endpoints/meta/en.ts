@@ -60708,6 +60708,7 @@ const chunk5: EndpointMeta[] = [
           rolesAdmin: null,
           published: false,
           streamingState: "idle",
+          canPost: true,
         },
       },
     },
@@ -63517,7 +63518,8 @@ const chunk6: EndpointMeta[] = [
     aliases: [],
     title: "Write File",
     titleShort: "Write File",
-    description: "Save a file. Give it a path and content - done.",
+    description:
+      "Save a file under /documents/ or /memories/. Give it a path and content.",
     icon: "edit",
     category: "cortex",
     subCategory: "",
@@ -65789,7 +65791,7 @@ const chunk6: EndpointMeta[] = [
           "trend",
           "modelId",
         ],
-        paging: { kind: "complete", max: 256 },
+        paging: { kind: "complete", max: 257 },
         group: { field: "tier" },
         measures: [
           { kind: "count" },
