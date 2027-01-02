@@ -10,7 +10,8 @@ export const translations: typeof enTranslations = {
   post: {
     title: "Zapisz plik",
     titleShort: "Zapisz plik",
-    description: "Zapisz plik. Podaj ścieżkę i treść - gotowe.",
+    description:
+      "Zapisz plik w /documents/ lub /memories/. Podaj ścieżkę i treść.",
     dynamicTitle: "Zapisano: {{path}}",
     plannedTitle: "Zapisz {{path}}",
     status: {

@@ -11,7 +11,7 @@ export const translations: typeof enTranslations = {
   post: {
     title: "फ़ाइल लिखें",
     titleShort: "फ़ाइल लिखें",
-    description: "फ़ाइल सेव करें। पाथ और कंटेंट दें, बस।",
+    description: "/documents/ या /memories/ में फ़ाइल सेव करें। पाथ और कंटेंट दें।",
     dynamicTitle: "सेव हुआ: {{path}}",
     plannedTitle: "{{path}} सेव करें",
     status: {

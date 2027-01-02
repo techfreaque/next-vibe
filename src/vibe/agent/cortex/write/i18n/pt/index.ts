@@ -11,7 +11,8 @@ export const translations: typeof enTranslations = {
   post: {
     title: "Gravar arquivo",
     titleShort: "Gravar arquivo",
-    description: "Informe o caminho e o conteúdo para salvar o arquivo.",
+    description:
+      "Salva um arquivo em /documents/ ou /memories/. Informe o caminho e o conteúdo.",
     dynamicTitle: "Arquivo salvo em {{path}}",
     plannedTitle: "Salvar {{path}}",
     status: {

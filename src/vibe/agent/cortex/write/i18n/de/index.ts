@@ -11,7 +11,7 @@ export const translations: typeof enTranslations = {
     title: "Datei speichern",
     titleShort: "Datei schreiben",
     description:
-      "Datei anlegen oder überschreiben. Pfad und Inhalt angeben - fertig.",
+      "Speichert eine Datei unter /documents/ oder /memories/. Gib Pfad und Inhalt an.",
     dynamicTitle: "Gespeichert: {{path}}",
     plannedTitle: "{{path}} speichern",
     status: {

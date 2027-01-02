@@ -11,7 +11,8 @@ export const translations: typeof enTranslations = {
   post: {
     title: "Simpan berkas",
     titleShort: "Simpan berkas",
-    description: "Tentukan jalur dan isi berkas, lalu simpan.",
+    description:
+      "Simpan berkas di /documents/ atau /memories/. Tentukan jalur dan isinya.",
     dynamicTitle: "Tersimpan: {{path}}",
     plannedTitle: "Simpan {{path}}",
     status: {

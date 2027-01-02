@@ -9,7 +9,8 @@ export const translations = {
   post: {
     title: "Write File",
     titleShort: "Write File",
-    description: "Save a file. Give it a path and content - done.",
+    description:
+      "Save a file under /documents/ or /memories/. Give it a path and content.",
     dynamicTitle: "Saved: {{path}}",
     plannedTitle: "Save {{path}}",
     status: {

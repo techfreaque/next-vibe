@@ -11,7 +11,8 @@ export const translations: typeof enTranslations = {
   post: {
     title: "Zapísať súbor",
     titleShort: "Zapísať súbor",
-    description: "Uloží súbor na zadanú cestu a zapíše jeho obsah.",
+    description:
+      "Uloží súbor do /documents/ alebo /memories/. Zadaj cestu a obsah.",
     dynamicTitle: "Uložené: {{path}}",
     plannedTitle: "Uložiť {{path}}",
     status: {

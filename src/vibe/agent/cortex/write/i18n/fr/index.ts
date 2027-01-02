@@ -12,7 +12,7 @@ export const translations: typeof enTranslations = {
     title: "Écrire un fichier",
     titleShort: "Écrire le fichier",
     description:
-      "Enregistre un fichier. Donnez un chemin et un contenu, c'est tout.",
+      "Enregistre un fichier sous /documents/ ou /memories/. Indiquez le chemin et le contenu.",
     dynamicTitle: "Enregistré : {{path}}",
     plannedTitle: "Enregistrer {{path}}",
     status: {
