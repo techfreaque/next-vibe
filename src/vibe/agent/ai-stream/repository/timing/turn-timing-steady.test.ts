@@ -3840,3 +3840,60 @@ it("names a wait in our provider concurrency gate as our own phase, never the ve
     clock.mockRestore();
   }
 });
+
+it("rates a re-sent step by the chars of both requests, not by the re-send's usage", () => {
+  // Prod 2027-01-02 (agUTYEGd): Venice cut a DeepSeek stream after 290 s of
+  // reasoning (~93 tok/s), the re-send reported 525 tokens for its 5 s.
+  const run = (reasoningChars: number): ReturnType<typeof mock> => {
+    let now = 0;
+    const clock = spyOn(performance, "now").mockImplementation(() => now);
+    try {
+      const timing = new TurnTiming(now);
+      timing.startStep(0);
+      for (const [sentAtMs, endedAtMs] of [
+        [3_574, 293_849],
+        [295_355, 300_725],
+      ]) {
+        now = sentAtMs;
+        const attempt = timing.startAttempt();
+        now = sentAtMs + 2_265;
+        attempt?.headers(200, "req_fixture");
+        attempt?.observeRead(512, now, "chunk");
+        attempt?.wireOutput("reasoning");
+        now = endedAtMs;
+        attempt?.observeRead(0, now, "eof");
+        attempt?.end("eof");
+      }
+      timing.recordOutputChars("reasoning", reasoningChars);
+      now = 300_888;
+      timing.sdkStepEnded(0, 300_888, 297_181, {}, {
+        toolCalls: [],
+        content: [],
+        providerCompletion: {
+          finishReason: "tool-calls",
+          hasText: false,
+          outputTokens: 525,
+          reasoningTokens: 393,
+          firstOutputMs: 2_271,
+          longestOutputGapMs: 2_616,
+        },
+      });
+      const warn = mock<typeof logger.warn>(() => undefined);
+      timing.log(
+        { ...logger, warn, info: mock<typeof logger.info>(() => undefined) },
+        ChatModelId.DEEPSEEK_V4_1_FLASH,
+        "venice-ai",
+        "run-fixture",
+      );
+      return warn;
+    } finally {
+      clock.mockRestore();
+    }
+  };
+  expect(run(107_687)).not.toHaveBeenCalled();
+  // A cut stream that had only trickled stays the vendor's slow wait.
+  expect(run(4_000)).toHaveBeenCalledWith(
+    "[AI Stream] Slow upstream wait: venice-ai",
+    expect.objectContaining({ slowPhase: "provider-stream" }),
+  );
+});

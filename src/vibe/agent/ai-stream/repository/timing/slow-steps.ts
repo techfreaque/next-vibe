@@ -221,6 +221,8 @@ type StepWriting = {
   singleAttempt: Attempt | undefined;
   sdkProviderMs: number | undefined;
   sdkFirstOutputMs: number | undefined;
+  /** Tokens the model wrote over all requests of the step. */
+  writtenTokens: number | undefined;
   steadyWriting: boolean;
   bufferedToolInputChars: number;
   bufferedQuiet: (quietMs: number | undefined) => boolean;
@@ -255,16 +257,19 @@ function readStepWriting(
   const streamedChars = timedStep
     ? evidence.stepOutputChars.get(timedStep)
     : undefined;
-  // A stream the upstream dropped reports no usage, or only the retry's.
-  // Prod 12-11 08:59 (w15dH4): Uncensored LM wrote 10,166 chars in 108 s
-  // (~23 tok/s), then closed the body; prod 12-14 (TyZ9BLtn): GLM wrote
-  // 13,823 reasoning chars before the drop, usage counted 546 retry
+  // A stream the upstream dropped reports no usage, or only the retry's,
+  // also when the re-send recovered and the step ends cleanly. Prod 12-11
+  // 08:59 (w15dH4): Uncensored LM wrote 10,166 chars in 108 s (~23 tok/s),
+  // then closed the body; prod 2027-01-02 (agUTYEGd): Venice cut DeepSeek
+  // after 107,687 reasoning chars in 290 s, usage counted the re-send's 525
   // tokens. The drop has its own rows; the streamed chars (~4 per token)
   // give the writing rate.
-  const droppedStreamTokens =
-    completion?.finishReason === "error" && streamedChars
+  const dropped = completion?.finishReason === "error";
+  const resent = (timedStep?.attempts.length ?? 0) > 1;
+  const writtenTokens =
+    (dropped || resent) && streamedChars
       ? Math.max(
-          completion.outputTokens ?? 0,
+          completion?.outputTokens ?? 0,
           Math.floor(
             (streamedChars.text +
               streamedChars.reasoning +
@@ -272,15 +277,15 @@ function readStepWriting(
               CHARS_PER_OUTPUT_TOKEN,
           ),
         )
-      : undefined;
+      : completion?.outputTokens;
   const steadyWriting =
     sdkProviderMs !== undefined &&
     steadyOutput({
       providerMs: sdkProviderMs,
-      outputTokens: droppedStreamTokens ?? completion?.outputTokens,
+      outputTokens: writtenTokens,
       firstOutputMs: sdkFirstOutputMs,
       finishReason:
-        droppedStreamTokens === undefined ? completion?.finishReason : "stop",
+        dropped && streamedChars ? "stop" : completion?.finishReason,
       firstOutputThresholdMs: Number.POSITIVE_INFINITY,
     }) !== undefined;
   // Some upstreams hold tool-call arguments back and flush them in one
@@ -361,6 +366,7 @@ function readStepWriting(
     singleAttempt,
     sdkProviderMs,
     sdkFirstOutputMs,
+    writtenTokens,
     steadyWriting,
     bufferedToolInputChars,
     bufferedQuiet,
@@ -534,6 +540,7 @@ function considerOutput(
     singleAttempt,
     sdkProviderMs,
     sdkFirstOutputMs,
+    writtenTokens,
     steadyWriting,
     bufferedToolInputChars,
     bufferedQuiet,
@@ -562,7 +569,7 @@ function considerOutput(
     sdkProviderMs >= generationThreshold
       ? steadyOutput({
           providerMs: sdkProviderMs,
-          outputTokens: completion?.outputTokens,
+          outputTokens: writtenTokens,
           firstOutputMs: sdkFirstOutputMs,
           longestOutputGapMs: outputGapMs,
           finishReason: completion?.finishReason,
