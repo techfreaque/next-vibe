@@ -286,6 +286,12 @@ export interface ToolExecutionContext {
     requiresConfirmation: boolean;
   }> | null;
   /**
+   * The pre-calls of a run, set by ai-run while it makes them. Whoever started
+   * the run chose them: they may run beside the tool list of its favorite or
+   * skill, and every deny still counts.
+   */
+  namedPreCalls?: readonly string[];
+  /**
    * Tools that ask a person first (AI_ASKS_FIRST) and that the person who
    * started this run, or its schedule, named beforehand. Set by ai-run for its
    * own run only: never by an AI, and never handed to a run it starts.

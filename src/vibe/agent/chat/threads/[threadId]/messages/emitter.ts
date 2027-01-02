@@ -16,8 +16,9 @@ import type {
 
 import { messagesUseResourceChannel } from "./constants";
 import messagesDefinitions from "./definition";
+import { wireToolCallForReaders } from "./tool-calls-for-readers";
 import {
-  projectPrivateTurnCosts,
+  projectPrivateTurnData,
   stripPrivateMetadataFromWire,
   stripProviderNamesFromWire,
 } from "./usage-visibility";
@@ -45,8 +46,8 @@ export interface MessagesChannelRouting {
  * The channel binding for a messages emitter: threadId routes the channel,
  * rootFolderId scopes it, and the folder decides owner-private vs shared delivery
  * (messages GET is `scope:"resolved"`, so the kind is resolved here).
- * Shared channels carry public metadata. A separate merge patch delivers
- * the turn cost to the payer's user channel.
+ * Shared channels carry what every reader may see. A separate merge patch
+ * delivers the rest to the user channel of the person who runs the turn.
  */
 function messagesChannelBinding(
   routing: MessagesChannelRouting,
@@ -58,14 +59,17 @@ function messagesChannelBinding(
     requestData: { rootFolderId: routing.rootFolderId },
     kindOverride: shared ? "resource" : "user",
     redactLocalResponse: shared
-      ? stripPrivateMetadataFromWire
+      ? (data) => stripPrivateMetadataFromWire(data, wireToolCallForReaders)
       : !user.isPublic && user.roles.includes(UserPermissionRole.ADMIN)
         ? undefined
         : stripProviderNamesFromWire,
-    privateLocalResponse:
-      shared && !user.isPublic
-        ? { eventName: "tokens-updated", project: projectPrivateTurnCosts }
-        : undefined,
+    privateLocalResponse: shared
+      ? {
+          eventName: "tokens-updated",
+          project: (data) =>
+            projectPrivateTurnData(data, user, wireToolCallForReaders),
+        }
+      : undefined,
   };
 }
 

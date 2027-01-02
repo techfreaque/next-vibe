@@ -26,8 +26,8 @@ import { chatMessages, chatThreads } from "../../db";
 import { ChatMessageRole } from "../../enum";
 import { requirePublicFolderConsent } from "../../permissions/public-access";
 import {
-  creditRefusalsVisibleInSearch,
   messageSearchFields,
+  rowsVisibleInSearch,
 } from "../message-search-fields";
 import type {
   GlobalMessageSearchRequestOutput,
@@ -94,7 +94,7 @@ export class GlobalMessageSearchRepository {
       // Build WHERE conditions
       const conditions = [
         matching,
-        creditRefusalsVisibleInSearch(chatThreads.rootFolderId, user.id),
+        rowsVisibleInSearch(chatThreads.rootFolderId, user.id),
       ];
       if (!rootFolderId || rootFolderId === DefaultFolderId.PUBLIC) {
         const publicAccess = await requirePublicFolderConsent(

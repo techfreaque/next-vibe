@@ -271,7 +271,7 @@ export async function resolveAgentContext(
   }
   if (isReadInPublic(params)) {
     const { toolsClosedInPublicChat } = await import("../../chat/public-tools");
-    for (const name of await toolsClosedInPublicChat()) {
+    for (const name of toolsClosedInPublicChat()) {
       deniedToolIds.add(name);
     }
   }

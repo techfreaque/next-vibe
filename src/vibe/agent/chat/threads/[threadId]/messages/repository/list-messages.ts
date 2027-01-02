@@ -71,6 +71,7 @@ import {
   lookupThreadDeletion,
   threadGoneFlag,
 } from "../thread-deletion";
+import { toolCallForReaders } from "../tool-calls-for-readers";
 import { redactMessageForViewer } from "../usage-visibility";
 
 /**
@@ -337,7 +338,12 @@ export async function listMessages(
       caller &&
       (isAgentPlatform(caller.platform) || isCliPlatform(caller.platform));
     const messages = rawMessages.map((rawMessage) => {
-      const message = redactMessageForViewer(rawMessage, thread, user);
+      const message = redactMessageForViewer(
+        rawMessage,
+        thread,
+        user,
+        toolCallForReaders,
+      );
       const { metadata } = message;
       const skill =
         message.skill && !resolvableSkills.has(message.skill)

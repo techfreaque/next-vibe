@@ -42,6 +42,7 @@ import {
   isForeignOwnerOnlyResource,
 } from "../../../permissions/permissions";
 import { requirePublicFolderConsent } from "../../../permissions/public-access";
+import { toolCallForReaders } from "../messages/tool-calls-for-readers";
 import { redactMessageForViewer } from "../messages/usage-visibility";
 import type {
   ThreadExportRequestOutput,
@@ -102,7 +103,7 @@ export class ThreadExportRepository {
         buildThreadExport(
           thread,
           messages.map((message) =>
-            redactMessageForViewer(message, thread, user),
+            redactMessageForViewer(message, thread, user, toolCallForReaders),
           ),
           {
             maxFieldChars,
@@ -285,7 +286,7 @@ export class ThreadExportRepository {
       for (const { rawCreatedAt, ...message } of messages) {
         cursor = { id: message.id, rawCreatedAt };
         yield buildThreadExportMessage(
-          redactMessageForViewer(message, thread, user),
+          redactMessageForViewer(message, thread, user, toolCallForReaders),
         );
       }
       if (!cursor || messages.length < pageSize) {

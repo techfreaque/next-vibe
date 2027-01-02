@@ -43,13 +43,14 @@ import {
 } from "../../../testing/e2e-seed";
 import definitions from "./definition";
 import { createMessagesEmitter } from "./emitter";
+import { toolCallForReaders, wireToolCallForReaders } from "./tool-calls-for-readers";
 import {
   canSeeTurnBilling,
   informativeUsageChannel,
   redactMessageForViewer,
   showsOwnerMetering,
   showsTurnCost,
-  projectPrivateTurnCosts,
+  projectPrivateTurnData,
   stripPrivateMetadataFromWire,
   usageViewSurface,
 } from "./usage-visibility";
@@ -149,14 +150,14 @@ it("shows the receipt to the owner of a private thread only", () => {
   ).toBe(false);
 
   const row = assistantRow();
-  expect(redactMessageForViewer(row, privateThread, owner)).toBe(row);
+  expect(redactMessageForViewer(row, privateThread, owner, toolCallForReaders)).toBe(row);
   for (const [thread, viewer] of [
     [publicThread, owner],
     [publicThread, reader],
     [publicThread, guest],
     [privateThread, reader],
   ] as const) {
-    const visible = redactMessageForViewer(row, thread, viewer);
+    const visible = redactMessageForViewer(row, thread, viewer, toolCallForReaders);
     expect(visible.metadata?.usageMeter).toBeUndefined();
     expect(visible.metadata?.usageChannel).toBeUndefined();
     // Tokens are not billing data and stay.
@@ -172,7 +173,7 @@ it("shows what a turn cost to the person who paid for it only", () => {
     userId: string | null,
     viewer: JwtPayloadType,
   ): number | undefined =>
-    redactMessageForViewer(row, { rootFolderId, userId }, viewer).metadata
+    redactMessageForViewer(row, { rootFolderId, userId }, viewer, toolCallForReaders).metadata
       ?.creditCost;
 
   expect(cost(DefaultFolderId.PRIVATE, ownerId, owner)).toBe(7.3);
@@ -200,12 +201,12 @@ it("strips the receipt from live events on a shared channel", () => {
       { id: "m2", metadata: { usageChannel: CreditUsageChannel.WEB } },
       { id: "m3" },
     ],
-  });
+  }, wireToolCallForReaders);
   expect(JSON.stringify(stripped)).not.toContain(meterId);
   expect(JSON.stringify(stripped)).not.toContain(CreditUsageChannel.WEB);
   expect(JSON.stringify(stripped)).not.toContain('"creditCost"');
   const untouched = { threads: [{ id: "t1" }] };
-  expect(stripPrivateMetadataFromWire(untouched)).toBe(untouched);
+  expect(stripPrivateMetadataFromWire(untouched, wireToolCallForReaders)).toBe(untouched);
 });
 
 it("keeps live media visible while projecting its cost only into the payer patch", () => {
@@ -222,7 +223,7 @@ it("keeps live media visible while projecting its cost only into the payer patch
       },
     ],
   };
-  expect(stripPrivateMetadataFromWire(update)).toEqual({
+  expect(stripPrivateMetadataFromWire(update, wireToolCallForReaders)).toEqual({
     messages: [
       {
         id: "m1",
@@ -230,7 +231,7 @@ it("keeps live media visible while projecting its cost only into the payer patch
       },
     ],
   });
-  expect(projectPrivateTurnCosts(update)).toEqual({
+  expect(projectPrivateTurnData(update, owner, wireToolCallForReaders)).toEqual({
     messages: [
       {
         id: "m1",
@@ -303,7 +304,7 @@ it("strips voter identities from live events on a shared channel", () => {
         metadata: { voteDetails: [{ userId: voterId, vote: "up", timestamp: 1 }] },
       },
     ],
-  });
+  }, wireToolCallForReaders);
   expect(JSON.stringify(stripped)).not.toContain(voterId);
   expect(JSON.stringify(stripped)).toContain('"upvotes":1');
   expect(JSON.stringify(stripped)).toContain('"promptTokens":7');

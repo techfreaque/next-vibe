@@ -23,8 +23,8 @@ import type { EndpointLogger } from "next-vibe/logger/types";
 import { chatMessages, chatThreads } from "../../../../db";
 import { requirePublicFolderConsent } from "../../../../permissions/public-access";
 import {
-  creditRefusalsVisibleInSearch,
   messageSearchFields,
+  rowsVisibleInSearch,
 } from "../../../message-search-fields";
 import type {
   MessageSearchRequestOutput,
@@ -114,7 +114,7 @@ export class MessageSearchRepository {
       const conditions = and(
         eq(chatMessages.threadId, threadId),
         matching,
-        creditRefusalsVisibleInSearch(thread.rootFolderId, user.id),
+        rowsVisibleInSearch(thread.rootFolderId, user.id),
       );
 
       // Search using PostgreSQL full-text search

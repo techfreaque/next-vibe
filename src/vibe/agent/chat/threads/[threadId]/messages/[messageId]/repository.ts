@@ -63,6 +63,7 @@ import { publishThreadMediaChange } from "../../../media/list-invalidation";
 import { withAttachmentRemovalText } from "../attachment-moderation";
 import { createMessagesGetEmitter } from "../emitter";
 import { lookupThreadDeletion, threadGoneFlag } from "../thread-deletion";
+import { toolCallForReaders } from "../tool-calls-for-readers";
 import { redactMessageForViewer } from "../usage-visibility";
 import type {
   MessageDeleteResponseOutput,
@@ -299,7 +300,12 @@ export class MessageRepository {
         });
       }
 
-      const visible = redactMessageForViewer(message, thread, user);
+      const visible = redactMessageForViewer(
+        message,
+        thread,
+        user,
+        toolCallForReaders,
+      );
       return success({
         role: visible.role,
         content: withAttachmentRemovalText(

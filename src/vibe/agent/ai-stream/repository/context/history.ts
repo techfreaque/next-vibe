@@ -12,7 +12,7 @@ import { mapWithConcurrency } from "next-vibe/core/utils/concurrency";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
 import type { ToolExecutionContext } from "../../../../core/execution-context";
-import type { DefaultFolderId } from "../../../../core/execution-context";
+import { DefaultFolderId } from "../../../../core/execution-context";
 import type { ChatMessage, ToolCall } from "../../../chat/db";
 import { ChatMessageRole } from "../../../chat/enum";
 import { withChatFilesNote } from "../../../chat/storage/chat-media-names";
@@ -22,6 +22,7 @@ import {
   walkBranch,
 } from "../../../chat/threads/[threadId]/messages/live-history";
 import { MessagesRepository } from "../../../chat/threads/[threadId]/messages/repository";
+import { toolCallForReaders } from "../../../chat/threads/[threadId]/messages/tool-calls-for-readers";
 import {
   type ChatModelId,
   type ChatModelOption,
@@ -47,6 +48,40 @@ import { fetchAncestorBranch } from "./tree-walk";
 // the compacting decision.
 
 /**
+ * A public chat can be continued by anybody, and a model repeats what it
+ * reads. So it gets of another person's closed tool call what that reader
+ * sees: the name (chat/threads/[threadId]/messages/tool-calls-for-readers.ts).
+ */
+function hideOthersToolData(
+  history: ChatMessage[],
+  rootFolderId: DefaultFolderId,
+  userId: string | undefined,
+): ChatMessage[] {
+  if (rootFolderId !== DefaultFolderId.PUBLIC) {
+    return history;
+  }
+  return history.map((message) => {
+    const toolCall = message.metadata?.toolCall;
+    if (!toolCall || !message.authorId || message.authorId === userId) {
+      return message;
+    }
+    const shown = toolCallForReaders(toolCall);
+    return shown === toolCall
+      ? message
+      : {
+          ...message,
+          metadata: {
+            ...message.metadata,
+            toolCall: {
+              ...shown,
+              result: "Only the person who ran this tool can see its result.",
+            },
+          },
+        };
+  });
+}
+
+/**
  * Fetch branch messages by walking up parent chain
  * Works for both server (DB) and incognito (localStorage)
  * Server: Fetches ALL thread messages in ONE query, then filters branch
@@ -56,6 +91,8 @@ export async function fetchBranchMessages(params: {
   parentMessageId: string | null | undefined;
   isIncognito: boolean;
   messageHistory?: ChatMessage[];
+  rootFolderId: DefaultFolderId;
+  userId: string | undefined;
   logger: EndpointLogger;
 }): Promise<ChatMessage[]> {
   const { threadId, parentMessageId, isIncognito, messageHistory, logger } =
@@ -88,7 +125,7 @@ export async function fetchBranchMessages(params: {
       ? branchMessages[0]?.id
       : null,
   });
-  return branchMessages;
+  return hideOthersToolData(branchMessages, params.rootFolderId, params.userId);
 }
 
 /** Stored attachments read at once while the history loads. */
@@ -308,6 +345,7 @@ export async function buildMessageContext(
         params.parentMessageId ?? null,
       );
     }
+    history = hideOthersToolData(history, params.rootFolderId, params.userId);
     branchReadMs = Math.round(performance.now() - branchReadStartedAt);
 
     // Legacy document rows can have only the attachment id as a usable

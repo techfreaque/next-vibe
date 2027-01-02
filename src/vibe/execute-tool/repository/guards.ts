@@ -354,7 +354,7 @@ export class ExecuteToolGuards {
   }
 
   /** The permission set of the run this context belongs to. */
-  static permissionsIn(
+  static async permissionsIn(
     context: ToolExecutionContext,
     caller: {
       user: JwtPayloadType;
@@ -362,7 +362,7 @@ export class ExecuteToolGuards {
       applyAiPreferences: boolean;
     },
   ): Promise<ResolvedToolPermissions> {
-    return ExecuteToolGuards.resolveToolPermissions({
+    const permissions = await ExecuteToolGuards.resolveToolPermissions({
       favoriteId: context.favoriteId,
       memoryDisabled: context.memoryDisabled,
       startedInPublic: context.startedInPublic,
@@ -372,6 +372,19 @@ export class ExecuteToolGuards {
       rootFolderId: context.rootFolderId,
       ...caller,
     });
+    const { availableTools } = permissions;
+    return availableTools && context.namedPreCalls
+      ? {
+          ...permissions,
+          availableTools: [
+            ...availableTools,
+            ...context.namedPreCalls.map((toolId) => ({
+              toolId,
+              requiresConfirmation: false,
+            })),
+          ],
+        }
+      : permissions;
   }
 
   /**
@@ -1016,7 +1029,7 @@ export class ExecuteToolGuards {
       const canonicalToolName = calledTool(toolName) ?? toolName;
       const closedInPublic =
         isReadInPublic(toolExecutionContext) &&
-        (await toolsClosedInPublicChat()).has(canonicalToolName);
+        toolsClosedInPublicChat().has(canonicalToolName);
       const { getEndpoint } = await import("@/generated/endpoints/endpoint");
       const target = await getEndpoint(canonicalToolName).catch(
         () => undefined,

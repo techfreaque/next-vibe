@@ -17,6 +17,10 @@
  *
  * Which provider served or refused a turn reaches admins only. The stored row
  * keeps it for error reports.
+ *
+ * What a tool that is closed in public chats was asked and answered belongs to
+ * the person whose turn ran it. Other readers of a public or shared thread get
+ * its name (tool-calls-for-readers.ts).
  */
 
 import { DefaultFolderId } from "next-vibe/core/execution-context";
@@ -34,14 +38,16 @@ import {
   type CreditUsageChannelValue,
 } from "@/credits/usage-channel";
 
-import type { ChatMessage } from "../../../db";
+import type { ChatMessage, ToolCall } from "../../../db";
 import { messagesUseResourceChannel } from "./constants";
-import { redactCreditRefusal } from "./credit-refusal";
+import { creditRefusalAuthor, redactCreditRefusal } from "./credit-refusal";
 
 /** The thread fields the visibility rule reads. */
 export interface UsageThreadView {
   rootFolderId: DefaultFolderId;
   userId: string | null;
+  /** Names the guest a thread without an account belongs to. */
+  leadId?: string | null;
 }
 
 /**
@@ -194,16 +200,56 @@ function redactProviderNames(
   };
 }
 
-/** Project stored metadata for the current viewer of a message. */
+/**
+ * Whether the viewer ran this turn. A row without an author is a guest's or
+ * came from a connected instance: it counts as the thread owner's.
+ */
+function ranTurn(
+  message: ChatMessage,
+  thread: UsageThreadView,
+  user: JwtPayloadType,
+): boolean {
+  return (
+    !messagesUseResourceChannel(thread.rootFolderId) ||
+    (message.authorId ?? thread.userId ?? thread.leadId) ===
+      creditRefusalAuthor(user)
+  );
+}
+
+/** Leave readers only what they may see of another person's tool call. */
+function redactToolCall(
+  message: ChatMessage,
+  visible: boolean,
+  toolCallForReaders: (call: ToolCall) => ToolCall,
+): ChatMessage {
+  const toolCall = message.metadata?.toolCall;
+  if (visible || !toolCall) {
+    return message;
+  }
+  const shown = toolCallForReaders(toolCall);
+  return shown === toolCall
+    ? message
+    : { ...message, metadata: { ...message.metadata, toolCall: shown } };
+}
+
+/**
+ * Project stored metadata for the current viewer of a message. The rule for
+ * tool calls is handed in: it needs the server's list of tools.
+ */
 export function redactMessageForViewer(
   message: ChatMessage,
   thread: UsageThreadView,
   user: JwtPayloadType,
+  toolCallForReaders: (call: ToolCall) => ToolCall,
 ): ChatMessage {
   const visible = redactProviderNames(
     redactTurnCost(
       redactTurnBilling(
-        redactCreditRefusal(message, thread.rootFolderId, user),
+        redactToolCall(
+          redactCreditRefusal(message, thread.rootFolderId, user),
+          ranTurn(message, thread, user),
+          toolCallForReaders,
+        ),
         canSeeTurnBilling(thread, user),
       ),
       canReadTurnCost(thread, message.authorId, user),
@@ -349,7 +395,13 @@ export function stripProviderNamesFromWire(data: WidgetData): WidgetData {
   return { ...data, messages: data.messages.map(withoutWireProviderNames) };
 }
 
-function stripWireMessage(entry: WidgetData): WidgetData {
+/** Returns the tool call it was given when readers may see all of it. */
+type WireToolCallRule = (toolCall: WidgetData) => WidgetData;
+
+function stripWireMessage(
+  entry: WidgetData,
+  toolCallForReaders: WireToolCallRule,
+): WidgetData {
   if (!isWidgetRecord(entry) || !isWidgetRecord(entry.metadata)) {
     return entry;
   }
@@ -364,11 +416,17 @@ function stripWireMessage(entry: WidgetData): WidgetData {
       metadata[key] = redacted;
     }
   }
+  if (metadata.toolCall !== undefined) {
+    metadata.toolCall = toolCallForReaders(metadata.toolCall);
+  }
   return { ...entry, metadata };
 }
 
 /** Remove payer metadata before delivery on the resource channel. */
-export function stripPrivateMetadataFromWire(data: WidgetData): WidgetData {
+export function stripPrivateMetadataFromWire(
+  data: WidgetData,
+  toolCallForReaders: WireToolCallRule,
+): WidgetData {
   if (!isWidgetRecord(data) || !Array.isArray(data.messages)) {
     return data;
   }
@@ -376,13 +434,21 @@ export function stripPrivateMetadataFromWire(data: WidgetData): WidgetData {
   return {
     ...data,
     messages: data.messages.map((entry) =>
-      withoutWireProviderNames(stripWireMessage(entry)),
+      withoutWireProviderNames(stripWireMessage(entry, toolCallForReaders)),
     ),
   };
 }
 
-/** Project only costs into a second, payer-only merge event. */
-export function projectPrivateTurnCosts(data: WidgetData): WidgetData {
+/**
+ * What the shared channel leaves out and the person who ran the turn still
+ * gets, as a second merge event for them alone: the cost of an account's turn
+ * and the closed tool calls.
+ */
+export function projectPrivateTurnData(
+  data: WidgetData,
+  user: JwtPayloadType,
+  toolCallForReaders: WireToolCallRule,
+): WidgetData {
   if (!isWidgetRecord(data) || !Array.isArray(data.messages)) {
     return undefined;
   }
@@ -395,16 +461,30 @@ export function projectPrivateTurnCosts(data: WidgetData): WidgetData {
       return [];
     }
     const metadata: Record<string, WidgetData> = {};
-    for (const key of PRIVATE_TURN_COST_KEYS) {
-      if (entry.metadata[key] !== undefined) {
-        metadata[key] = entry.metadata[key];
+    if (!user.isPublic) {
+      for (const key of PRIVATE_TURN_COST_KEYS) {
+        if (entry.metadata[key] !== undefined) {
+          metadata[key] = entry.metadata[key];
+        }
+      }
+      for (const key of NESTED_COST_KEYS) {
+        const value = entry.metadata[key];
+        if (withoutNestedCost(value) !== value) {
+          metadata[key] = value;
+        }
       }
     }
-    for (const key of NESTED_COST_KEYS) {
-      const value = entry.metadata[key];
-      if (withoutNestedCost(value) !== value) {
-        metadata[key] = value;
-      }
+    const { toolCall } = entry.metadata;
+    // A row sent again for somebody else's turn names its author.
+    const ownTurn =
+      typeof entry.authorId !== "string" ||
+      entry.authorId === creditRefusalAuthor(user);
+    if (
+      toolCall !== undefined &&
+      ownTurn &&
+      toolCallForReaders(toolCall) !== toolCall
+    ) {
+      metadata.toolCall = toolCall;
     }
     return Object.keys(metadata).length > 0 ? [{ id: entry.id, metadata }] : [];
   });

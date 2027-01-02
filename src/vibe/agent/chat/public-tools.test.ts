@@ -209,5 +209,5 @@ it("leaves private chats as they are", async () => {
     expect(ExecuteToolGuards.checkToolPermission(tool, resolved), tool).toBeNull();
   }
   expect(chatReachesInstances(privateChat)).toBe(true);
-  expect((await toolsClosedInPublicChat()).has("user-me")).toBe(true);
+  expect(toolsClosedInPublicChat().has("user-me")).toBe(true);
 });

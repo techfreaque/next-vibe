@@ -2,9 +2,11 @@ import { type SQL, sql } from "drizzle-orm";
 import { DefaultFolderId } from "next-vibe/core/execution-context";
 import { ErrorResponseTypes } from "next-vibe/core/route/response.schema";
 import { searchedText } from "next-vibe/database/search-text";
+import { EXECUTE_TOOL_ALIAS } from "next-vibe/execute-tool/constants";
 
 import { chatMessages, type chatThreads, messageSearchVector } from "../db";
 import { ChatMessageRole } from "../enum";
+import { TOOLS_OPEN_IN_PUBLIC_CHAT } from "../public-tools";
 
 const SNIPPET_LENGTH = 2_000;
 
@@ -59,15 +61,32 @@ export function messageSearchFields(
   };
 }
 
-/** Match the stored and serialized credit refusals before ranking or counting. */
-export function creditRefusalsVisibleInSearch(
+/**
+ * What a search may find in a public or shared thread: no credit refusal of
+ * another person, and nothing of a tool call another person ran unless the
+ * tool is open there. Decided before ranking and counting, so that not even
+ * the number of results tells what such a row holds.
+ */
+export function rowsVisibleInSearch(
   rootFolder: DefaultFolderId | typeof chatThreads.rootFolderId,
   viewerId: string,
 ): SQL {
   const { errorCode, errorKey } = ErrorResponseTypes.PAYMENT_REQUIRED;
   const status = String(errorCode);
   const serializedStatus = `"errorCode"[[:space:]]*:[[:space:]]*${status}([^0-9]|$)`;
+  const call = sql`${chatMessages.metadata}->'toolCall'`;
+  const calledName = sql`CASE WHEN ${call}->>'toolName' = ${EXECUTE_TOOL_ALIAS}
+    THEN ${call}->'args'->>'toolName' ELSE ${call}->>'toolName' END`;
+  const openTools = sql.join(
+    [...TOOLS_OPEN_IN_PUBLIC_CHAT].map((name) => sql`${name}`),
+    sql`, `,
+  );
   return sql`NOT (
+    ${rootFolder} IN (${DefaultFolderId.PUBLIC}, ${DefaultFolderId.SHARED})
+    AND ${chatMessages.role} = ${ChatMessageRole.TOOL}
+    AND ${chatMessages.authorId} <> ${viewerId}
+    AND (${call}->'native' IS NOT NULL OR coalesce(${calledName}, '') NOT IN (${openTools}))
+  ) AND NOT (
     ${rootFolder} IN (${DefaultFolderId.PUBLIC}, ${DefaultFolderId.SHARED})
     AND ${chatMessages.role} = ${ChatMessageRole.ERROR}
     AND ${chatMessages.authorId} IS DISTINCT FROM ${viewerId}

@@ -30,7 +30,7 @@ import type {
   CacheKeyRequestInput,
 } from "../../unified-ui/hooks/query-key-builder";
 import { buildUserWsChannel, buildWsChannel } from "./channel";
-import { notifyEventObservers } from "./event-observers";
+import { hasEventObservers, notifyEventObservers } from "./event-observers";
 import { classifyHubWsFailure } from "./hub-ws-failure";
 import { getLocalBroadcast, isLocalBroadcastPending } from "./local-broadcast";
 import type { ResolvedRelayContext } from "./relay-context";
@@ -530,7 +530,8 @@ export function createEndpointEmitter(
       delivered = true;
     }
 
-    if (privateResponse && (!local || local.isChannelLive(userChannel))) {
+    const privateLive = !local || local.isChannelLive(userChannel);
+    if (privateResponse && (privateLive || hasEventObservers())) {
       const responseData = privateResponse.project(envelope.responseData);
       if (responseData !== undefined) {
         const privateEnvelope: AnyEndpointEventEnvelope = {
@@ -539,7 +540,11 @@ export function createEndpointEmitter(
           responseData,
           channel: userChannel,
         };
-        if (options.batcher) {
+        // The command line of the person who runs this draws from it too.
+        notifyEventObservers(privateEnvelope);
+        if (!privateLive) {
+          // Nobody listens on the channel.
+        } else if (options.batcher) {
           options.batcher.emit(userChannel, event, privateEnvelope);
         } else {
           publishWsEvent(
@@ -548,7 +553,7 @@ export function createEndpointEmitter(
             user,
           );
         }
-        delivered = true;
+        delivered ||= privateLive;
       }
     }
 

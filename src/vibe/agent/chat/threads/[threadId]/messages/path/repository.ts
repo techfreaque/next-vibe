@@ -49,6 +49,7 @@ import {
   lookupThreadDeletion,
   threadGoneFlag,
 } from "../thread-deletion";
+import { toolCallForReaders } from "../tool-calls-for-readers";
 import { redactMessageForViewer } from "../usage-visibility";
 import type {
   PathGetRequestOutput,
@@ -513,7 +514,12 @@ export class pathRepository {
         user,
       );
       const messagesWithFlags: ChatMessage[] = messages.map((row) => {
-        const rawMsg = redactMessageForViewer(row, thread, user);
+        const rawMsg = redactMessageForViewer(
+          row,
+          thread,
+          user,
+          toolCallForReaders,
+        );
         const msg =
           rawMsg.skill && !resolvableSkills.has(rawMsg.skill)
             ? { ...rawMsg, skill: null }

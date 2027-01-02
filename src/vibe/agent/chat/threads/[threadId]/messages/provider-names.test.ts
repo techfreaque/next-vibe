@@ -3,6 +3,7 @@ import { DefaultFolderId } from "next-vibe/core/execution-context";
 import { UserPermissionRole } from "next-vibe/identity/roles/enum";
 
 import type { ChatMessage } from "../../../db";
+import { toolCallForReaders, wireToolCallForReaders } from "./tool-calls-for-readers";
 import {
   redactMessageForViewer,
   stripPrivateMetadataFromWire,
@@ -64,6 +65,7 @@ function read(user: Parameters<typeof redactMessageForViewer>[2]): string {
       stored as never as ChatMessage,
       thread,
       user,
+      toolCallForReaders,
     ),
   );
 }
@@ -81,7 +83,8 @@ describe("provider names in stored messages", () => {
   it("stay off the live channels", () => {
     for (const strip of [
       stripProviderNamesFromWire,
-      stripPrivateMetadataFromWire,
+      (data: Parameters<typeof stripPrivateMetadataFromWire>[0]) =>
+        stripPrivateMetadataFromWire(data, wireToolCallForReaders),
     ]) {
       const wire = JSON.stringify(strip({ messages: [stored] }));
       expect(wire).not.toMatch(NAMES);

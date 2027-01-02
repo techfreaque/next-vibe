@@ -502,6 +502,8 @@ export async function shouldTriggerCompacting(
     parentMessageId,
     isIncognito,
     messageHistory,
+    rootFolderId,
+    userId,
     logger,
   });
 

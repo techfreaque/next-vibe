@@ -488,6 +488,9 @@ export class HeadlessRun {
           // A tool reads the run's own model picks from these, like in a turn.
           favoriteId: effectiveFavoriteId,
           skillId: skill,
+          // Their tool list is for the model, and whoever starts the run
+          // names its pre-calls.
+          namedPreCalls: runPreCalls.map(({ routeId }) => routeId),
           memoryDisabled: !chatHasCortex(toolExecutionContext),
           // The caller reads what they return, and so does everybody there.
           startedInPublic: isReadInPublic(toolExecutionContext),
