@@ -19,7 +19,7 @@ export const translations = {
     account: "Account",
   },
   hero: {
-    title: "Leave work\nwith a clear desk.",
+    title: "Go home\nwith a clear desk.",
     text: "Vibewerk is one program for the whole business: invoices, hours, stock, staff. Go on, pick up a note.",
     action: "Get a quote",
     price: "One price for the whole team, not per person",
