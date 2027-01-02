@@ -1114,7 +1114,7 @@ export const endpointsMeta: EndpointMeta[] = translateEndpointsMeta(english, {
     title: "Parla con una persona",
     titleShort: "Contattaci",
     description:
-      "Qualcosa non funziona o vuoi parlare con una persona? Scrivi al nostro team di assistenza. Un'IA apre un ticket solo se la persona lo chiede o accetta, mai su di lei o su ciò che scrive, carica o crea, e non inventa nulla. Prima la persona legge tutto il testo e lo conferma.",
+      "Qualcosa non funziona o vuoi parlare con una persona? Scrivi al nostro team di assistenza.",
     tags: [
       "Modulo",
       "Contattaci",
@@ -1150,14 +1150,14 @@ export const endpointsMeta: EndpointMeta[] = translateEndpointsMeta(english, {
     title: "Rispondere a un ticket di assistenza",
     titleShort: "Rispondi",
     description:
-      "Aggiungi un messaggio a uno dei tuoi ticket. Se era risolto o chiuso, il ticket si riapre e l’assistenza riceve il messaggio. Un'IA lo invia solo se la persona lo chiede o accetta, mai su di lei o sui suoi contenuti e senza inventare nulla. Prima la persona legge tutto il testo e lo conferma.",
+      "Aggiungi un messaggio a uno dei tuoi ticket. Se era risolto o chiuso, il ticket si riapre e l’assistenza riceve il messaggio.",
     tags: ["Ticket di assistenza"],
   },
   "support-ticket-resolve": {
     title: "Segnare un ticket di assistenza come risolto",
     titleShort: "Segna come risolto",
     description:
-      "Conferma che il tuo ticket di assistenza è risolto. Puoi riaprirlo con un nuovo messaggio. Un'IA lo fa solo se la persona dice che è risolto o lo chiede.",
+      "Conferma che il tuo ticket di assistenza è risolto. Puoi riaprirlo con un nuovo messaggio.",
     tags: ["Ticket di assistenza"],
   },
   "support-ticket-admin": {

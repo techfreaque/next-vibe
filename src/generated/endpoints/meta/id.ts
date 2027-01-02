@@ -1120,7 +1120,7 @@ export const endpointsMeta: EndpointMeta[] = translateEndpointsMeta(english, {
     title: "Bicara langsung dengan tim bantuan",
     titleShort: "Hubungi kami",
     description:
-      "Ada kendala atau sekadar ingin bicara langsung? Ceritakan apa yang terjadi kepada tim bantuan kami. AI hanya membuka tiket jika orangnya meminta atau setuju, tidak pernah tentang dirinya atau apa yang ia tulis, unggah, atau buat, dan tidak mengarang apa pun. Orangnya membaca seluruh teks dan mengonfirmasinya dulu.",
+      "Ada kendala atau sekadar ingin bicara langsung? Ceritakan apa yang terjadi kepada tim bantuan kami.",
     tags: [
       "Formulir kontak",
       "Hubungi kami",
@@ -1153,14 +1153,14 @@ export const endpointsMeta: EndpointMeta[] = translateEndpointsMeta(english, {
     title: "Balas tiket dukungan",
     titleShort: "Balas",
     description:
-      "Tambahkan pesan ke salah satu tiket dukungan Anda. Tiket yang sudah selesai atau ditutup akan terbuka lagi, dan tim dukungan menerima pesan Anda. AI hanya mengirimnya jika orangnya meminta atau setuju, tidak pernah tentang dirinya atau kontennya, tanpa mengarang. Orangnya membaca seluruh teks dan mengonfirmasinya dulu.",
+      "Tambahkan pesan ke salah satu tiket dukungan Anda. Tiket yang sudah selesai atau ditutup akan terbuka lagi, dan tim dukungan menerima pesan Anda.",
     tags: ["Tiket dukungan"],
   },
   "support-ticket-resolve": {
     title: "Tandai tiket dukungan sudah beres",
     titleShort: "Tandai beres",
     description:
-      "Konfirmasi bahwa salah satu tiket dukungan Anda sudah beres. Statusnya jadi selesai; kirim pesan lagi untuk membukanya kembali. AI hanya melakukannya jika orangnya bilang sudah beres atau memintanya.",
+      "Konfirmasi bahwa salah satu tiket dukungan Anda sudah beres. Statusnya jadi selesai; kirim pesan lagi untuk membukanya kembali.",
     tags: ["Tiket dukungan"],
   },
   "support-ticket-admin": {

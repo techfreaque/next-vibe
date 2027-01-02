@@ -8907,7 +8907,7 @@ const chunk0: EndpointMeta[] = [
     title: "Talk to a Human",
     titleShort: "Contact Us",
     description:
-      "Something isn't working, or you just want to talk to a real person. Tell our support team what happened. An AI opens a ticket only when the person asks or agrees, never about them or what they write, upload or create, and makes nothing up. The person reads the whole text and confirms it first.",
+      "Something isn't working, or you just want to talk to a real person. Tell our support team what happened.",
     icon: "mail",
     category: "support",
     subCategory: "appMenuTickets",
@@ -9090,7 +9090,7 @@ const chunk0: EndpointMeta[] = [
     title: "Reply to a support ticket",
     titleShort: "Reply",
     description:
-      "Add a message to one of your support tickets. A resolved or closed ticket opens again, and support gets your message. An AI sends it only when the person asks or agrees, never about them or their content, with nothing made up. The person reads the whole text and confirms it first.",
+      "Add a message to one of your support tickets. A resolved or closed ticket opens again, and support gets your message.",
     icon: "send",
     category: "support",
     subCategory: "appMenuTickets",
@@ -9129,7 +9129,7 @@ const chunk0: EndpointMeta[] = [
     title: "Mark a support ticket as solved",
     titleShort: "Mark solved",
     description:
-      "Confirm one of your support tickets is solved. It moves to resolved; writing on it again opens it again. An AI does this only when the person says it is solved or asks for it.",
+      "Confirm one of your support tickets is solved. It moves to resolved; writing on it again opens it again.",
     icon: "check-circle",
     category: "support",
     subCategory: "appMenuTickets",

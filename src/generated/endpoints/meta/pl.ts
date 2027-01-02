@@ -1107,7 +1107,7 @@ export const endpointsMeta: EndpointMeta[] = translateEndpointsMeta(english, {
     title: "Porozmawiaj z człowiekiem",
     titleShort: "Kontakt",
     description:
-      "Coś nie działa lub chcesz porozmawiać z człowiekiem? Napisz do naszego zespołu pomocy. AI zakłada zgłoszenie tylko na prośbę lub za zgodą tej osoby, nigdy o niej ani o tym, co pisze, przesyła czy tworzy, i niczego nie zmyśla. Najpierw ta osoba czyta cały tekst i go potwierdza.",
+      "Coś nie działa lub chcesz porozmawiać z człowiekiem? Napisz do naszego zespołu pomocy.",
     tags: [
       "Formularz kontaktowy",
       "Skontaktuj się z nami",
@@ -1140,14 +1140,14 @@ export const endpointsMeta: EndpointMeta[] = translateEndpointsMeta(english, {
     title: "Odpowiedz w zgłoszeniu",
     titleShort: "Odpowiedz",
     description:
-      "Dopisz wiadomość do swojego zgłoszenia. Rozwiązane lub zamknięte zgłoszenie otworzy się ponownie, a support dostanie twoją wiadomość. AI wysyła ją tylko na prośbę lub za zgodą tej osoby, nigdy o niej ani o jej treściach i bez zmyślania. Najpierw ta osoba czyta cały tekst i go potwierdza.",
+      "Dopisz wiadomość do swojego zgłoszenia. Rozwiązane lub zamknięte zgłoszenie otworzy się ponownie, a support dostanie twoją wiadomość.",
     tags: ["Zgłoszenia do supportu"],
   },
   "support-ticket-resolve": {
     title: "Oznacz zgłoszenie jako rozwiązane",
     titleShort: "Oznacz jako rozwiązane",
     description:
-      "Potwierdź, że Twoje zgłoszenie do supportu jest rozwiązane. Dostaje status rozwiązane; nowa wiadomość otworzy je ponownie. AI robi to tylko wtedy, gdy ta osoba mówi, że sprawa jest rozwiązana, albo o to prosi.",
+      "Potwierdź, że Twoje zgłoszenie do supportu jest rozwiązane. Dostaje status rozwiązane; nowa wiadomość otworzy je ponownie.",
     tags: ["Zgłoszenia do supportu"],
   },
   "support-ticket-admin": {

@@ -1112,7 +1112,7 @@ export const endpointsMeta: EndpointMeta[] = translateEndpointsMeta(english, {
     title: "Napísať človeku",
     titleShort: "Kontaktujte nás",
     description:
-      "Niečo nefunguje alebo sa chceš porozprávať s človekom? Napíš nášmu tímu podpory. AI vytvorí tiket, len keď o to človek požiada alebo s tým súhlasí, nikdy nie o ňom ani o tom, čo píše, nahráva či vytvára, a nič si nevymýšľa. Najprv si človek prečíta celý text a potvrdí ho.",
+      "Niečo nefunguje alebo sa chceš porozprávať s človekom? Napíš nášmu tímu podpory.",
     tags: [
       "Kontaktný formulár",
       "Kontaktujte nás",
@@ -1145,14 +1145,14 @@ export const endpointsMeta: EndpointMeta[] = translateEndpointsMeta(english, {
     title: "Odpovedať na tiket podpory",
     titleShort: "Odpovedať",
     description:
-      "Pridajte správu k svojmu tiketu. Vyriešený alebo uzatvorený tiket sa znova otvorí a podpora vašu správu dostane. AI ju odošle, len keď o to človek požiada alebo s tým súhlasí, nikdy nie o ňom ani o jeho obsahu a bez vymýšľania. Najprv si človek prečíta celý text a potvrdí ho.",
+      "Pridajte správu k svojmu tiketu. Vyriešený alebo uzatvorený tiket sa znova otvorí a podpora vašu správu dostane.",
     tags: ["Tikety podpory"],
   },
   "support-ticket-resolve": {
     title: "Označiť tiket podpory ako vyriešený",
     titleShort: "Označiť ako vyriešený",
     description:
-      "Potvrďte, že váš tiket podpory je vyriešený. Prejde do stavu vyriešený; nová správa ho znova otvorí. AI to urobí, len keď človek povie, že je to vyriešené, alebo o to požiada.",
+      "Potvrďte, že váš tiket podpory je vyriešený. Prejde do stavu vyriešený; nová správa ho znova otvorí.",
     tags: ["Tikety podpory"],
   },
   "support-ticket-admin": {

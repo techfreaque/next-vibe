@@ -1114,7 +1114,7 @@ export const endpointsMeta: EndpointMeta[] = translateEndpointsMeta(english, {
     title: "Fale com alguém do suporte",
     titleShort: "Fale com a gente",
     description:
-      "Algo deu errado ou você só quer falar com alguém? Conte o que aconteceu à nossa equipe de suporte. Uma IA só abre um chamado se a pessoa pedir ou concordar, nunca sobre ela nem sobre o que ela escreve, envia ou cria, e não inventa nada. Antes, a pessoa lê o texto inteiro e confirma.",
+      "Algo deu errado ou você só quer falar com alguém? Conte o que aconteceu à nossa equipe de suporte.",
     tags: [
       "Formulário de contato",
       "Fale com a gente",
@@ -1147,14 +1147,14 @@ export const endpointsMeta: EndpointMeta[] = translateEndpointsMeta(english, {
     title: "Responder a um chamado de suporte",
     titleShort: "Responder",
     description:
-      "Adicione uma mensagem a um dos seus chamados. Se ele estiver resolvido ou encerrado, ele é reaberto e o suporte recebe sua mensagem. Uma IA só envia se a pessoa pedir ou concordar, nunca sobre ela nem sobre o conteúdo dela e sem inventar nada. Antes, a pessoa lê o texto inteiro e confirma.",
+      "Adicione uma mensagem a um dos seus chamados. Se ele estiver resolvido ou encerrado, ele é reaberto e o suporte recebe sua mensagem.",
     tags: ["Chamados de suporte"],
   },
   "support-ticket-resolve": {
     title: "Marcar chamado de suporte como resolvido",
     titleShort: "Marcar como resolvido",
     description:
-      "Confirme que um dos seus chamados de suporte foi resolvido. Ele passa para resolvido; uma nova mensagem reabre o chamado. Uma IA só faz isso se a pessoa disser que foi resolvido ou pedir.",
+      "Confirme que um dos seus chamados de suporte foi resolvido. Ele passa para resolvido; uma nova mensagem reabre o chamado.",
     tags: ["Chamados de suporte"],
   },
   "support-ticket-admin": {

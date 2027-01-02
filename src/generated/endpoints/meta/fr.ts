@@ -1112,7 +1112,7 @@ export const endpointsMeta: EndpointMeta[] = translateEndpointsMeta(english, {
     title: "Parler à un humain",
     titleShort: "Nous contacter",
     description:
-      "Un problème ou besoin de parler à quelqu’un ? Écrivez à notre équipe d’assistance. Une IA n'ouvre un ticket que si la personne le demande ou l'accepte, jamais à propos d'elle ni de ce qu'elle écrit, importe ou crée, et n'invente rien. La personne lit d'abord tout le texte et le confirme.",
+      "Un problème ou besoin de parler à quelqu’un ? Écrivez à notre équipe d’assistance.",
     tags: [
       "Formulaire de contact",
       "Nous contacter",
@@ -1148,14 +1148,14 @@ export const endpointsMeta: EndpointMeta[] = translateEndpointsMeta(english, {
     title: "Répondre à un ticket de support",
     titleShort: "Répondre",
     description:
-      "Ajoutez un message à l'un de vos tickets. Un ticket résolu ou clôturé est rouvert et le support reçoit votre message. Une IA ne l'envoie que si la personne le demande ou l'accepte, jamais à propos d'elle ni de ses contenus et sans rien inventer. La personne lit d'abord tout le texte et le confirme.",
+      "Ajoutez un message à l'un de vos tickets. Un ticket résolu ou clôturé est rouvert et le support reçoit votre message.",
     tags: ["Tickets de support"],
   },
   "support-ticket-resolve": {
     title: "Marquer un ticket de support comme résolu",
     titleShort: "Marquer comme résolu",
     description:
-      "Confirmez qu'un de vos tickets de support est réglé. Il passe en résolu ; un nouveau message le rouvre. Une IA ne le fait que si la personne dit que c'est réglé ou le demande.",
+      "Confirmez qu'un de vos tickets de support est réglé. Il passe en résolu ; un nouveau message le rouvre.",
     tags: ["Tickets de support"],
   },
   "support-ticket-admin": {

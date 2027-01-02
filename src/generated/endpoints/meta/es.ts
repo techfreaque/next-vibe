@@ -1103,7 +1103,7 @@ export const endpointsMeta: EndpointMeta[] = translateEndpointsMeta(english, {
     title: "Habla con una persona",
     titleShort: "Contáctanos",
     description:
-      "¿Algo no funciona o prefieres hablar con una persona? Escríbenos y cuéntanos qué pasa. Una IA solo abre un ticket si la persona lo pide o acepta, nunca sobre ella ni sobre lo que escribe, sube o crea, y no inventa nada. Antes, la persona lee el texto completo y lo confirma.",
+      "¿Algo no funciona o prefieres hablar con una persona? Escríbenos y cuéntanos qué pasa.",
     tags: [
       "Formulario de contacto",
       "Contáctanos",
@@ -1139,14 +1139,14 @@ export const endpointsMeta: EndpointMeta[] = translateEndpointsMeta(english, {
     title: "Responder a un ticket de soporte",
     titleShort: "Responder",
     description:
-      "Añade un mensaje a uno de tus tickets. Si estaba resuelto o cerrado, se vuelve a abrir y soporte recibe tu mensaje. Una IA solo lo envía si la persona lo pide o acepta, nunca sobre ella ni sobre sus contenidos y sin inventar nada. Antes, la persona lee el texto completo y lo confirma.",
+      "Añade un mensaje a uno de tus tickets. Si estaba resuelto o cerrado, se vuelve a abrir y soporte recibe tu mensaje.",
     tags: ["Tickets de soporte"],
   },
   "support-ticket-resolve": {
     title: "Marcar un ticket de soporte como resuelto",
     titleShort: "Marcar como resuelto",
     description:
-      "Confirma que uno de tus tickets de soporte está resuelto. Pasa a resuelto; si vuelves a escribir, se abre de nuevo. Una IA solo lo hace si la persona dice que está resuelto o lo pide.",
+      "Confirma que uno de tus tickets de soporte está resuelto. Pasa a resuelto; si vuelves a escribir, se abre de nuevo.",
     tags: ["Tickets de soporte"],
   },
   "support-ticket-admin": {

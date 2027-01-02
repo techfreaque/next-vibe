@@ -1120,7 +1120,7 @@ export const endpointsMeta: EndpointMeta[] = translateEndpointsMeta(english, {
     title: "Mit einem Menschen sprechen",
     titleShort: "Kontakt",
     description:
-      "Etwas funktioniert nicht oder du möchtest mit einem Menschen sprechen? Schreib unserem Support-Team. Eine KI eröffnet ein Ticket nur, wenn die Person darum bittet oder zustimmt, nie über die Person oder darüber, was sie schreibt, hochlädt oder erstellt, und erfindet nichts. Vorher liest die Person den ganzen Text und bestätigt ihn.",
+      "Etwas funktioniert nicht oder du möchtest mit einem Menschen sprechen? Schreib unserem Support-Team.",
     tags: [
       "Kontaktformular",
       "Schreib uns",
@@ -1152,14 +1152,14 @@ export const endpointsMeta: EndpointMeta[] = translateEndpointsMeta(english, {
     title: "Auf ein Support-Ticket antworten",
     titleShort: "Antworten",
     description:
-      "Antworte dem Support in deinem Ticket. Ist es bereits gelöst oder geschlossen, öffnet deine Nachricht es wieder. Eine KI sendet sie nur, wenn die Person darum bittet oder zustimmt, nie über die Person oder ihre Inhalte und ohne etwas zu erfinden. Vorher liest die Person den ganzen Text und bestätigt ihn.",
+      "Antworte dem Support in deinem Ticket. Ist es bereits gelöst oder geschlossen, öffnet deine Nachricht es wieder.",
     tags: ["Kundenanfragen"],
   },
   "support-ticket-resolve": {
     title: "Support-Ticket als gelöst markieren",
     titleShort: "Als gelöst markieren",
     description:
-      "Markiere dein Ticket als gelöst. Mit einer neuen Nachricht kannst du es wieder öffnen. Eine KI tut das nur, wenn die Person sagt, dass es gelöst ist, oder darum bittet.",
+      "Markiere dein Ticket als gelöst. Mit einer neuen Nachricht kannst du es wieder öffnen.",
     tags: ["Kundenanfragen"],
   },
   "support-ticket-admin": {
