@@ -1,6 +1,14 @@
 import type { AppKey } from "../app-facts";
 import type { Field } from "../fields";
 
+/** How many people work in each company, the boss included. */
+export const TEAM: Record<Field, number> = {
+  trade: 12,
+  townHall: 11,
+  office: 7,
+  security: 9,
+};
+
 /** What a visitor can finish in the sample company. */
 export const SAMPLE_JOBS = [
   "reminder",

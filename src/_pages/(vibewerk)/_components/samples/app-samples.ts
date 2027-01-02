@@ -15,6 +15,7 @@ import { AttachmentRecordType } from "@/documents/enum";
 import { ExpenseReportStatus } from "@/expenses/enum";
 import { BANK_LIST_ALIAS } from "@/finance/bank/list/layout";
 import { EmploymentType, TimeOffRequestStatus, TimeOffUnit } from "@/hr/enum";
+import { publicHolidays } from "@/hr/shared/country-rules";
 import { StockStatus } from "@/inventory/enum";
 import { NotificationType } from "@/notifications/enum";
 import { BillStatus, EstimateStatus, InvoiceStatus } from "@/payment/enum";
@@ -28,14 +29,31 @@ import { PurchaseOrderStatus } from "@/purchasing/enum";
 import { SalesInvoiceStatus, SalesOrderStatus } from "@/sales/enum";
 
 import type { Field } from "../fields";
-import { BOOKS, type Good, LAMP_BILL_NUMBER } from "./books";
-import { daysAfter, type SampleCalendar, sampleCalendar } from "./calendar";
+import { TEAM } from "../sample-company/jobs";
+import { BOOKS, type Good } from "./books";
+import {
+  daysAfter,
+  isSchoolBreak,
+  type SampleCalendar,
+  sampleCalendar,
+} from "./calendar";
 import { companyTexts } from "./company-texts";
 import type { SamplesT } from "./i18n";
-import { type Ledger, monthOf, PAYMENT_TERM, sampleLedger } from "./ledger";
+import {
+  type Ledger,
+  monthOf,
+  newestBill,
+  PAYMENT_TERM,
+  sampleLedger,
+} from "./ledger";
 import { numbered } from "./numbers";
 import { PAPER_TYPE } from "./paper-picture";
-import { type SamplePlace, samplePlace } from "./place";
+import {
+  samplePhone,
+  type SamplePlace,
+  samplePlace,
+  workplaceOf,
+} from "./place";
 import {
   agreed,
   cents,
@@ -48,17 +66,11 @@ import {
 import { settled } from "./settled";
 import { sampleVatReturn } from "./vat-return";
 
-/** Days a quote is good for. */
-const QUOTE_TERM = 30;
-
-/** The wages of the last three months: month, gross and net. */
-const PAYROLL = [
-  [-1, 34_650, 23_900],
-  [-2, 34_650, 23_900],
-  [-3, 34_120, 23_560],
-] as const;
 /** What the company pays on top of a wage, as a share of the gross. */
 export const EMPLOYER_SHARE = 0.209;
+
+/** The day in the hall, where a town lends it out. */
+export const RENTED_ORDER = 218;
 
 /** Which invoice an order became. */
 export const ORDER_INVOICES: Readonly<Record<number, number>> = {
@@ -132,7 +144,6 @@ export const HOLIDAY_REQUEST_ID = id(1900);
 export const OVEN_INVOICE_ID = id(1048);
 /** Cable and sockets: this one is on its way, its last bill is open. */
 export const CABLE_ORDER_ID = id(1264);
-export const CABLE_BILL_NUMBER = "KN-5521";
 /** The fuel somebody paid out of their own pocket. */
 export const DIESEL_REPORT_ID = id(1300);
 /** The request somebody called about. */
@@ -163,6 +174,7 @@ export const WAREHOUSES = { store: id(151), van: id(152) } as const;
  * its money and its tax the country of the visitor.
  */
 export interface Business {
+  field: Field;
   t: SamplesT;
   books: (typeof BOOKS)[Field];
   calendar: SampleCalendar;
@@ -194,6 +206,7 @@ export function business(
     feet: place.country === "US",
   };
   return {
+    field,
     t,
     locale,
     books,
@@ -251,14 +264,8 @@ function countBy(values: readonly string[]): Record<string, number> {
   return counts;
 }
 
-function invoices({
-  t,
-  ledger,
-  calendar,
-  company,
-  selected,
-  currency,
-}: Business): AppSamples["invoices"] {
+function invoices(own: Business): AppSamples["invoices"] {
+  const { t, ledger, calendar, company, selected, currency } = own;
   return {
     ...pagingOf(ledger.sold.length),
     ...selected,
@@ -274,7 +281,7 @@ function invoices({
       return {
         ...company,
         id: id(sale.number),
-        invoiceNumber: numbered(t, "invoice", sale.number),
+        invoiceNumber: numbered(own, "invoice", sale.number),
         invoiceSequenceNumber: sale.number,
         customerId: null,
         customerName: t(`names.${sale.customer}`),
@@ -326,7 +333,7 @@ function bills({
       openAmount: bill.paidOn ? 0 : bill.sums.total,
       status: bill.paidOn
         ? PAID
-        : bill.number === LAMP_BILL_NUMBER && books.lampBillWaits
+        : books.lamps && bill === newestBill(ledger, "licht")
           ? RECEIVED
           : APPROVED,
       isOverdue: false,
@@ -361,8 +368,10 @@ function bank(own: Business): AppSamples["bank"] {
     amount: number,
     counterparty: string,
     description: string,
-    isOpen?: boolean,
+    /** The record of a line that nobody linked yet. */
+    openId?: string,
   ];
+  const cable = newestBill(ledger, "kabel");
   const rows = [
     ...ledger.sold.flatMap(({ number, customer, sums, payments }): Row[] => {
       const name = t(`names.${customer}`);
@@ -370,32 +379,45 @@ function bank(own: Business): AppSamples["bank"] {
         day,
         amount,
         name,
-        numbered(t, "invoice", number),
+        numbered(own, "invoice", number),
       ]);
       const rest = cents(
         sums.total - sumOf(payments.map(({ amount }) => amount)),
       );
       // The rest came yesterday, and the customer named no invoice.
       return rest > 0 && paid.length > 0
-        ? [[calendar.day(-1), rest, name, t("rest"), true], ...paid]
+        ? [[calendar.day(-1), rest, name, t("rest"), REST_LINE_ID], ...paid]
         : paid;
     }),
     ...ledger.bought.flatMap(({ number, supplier, sums, paidOn }): Row[] =>
       paidOn ? [[paidOn, -sums.total, t(`names.${supplier}`), number]] : [],
     ),
+    // Paid yesterday, and only the bank knows.
+    ...(books.cablePaid && cable
+      ? [
+          [
+            calendar.day(-1),
+            -cable.sums.total,
+            t("names.kabel"),
+            cable.number,
+            CABLE_LINE_ID,
+          ] as const,
+        ]
+      : []),
     ...ledger.card.map(({ day, total }): Row => [
       day,
       -total,
       t("fuel"),
       t("fuelNote"),
     ]),
-    ...PAYROLL.slice(0, 2).map(([month, , net]): Row => {
+    ...books.payroll.slice(0, 2).map(([, net], index): Row => {
+      const month = -1 - index;
       const paidOn = payDay(calendar, month);
       return [
         paidOn,
         -net,
         t("costs.wages"),
-        batchNumber(t, calendar.monthEnd(month)),
+        batchNumber(own, calendar.monthEnd(month)),
       ];
     }),
     ...(taxes ? taxDays(calendar) : []).map((day): Row => [
@@ -426,9 +448,9 @@ function bank(own: Business): AppSamples["bank"] {
     selectedCurrency: currency,
     total: rows.length,
     lines: rows.map(
-      ([bookedDate, amount, counterparty, description, isOpen], index) => ({
+      ([bookedDate, amount, counterparty, description, openId], index) => ({
         accountId,
-        id: isOpen ? REST_LINE_ID : id(3100 + index),
+        id: openId ?? id(3100 + index),
         transactionId: `sample-${index}`,
         bookedDate,
         accountName,
@@ -436,16 +458,18 @@ function bank(own: Business): AppSamples["bank"] {
         amount: amount.toFixed(2),
         counterparty,
         description,
-        isMatched: !isOpen,
-        matchKind: isOpen ? undefined : "exact",
+        isMatched: !openId,
+        matchKind: openId ? undefined : "exact",
       }),
     ),
   };
 }
 
 /** The wages of the last month: with what the company pays on top, and paid out. */
-export function lastWages(): { costs: number; net: number } {
-  const [[, gross, net]] = PAYROLL;
+export function lastWages({ payroll: [[gross, net]] }: Business["books"]): {
+  costs: number;
+  net: number;
+} {
   return { costs: cents(gross * (1 + EMPLOYER_SHARE)), net };
 }
 
@@ -456,7 +480,12 @@ function reports(own: Business): AppSamples["reports"] {
   const income = books.taxes
     ? [books.taxes, sumOf([sales.jobs, sales.service]), sales.parts]
     : [sales.jobs, sales.service, sales.parts];
-  const spent = [costs.material, lastWages().costs, costs.vans, costs.office];
+  const spent = [
+    costs.material,
+    lastWages(books).costs,
+    costs.vans,
+    costs.office,
+  ];
   const revenue = (["jobs", "service", "parts"] as const).map((key, index) => ({
     accountId: id(4100 + index),
     code: place.accounts.revenue[index] ?? "",
@@ -657,6 +686,8 @@ function projectOf(
 export const SIGN_OFF_TASK_ID = id(7299);
 /** The key of the hall, until the club brings it back. */
 export const KEY_TASK_ID = id(7298);
+/** From here down everybody has more than one job. */
+const SMALL_TEAM = 8;
 /** The job somebody has hours to enter for. */
 export const WALLBOX_TASK_ID = id(7201);
 /** The quote that is written and not sent yet. */
@@ -665,6 +696,7 @@ export const EXTRA_QUOTE_ID = id(2332);
 export const EXTRA_FOR_ORDER = 217;
 
 function projects({
+  field,
   t,
   books,
   calendar: { day },
@@ -690,7 +722,17 @@ function projects({
     ["cabinet", "sommer", "greens", "vogt", 4, 0, books.cabinet, TODO, NORMAL],
     ["view", "maier", "greens", "aydin", 5, 0, 1, TODO, NORMAL],
     ["check", "sommer", "buildings", "moser", 8, 0, 4, TODO, NORMAL],
-    ["lights", "huber", "greens", "novak", 11, 0, 12, TODO, NORMAL],
+    [
+      "lights",
+      "huber",
+      "greens",
+      TEAM[field] > SMALL_TEAM ? "novak" : "weber",
+      11,
+      0,
+      12,
+      TODO,
+      NORMAL,
+    ],
     // The one in the office forgot this, and it is hers.
     ["arrange", "vogel", "streets", "lang", -1, 0, null, TODO, NORMAL],
     ...(books.areas
@@ -753,26 +795,29 @@ function leadOf(
 }
 
 function employees({
+  field,
   t,
   calendar: { yearsAgo },
   company,
 }: Business): AppSamples["employees"] {
   const { FULL_TIME, PART_TIME } = EmploymentType;
-  // The first three are the ones who are away below.
-  const rows = [
+  // The first three are the ones who are away below. A small company has
+  // nobody from the end of the list.
+  const everybody = [
     ["lang", "office", "office", PART_TIME, 8, "04-01"],
     ["vogt", "electricianWoman", "site", FULL_TIME, 6, "08-01"],
     ["hofer", "apprentice", "site", FULL_TIME, 2, "09-01"],
     ["weber", "electrician", "site", FULL_TIME, 11, "09-01"],
     ["aydin", "foreman", "site", FULL_TIME, 15, "03-01"],
     ["weidner", "owner", "office", FULL_TIME, 21, "04-01"],
-    ["brandt", "books", "office", PART_TIME, 5, "10-01"],
     ["moser", "electrician", "site", FULL_TIME, 13, "02-01"],
-    ["kern", "electrician", "site", FULL_TIME, 4, "05-02"],
+    ["brandt", "books", "office", PART_TIME, 5, "10-01"],
     ["novak", "electricianWoman", "site", FULL_TIME, 7, "06-01"],
+    ["kern", "electrician", "site", FULL_TIME, 4, "05-02"],
     ["richter", "electrician", "site", FULL_TIME, 9, "01-02"],
     ["yilmaz", "apprentice", "site", FULL_TIME, 1, "09-01"],
   ] as const;
+  const rows = everybody.slice(0, TEAM[field]);
   return {
     ...paging,
     pageSizeApplied: 50,
@@ -799,38 +844,38 @@ function employees({
   };
 }
 
-export function batchNumber(t: Business["t"], lastDay: string): string {
-  return numbered(t, "wages", lastDay.slice(0, 7));
+export function batchNumber(
+  own: Pick<Business, "t" | "books">,
+  lastDay: string,
+): string {
+  return numbered(own, "wages", lastDay.slice(0, 7));
 }
 
-function payroll({
-  t,
-  calendar,
-  selected,
-  currency,
-}: Business): AppSamples["payroll"] {
+function payroll(own: Business): AppSamples["payroll"] {
+  const { field, books, calendar, selected, currency } = own;
   return {
-    ...pagingOf(PAYROLL.length),
+    ...pagingOf(books.payroll.length),
     ...selected,
     selectedCompanyCurrency: currency,
-    totalCount: PAYROLL.length,
+    totalCount: books.payroll.length,
     canManage: false,
     profileStatus: "DRAFT_NEEDS_REVIEW",
     profileId: null,
     mappingConfigured: true,
     disclaimer: "",
     mappingLegs: [],
-    batches: PAYROLL.map(([month, gross, net], index) => {
+    batches: books.payroll.map(([gross, net], index) => {
+      const month = -1 - index;
       const lastDay = calendar.monthEnd(month);
       return {
         id: id(1030 + index),
-        batchNumber: batchNumber(t, lastDay),
+        batchNumber: batchNumber(own, lastDay),
         payrollPeriod: lastDay.slice(0, 7),
         payDate: payDay(calendar, month),
         sourceFileName: null,
         currency,
-        // The owner has no wage.
-        employeeCount: 11,
+        // An owner has no wage, a mayor has one.
+        employeeCount: books.taxes ? TEAM[field] : TEAM[field] - 1,
         totalGross: gross.toFixed(2),
         totalNetPayable: net.toFixed(2),
         totalOpen: "0.00",
@@ -847,19 +892,12 @@ function asked(total: number): SaleFacts {
 }
 
 /** What customers have on the table, and what they already said yes to. */
-function quotes({
-  t,
-  books,
-  ledger,
-  calendar: { day },
-  company,
-  selected,
-  currency,
-  ...own
-}: Business): AppSamples["quotes"] {
+function quotes(own: Business): AppSamples["quotes"] {
+  const { t, books, company, selected, currency } = own;
+  const { quoteTerm } = books.days;
+  const day = (offset: number): string => decided(own, offset);
   const { DRAFT, SENT, ACCEPTED } = EstimateStatus;
-  const ordered = (order: number): SaleFacts =>
-    orderFacts({ ...own, books, ledger }, order);
+  const ordered = (order: number): SaleFacts => orderFacts(own, order);
   const extra = fromCatalogue(own.shop, books.extra, "price");
   const rows = [
     [
@@ -888,13 +926,13 @@ function quotes({
         return {
           ...company,
           id: id(2000 + number),
-          estimateNumber: numbered(t, "quote", number),
+          estimateNumber: numbered(own, "quote", number),
           status,
           customerId: null,
           customerName: t(`names.${customer}`),
           currency,
           total,
-          validUntil: noon(daysAfter(day(from), QUOTE_TERM)),
+          validUntil: noon(daysAfter(day(from), quoteTerm)),
           lineCount,
           createdAt: written,
           updatedAt: written,
@@ -902,6 +940,14 @@ function quotes({
       },
     ),
   };
+}
+
+/** When a quote went out or an order came in: some customers think longer. */
+function decided(
+  { calendar, books }: Pick<Business, "calendar" | "books">,
+  offset: number,
+): string {
+  return calendar.day(-Math.round(-offset * books.days.pace));
 }
 
 interface SaleFacts {
@@ -938,14 +984,15 @@ export function orderPositions(
 function salesOrders(own: Business): AppSamples["salesOrders"] {
   const { t, company, currency } = own;
   const { day } = own.calendar;
+  const { delivered, promised, billed } = own.books.days;
   const { CONFIRMED, DELIVERED } = SalesOrderStatus;
   const { NOTHING, TO_INVOICE, INVOICED } = SalesInvoiceStatus;
   const rows = [
-    [218, "lindner", DELIVERED, TO_INVOICE, -10, -1],
-    [217, "berger", CONFIRMED, NOTHING, -16, 2],
-    [216, "sommer", DELIVERED, INVOICED, -24, -3],
-    [215, "huber", DELIVERED, INVOICED, -32, -7],
-    [214, "stein", DELIVERED, INVOICED, -40, -16],
+    [218, "lindner", DELIVERED, TO_INVOICE, -10, -delivered],
+    [217, "berger", CONFIRMED, NOTHING, -16, promised],
+    [216, "sommer", DELIVERED, INVOICED, -24, -3 - billed],
+    [215, "huber", DELIVERED, INVOICED, -32, -7 - billed],
+    [214, "stein", DELIVERED, INVOICED, -40, -16 - billed],
   ] as const;
   return {
     selectedCompanyId: company.companyId,
@@ -956,12 +1003,14 @@ function salesOrders(own: Business): AppSamples["salesOrders"] {
     orders: rows.map(
       ([number, partner, status, invoiceStatus, from, until]) => ({
         id: id(number),
-        orderNumber: numbered(t, "order", number),
+        orderNumber: numbered(own, "order", number),
         partnerId: PARTNERS[partner],
         partnerName: t(`names.${partner}`),
         customerReference: null,
-        orderDate: noon(day(from)),
-        commitmentDate: noon(day(until)),
+        orderDate: noon(decided(own, from)),
+        // A day in the hall has no delivery.
+        commitmentDate:
+          own.books.rents && number === RENTED_ORDER ? null : noon(day(until)),
         total: orderFacts(own, number).total,
         currency,
         status,
@@ -971,33 +1020,14 @@ function salesOrders(own: Business): AppSamples["salesOrders"] {
   };
 }
 
-/** Numbers nobody has: each country keeps some free for books and films. */
-function samplePhone(country: SamplePlace["country"], index: number): string {
-  const last = String(index + 1).padStart(2, "0");
-  switch (country) {
-    case "DE":
-      return `+49 30 23125 0${last}`;
-    case "AT":
-      return `+43 1 000 01 ${last}`;
-    case "US":
-      return `+1 212 555 01${last}`;
-    default:
-      return `+44 20 7946 09${last}`;
-  }
-}
-
 /** The number the cable supplier has from now on. */
 export function newSupplierPhone(locale: CountryLanguage): string {
-  return samplePhone(samplePlace(locale).country, 50);
+  return samplePhone(locale, "kabel", 50);
 }
 
-function contacts({
-  t,
-  books,
-  calendar: { day },
-  company,
-  place,
-}: Business): AppSamples["contacts"] {
+function contacts(own: Business): AppSamples["contacts"] {
+  const { t, books, locale, company, place } = own;
+  const { day } = own.calendar;
   const rows = [
     ["lindner", 1012, true, "lindner"],
     ["sommer", 1009, true, "sommer"],
@@ -1035,7 +1065,10 @@ function contacts({
         isVendor: !isCustomer,
         createdAt: stamp(day(-330), index),
       };
-      const own = {
+      // The customers of a town live in it.
+      const phone = (nth: number): string =>
+        samplePhone(locale, partner, nth, isCustomer && books.areas);
+      const itself = {
         ...shared,
         id: PARTNERS[partner],
         partnerId: PARTNERS[partner],
@@ -1046,30 +1079,30 @@ function contacts({
             ? PartnerKind.PERSON
             : PartnerKind.COMPANY,
         name: t(`names.${partner}`),
-        code: numbered(t, isCustomer ? "customer" : "supplier", code),
+        code: numbered(own, isCustomer ? "customer" : "supplier", code),
         email: t(`mails.${partner}`),
-        phone: samplePhone(place.country, index),
+        phone: phone(index),
         customerPaymentTermsDays: isCustomer ? PAYMENT_TERM : null,
       };
       // Who answers the phone there, with a number of their own.
       return person
         ? [
-            own,
+            itself,
             {
               ...shared,
               id: id(1150 + index),
               partnerId: id(1150 + index),
-              parentId: own.id,
-              parentName: own.name,
+              parentId: itself.id,
+              parentName: itself.name,
               kind: PartnerKind.PERSON,
               name: t(`persons.${person}`),
               code: null,
-              email: own.email,
-              phone: samplePhone(place.country, index + 30),
+              email: itself.email,
+              phone: phone(index + 30),
               customerPaymentTermsDays: null,
             },
           ]
-        : [own];
+        : [itself];
     },
   );
   const customers = partners.filter((row) => row.isCustomer).length;
@@ -1090,19 +1123,20 @@ function contacts({
   };
 }
 
-function purchasing({
-  t,
-  books,
-  calendar: { day },
-  company,
-  shop,
-  currency,
-}: Business): AppSamples["purchasing"] {
+function purchasing(own: Business): AppSamples["purchasing"] {
+  const { t, books, company, shop, currency } = own;
+  const { day } = own.calendar;
   const { SENT, BILLED } = PurchaseOrderStatus;
   const rows = (
     [
       [64, "kabel", SENT, -1, 3],
-      [63, "licht", SENT, -4, 7],
+      [
+        63,
+        "licht",
+        SENT,
+        books.lamps?.ordered ?? -4,
+        books.lamps?.expected ?? 7,
+      ],
       [62, "kraemer", BILLED, -10, -7],
       [61, "kabel", BILLED, -14, -4],
     ] as const
@@ -1122,7 +1156,7 @@ function purchasing({
     statusCounts: countBy(rows.map((row) => row[3])),
     result: rows.map(([number, vendor, total, status, from, expected]) => ({
       id: id(1200 + number),
-      poNumber: numbered(t, "purchase", String(number).padStart(4, "0")),
+      poNumber: numbered(own, "purchase", number),
       vendorId: PARTNERS[vendor],
       vendorName: t(`names.${vendor}`),
       status,
@@ -1144,13 +1178,9 @@ export const PHONE_CONTRACT_ID = id(1013);
 const NOTICE_IN_MONTHS = 1;
 const CHECK_ENDS_IN_MONTHS = 5;
 
-function contracts({
-  t,
-  books,
-  calendar: { monthEnd, yearsAgo, daysUntil },
-  company,
-  currency,
-}: Business): AppSamples["contracts"] {
+function contracts(own: Business): AppSamples["contracts"] {
+  const { t, books, company, currency } = own;
+  const { monthEnd, yearsAgo, daysUntil } = own.calendar;
   const { CUSTOMER, VENDOR } = ContractKind;
   const rows = [
     [CARE_CONTRACT_ID, "care", CUSTOMER, "lindner", 11, 8],
@@ -1177,7 +1207,7 @@ function contracts({
     contracts: rows.map(
       ([contractId, key, kind, partner, end, notice], index) => ({
         id: contractId,
-        contractNumber: numbered(t, "contract", 31 - index),
+        contractNumber: numbered(own, "contract", 31 - index),
         title: t(`contracts.${key}`),
         kind,
         status: ContractStatus.ACTIVE,
@@ -1200,13 +1230,9 @@ function contracts({
   };
 }
 
-function expenseReports({
-  t,
-  books,
-  calendar: { day },
-  company,
-  currency,
-}: Business): AppSamples["expenses"] {
+function expenseReports(own: Business): AppSamples["expenses"] {
+  const { t, books, company, currency } = own;
+  const { day } = own.calendar;
   const { SUBMITTED, PAID } = ExpenseReportStatus;
   const rows = [
     ["diesel", "weber", SUBMITTED, -3],
@@ -1232,7 +1258,7 @@ function expenseReports({
       canPost: false,
       canReimburse: false,
       id: id(1300 + index),
-      reportNumber: numbered(t, "expense", 44 - index),
+      reportNumber: numbered(own, "expense", 44 - index),
       employeeId: PEOPLE[person],
       employeeName: t(`names.${person}`),
       title: t(`expenses.${key}`),
@@ -1299,15 +1325,6 @@ function stockName(
     : name;
 }
 
-/** So much of a good, in the amounts this company has of it. */
-function amountOf(
-  { cableShare }: Business["books"],
-  key: Good,
-  trade: number,
-): number {
-  return key === "cable" ? Math.round(trade * cableShare) : trade;
-}
-
 /** What is on its way: the two orders below that no bill has come for. */
 function onOrder({ purchases }: Business["books"], key: Good): number {
   return [64, 63]
@@ -1326,17 +1343,15 @@ function inventory({
   currency,
 }: Business): AppSamples["inventory"] {
   const rows = [
-    ["cable", "store", 140, 120, 200],
-    ["socket", "store", 86, 24, 40],
-    ["cable", "van", 60, 12, 50],
-    ["lamp", "store", 12, 8, 3],
-    ["wallbox", "store", 2, 1, 2],
+    ["cable", "store", books.stock.cable],
+    ["socket", "store", books.stock.socket],
+    ["cable", "van", books.stock.van],
+    ["lamp", "store", books.stock.lamp],
+    ["wallbox", "store", books.stock.wallbox],
   ] as const;
-  const stockLevels = rows.map(([key, place, ...counts], index) => {
+  const stockLevels = rows.map(([key, place, counts], index) => {
     const { sku, cost } = books.goods[key];
-    const [onHand = 0, reserved = 0, reorder = 0] = counts.map((trade) =>
-      amountOf(books, key, trade),
-    );
+    const [onHand, reserved, reorder] = counts;
     const quantityAvailable = onHand - reserved;
     const isLowStock = quantityAvailable < reorder;
     return {
@@ -1373,23 +1388,33 @@ function inventory({
   };
 }
 
-function documents({
-  t,
-  calendar: { day },
-  company,
-  ledger,
-}: Business): AppSamples["documents"] {
+function documents(own: Business): AppSamples["documents"] {
+  const { t, company, ledger } = own;
+  const { day } = own.calendar;
   const { SALES_ORDER, BILL, EXPENSE_REPORT } = AttachmentRecordType;
-  const order = (number: number): string => numbered(t, "order", number);
-  const expense = (number: number): string => numbered(t, "expense", number);
-  const rows = [
-    [order(218), SALES_ORDER, "signed", "lang", 82_400, -1, 218],
-    [expense(44), EXPENSE_REPORT, "receipt", "weber", 41_300, -3, 1300],
-    ["KN-5521", BILL, "delivery", "aydin", 66_800, -4, null],
-    [expense(43), EXPENSE_REPORT, "receipt", "aydin", 38_700, -5, 1301],
-    ["LL-0318", BILL, "delivery", "vogt", 58_100, -6, null],
-    [order(217), SALES_ORDER, "signed", "lang", 84_200, -16, 217],
-  ] as const;
+  const order = (number: number, offset: number): [string, string] => [
+    numbered(own, "order", number),
+    decided(own, offset),
+  ];
+  const expense = (number: number, offset: number): [string, string] => [
+    numbered(own, "expense", number),
+    day(offset),
+  ];
+  const bill = (supplier: "kabel" | "licht"): [string, string] => {
+    const newest = newestBill(ledger, supplier);
+    return [newest?.number ?? "", newest?.day ?? day(-1)];
+  };
+  // What a customer signed is filed the day it comes.
+  const rows = (
+    [
+      [order(218, -10), SALES_ORDER, "signed", "lang", 82_400, 218],
+      [expense(44, -3), EXPENSE_REPORT, "receipt", "weber", 41_300, 1300],
+      [bill("kabel"), BILL, "delivery", "aydin", 66_800, null],
+      [expense(43, -5), EXPENSE_REPORT, "receipt", "aydin", 38_700, 1301],
+      [bill("licht"), BILL, "delivery", "vogt", 58_100, null],
+      [order(217, -16), SALES_ORDER, "signed", "lang", 84_200, 217],
+    ] as const
+  ).toSorted(([[, a]], [[, b]]) => b.localeCompare(a));
   return {
     selectedCompanyId: company.companyId,
     canWrite: false,
@@ -1400,7 +1425,7 @@ function documents({
     countsByType: countBy(rows.map((row) => row[1])),
     attachments: rows.map(
       (
-        [recordLabel, recordType, note, person, length, date, record],
+        [[recordLabel, date], recordType, note, person, length, record],
         index,
       ) => ({
         mimeType: PAPER_TYPE,
@@ -1418,7 +1443,7 @@ function documents({
         recordLabel,
         note: t(`documents.${note}`),
         uploadedBy: t(`names.${person}`),
-        createdAt: stamp(day(date), index),
+        createdAt: stamp(date, index),
       }),
     ),
   };
@@ -1485,13 +1510,9 @@ function settings({
 }
 
 /** What was worked lately, by whom and where. The hall is not billed yet. */
-function timesheets({
-  t,
-  books,
-  ledger,
-  calendar: { day },
-  company,
-}: Business): AppSamples["timesheets"] {
+function timesheets(own: Business): AppSamples["timesheets"] {
+  const { t, books, ledger, company } = own;
+  const { day } = own.calendar;
   const { TO_INVOICE, INVOICED, NON_BILLABLE } = TimesheetBillingState;
   const repaired = ledger.sold.find(({ work }) => work === "intercom");
   // Nobody gets a bill for work on the company's own streets.
@@ -1537,7 +1558,7 @@ function timesheets({
         invoiceId: null,
         invoiceNumber:
           billingState === INVOICED && repaired
-            ? numbered(t, "invoice", repaired.number)
+            ? numbered(own, "invoice", repaired.number)
             : null,
         canChange: false,
       }),
@@ -1548,6 +1569,7 @@ function timesheets({
 /** Who wants to be away, and who already may. */
 function timeOff({
   t,
+  place,
   calendar: { day, daysUntil },
   company,
 }: Business): AppSamples["timeOff"] {
@@ -1568,15 +1590,20 @@ function timeOff({
       const near = day(from);
       const weekday = new Date(near).getUTCDay();
       const start = day(daysUntil(near) - weekday + 1);
+      const end = daysAfter(start, length);
+      const off = publicHolidays(workplaceOf(place), start, end);
       return {
         id: id(1900 + index),
         employeeId: PEOPLE[person],
         employeeName: t(`names.${person}`),
-        typeName: t(`timeOff.${type}`),
+        // An apprentice has to take the holiday while the school is closed.
+        typeName: t(
+          `timeOff.${type === "school" && isSchoolBreak(start, end) ? "holiday" : type}`,
+        ),
         unit: TimeOffUnit.DAYS,
         startDate: start,
-        endDate: daysAfter(start, length),
-        amount: length + 1,
+        endDate: end,
+        amount: length + 1 - off.length,
         status,
         reason: null,
         decisionNote: null,
@@ -1597,16 +1624,15 @@ function replenishment({
   currency,
 }: Business): AppSamples["replenishment"] {
   const rows = [
-    ["wallbox", "licht", 5, 2, 1, 2, 5],
-    ["cable", "kabel", 2, 60, 12, 50, 100],
+    ["wallbox", "licht", 5, books.stock.wallbox],
+    ["cable", "kabel", 2, books.stock.van],
   ] as const;
   return {
     selectedCompanyId: company.companyId,
     canWrite: false,
-    rows: rows.map(([key, vendor, days, ...counts], index) => {
-      const [onHand = 0, reserved = 0, point = 0, order = 0] = counts.map(
-        (count) => amountOf(books, key, count),
-      );
+    rows: rows.map(([key, vendor, days, counts], index) => {
+      const [onHand, reserved, point] = counts;
+      const order = books.refill[key];
       return {
         id: id(1950 + index),
         warehouseId: WAREHOUSES[key === "cable" ? "van" : "store"],

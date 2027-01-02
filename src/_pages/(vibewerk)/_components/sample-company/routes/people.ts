@@ -291,8 +291,10 @@ export const peopleAnswers = [
         Math.round(gross * EMPLOYEE_SHARE),
         [1, 1],
       );
-      // The owner has no wage.
-      const paid = staff.employees.filter(({ id }) => id !== PEOPLE.weidner);
+      // An owner has no wage, a mayor has one.
+      const paid = staff.employees.filter(
+        ({ id }) => company.books.taxes || id !== PEOPLE.weidner,
+      );
       const weights = paid.map(weeklyHours);
       const costs = split(gross + employerSocial + employerHealth, weights);
       const wages = split(net, weights);

@@ -9,7 +9,7 @@ import type { WeekPlanResponseOutput } from "@/projects/plan/week/definition";
 import { companySamples, PEOPLE, PROJECTS } from "./app-samples";
 import { companyTexts } from "./company-texts";
 import type { SamplesT } from "./i18n";
-import { samplePlace } from "./place";
+import { samplePlace, workplaceOf } from "./place";
 
 /** The usual day on a building site. */
 export const SITE_DAY = { start: "07:00", end: "15:30", breakMinutes: 30 };
@@ -35,19 +35,15 @@ const JOBS: readonly Job[] = [
   [[4], "novak", "sommer", "tasks.cabinet"],
 ];
 
-/** Where the customers of the German company live. */
-const BAVARIA = "BY";
-
 const SHOWN = ["aydin", "richter", "weber", "novak", "hofer"] as const;
 
 /** The plan of next week at the electrician, with the absences of its staff. */
 export function sampleWeek(locale: CountryLanguage): WeekPlanResponseOutput {
   const t = companyTexts("trade", locale);
   const { timeOff } = companySamples("trade", locale);
-  const { country } = samplePlace(locale);
   const week = weekOf(nextWeekBounds().start);
   const holidays = publicHolidays(
-    { country, region: country === "DE" ? BAVARIA : null },
+    workplaceOf(samplePlace(locale)),
     week[0] ?? "",
     week[6] ?? "",
   );

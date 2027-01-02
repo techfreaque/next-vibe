@@ -100,7 +100,7 @@ function linesOf(company: SampleCompany, { id, poNumber }: Order): Position[] {
     drafts.get(company)?.get(id)?.lines ??
     fromCatalogue(
       company.shop,
-      company.books.purchases[numberIn(poNumber)] ?? [],
+      company.books.purchases[numberIn(company, "purchase", poNumber)] ?? [],
       "cost",
     )
   );
@@ -124,7 +124,9 @@ function draftOrder(
   const { purchasing } = company.records;
   const orders = purchasing.result;
   const number =
-    Math.max(...orders.map(({ poNumber }) => numberIn(poNumber))) + 1;
+    Math.max(
+      ...orders.map(({ poNumber }) => numberIn(company, "purchase", poNumber)),
+    ) + 1;
   const poId = `00000000-0000-4000-8000-${String(1200 + number).padStart(12, "0")}`;
   const lines = rows.map((row) => ({
     good:
@@ -136,11 +138,7 @@ function draftOrder(
   const own = drafts.get(company) ?? new Map();
   drafts.set(company, own.set(poId, { lines, warehouseId }));
   const { total } = priced(company.shop, lines);
-  const poNumber = numbered(
-    company.t,
-    "purchase",
-    String(number).padStart(4, "0"),
-  );
+  const poNumber = numbered(company, "purchase", number);
   company.change({
     purchasing: {
       ...purchasing,

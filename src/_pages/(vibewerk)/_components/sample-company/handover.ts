@@ -125,11 +125,7 @@ export function sampleHandover(
     lines: LedgerLine[],
     record?: CollectedEntry["record"],
   ): void => {
-    const number = numbered(
-      t,
-      "entry",
-      String(entries.length + 1).padStart(4, "0"),
-    );
+    const number = numbered(company, "entry", entries.length + 1);
     const {
       rows,
       separateTax,
@@ -163,7 +159,7 @@ export function sampleHandover(
         : [material, t("costs.material")];
 
   for (const sale of ledger.sold.filter(inside)) {
-    const number = numbered(t, "invoice", sale.number);
+    const number = numbered(company, "invoice", sale.number);
     const name = t(`names.${sale.customer}`);
     const { subtotal, taxAmount, total } = sale.sums;
     const [code, title] = revenueOf(sale.part);
@@ -215,8 +211,8 @@ export function sampleHandover(
     }
   }
 
-  const { costs: wageCosts, net } = lastWages();
-  book(month.to, t("costs.wages"), batchNumber(t, month.to), [
+  const { costs: wageCosts, net } = lastWages(books);
+  book(month.to, t("costs.wages"), batchNumber(company, month.to), [
     line(wages, wageCosts, t("costs.wages")),
     line(NET_WAGES, -net),
     line(WAGE_TAXES, -cents(wageCosts - net)),

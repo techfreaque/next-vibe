@@ -50,7 +50,6 @@ import salesOrders from "@/sales/order/list/definition";
 import type { Screen } from "../app-facts";
 import {
   billId,
-  CABLE_BILL_NUMBER,
   CABLE_ORDER_ID,
   CALLED_REQUEST_ID,
   DELIVERED_ORDER_ID,
@@ -68,6 +67,7 @@ import {
   SIGN_OFF_TASK_ID,
   WALLBOX_TASK_ID,
 } from "../samples/app-samples";
+import { newestBill } from "../samples/ledger";
 import type { SampleCompany } from "./company";
 import type { SampleJob } from "./jobs";
 import { plannedCallId } from "./routes/requests";
@@ -198,7 +198,10 @@ export const JOB_STARTS: Partial<Record<SampleJob, SampleStartScreen>> = {
     list: bills,
     open: ({ push }, company) => {
       const urlPathParams = {
-        billId: billId(company.ledger, CABLE_BILL_NUMBER),
+        billId: billId(
+          company.ledger,
+          newestBill(company.ledger, "kabel")?.number ?? "",
+        ),
       };
       if (company.isDone("payBill")) {
         push(bill.GET, { urlPathParams });

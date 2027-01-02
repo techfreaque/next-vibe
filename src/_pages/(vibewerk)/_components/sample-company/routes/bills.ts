@@ -7,7 +7,8 @@ import list, {
 } from "@/payment/bill/list/definition";
 import { BillStatus, BillStatusDB } from "@/payment/enum";
 
-import { CABLE_BILL_NUMBER, noon } from "../../samples/app-samples";
+import { noon } from "../../samples/app-samples";
+import { newestBill } from "../../samples/ledger";
 import { samplePlace } from "../../samples/place";
 import { cents, onPaper } from "../../samples/pricing";
 import type { SampleCompany } from "../company";
@@ -37,6 +38,64 @@ const CASH_ACCOUNT_ID = "00000000-0000-4000-8000-000000000032";
 
 /** The day the visitor paid a bill. */
 const paidByVisitor = new WeakMap<SampleCompany, Map<string, Date>>();
+
+/** Takes money off what is open on a bill, or puts it back. */
+export function settleBill(
+  company: SampleCompany,
+  billId: string,
+  amount: number,
+  paidAt?: Date,
+): void {
+  const { bills } = company.records;
+  const bill = bills.bills.find(({ id }) => id === billId);
+  if (!bill) {
+    return;
+  }
+  const openAmount = cents((bill.openAmount ?? 0) - amount);
+  if (paidAt) {
+    const paid = paidByVisitor.get(company) ?? new Map<string, Date>();
+    paidByVisitor.set(company, paid.set(bill.id, paidAt));
+  }
+  company.change({
+    bills: {
+      ...bills,
+      bills: bills.bills.map((row) =>
+        row === bill
+          ? {
+              ...bill,
+              openAmount,
+              status: openAmount > 0 ? BillStatus.APPROVED : BillStatus.PAID,
+            }
+          : row,
+      ),
+    },
+  });
+  if (bill.billNumber !== newestBill(company.ledger, "kabel")?.number) {
+    return;
+  }
+  if (openAmount === 0) {
+    company.finish("payBill");
+  } else if (company.isDone("payBill")) {
+    company.reopen("payBill");
+  }
+}
+
+/** The transfer on the account that paid a bill is explained with it. */
+function explainTransfer(company: SampleCompany, bill: Bill): void {
+  const { bank } = company.records;
+  company.change({
+    bank: {
+      ...bank,
+      lines: bank.lines.map((line) =>
+        !line.isMatched &&
+        line.description === bill.billNumber &&
+        Number(line.amount) === -bill.billTotal
+          ? { ...line, isMatched: true, matchKind: "exact" }
+          : line,
+      ),
+    },
+  });
+}
 
 export const billAnswers = [
   sampleAnswer(list.GET, ({ records }, { data }) => {
@@ -119,23 +178,13 @@ export const billAnswers = [
       return ONLY_IN_PROGRAM;
     }
     const openAmount = cents(open - amount);
-    const status = openAmount > 0 ? BillStatus.APPROVED : BillStatus.PAID;
     const paidAt = data.paidAt ?? new Date();
-    const paid = paidByVisitor.get(company) ?? new Map<string, Date>();
-    paidByVisitor.set(company, paid.set(bill.id, paidAt));
-    company.change({
-      bills: {
-        ...bills,
-        bills: bills.bills.map((row) =>
-          row === bill ? { ...bill, openAmount, status } : row,
-        ),
-      },
-    });
-    if (bill.billNumber === CABLE_BILL_NUMBER && openAmount === 0) {
-      company.finish("payBill");
+    settleBill(company, bill.id, amount, paidAt);
+    if (openAmount === 0) {
+      explainTransfer(company, bill);
     }
     return {
-      status,
+      status: openAmount > 0 ? BillStatus.APPROVED : BillStatus.PAID,
       paidAtResponse: openAmount > 0 ? null : paidAt,
       amountPaid: cents(bill.billTotal - openAmount),
       openAmount,

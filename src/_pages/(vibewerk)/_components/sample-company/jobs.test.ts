@@ -54,7 +54,8 @@ import salesOrder from "@/sales/order/[orderId]/get/definition";
 import orderInvoice from "@/sales/order/[orderId]/invoice/definition";
 
 import { FIELDS } from "../fields";
-import { newSupplierPhone } from "../samples/app-samples";
+import { CABLE_LINE_ID, newSupplierPhone } from "../samples/app-samples";
+import { newestBill } from "../samples/ledger";
 import { ask } from "./ask.test-helper";
 import { createSampleCompany, type SampleCompany } from "./company";
 import { COMPANY_JOBS, type SampleJob } from "./jobs";
@@ -92,7 +93,11 @@ function opened(company: SampleCompany, job: SampleJob): Pushed | undefined {
 }
 
 /** Links the money on a line to the invoice the program proposes first. */
-async function link(company: SampleCompany, lineId: string): Promise<void> {
+async function link(
+  company: SampleCompany,
+  lineId: string,
+  targetType: "invoice" | "bill" = "invoice",
+): Promise<void> {
   const { companyId } = company;
   const { documentCandidates, statementLine } = await ask(
     company,
@@ -105,7 +110,7 @@ async function link(company: SampleCompany, lineId: string): Promise<void> {
     confirm: true,
     allocations: [
       {
-        targetType: "invoice",
+        targetType,
         targetId: documentCandidates?.[0]?.id ?? "",
         amount: statementLine.amount,
       },
@@ -601,6 +606,41 @@ async function play(
     expect(await own.subject(company, again), when).toBe(own.expected(company));
   }
 }
+
+test("a bill and the transfer that paid it settle each other", async () => {
+  const waiting = async (company: SampleCompany): Promise<string[]> =>
+    (
+      await ask(company, bank.GET, { companyId: company.companyId, page: 1 })
+    ).lines.map(({ id }) => id);
+
+  const inBills = createSampleCompany("trade", "de-DE");
+  expect(await waiting(inBills)).toContain(CABLE_LINE_ID);
+  await play(inBills, "payBill", []);
+  expect(await waiting(inBills)).not.toContain(CABLE_LINE_ID);
+
+  const inBank = createSampleCompany("trade", "de-DE");
+  const { supplierName, id: billId } = inBank.records.bills.bills.find(
+    ({ billNumber }) =>
+      billNumber === newestBill(inBank.ledger, "kabel")?.number,
+  ) ?? { supplierName: "", id: "" };
+  expect(supplierName).toBe(inBank.t("names.kabel"));
+  await link(inBank, CABLE_LINE_ID, "bill");
+  expect(await ask(inBank, bill.GET, undefined, { billId })).toMatchObject({
+    status: BillStatus.PAID,
+    openAmount: 0,
+  });
+  expect(inBank.isDone("payBill")).toBe(true);
+  await ask(inBank, followup.POST, {
+    companyId: inBank.companyId,
+    lineId: CABLE_LINE_ID,
+    action: "release",
+    confirm: true,
+  });
+  expect(inBank.isDone("payBill")).toBe(false);
+  expect(
+    (await ask(inBank, bill.GET, undefined, { billId })).openAmount,
+  ).toBeGreaterThan(0);
+});
 
 function orders<T>(all: readonly T[], length = all.length): T[][] {
   return length === 0

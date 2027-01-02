@@ -104,25 +104,31 @@ const SALES: readonly Sale[] = [
 /** Days between two bills of a supplier, and until they have to be paid. */
 const DELIVERIES: Record<
   Supplier,
-  { first: number; every: number; term: number; numbers: string[] }
+  {
+    first: number;
+    every: number;
+    term: number;
+    /** How many bills the supplier wrote to others after each of ours. */
+    since: readonly number[];
+  }
 > = {
   kabel: {
     first: -4,
     every: 11,
     term: 14,
-    numbers: ["KN-5521", "KN-5503", "KN-5480", "KN-5461", "KN-5440", "KN-5419"],
+    since: [0, 18, 41, 60, 81, 102],
   },
   licht: {
     first: -6,
     every: 14,
     term: 14,
-    numbers: ["LL-0318", "LL-0307", "LL-0297", "LL-0284", "LL-0271"],
+    since: [0, 11, 21, 34, 47],
   },
   kraemer: {
     first: -7,
     every: 28,
     term: 21,
-    numbers: ["WK-2290", "WK-2268", "WK-2241"],
+    since: [0, 22, 49],
   },
 };
 /** The newest bill of each is open, the older ones were paid after so many days. */
@@ -177,9 +183,10 @@ function soldLines(
 }
 
 function sold(shop: Shop, { day }: SampleCalendar): Sold[] {
-  const { paidFirst } = shop.books;
+  const { paidFirst, days } = shop.books;
   const turns = { jobs: 0, service: 0, parts: 0 };
-  return SALES.map(([offset, customer, part, paidAfter, own], index) => {
+  return SALES.map(([usual, customer, part, paidAfter, own], index) => {
+    const offset = usual - days.billed;
     const positions = soldLines(shop, part, turns[part], own);
     turns[part] += own ? 0 : 1;
     const sums = priced(shop, positions);
@@ -203,26 +210,43 @@ function sold(shop: Shop, { day }: SampleCalendar): Sold[] {
   });
 }
 
+/** What a supplier puts before its numbers: the first letters of its name. */
+function lettersOf(name: string, key: Supplier): string {
+  const words = name
+    .normalize("NFD")
+    .toUpperCase()
+    .split(/[^\p{L}\p{M}]+/u)
+    .map((word) => word.replace(/[^A-Z]/gu, ""))
+    .filter(Boolean);
+  const [first = key.toUpperCase(), second = first.slice(1)] = words;
+  return `${first.slice(0, 1)}${second.slice(0, 1)}`;
+}
+
 function bought(shop: Shop, calendar: SampleCalendar): Bought[] {
   const { books, t } = shop;
   const { day, monthEnd, daysUntil } = calendar;
   const goods = (["kabel", "licht", "kraemer"] as const).flatMap((supplier) => {
-    const { first, every, term, numbers } = DELIVERIES[supplier];
-    return numbers.map((number, index): Bought => {
-      const offset = first - every * index;
+    const { first, every, term, since } = DELIVERIES[supplier];
+    const letters = lettersOf(t(`names.${supplier}`), supplier);
+    return since.map((later, index): Bought => {
+      const number = `${letters}-${String(books.billNumbers[supplier] - later).padStart(4, "0")}`;
+      // Its lamps are still on the way, see the books.
+      const lamps =
+        supplier === "licht" && index === 0 ? books.lamps : undefined;
+      const offset = lamps?.billed ?? first - every * index;
       const from = day(offset);
       const positions = fromCatalogue(
         shop,
-        books.billLines[number] ??
-          resized(books.supplies[supplier], turn(SIZES, index, 1)),
+        index === 0
+          ? books.billLines[supplier]
+          : resized(books.supplies[supplier], turn(SIZES, index, 1)),
         "cost",
       );
-      const waits = number === "LL-0318" ? books.lampBillWaits : undefined;
       return {
         number,
         supplier,
         day: from,
-        due: daysAfter(from, waits ?? term),
+        due: daysAfter(from, lamps?.term ?? term),
         positions,
         sums: priced(shop, positions),
         paidOn: index > 0 ? day(offset + PAID_AFTER) : undefined,
@@ -273,6 +297,14 @@ export function sampleLedger(shop: Shop, calendar: SampleCalendar): Ledger {
       to: calendar.monthEnd(-1),
     },
   };
+}
+
+/** The bill of a supplier that came last. */
+export function newestBill(
+  { bought: bills }: Pick<Ledger, "bought">,
+  from: Supplier,
+): Bought | undefined {
+  return bills.find(({ supplier }) => supplier === from);
 }
 
 /** What was sold, bought and spent in the last whole month, without VAT. */

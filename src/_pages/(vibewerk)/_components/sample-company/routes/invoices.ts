@@ -237,9 +237,9 @@ function receiptsOf(
   ].map(({ amount, date }, index) => ({
     entryId: `${invoice.id.slice(0, -2)}7${String(index)}`,
     entryNumber: numbered(
-      company.t,
+      company,
       "entry",
-      `${String(invoice.invoiceSequenceNumber)}-${String(index + 1)}`,
+      `${/\d+$/.exec(invoice.invoiceNumber ?? "")?.[0] ?? ""}-${String(index + 1)}`,
     ),
     reference: invoice.invoiceNumber ?? null,
     date: new Date(`${date}T12:00:00Z`),
@@ -456,7 +456,7 @@ export const invoiceAnswers = [
       Math.max(
         ...invoices.invoices.map((row) => row.invoiceSequenceNumber ?? 0),
       ) + 1;
-    const invoiceNumber = numbered(company.t, "invoice", invoiceSequenceNumber);
+    const invoiceNumber = numbered(company, "invoice", invoiceSequenceNumber);
     company.change({
       invoices: {
         ...invoices,

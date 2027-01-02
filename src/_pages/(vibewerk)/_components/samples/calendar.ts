@@ -3,12 +3,14 @@
  * that an open invoice never lies in the future and a term never in the past.
  */
 
+import { easterSunday } from "@/hr/shared/country-rules";
+
 const DAY_MS = 24 * 60 * 60 * 1000;
 const SUNDAY = 0;
 const SATURDAY = 6;
 
-/** Off in every country of the site: New Year, Labour Day, Christmas. */
-const HOLIDAYS = ["01-01", "05-01", "12-25", "12-26"];
+/** Off where the sample company sits in most countries of the site. */
+const HOLIDAYS = ["01-01", "01-06", "05-01", "11-01", "12-25", "12-26"];
 
 function isDayOff(time: number): boolean {
   const weekday = new Date(time).getUTCDay();
@@ -57,4 +59,35 @@ export function sampleCalendar(today: Date = new Date()): SampleCalendar {
 /** So many days after a day, weekends included: a payment term. */
 export function daysAfter(day: string, days: number): string {
   return iso(Date.parse(day) + days * DAY_MS);
+}
+
+/** When schools are closed: wide enough for the countries of the site. */
+const BREAKS = [
+  ["01-01", "01-10"],
+  ["02-01", "03-03"],
+  ["06-20", "09-20"],
+  ["10-08", "11-08"],
+  ["12-18", "12-31"],
+] as const;
+/** The days around Easter and Whitsun, counted from Easter Sunday. */
+const MOVING_BREAKS = [
+  [-50, -42],
+  [-14, 14],
+  [38, 64],
+] as const;
+
+/** No apprentice goes to school in such a week. */
+export function isSchoolBreak(from: string, to: string): boolean {
+  const year = Number(from.slice(0, 4));
+  const easter = easterSunday(year);
+  return [
+    ...BREAKS.map(([start, end]) => [
+      `${String(year)}-${start}`,
+      `${String(year)}-${end}`,
+    ]),
+    ...MOVING_BREAKS.map(([start, end]) => [
+      iso(easter + start * DAY_MS),
+      iso(easter + end * DAY_MS),
+    ]),
+  ].some(([start = "", end = ""]) => from <= end && to >= start);
 }

@@ -10,24 +10,53 @@ import { sumOf } from "./pricing";
 
 type BankLine = AppSamples["bank"]["lines"][number];
 
-/** The open invoices a payment could belong to, the most likely one first. */
-export function invoicesFor(
-  { invoices }: Pick<AppSamples, "invoices">,
+type Candidate = NonNullable<
+  typeof candidates.GET.types.ResponseOutput.documentCandidates
+>[number];
+interface OpenPaper extends Pick<
+  Candidate,
+  "id" | "documentType" | "documentNumber" | "counterpartyName" | "currency"
+> {
+  due: number;
+}
+
+/**
+ * The open invoices a payment could belong to, or the open bills a transfer
+ * could have paid, the most likely one first.
+ */
+export function documentsFor(
+  { invoices, bills }: Pick<AppSamples, "invoices" | "bills">,
   line: BankLine,
-): NonNullable<typeof candidates.GET.types.ResponseOutput.documentCandidates> {
+): Candidate[] {
   const amount = Number(line.amount);
-  return invoices.invoices
-    .filter(({ status }) => amount > 0 && status === InvoiceStatus.OPEN)
-    .map((invoice) => ({
-      id: invoice.id,
-      documentType: "invoice" as const,
-      documentNumber: invoice.invoiceNumber ?? "",
-      counterpartyName: invoice.customerName ?? "",
-      openAmount: invoice.amountDue.toFixed(2),
-      currency: invoice.currency,
+  const open: OpenPaper[] =
+    amount > 0
+      ? invoices.invoices
+          .filter(({ status }) => status === InvoiceStatus.OPEN)
+          .map((invoice) => ({
+            id: invoice.id,
+            documentType: "invoice",
+            documentNumber: invoice.invoiceNumber ?? "",
+            counterpartyName: invoice.customerName ?? "",
+            due: invoice.amountDue,
+            currency: invoice.currency,
+          }))
+      : bills.bills.map((bill) => ({
+          id: bill.id,
+          documentType: "bill",
+          documentNumber: bill.billNumber ?? "",
+          counterpartyName: bill.supplierName,
+          due: bill.openAmount ?? 0,
+          currency: bill.currency,
+        }));
+  return open
+    .filter(({ due }) => due > 0)
+    .map(({ due, ...paper }) => ({
+      ...paper,
+      openAmount: due.toFixed(2),
       reasons: [
-        ...(invoice.amountDue === amount ? (["amount"] as const) : []),
-        ...(invoice.customerName === line.counterparty
+        ...(due === Math.abs(amount) ? (["amount"] as const) : []),
+        ...(paper.counterpartyName === line.counterparty
           ? (["counterparty"] as const)
           : []),
       ],
@@ -35,12 +64,12 @@ export function invoicesFor(
     .toSorted((a, b) => b.reasons.length - a.reasons.length);
 }
 
-/** The program proposes an invoice where both the name and the amount fit. */
+/** The program proposes a paper where both the name and the amount fit. */
 function withSuggestion(
-  samples: Pick<AppSamples, "invoices">,
+  samples: Pick<AppSamples, "invoices" | "bills">,
   line: BankLine,
 ): BankLine {
-  const [best] = line.isMatched ? [] : invoicesFor(samples, line);
+  const [best] = line.isMatched ? [] : documentsFor(samples, line);
   return best?.reasons?.length === 2
     ? {
         ...line,
@@ -50,7 +79,7 @@ function withSuggestion(
           bookedDate: line.bookedDate,
           amount: line.amount,
           currency: line.currency,
-          targetType: "invoice",
+          targetType: best.documentType,
           targetId: best.id,
           targetLabel: best.documentNumber,
           matchKind: "exact",

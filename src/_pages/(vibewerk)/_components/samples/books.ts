@@ -2,6 +2,7 @@ import { ContractKind } from "@/contracts/enum";
 
 import type { Field } from "../fields";
 import type { Supplier } from "./ledger";
+import type { Paper } from "./numbers";
 
 /**
  * What the sample companies trade in. All four have the same twelve roles,
@@ -28,19 +29,47 @@ interface GoodFacts {
   unit: "piece" | "metre" | "pack" | "hour" | "day";
 }
 
-export const LAMP_BILL_NUMBER = "LL-0318";
-
 /** What usually comes from each supplier. */
 export type Supplies = Record<Supplier, readonly Amount[]>;
 
+/** What the staff got in a month. */
+type Wages = readonly [gross: number, net: number];
+
 export interface CompanyBooks {
   goods: Record<Good, GoodFacts>;
-  /** The running stock of `cable`, in so many parts of what the trade has. */
-  cableShare: number;
+  /** How far its papers have counted, compared with those of the trade. */
+  numbers: Partial<Record<Paper, number>>;
+  /** The newest bill of each supplier. Everybody is another customer there. */
+  billNumbers: Record<Supplier, number>;
+  days: {
+    /** How long its customers take to decide, compared with the trade. */
+    pace: number;
+    /** A quote stands so many days. */
+    quoteTerm: number;
+    /** The finished order was handed over so many days ago. */
+    delivered: number;
+    /** The running one is promised in so many days. */
+    promised: number;
+    /** It writes its invoices so many days later. */
+    billed: number;
+  };
+  /** What lies there, what of it is taken, and when to order again. */
+  stock: Record<
+    "cable" | "socket" | "van" | "lamp" | "wallbox",
+    readonly [onHand: number, reserved: number, reorder: number]
+  >;
+  /** So much is ordered when the van and the store run short. */
+  refill: Record<"cable" | "wallbox", number>;
+  /** The wages of the last three months, newest first. */
+  payroll: readonly [Wages, Wages, Wages];
+  /** The transfer to the cable supplier left, and its bill still says open. */
+  cablePaid?: true;
+  /** What was ordered is a day in the hall: nobody delivers anything. */
+  rents?: true;
   /** What was ordered from a supplier, by the number of the order. */
   purchases: Record<number, readonly Amount[]>;
-  /** The bills other apps show too, by their number. */
-  billLines: Record<string, readonly Amount[]>;
+  /** The newest bill of each supplier, which other apps show too. */
+  billLines: Record<Supplier, readonly Amount[]>;
   /** What customers ordered at a fixed price, by the number of the order. */
   sales: Record<number, readonly Amount[]>;
   /** What came on top of order 217. Its quote is written, not sent. */
@@ -71,8 +100,11 @@ export interface CompanyBooks {
   noPrivateCustomers?: true;
   /** A company that works for itself sorts its jobs by area, not by customer. */
   areas?: true;
-  /** The bill for the lamps is not approved yet, and due so many days later. */
-  lampBillWaits?: number;
+  /**
+   * Somebody waits for the lamps of the newest order. Their bill came when they
+   * left the supplier, and nobody approved it yet.
+   */
+  lamps?: { ordered: number; expected: number; billed: number; term: number };
 }
 
 /** So much was bought, where a company needs less of it than an electrician. */
@@ -80,6 +112,8 @@ function bought(
   cable: number,
   socket: number,
   lamp: number,
+  /** So many lamps are on the newest bill, where it is for the last order. */
+  billed?: number,
 ): Pick<CompanyBooks, "purchases" | "billLines"> {
   const last: Amount[] = [
     ["cable", 1000 * cable],
@@ -96,9 +130,9 @@ function bought(
       61: last,
     },
     billLines: {
-      "KN-5521": last,
-      [LAMP_BILL_NUMBER]: [["lamp", 20 * lamp]],
-      "WK-2290": [["drill", 2]],
+      kabel: last,
+      licht: [["lamp", (billed ?? 20) * lamp]],
+      kraemer: [["drill", 2]],
     },
   };
 }
@@ -116,7 +150,23 @@ const TRADE: CompanyBooks = {
     drill: { sku: "SDS-7", cost: 92, price: 128, unit: "piece" },
     charger: { sku: "LS-22", cost: 1680, price: 2450, unit: "piece" },
   },
-  cableShare: 1,
+  numbers: {},
+  billNumbers: { kabel: 5521, licht: 318, kraemer: 2290 },
+  days: { pace: 1, quoteTerm: 30, delivered: 1, promised: 2, billed: 0 },
+  stock: {
+    cable: [140, 120, 200],
+    socket: [86, 24, 40],
+    van: [60, 12, 50],
+    lamp: [12, 8, 3],
+    wallbox: [2, 1, 2],
+  },
+  refill: { cable: 100, wallbox: 5 },
+  payroll: [
+    [34_650, 23_900],
+    [34_650, 23_900],
+    [34_120, 23_560],
+  ],
+  cablePaid: true,
   ...bought(1, 1, 1),
   sales: {
     218: [
@@ -218,8 +268,34 @@ export const BOOKS: Record<Field, CompanyBooks> = {
       drill: { sku: "KB-90", cost: 92, price: 128, unit: "piece" },
       charger: { sku: "HALLE-1", cost: 0, price: 380, unit: "day" },
     },
-    cableShare: 1,
-    ...bought(0.5, 1, 1),
+    numbers: {
+      invoice: 1268,
+      order: -131,
+      delivery: -131,
+      quote: -191,
+      purchase: -25,
+      contract: 43,
+      expense: 82,
+      customer: 206,
+      supplier: 31,
+    },
+    billNumbers: { kabel: 847, licht: 402, kraemer: 1178 },
+    days: { pace: 1.6, quoteTerm: 45, delivered: 2, promised: 5, billed: 2 },
+    stock: {
+      cable: [180, 150, 240],
+      socket: [64, 10, 40],
+      van: [30, 8, 25],
+      lamp: [9, 4, 4],
+      wallbox: [1, 0, 2],
+    },
+    refill: { cable: 50, wallbox: 3 },
+    payroll: [
+      [36_900, 25_480],
+      [36_900, 25_480],
+      [36_240, 25_030],
+    ],
+    rents: true,
+    ...bought(0.5, 1, 1, 40),
     sales: {
       218: [
         ["charger", 3],
@@ -293,7 +369,7 @@ export const BOOKS: Record<Field, CompanyBooks> = {
     check: { partner: "sommer", kind: CUSTOMER },
     expenses: { diesel: 58.2, drill: 47.6, course: 265, parking: 14.5 },
     areas: true,
-    lampBillWaits: 30,
+    lamps: { ordered: -9, expected: 1, billed: -1, term: 30 },
   },
   office: {
     goods: {
@@ -306,7 +382,32 @@ export const BOOKS: Record<Field, CompanyBooks> = {
       drill: { sku: "VERM", cost: 850, price: 980, unit: "day" },
       charger: { sku: "WS-1", cost: 0, price: 1400, unit: "day" },
     },
-    cableShare: 0.25,
+    numbers: {
+      invoice: -641,
+      order: -155,
+      delivery: -155,
+      quote: -143,
+      purchase: -41,
+      contract: -13,
+      expense: 27,
+      customer: 52,
+      supplier: 14,
+    },
+    billNumbers: { kabel: 3076, licht: 655, kraemer: 431 },
+    days: { pace: 2.2, quoteTerm: 60, delivered: 4, promised: 9, billed: 2 },
+    stock: {
+      cable: [38, 12, 40],
+      socket: [140, 30, 60],
+      van: [9, 0, 10],
+      lamp: [6, 1, 4],
+      wallbox: [1, 1, 1],
+    },
+    refill: { cable: 20, wallbox: 2 },
+    payroll: [
+      [24_800, 16_690],
+      [24_800, 16_690],
+      [24_300, 16_380],
+    ],
     ...bought(0.25, 0.5, 0.3),
     sales: {
       218: [
@@ -378,7 +479,32 @@ export const BOOKS: Record<Field, CompanyBooks> = {
       drill: { sku: "LAN-T", cost: 92, price: 128, unit: "piece" },
       charger: { sku: "PT-1", cost: 0, price: 1250, unit: "day" },
     },
-    cableShare: 1,
+    numbers: {
+      invoice: -263,
+      order: -69,
+      delivery: -69,
+      quote: -64,
+      purchase: 48,
+      contract: 21,
+      expense: 49,
+      customer: 117,
+      supplier: 8,
+    },
+    billNumbers: { kabel: 9134, licht: 1206, kraemer: 768 },
+    days: { pace: 1.3, quoteTerm: 45, delivered: 3, promised: 6, billed: 1 },
+    stock: {
+      cable: [310, 260, 300],
+      socket: [48, 12, 30],
+      van: [85, 40, 50],
+      lamp: [25, 10, 10],
+      wallbox: [1, 0, 3],
+    },
+    refill: { cable: 200, wallbox: 4 },
+    payroll: [
+      [33_400, 22_310],
+      [33_400, 22_310],
+      [32_850, 21_960],
+    ],
     ...bought(1, 1, 1),
     sales: {
       218: [

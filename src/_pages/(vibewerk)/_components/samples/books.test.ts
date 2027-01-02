@@ -1,11 +1,14 @@
-import { expect, it } from "vitest";
+import { describe, expect, it } from "vitest";
 
-import { InvoiceStatus } from "@/payment/enum";
+import { EstimateStatus, InvoiceStatus } from "@/payment/enum";
 
 import { FIELDS } from "../fields";
+import { TEAM } from "../sample-company/jobs";
 import { business, companySamples, firstRows, samplesOf } from "./app-samples";
+import { companyTexts } from "./company-texts";
+import { numberIn } from "./numbers";
 import { sumOf } from "./pricing";
-import { invoicesFor } from "./settled";
+import { documentsFor } from "./settled";
 import { withThese } from "./steps";
 
 /** One day in each week of a year and a half, in turn another weekday. */
@@ -69,7 +72,10 @@ it.each(
     const booked = (numbers: readonly (string | null | undefined)[]): number =>
       sumOf(
         lines
-          .filter(({ description }) => numbers.includes(description))
+          .filter(
+            ({ description, isMatched }) =>
+              isMatched && numbers.includes(description),
+          )
           .map(({ amount }) => Number(amount)),
       );
     expect(booked(invoices.map(({ invoiceNumber }) => invoiceNumber)), at).toBe(
@@ -81,13 +87,15 @@ it.each(
       ),
     );
 
-    // One transfer waits. Its name and its amount lead to one invoice.
+    // What waits at the bank leads to one paper, by its name and its amount.
     const waiting = lines.filter(({ isMatched }) => !isMatched);
-    expect(waiting, at).toHaveLength(1);
-    expect(
-      waiting.map((line) => invoicesFor(samples, line)[0]?.reasons),
-      at,
-    ).toEqual([["amount", "counterparty"]]);
+    expect(waiting, at).toHaveLength(own.books.cablePaid ? 2 : 1);
+    for (const line of waiting) {
+      expect(documentsFor(samples, line)[0]?.reasons, at).toEqual([
+        "amount",
+        "counterparty",
+      ]);
+    }
 
     // The income of the month is what its invoices say, without VAT.
     const inMonth = ledger.sold.filter(
@@ -163,8 +171,15 @@ it.each(
     }
     expect(new Set(opportunities.map(({ ownerName }) => ownerName)).size).toBe(3);
 
-    expect(samples.employees.total).toBe(12);
-    expect(samples.payroll.batches[0]?.employeeCount).toBe(11);
+    expect(samples.employees.total).toBe(TEAM[field]);
+    expect(samples.payroll.batches[0]?.employeeCount).toBe(
+      TEAM[field] - (own.books.taxes ? 0 : 1),
+    );
+    // Who has something to do works there.
+    const staff = samples.employees.employees.map(({ id }) => id);
+    for (const { assigneeEmployeeId } of samples.projects.tasks) {
+      expect(staff).toContain(assigneeEmployeeId ?? "");
+    }
   }
 });
 
@@ -194,10 +209,162 @@ it.each(
   }
   // An agreed price follows the tax of the country.
   const second = samplesOf(own).quotes?.estimates.find(
-    ({ estimateNumber }) => estimateNumber.endsWith("-330"),
+    ({ estimateNumber }) => numberIn(own, "quote", estimateNumber) === 330,
   );
   const net = (second?.total ?? 0) / (1 + place.rate);
   expect(net).toBeCloseTo(own.books.requests.second / 1.19, -1.1);
+});
+
+/** Every country whose towns and phone numbers the samples know. */
+const PLACES = [
+  "de-DE",
+  "de-AT",
+  "en-US",
+  "en-GLOBAL",
+  "es-ES",
+  "fr-FR",
+  "it-IT",
+  "pl-PL",
+  "sk-SK",
+  "pt-BR",
+  "hi-IN",
+  "id-ID",
+] as const;
+const COMMON = ["de-DE", "en-GLOBAL", "hi-IN"] as const;
+
+describe("the four companies", () => {
+  it.each(PLACES)("share no customer and no number in %s", (locale) => {
+    const all = FIELDS.map((field) => companySamples(field, locale));
+    const seen = (of: (samples: (typeof all)[number]) => unknown[]): void => {
+      const values = all.flatMap((samples) => [...new Set(of(samples))]);
+      expect(values).toHaveLength(new Set(values).size);
+    };
+    seen(({ contacts: { partners } }) =>
+      partners.filter(({ isCustomer }) => isCustomer).map(({ name }) => name),
+    );
+    seen(({ contacts: { partners } }) =>
+      partners.filter(({ isCustomer }) => isCustomer).map(({ email }) => email),
+    );
+    seen(({ employees: { employees } }) => employees.map(({ name }) => name));
+    seen(({ invoices: { invoices } }) =>
+      invoices.map(({ invoiceNumber }) => invoiceNumber),
+    );
+    seen(({ salesOrders: { orders } }) =>
+      orders.map(({ orderNumber }) => orderNumber),
+    );
+    seen(({ quotes }) =>
+      (quotes?.estimates ?? []).map(({ estimateNumber }) => estimateNumber),
+    );
+    seen(({ purchasing: { result } }) => result.map(({ poNumber }) => poNumber));
+    seen(({ bills: { bills } }) =>
+      bills
+        .filter(({ supplierName }) =>
+          (["kabel", "licht", "kraemer"] as const).some(
+            (key) => supplierName === companyTexts("trade", locale)(`names.${key}`),
+          ),
+        )
+        .map(({ billNumber }) => billNumber),
+    );
+  });
+
+  it("have another team, stock and pace each", () => {
+    const all = FIELDS.map((field) => companySamples(field, "de-DE"));
+    const different = (values: readonly string[]): void =>
+      expect(new Set(values).size).toBe(FIELDS.length);
+    different(all.map(({ employees }) => String(employees.total)));
+    different(all.map(({ payroll }) => payroll.batches[0]?.totalGross ?? ""));
+    for (const index of [0, 1, 2, 3, 4]) {
+      different(
+        all.map(({ inventory: { stockLevels } }) => {
+          const level = stockLevels[index];
+          return `${level?.quantityOnHand} ${level?.quantityReserved} ${level?.reorderPoint}`;
+        }),
+      );
+    }
+    different(
+      all.map(({ quotes, salesOrders: { orders } }) => {
+        const quote = quotes?.estimates.find(
+          ({ status }) => status === EstimateStatus.ACCEPTED,
+        );
+        return `${dayOf(quote?.createdAt ?? "")} ${dayOf(orders[0]?.orderDate ?? "")}`;
+      }),
+    );
+  });
+
+  it.each(PLACES)("have the code of each town in %s", (locale) => {
+    const codes = new Map<string, string>();
+    const numbers = FIELDS.flatMap((field) =>
+      companySamples(field, locale).contacts.partners.map(
+        ({ city, phone, isCustomer, name }) => ({
+          city: city ?? "",
+          phone: phone ?? "",
+          who: isCustomer ? `${field} ${name ?? ""}` : (name ?? ""),
+        }),
+      ),
+    );
+    for (const { city, phone } of numbers) {
+      const code = phone.split(" ")[1] ?? "";
+      expect(codes.get(city) ?? code, city).toBe(code);
+      codes.set(city, code);
+    }
+    // London is the code of nobody here, and Germans have no British number.
+    expect(numbers.every(({ phone }) => !phone.startsWith("+44 20"))).toBe(true);
+    if (locale === "de-DE") {
+      expect(Object.fromEntries(codes)).toMatchObject({
+        Hamburg: "40",
+        Köln: "221",
+        München: "89",
+        Frankfurt: "69",
+      });
+    }
+  });
+
+  it.each(COMMON)("send nobody to a closed school in %s", (locale) => {
+    const closed: readonly (readonly [string, string])[] = [
+      // Christmas, carnival, Easter, Whitsun, summer and autumn in Bavaria.
+      ["2026-12-24", "2027-01-08"],
+      ["2027-02-08", "2027-02-12"],
+      ["2027-03-22", "2027-04-02"],
+      ["2027-05-18", "2027-05-28"],
+      ["2027-08-02", "2027-09-13"],
+      ["2027-11-02", "2027-11-05"],
+    ];
+    for (let day = 0; day < 365; day += 1) {
+      const t = companyTexts("trade", locale);
+      const { requests = [] } =
+        companySamples("trade", locale, new Date(Date.UTC(2027, 0, 1 + day, 9)))
+          .timeOff ?? {};
+      for (const { typeName, startDate, endDate } of requests) {
+        if (typeName === t("timeOff.school")) {
+          expect(
+            closed.filter(([from, to]) => startDate <= to && endDate >= from),
+            startDate,
+          ).toEqual([]);
+        }
+      }
+    }
+  });
+
+  it("the lamp of the town comes before somebody has to put it up", () => {
+    for (const today of DAYS) {
+      const samples = companySamples("townHall", "de-DE", today);
+      const t = companyTexts("townHall", "de-DE");
+      const order = samples.purchasing.result.find(
+        ({ vendorName }) => vendorName === t("names.licht"),
+      );
+      const task = samples.projects.tasks.find(
+        ({ title }) => title === t("tasks.cabinet"),
+      );
+      const bill = samples.bills.bills.find(
+        ({ supplierName }) => supplierName === t("names.licht"),
+      );
+      expect(
+        dayOf(order?.expectedDeliveryDate ?? "") < (task?.dueDate ?? ""),
+        today.toISOString(),
+      ).toBe(true);
+      expect(bill?.billTotal).toBe(order?.total);
+    }
+  });
 });
 
 it("books the telephone on the account of the telephone", () => {

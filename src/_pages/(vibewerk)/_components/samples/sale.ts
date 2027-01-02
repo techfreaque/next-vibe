@@ -6,9 +6,11 @@ import { SalesInvoiceStatus } from "@/sales/enum";
 
 import type { Field } from "../fields";
 import { noon, SALE_INVOICE_ID, SALE_LINE_ID } from "./app-samples";
+import { BOOKS } from "./books";
 import { sampleCalendar } from "./calendar";
 import { companyTexts } from "./company-texts";
 import { LAST_INVOICE, PAYMENT_TERM } from "./ledger";
+import { numbered } from "./numbers";
 
 type Invoice = AppSamples["invoices"]["invoices"][number];
 type BankLine = AppSamples["bank"]["lines"][number];
@@ -87,9 +89,11 @@ export function withSale(
   const t = companyTexts(field, locale);
   const today = sampleCalendar().day(0);
   const day = noon(today);
-  const invoiceNumber = t("numbers.invoice", {
-    number: String(LAST_INVOICE + 1),
-  });
+  const invoiceNumber = numbered(
+    { t, books: BOOKS[field] },
+    "invoice",
+    LAST_INVOICE + 1,
+  );
   const invoice: Invoice = sale.invoice ?? {
     companyId: samples.settings.id,
     companyName: samples.settings.name,

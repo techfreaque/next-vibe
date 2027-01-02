@@ -7,10 +7,11 @@ import { scopedTranslation } from "@/finance/bank/i18n";
 import list, { type BankListResponse } from "@/finance/bank/list/definition";
 import split from "@/finance/bank/split/definition";
 
-import { REST_LINE_ID } from "../../samples/app-samples";
-import { invoicesFor } from "../../samples/settled";
+import { noon, REST_LINE_ID } from "../../samples/app-samples";
+import { documentsFor } from "../../samples/settled";
 import type { SampleCompany } from "../company";
 import { found, pageOf, sampleAnswer } from "./answer";
+import { settleBill } from "./bills";
 import { settleInvoice } from "./invoices";
 
 type BankLine = BankListResponse["lines"][number];
@@ -171,7 +172,7 @@ export const bankAnswers = [
       line && {
         statementLine: line,
         matches: [],
-        documentCandidates: invoicesFor(company.records, line),
+        documentCandidates: documentsFor(company.records, line),
         splits: linksOf(company).get(line.id),
         selectedCompanyId: company.companyId,
         matchedJournalLineId: null,
@@ -185,7 +186,7 @@ export const bankAnswers = [
   }),
 
   sampleAnswer(split.POST, (company, { data }) => {
-    const { bank, invoices } = company.records;
+    const { bank, invoices, bills } = company.records;
     const line = bank.lines.find(({ id }) => id === data.lineId);
     if (!line || line.isMatched) {
       return undefined;
@@ -196,9 +197,10 @@ export const bankAnswers = [
       data.allocations.map((allocation, index) => ({
         ...allocation,
         id: `${line.id.slice(0, -2)}9${String(index)}`,
-        documentNumber: invoices.invoices.find(
-          ({ id }) => id === allocation.targetId,
-        )?.invoiceNumber,
+        documentNumber:
+          invoices.invoices.find(({ id }) => id === allocation.targetId)
+            ?.invoiceNumber ??
+          bills.bills.find(({ id }) => id === allocation.targetId)?.billNumber,
       })),
     );
     changeLine(company, line.id, {
@@ -210,6 +212,14 @@ export const bankAnswers = [
     for (const { targetType, targetId, amount } of data.allocations) {
       if (targetType === "invoice") {
         settleInvoice(company, targetId, Number(amount), line.bookedDate);
+      }
+      if (targetType === "bill") {
+        settleBill(
+          company,
+          targetId,
+          Math.abs(Number(amount)),
+          noon(line.bookedDate),
+        );
       }
     }
     // Money of somebody else, or on the invoice of somebody else, is another job.
@@ -249,6 +259,9 @@ export const bankAnswers = [
     for (const { targetType, targetId, amount } of linked) {
       if (targetType === "invoice") {
         settleInvoice(company, targetId, -Number(amount));
+      }
+      if (targetType === "bill") {
+        settleBill(company, targetId, -Math.abs(Number(amount)));
       }
     }
     return { released: true, billId: null, reversalId: null };

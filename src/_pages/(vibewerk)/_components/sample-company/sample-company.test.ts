@@ -57,7 +57,9 @@ import createTask from "@/projects/task/create/definition";
 import tasks from "@/projects/task/list/definition";
 import timesheets from "@/projects/timesheet/list/definition";
 
-import { GOODS } from "../samples/app-samples";
+import { GOODS, RENTED_ORDER, REST_LINE_ID } from "../samples/app-samples";
+import { newestBill } from "../samples/ledger";
+import { numbered } from "../samples/numbers";
 import { sampleCalendar } from "../samples/calendar";
 import { SCREENS } from "../app-facts";
 import { FIELDS } from "../fields";
@@ -85,8 +87,7 @@ test.each(FIELDS)("%s: the money of a customer pays its invoice, and undoing ope
   company.onFinish((job) => finished.push(job));
 
   const open = await ask(company, bank.GET, { companyId, page: 1 });
-  expect(open.lines).toHaveLength(1);
-  const [line] = open.lines;
+  const line = open.lines.find(({ id }) => id === REST_LINE_ID);
   const lineId = line?.id ?? "";
   const { documentCandidates } = await ask(company, candidates.GET, {
     companyId,
@@ -110,7 +111,9 @@ test.each(FIELDS)("%s: the money of a customer pays its invoice, and undoing ope
     paid.receipts.reduce((sum, { amount }) => sum + amount, 0),
   ).toBe(Number(paid.amount));
   expect(finished).toEqual(["payment"]);
-  expect((await ask(company, bank.GET, { companyId, page: 1 })).total).toBe(0);
+  expect((await ask(company, bank.GET, { companyId, page: 1 })).total).toBe(
+    open.total - 1,
+  );
 
   await ask(company, followup.POST, {
     companyId,
@@ -187,11 +190,14 @@ test.each(FIELDS)("%s: a refused holiday ends the job too", async (field) => {
 test.each(FIELDS)("%s: what was ordered costs what its bill says", async (field) => {
   const company = createSampleCompany(field, "de-AT");
   const { bills, purchasing } = company.records;
-  for (const [poNumber, billNumber] of [
-    ["B-0061", "KN-5521"],
-    ["B-0062", "WK-2290"],
-  ]) {
-    const row = purchasing.result.find((order) => order.poNumber === poNumber);
+  for (const [number, supplier] of [
+    [61, "kabel"],
+    [62, "kraemer"],
+  ] as const) {
+    const billNumber = newestBill(company.ledger, supplier)?.number;
+    const row = purchasing.result.find(
+      (order) => order.poNumber === numbered(company, "purchase", number),
+    );
     const { result } = await ask(company, purchaseOrder.GET, {}, {
       poId: row?.id ?? "",
     });
@@ -245,10 +251,13 @@ test.each(FIELDS)("%s: a delivered order becomes an invoice with its lines, and 
     recordId: invoiceId,
   });
   expect(steps.map(({ name }) => name)).toEqual([
-    "AN-331",
-    "AB-218",
-    "LS-218",
-    "RE-1049",
+    numbered(company, "quote", 331),
+    numbered(company, "order", RENTED_ORDER),
+    // A day in the hall is not delivered.
+    ...(company.books.rents
+      ? []
+      : [numbered(company, "delivery", RENTED_ORDER)]),
+    numbered(company, "invoice", 1049),
   ]);
 });
 

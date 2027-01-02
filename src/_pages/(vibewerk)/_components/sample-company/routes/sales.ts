@@ -57,8 +57,8 @@ const ORDER_QUOTES: Readonly<Record<number, number>> = {
   214: 325,
 };
 
-function numberOf({ orderNumber }: Order): number {
-  return numberIn(orderNumber);
+function numberOf(company: SampleCompany, { orderNumber }: Order): number {
+  return numberIn(company, "order", orderNumber);
 }
 
 /** The invoices the visitor made, by order. */
@@ -69,35 +69,32 @@ function invoiceOf(company: SampleCompany, order: Order): Invoice | undefined {
   return company.records.invoices.invoices.find((row) =>
     own
       ? row.id === own
-      : row.invoiceSequenceNumber === ORDER_INVOICES[numberOf(order)],
+      : row.invoiceSequenceNumber === ORDER_INVOICES[numberOf(company, order)],
   );
 }
 
-function quoteOf(
-  { records }: SampleCompany,
-  { orderNumber }: Order,
-): Quote | undefined {
-  const number = ORDER_QUOTES[numberIn(orderNumber)];
-  return records.quotes?.estimates.find(
-    ({ estimateNumber }) => numberIn(estimateNumber) === number,
+function quoteOf(company: SampleCompany, order: Order): Quote | undefined {
+  const number = ORDER_QUOTES[numberOf(company, order)];
+  return company.records.quotes?.estimates.find(
+    ({ estimateNumber }) =>
+      numberIn(company, "quote", estimateNumber) === number,
   );
 }
 
 function orderOf(
-  { records }: SampleCompany,
+  company: SampleCompany,
   { estimateNumber }: Quote,
 ): Order | undefined {
-  return records.salesOrders.orders.find(
-    ({ orderNumber }) =>
-      ORDER_QUOTES[numberIn(orderNumber)] === numberIn(estimateNumber),
+  return company.records.salesOrders.orders.find(
+    (order) =>
+      ORDER_QUOTES[numberOf(company, order)] ===
+      numberIn(company, "quote", estimateNumber),
   );
 }
 
-export function positionsOf(
-  { shop, books, ledger }: SampleCompany,
-  order: Order,
-): Position[] {
-  return orderPositions(shop, books, ledger, numberOf(order));
+export function positionsOf(company: SampleCompany, order: Order): Position[] {
+  const { shop, books, ledger } = company;
+  return orderPositions(shop, books, ledger, numberOf(company, order));
 }
 
 /** An order has its quote's lines. A quote nobody took yet has its own work. */
@@ -155,7 +152,7 @@ function stepsOf(
       currency,
       date: order.orderDate,
     },
-    ...(order.status === SalesOrderStatus.DELIVERED
+    ...(isDelivered(order)
       ? [
           {
             id: deliveryId(order),
@@ -197,8 +194,13 @@ function deliveryId({ id }: Order): string {
   return `${id.slice(0, -5)}6${id.slice(-4)}`;
 }
 
-function deliveryNumber({ t }: SampleCompany, order: Order): string {
-  return numbered(t, "delivery", numberOf(order));
+/** What was handed over. Who lent out a hall delivered nothing. */
+function isDelivered({ status, commitmentDate }: Order): boolean {
+  return status === SalesOrderStatus.DELIVERED && commitmentDate !== null;
+}
+
+function deliveryNumber(company: SampleCompany, order: Order): string {
+  return numbered(company, "delivery", numberOf(company, order));
 }
 
 export const salesAnswers = [
@@ -251,7 +253,7 @@ export const salesAnswers = [
         title:
           row.id === EXTRA_QUOTE_ID
             ? company.t("extra", {
-                order: numbered(company.t, "order", EXTRA_FOR_ORDER),
+                order: numbered(company, "order", EXTRA_FOR_ORDER),
               })
             : null,
         notes: null,
@@ -383,7 +385,7 @@ export const salesAnswers = [
           quantityReturned: 0,
           stocked: isStocked(line.good),
         })),
-        deliveries: delivered
+        deliveries: isDelivered(order)
           ? [
               {
                 id: deliveryId(order),
