@@ -93,7 +93,7 @@ export function TanstackPage({
           title={industriesT(`items.${field}.hook`)}
           text={industriesT(`items.${field}.text`)}
         >
-          {field === "trade" ? <Desk locale={locale} apps={apps} /> : null}
+          <Desk locale={locale} apps={apps} company={field} />
         </PageHead>
 
         <Band className="md:pt-10 xl:pt-10 2xl:pt-16">
@@ -102,6 +102,7 @@ export function TanstackPage({
             apps={apps}
             label={name}
             field={field}
+            tryLabel={industriesT("open")}
             steps={objectEntries(facts.screens).map(([thing, screen]) => ({
               title: industriesT(`items.${field}.things.${thing}.title`),
               text: industriesT(`items.${field}.things.${thing}.text`),

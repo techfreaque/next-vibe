@@ -104,7 +104,15 @@ function Tool<TEndpoint extends CreateApiEndpointAny>({
           })}
         </Div>
       </Div>
-      <Div className={cn("p-5 sm:p-6", HIDES[shown])}>
+      <Div
+        className={cn(
+          "p-5 sm:p-6",
+          HIDES[shown],
+          // Two fields say enough on a phone. An emptied form needs them all.
+          !(shown === 4 && added.length > 0) &&
+            "max-sm:[&_.sample-fields>*:nth-child(3)]:hidden",
+        )}
+      >
         <H3 className="mb-4 text-lg font-semibold tracking-tight">
           {endpoint.scopedTranslation.scopedT(locale).t(endpoint.title)}
         </H3>

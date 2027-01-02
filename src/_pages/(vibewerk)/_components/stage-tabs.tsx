@@ -10,6 +10,7 @@ import {
   TabsList,
   TabsTrigger,
 } from "next-vibe/ui/components/tabs";
+import { useWindowSize } from "next-vibe/ui/hooks/use-window-size";
 import { cn } from "next-vibe/unified-ui/_shared/cn";
 import type { JSX } from "react";
 
@@ -21,6 +22,9 @@ import { TryButton } from "./try-button";
 
 /** Enough to see how a list works, and the one it is about among others. */
 const ROWS = 3;
+/** A phone draws every record as a card: one says it all. */
+const ROWS_ON_PHONE = 1;
+const PHONE_BELOW = 640;
 
 /** Prepared answers of the AI: there is nothing to use in them. */
 const LOOK_ONLY: readonly Screen[] = ["chat", "schedule"];
@@ -52,6 +56,7 @@ export function StageTabs({
   /** Says on a button that the screen opens for the visitor to use. */
   tryLabel?: string;
 }): JSX.Element {
+  const { width } = useWindowSize();
   const told = steps.some(({ text }) => text !== undefined);
   return (
     <Tabs defaultValue={steps[0]?.title}>
@@ -118,17 +123,22 @@ export function StageTabs({
                 screen={screen}
                 apps={apps}
                 field={field}
-                rows={ROWS}
+                rows={width < PHONE_BELOW ? ROWS_ON_PHONE : ROWS}
               />
             </Div>
-            {tryLabel && app && !LOOK_ONLY.includes(screen) && (
-              <TryButton
-                locale={locale}
-                app={app}
-                start={{ app: app.key, screen }}
-                label={tryLabel}
-              />
-            )}
+            {tryLabel &&
+              app &&
+              !(field
+                ? SCREENS[screen] === "aiChat"
+                : LOOK_ONLY.includes(screen)) && (
+                <TryButton
+                  locale={locale}
+                  app={app}
+                  company={field}
+                  start={{ app: app.key, screen }}
+                  label={tryLabel}
+                />
+              )}
           </TabsContent>
         );
       })}

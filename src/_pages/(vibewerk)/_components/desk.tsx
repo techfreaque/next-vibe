@@ -18,19 +18,19 @@ import { useEffect, useState } from "react";
 import { scopedTranslation } from "../i18n";
 import { APPS_PATH } from "../offer";
 import { DeskWindow, type Place, placeOf } from "./desk-window";
+import type { Field } from "./fields";
 import { YOURS_ID } from "./frame";
 import { JOB_APPS, type SampleJob } from "./sample-company/jobs";
 import { preloadSampleStage, resetSampleCompany } from "./sample-company/stage";
 import { pickApps, type SiteApp } from "./site-app";
 
-/** What lies on the desk, the easiest first. */
-const NOTES = [
-  "reminder",
-  "payment",
-  "cable",
-  "leave",
-] as const satisfies readonly SampleJob[];
-type Note = (typeof NOTES)[number];
+/** What lies on the desk of each company, in the order of its day. */
+const NOTES = {
+  trade: ["reminder", "payment", "cable", "leave"],
+  townHall: ["quoteToInvoice", "payment", "cable", "leave"],
+  office: ["reminder", "quoteToInvoice", "cable", "leave"],
+  security: ["quoteToInvoice", "payment", "cable", "leave"],
+} as const satisfies Record<Field, readonly SampleJob[]>;
 
 /** No note lies straight. In the order of the notes, the yellow one last. */
 const LIE = [
@@ -53,42 +53,46 @@ const YOURS_NOTE_ID = "note-yours";
 /** The closing window gives the focus back first. */
 const FOCUS_AFTER_MS = 60;
 
-const noteId = (note: Note): string => `note-${note}`;
+const noteId = (note: SampleJob): string => `note-${note}`;
 /** The icon that stays where a note lay. */
-const doneId = (note: Note): string => `done-${note}`;
+const doneId = (note: SampleJob): string => `done-${note}`;
 /** The last finished note has its moment before the empty desk. */
 const LAST_MS = 1800;
 
 /**
- * The evening of a small business: every note opens the real app, its own
+ * The evening of a company: every note opens the real app, its own
  * button finishes the job, and the note is gone. Without a script a note leads
  * to the page of its app.
  */
 export function Desk({
   locale,
   apps,
+  company = "trade",
 }: {
   locale: CountryLanguage;
   apps: readonly SiteApp[];
+  company?: Field;
 }): JSX.Element {
   const { t } = scopedTranslation.scopedT(locale);
-  const [done, setDone] = useState<readonly Note[]>([]);
-  const [open, setOpen] = useState<{ note: Note; from: Place }>();
-  const left = NOTES.length - done.length;
+  const notes = deskNotes(locale, company);
+  const jobs = notes.map(({ job }) => job);
+  const [done, setDone] = useState<readonly SampleJob[]>([]);
+  const [open, setOpen] = useState<{ note: SampleJob; from: Place }>();
+  const left = jobs.length - done.length;
   const [clear, setClear] = useState(false);
   const openApp = open && apps.find(({ key }) => key === JOB_APPS[open.note]);
 
-  const pick = (note: Note): void => {
+  const pick = (note: SampleJob): void => {
     const from = placeOf(noteId(note));
     if (from) {
       setOpen({ note, from });
     }
   };
   /** The key that opened the note goes on with the next one. */
-  const close = (note: Note, finished: boolean): void => {
+  const close = (note: SampleJob, finished: boolean): void => {
     setOpen(undefined);
     const next = finished
-      ? NOTES.find((other) => other !== note && !done.includes(other))
+      ? jobs.find((other) => other !== note && !done.includes(other))
       : note;
     setTimeout(
       () =>
@@ -106,7 +110,7 @@ export function Desk({
     return (): void => clearTimeout(timer);
   }, [left]);
   const startAgain = (): void => {
-    resetSampleCompany("trade");
+    resetSampleCompany(company);
     setDone([]);
     setClear(false);
   };
@@ -130,7 +134,7 @@ export function Desk({
             <Div className="mt-5 flex flex-wrap justify-center gap-3 lg:justify-start xl:mt-8">
               {pickApps(
                 apps,
-                NOTES.map((note) => JOB_APPS[note]),
+                jobs.map((job) => JOB_APPS[job]),
               ).map((app) => (
                 <AppTile key={app.key} app={app} />
               ))}
@@ -138,7 +142,7 @@ export function Desk({
           </Div>
         )}
         {!clear &&
-          NOTES.map((note, index) => {
+          notes.map(({ job: note, text, done: result }, index) => {
             const app = apps.find(({ key }) => key === JOB_APPS[note]);
             if (!app) {
               return null;
@@ -148,7 +152,7 @@ export function Desk({
               <Div key={note} id={noteId(note)} className="grid min-w-0">
                 {done.includes(note) ? (
                   <Done id={doneId(note)} app={app}>
-                    {t(`desk.notes.${note}.done`)}
+                    {result}
                   </Done>
                 ) : (
                   <Link
@@ -161,9 +165,7 @@ export function Desk({
                       open?.note === note && "invisible",
                     )}
                   >
-                    <NoteFace app={app}>
-                      {t(`desk.notes.${note}.text`)}
-                    </NoteFace>
+                    <NoteFace app={app}>{text}</NoteFace>
                   </Link>
                 )}
               </Div>
@@ -227,7 +229,7 @@ export function Desk({
             {t("desk.again")}
           </Button>
         ) : (
-          <P>{t("desk.sample")}</P>
+          <P>{t(`desk.companies.${company}.sample`)}</P>
         )}
       </Div>
 
@@ -236,10 +238,11 @@ export function Desk({
           key={open.note}
           locale={locale}
           app={openApp}
+          company={company}
           start={{ job: open.note }}
           from={open.from}
           landingId={doneId(open.note)}
-          face={t(`desk.notes.${open.note}.text`)}
+          face={notes.find(({ job }) => job === open.note)?.text ?? ""}
           onDone={() =>
             setDone((before) =>
               before.includes(open.note) ? before : [...before, open.note],
@@ -250,6 +253,40 @@ export function Desk({
       )}
     </>
   );
+}
+
+interface DeskNote {
+  job: SampleJob;
+  text: string;
+  done: string;
+}
+
+/** The notes of a company in the words of its day. */
+function deskNotes(locale: CountryLanguage, company: Field): DeskNote[] {
+  const { t } = scopedTranslation.scopedT(locale);
+  const desks: Record<Field, DeskNote[]> = {
+    trade: NOTES.trade.map((job) => ({
+      job,
+      text: t(`desk.companies.trade.notes.${job}.text`),
+      done: t(`desk.companies.trade.notes.${job}.done`),
+    })),
+    townHall: NOTES.townHall.map((job) => ({
+      job,
+      text: t(`desk.companies.townHall.notes.${job}.text`),
+      done: t(`desk.companies.townHall.notes.${job}.done`),
+    })),
+    office: NOTES.office.map((job) => ({
+      job,
+      text: t(`desk.companies.office.notes.${job}.text`),
+      done: t(`desk.companies.office.notes.${job}.done`),
+    })),
+    security: NOTES.security.map((job) => ({
+      job,
+      text: t(`desk.companies.security.notes.${job}.text`),
+      done: t(`desk.companies.security.notes.${job}.done`),
+    })),
+  };
+  return desks[company];
 }
 
 /** What stands on a note, and the colour of the app that settles it. */

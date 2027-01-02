@@ -23,8 +23,6 @@ export const translations = {
   },
   /** An evening at the sample company. Each note opens the real app. */
   desk: {
-    sample:
-      "An evening at Whitfield Electric, 12 people. Example with sample data.",
     left: "{{count}} notes left.",
     lastOne: "One note left.",
     clear: "The desk is clear.",
@@ -33,22 +31,95 @@ export const translations = {
     back: "Put the note back",
     yours: "And what is on yours?",
     write: "Write it down.",
-    notes: {
-      reminder: {
-        text: "Dr Marsh's practice hasn't paid.",
-        done: "The reminder is out.",
+    /** What lies on the desk of each company, the easiest first. */
+    companies: {
+      trade: {
+        sample:
+          "An evening at Whitfield Electric, 12 people. Example with sample data.",
+        notes: {
+          reminder: {
+            text: "Dr Marsh's practice hasn't paid.",
+            done: "The reminder is out.",
+          },
+          payment: {
+            text: "Harbour Guest House has paid. But which invoice?",
+            done: "Bank and invoice agree.",
+          },
+          cable: {
+            text: "The cable is running out.",
+            done: "The draft order is ready.",
+          },
+          leave: {
+            text: "Lena wants time off.",
+            done: "Lena's leave is approved.",
+          },
+        },
       },
-      payment: {
-        text: "Harbour Guest House has paid. But which invoice?",
-        done: "Bank and invoice agree.",
+      townHall: {
+        sample:
+          "An evening at the Town of Ashford Green, 12 people. Example with sample data.",
+        notes: {
+          quoteToInvoice: {
+            text: "The brass band had its party. The invoice is still missing.",
+            done: "The invoice is out.",
+          },
+          payment: {
+            text: "Harbour Guest House has paid. But what for?",
+            done: "Bank and invoice agree.",
+          },
+          cable: {
+            text: "The road salt is running out.",
+            done: "The draft order is ready.",
+          },
+          leave: {
+            text: "Susan Cole wants time off.",
+            done: "Susan Cole's leave is approved.",
+          },
+        },
       },
-      cable: {
-        text: "The cable is running out.",
-        done: "The draft order is ready.",
+      office: {
+        sample:
+          "An evening at Falconer Law, 12 people. Example with sample data.",
+        notes: {
+          reminder: {
+            text: "Dr Marsh's practice hasn't paid.",
+            done: "The reminder is out.",
+          },
+          quoteToInvoice: {
+            text: "The workshop is over. The invoice is still missing.",
+            done: "The invoice is out.",
+          },
+          cable: {
+            text: "The copy paper is running out.",
+            done: "The draft order is ready.",
+          },
+          leave: {
+            text: "Nora Field wants time off.",
+            done: "Nora Field's leave is approved.",
+          },
+        },
       },
-      leave: {
-        text: "Lena wants time off.",
-        done: "Lena's leave is approved.",
+      security: {
+        sample:
+          "An evening at Wolfe IT Security, 12 people. Example with sample data.",
+        notes: {
+          quoteToInvoice: {
+            text: "The test at Lindley Motors is done. The invoice is missing.",
+            done: "The invoice is out.",
+          },
+          payment: {
+            text: "Harbour Guest House has paid. But which invoice?",
+            done: "Bank and invoice agree.",
+          },
+          cable: {
+            text: "The network cable is running low.",
+            done: "The draft order is ready.",
+          },
+          leave: {
+            text: "Julia Beck wants time off.",
+            done: "Julia Beck's leave is approved.",
+          },
+        },
       },
     },
   },

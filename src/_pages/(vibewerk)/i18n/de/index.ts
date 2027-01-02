@@ -25,8 +25,6 @@ export const translations: typeof enTranslations = {
   },
   /** An evening at the sample company. Each note opens the real app. */
   desk: {
-    sample:
-      "Ein Abend bei Elektro Weidner, 12 Leute. Beispiel mit Musterdaten.",
     left: "Noch {{count}} Zettel.",
     lastOne: "Noch ein Zettel.",
     clear: "Der Tisch ist leer.",
@@ -35,22 +33,95 @@ export const translations: typeof enTranslations = {
     back: "Zettel zurücklegen",
     yours: "Und was liegt bei Ihnen?",
     write: "Schreiben Sie es auf.",
-    notes: {
-      reminder: {
-        text: "Praxis Dr. Vogel hat nicht bezahlt.",
-        done: "Die Erinnerung ist raus.",
+    /** What lies on the desk of each company, the easiest first. */
+    companies: {
+      trade: {
+        sample:
+          "Ein Abend bei Elektro Weidner, 12 Leute. Beispiel mit Musterdaten.",
+        notes: {
+          reminder: {
+            text: "Praxis Dr. Vogel hat nicht bezahlt.",
+            done: "Die Erinnerung ist raus.",
+          },
+          payment: {
+            text: "Pension Huber hat bezahlt. Nur welche Rechnung?",
+            done: "Bank und Rechnung stimmen überein.",
+          },
+          cable: {
+            text: "Das Kabel reicht nicht mehr.",
+            done: "Der Bestellentwurf liegt bereit.",
+          },
+          leave: {
+            text: "Lena möchte Urlaub.",
+            done: "Lenas Urlaub ist genehmigt.",
+          },
+        },
       },
-      payment: {
-        text: "Pension Huber hat bezahlt. Nur welche Rechnung?",
-        done: "Bank und Rechnung stimmen überein.",
+      townHall: {
+        sample:
+          "Ein Abend in der Gemeinde Musterdorf, 12 Leute. Beispiel mit Musterdaten.",
+        notes: {
+          quoteToInvoice: {
+            text: "Der Musikverein hat gefeiert. Die Rechnung fehlt noch.",
+            done: "Die Rechnung ist raus.",
+          },
+          payment: {
+            text: "Pension Huber hat überwiesen. Nur wofür?",
+            done: "Bank und Rechnung stimmen überein.",
+          },
+          cable: {
+            text: "Das Streusalz reicht nicht mehr.",
+            done: "Der Bestellentwurf liegt bereit.",
+          },
+          leave: {
+            text: "Sabine Koller möchte Urlaub.",
+            done: "Sabine Kollers Urlaub ist genehmigt.",
+          },
+        },
       },
-      cable: {
-        text: "Das Kabel reicht nicht mehr.",
-        done: "Der Bestellentwurf liegt bereit.",
+      office: {
+        sample:
+          "Ein Abend in der Kanzlei Falkenberg, 12 Leute. Beispiel mit Musterdaten.",
+        notes: {
+          reminder: {
+            text: "Praxis Dr. Vogel hat nicht bezahlt.",
+            done: "Die Erinnerung ist raus.",
+          },
+          quoteToInvoice: {
+            text: "Der Workshop ist vorbei. Die Rechnung fehlt noch.",
+            done: "Die Rechnung ist raus.",
+          },
+          cable: {
+            text: "Das Kopierpapier geht aus.",
+            done: "Der Bestellentwurf liegt bereit.",
+          },
+          leave: {
+            text: "Nora Feld möchte Urlaub.",
+            done: "Nora Felds Urlaub ist genehmigt.",
+          },
+        },
       },
-      leave: {
-        text: "Lena möchte Urlaub.",
-        done: "Lenas Urlaub ist genehmigt.",
+      security: {
+        sample:
+          "Ein Abend bei Wolf IT-Sicherheit, 12 Leute. Beispiel mit Musterdaten.",
+        notes: {
+          quoteToInvoice: {
+            text: "Der Test bei Autohaus Lindner ist fertig. Die Rechnung fehlt.",
+            done: "Die Rechnung ist raus.",
+          },
+          payment: {
+            text: "Pension Huber hat bezahlt. Nur welche Rechnung?",
+            done: "Bank und Rechnung stimmen überein.",
+          },
+          cable: {
+            text: "Das Netzwerkkabel wird knapp.",
+            done: "Der Bestellentwurf liegt bereit.",
+          },
+          leave: {
+            text: "Julia Beck möchte Urlaub.",
+            done: "Julia Becks Urlaub ist genehmigt.",
+          },
+        },
       },
     },
   },

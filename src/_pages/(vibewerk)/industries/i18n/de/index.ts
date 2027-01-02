@@ -4,6 +4,7 @@ import type { translations as enTranslations } from "../en";
 export const translations: typeof enTranslations = {
   pageTitle: "{{name}} für {{field}}",
   apps: "Diese Apps passen dazu",
+  open: "Selbst ausprobieren",
   know: "Gut zu wissen",
   duties: "Steuerbüro und Umzug",
   enquiry: "Wir möchten {{name}} kennenlernen. Unser Bereich: {{field}}.",
@@ -120,20 +121,6 @@ export const translations: typeof enTranslations = {
       sentence:
         "Ich will wissen, [welcher Schlüssel] weg ist, [wer ihn hat] und [wann er zurückkommt].",
       question: "Soll ich auch das Pfand festhalten?",
-      tasks: {
-        first: {
-          title: "Heizung im Kindergarten entlüften",
-          project: "Gebäude",
-        },
-        second: {
-          title: "Schlagloch in der Bahnhofstraße füllen",
-          project: "Straßen",
-        },
-        third: {
-          title: "Lampe am Spielplatz tauschen",
-          project: "Grünflächen",
-        },
-      },
     },
     office: {
       name: "Büro",
@@ -171,18 +158,6 @@ export const translations: typeof enTranslations = {
       sentence:
         "Bei jedem neuen Mandat brauche ich [den Mandanten], [die Gegenseite] und [das Rechtsgebiet].",
       question: "Soll ich auch festhalten, wann der Anspruch verjährt?",
-      contracts: {
-        copier: {
-          title: "Kopierer",
-          partner: "Bürotechnik Nord",
-          news: "Kopierer: kündbar bis {{date}}",
-        },
-        database: {
-          title: "Fachdatenbank",
-          partner: "Verlag Recht & Praxis",
-          news: "Fachdatenbank endet am {{date}}",
-        },
-      },
     },
     security: {
       name: "IT-Sicherheit",
@@ -220,20 +195,6 @@ export const translations: typeof enTranslations = {
       sentence:
         "Zu jeder Schwachstelle will ich wissen: [welches System], [wie schwer] und [was genau].",
       question: "Soll ich zu jeder auch eine Frist eintragen?",
-      tasks: {
-        first: {
-          title: "Offenen Port am Mailserver schließen",
-          project: "Prüfbericht",
-        },
-        second: {
-          title: "Alte Administratorkonten sperren",
-          project: "Prüfbericht",
-        },
-        third: {
-          title: "Rücksicherung der Datenbank testen",
-          project: "Notfallplan",
-        },
-      },
     },
   },
 };

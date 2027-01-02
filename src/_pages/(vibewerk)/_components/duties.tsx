@@ -1,12 +1,7 @@
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import { formatCountryDisplayName } from "next-vibe/core/i18n/core/display-names";
 import { getCountryFromLocale } from "next-vibe/core/i18n/core/language-utils";
-import { Details } from "next-vibe/ui/components/details";
-import { Div } from "next-vibe/ui/components/div";
-import { ChevronDown } from "next-vibe/ui/components/icons/ChevronDown";
 import { Span } from "next-vibe/ui/components/span";
-import { Summary } from "next-vibe/ui/components/summary";
-import { P } from "next-vibe/ui/components/typography";
 import { cn } from "next-vibe/unified-ui/_shared/cn";
 import type { JSX } from "react";
 
@@ -15,6 +10,7 @@ import { site } from "../site";
 import { type CountryFacts, countryFacts, OWN_RULES } from "./country-facts";
 import { CountryLine } from "./country-line";
 import { DUTIES, type Duty } from "./duty-list";
+import { Folded, FoldedList } from "./folded";
 import { Headline } from "./section";
 
 type DutyKey = {
@@ -57,7 +53,7 @@ export function CountryDuties({
     <>
       <Headline
         size="page"
-        className="mb-7 text-center max-sm:text-4xl xl:mb-14"
+        className="mb-7 text-center max-sm:text-3xl xl:mb-14"
       >
         {country === "GLOBAL"
           ? t("duties.general")
@@ -94,7 +90,7 @@ export function Duties({
         named={centred}
         className={cn(centred && "mx-auto text-center xl:-mt-6 xl:mb-14")}
       />
-      <Div className="grid gap-3 md:grid-cols-2 md:gap-6 xl:grid-cols-6">
+      <FoldedList className="bg-card text-card-foreground md:bg-transparent xl:grid-cols-6">
         {duties.map((duty, index) => {
           const key = dutyKey(facts, duty);
           const text = t(`duties.items.${key}.text`, {
@@ -103,20 +99,17 @@ export function Duties({
           });
           const state = STATES[key];
           return (
-            <Details
+            <Folded
               key={duty}
+              title={t(`duties.items.${key}.title`)}
               className={cn(
-                "group rounded-2xl bg-card px-5 text-card-foreground md:rounded-3xl md:p-8 md:[&::details-content]:block md:[&::details-content]:[content-visibility:visible]",
+                "md:rounded-3xl md:bg-card md:p-8",
                 place(index, duties.length),
               )}
-            >
-              <Summary className="flex min-h-14 cursor-pointer list-none items-center gap-3 md:pointer-events-none md:min-h-0 [&::-webkit-details-marker]:hidden">
-                <Span className="text-xl leading-tight font-bold md:text-3xl [font-family:'Bricolage_Grotesque_Variable',var(--font-sans)]">
-                  {t(`duties.items.${key}.title`)}
-                </Span>
+              end={
                 <Span
                   className={cn(
-                    "ml-auto shrink-0 rounded-full border-2 border-primary px-3 py-0.5 text-base font-semibold",
+                    "rounded-full border-2 border-primary px-3 py-0.5 text-base font-semibold",
                     state === "full"
                       ? "bg-primary text-primary-foreground"
                       : "text-primary",
@@ -124,17 +117,15 @@ export function Duties({
                 >
                   {t(`duties.states.${state}`)}
                 </Span>
-                <ChevronDown className="size-5 shrink-0 text-muted-foreground group-open:rotate-180 md:hidden" />
-              </Summary>
-              <P className="pb-5 text-lg leading-relaxed text-pretty md:pt-4 md:pb-0">
-                {duty === "people"
-                  ? `${text} ${t(`duties.holidays.${facts.holidays}`)}`
-                  : text}
-              </P>
-            </Details>
+              }
+            >
+              {duty === "people"
+                ? `${text} ${t(`duties.holidays.${facts.holidays}`)}`
+                : text}
+            </Folded>
           );
         })}
-      </Div>
+      </FoldedList>
     </>
   );
 }

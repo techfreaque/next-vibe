@@ -18,7 +18,7 @@ import type { SiteApp } from "./site-app";
 // All screens of the product in one chunk: pages load it once it is near.
 const AppScreenContent = lazy(() => import("./app-screen-content"));
 
-const PLACEHOLDER = "min-h-[24rem] rounded-none border-0";
+const PLACEHOLDER = "min-h-[16rem] sm:min-h-[24rem] rounded-none border-0";
 
 interface AppScreenProps {
   locale: CountryLanguage;

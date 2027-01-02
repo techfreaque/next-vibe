@@ -130,7 +130,11 @@ export function EnquiryForm({
     cn(LINE, checked && invalid.has(field) && "border-[#a11212]");
 
   return (
-    <FormElement onSubmit={send} noValidate className="flex flex-col gap-6">
+    <FormElement
+      onSubmit={send}
+      noValidate
+      className="flex flex-col gap-4 sm:gap-6"
+    >
       <Div>
         <Label htmlFor={ENQUIRY_MESSAGE_ID} className={LABEL}>
           {t("contact.fields.message")}
@@ -139,15 +143,16 @@ export function EnquiryForm({
           id={ENQUIRY_MESSAGE_ID}
           value={message}
           onChangeText={write}
-          rows={2}
+          rows={1}
+          minRows={1}
           className={cn(
             line("message"),
-            "min-h-20 [field-sizing:content] text-2xl leading-snug font-bold sm:text-3xl [font-family:'Bricolage_Grotesque_Variable',var(--font-sans)]",
+            "min-h-12 sm:min-h-20 pb-3 text-2xl leading-snug font-bold sm:text-3xl [font-family:'Bricolage_Grotesque_Variable',var(--font-sans)]",
           )}
         />
         {problem("message")}
       </Div>
-      <Div className="grid gap-6 sm:grid-cols-2 sm:gap-10">
+      <Div className="grid gap-4 sm:gap-6 sm:grid-cols-2 sm:gap-10">
         <Div>
           <Label htmlFor="enquiry-name" className={LABEL}>
             {t("contact.fields.name")}

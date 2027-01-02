@@ -80,7 +80,7 @@ export function YourNote({
           {t("wish.text")}
         </Lead>
         {fields.length > 1 && (
-          <Div className="mt-6 flex flex-wrap justify-center gap-2 xl:mt-9 xl:gap-3">
+          <Div className="mt-6 flex flex-wrap justify-center max-sm:-mx-3 gap-1 sm:gap-2 xl:mt-9 xl:gap-3">
             {fields.map((choice) => (
               <Button
                 key={choice}
@@ -88,7 +88,7 @@ export function YourNote({
                 aria-pressed={choice === field}
                 onClick={() => choose(choice)}
                 className={cn(
-                  "min-h-12 rounded-full border-2 border-[#191b1c] px-4 text-base font-semibold text-[#191b1c] hover:bg-[#191b1c]/10 hover:text-[#191b1c] sm:px-6 sm:text-lg",
+                  "min-h-12 rounded-full border-2 border-[#191b1c] px-4 text-base font-semibold max-sm:px-2.5 max-sm:text-[0.9rem] text-[#191b1c] hover:bg-[#191b1c]/10 hover:text-[#191b1c] sm:px-6 sm:text-lg",
                   choice === field &&
                     "bg-[#191b1c] text-white hover:bg-[#191b1c] hover:text-white",
                 )}
@@ -100,11 +100,11 @@ export function YourNote({
         )}
       </Div>
 
-      <Div className="mt-9 grid items-center gap-x-16 gap-y-8 xl:mt-16 xl:grid-cols-2">
+      <Div className="mt-7 grid items-center gap-x-16 gap-y-6 sm:mt-9 sm:gap-y-8 xl:mt-16 xl:grid-cols-2">
         <Div>
           <P
             aria-live="polite"
-            className="text-[1.9rem] leading-[1.3] font-bold tracking-[-0.02em] sm:text-4xl sm:leading-[1.3] xl:text-[2.9rem] xl:leading-[1.28] [font-family:'Bricolage_Grotesque_Variable',var(--font-sans)]"
+            className="text-[1.7rem] leading-[1.3] font-bold tracking-[-0.02em] sm:text-4xl sm:leading-[1.3] xl:text-[2.9rem] xl:leading-[1.28] [font-family:'Bricolage_Grotesque_Variable',var(--font-sans)]"
           >
             <Phrases
               sentence={industriesT(`items.${field}.sentence`)}
@@ -146,7 +146,7 @@ export function YourNote({
           }
           name={tool.name}
           note={t("wish.sample")}
-          className="min-h-[28rem] border-transparent xl:min-h-[30rem]"
+          className="min-h-[24.5rem] border-transparent xl:min-h-[30rem]"
         >
           <SampleTool key={field} locale={locale} field={field} shown={shown} />
         </Window>
@@ -164,7 +164,7 @@ export function YourNote({
             {t("wish.own")}
           </Link>
         </Button>
-        <P className="max-w-[46rem] text-lg leading-relaxed text-pretty">
+        <P className="max-w-[46rem] text-lg leading-relaxed text-pretty max-sm:hidden">
           {t("wish.how", {
             hours: prices.setupHours,
             price: formatPrice(locale, prices.hour),
@@ -195,6 +195,9 @@ function Phrases({
               (index + 1) / 2 <= built
                 ? "bg-[#191b1c] text-[var(--site-yours)]"
                 : "bg-white/50",
+              // Its field is not on the phone.
+              index === 5 &&
+                "max-sm:bg-transparent max-sm:px-0 max-sm:text-current",
             )}
           >
             {part}

@@ -8,6 +8,7 @@ import type { JSX } from "react";
 import { useId, useState } from "react";
 
 import { DeskWindow, type Place, placeOf } from "./desk-window";
+import type { Field } from "./fields";
 import type { SampleStart } from "./sample-company/stage";
 import { BUTTON } from "./section";
 import type { SiteApp } from "./site-app";
@@ -16,11 +17,14 @@ import type { SiteApp } from "./site-app";
 export function TryButton({
   locale,
   app,
+  company,
   start,
   label,
 }: {
   locale: CountryLanguage;
   app: SiteApp;
+  /** Whose records it opens with. */
+  company?: Field;
   start: SampleStart;
   label: string;
 }): JSX.Element {
@@ -37,6 +41,7 @@ export function TryButton({
         <DeskWindow
           locale={locale}
           app={app}
+          company={company}
           start={start}
           from={from}
           face={label}

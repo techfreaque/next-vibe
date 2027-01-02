@@ -127,10 +127,10 @@ export function TanstackPage({ locale, apps }: PricesPageData): JSX.Element {
         </Band>
 
         <Band ground="muted">
-          <Div className="grid items-center gap-x-20 gap-y-6 lg:grid-cols-2">
+          <Div className="grid items-center gap-x-20 gap-y-6 max-sm:text-center lg:grid-cols-2">
             <Div>
               <Headline size="section">{t("prices.server.name")}</Headline>
-              <P className="mt-5 flex flex-wrap items-baseline gap-x-4">
+              <P className="mt-5 flex flex-wrap items-baseline gap-x-4 max-sm:justify-center">
                 <Span className="text-7xl font-bold tracking-tight text-primary tabular-nums xl:text-[10rem] xl:leading-none [font-family:'Bricolage_Grotesque_Variable',var(--font-sans)]">
                   {formatPrice(locale, prices.yourServerMonthly)}
                 </Span>

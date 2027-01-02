@@ -7,6 +7,7 @@ import type { JSX, ReactNode } from "react";
 
 import { scopedTranslation } from "../i18n";
 import { formatPrice, prices, PRICES_PATH } from "../offer";
+import { Folded, FoldedList } from "./folded";
 import { Headline, Lead } from "./section";
 
 const EXIT = ["server", "word", "source"] as const;
@@ -31,16 +32,17 @@ export function Cost({ locale }: { locale: CountryLanguage }): JSX.Element {
       >
         {t("cost.all")}
       </Link>
-      <Div className="mt-8 grid w-full gap-x-14 gap-y-5 md:grid-cols-3 xl:mt-20">
+      <FoldedList className="mt-5 w-full bg-muted md:mt-8 md:grid-cols-3 md:gap-x-14 md:bg-transparent md:text-center xl:mt-20">
         {EXIT.map((reason) => (
-          <Div key={reason}>
-            <Headline size="small">{t(`cost.exit.${reason}.title`)}</Headline>
-            <P className="mx-auto mt-1 max-sm:text-base sm:mt-2 max-w-[28rem] text-lg leading-relaxed text-pretty xl:mt-3 xl:text-xl xl:leading-relaxed">
-              {t(`cost.exit.${reason}.text`)}
-            </P>
-          </Div>
+          <Folded
+            key={reason}
+            title={t(`cost.exit.${reason}.title`)}
+            className="md:px-0 md:[&>summary]:justify-center md:[&_p]:mx-auto md:[&_p]:max-w-[28rem] xl:[&_p]:text-xl xl:[&_p]:leading-relaxed"
+          >
+            {t(`cost.exit.${reason}.text`)}
+          </Folded>
         ))}
-      </Div>
+      </FoldedList>
     </Div>
   );
 }

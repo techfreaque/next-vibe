@@ -16,10 +16,10 @@ import type { AppKey } from "./app-facts";
 import type { SiteApp } from "./site-app";
 
 /** A phone shows these many, then the way to the rest. */
-const ON_PHONE = "max-sm:[&>*:nth-child(n+6):not(:last-child)]:hidden";
+const ON_PHONE = "max-sm:[&>*:nth-child(n+4):not(:last-child)]:hidden";
 
 const TILE =
-  "grid aspect-[3/2] sm:aspect-[5/4] place-items-center rounded-2xl transition-transform duration-200 group-hover:-translate-y-1.5 motion-reduce:transition-none motion-reduce:group-hover:translate-y-0 sm:rounded-3xl";
+  "grid aspect-[7/4] sm:aspect-[5/4] place-items-center rounded-2xl transition-transform duration-200 group-hover:-translate-y-1.5 motion-reduce:transition-none motion-reduce:group-hover:translate-y-0 sm:rounded-3xl";
 const GLYPH = "size-14 sm:size-16 xl:size-20 2xl:size-24";
 
 const YOURS = "bg-[var(--site-yours)] text-[#191b1c]";

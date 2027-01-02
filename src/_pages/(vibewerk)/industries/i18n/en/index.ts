@@ -2,6 +2,7 @@
 export const translations = {
   pageTitle: "{{name}} for {{field}}",
   apps: "The apps that go with it",
+  open: "Try it yourself",
   know: "Good to know",
   duties: "Accountant and moving your data",
   enquiry: "We would like to get to know {{name}}. Our field: {{field}}.",
@@ -118,20 +119,6 @@ export const translations = {
       sentence:
         "I want to know [which key] is out, [who has it] and [when it comes back].",
       question: "Should I record the deposit too?",
-      tasks: {
-        first: {
-          title: "Bleed the heating in the kindergarten",
-          project: "Buildings",
-        },
-        second: {
-          title: "Fill the pothole in Station Road",
-          project: "Roads",
-        },
-        third: {
-          title: "Replace the lamp at the playground",
-          project: "Parks",
-        },
-      },
     },
     office: {
       name: "Office",
@@ -169,18 +156,6 @@ export const translations = {
       sentence:
         "For every new case I need [the client], [the other side] and [the area of law].",
       question: "Should I also record when the claim expires?",
-      contracts: {
-        copier: {
-          title: "Copier",
-          partner: "Northside Office Supplies",
-          news: "Copier: cancel by {{date}}",
-        },
-        database: {
-          title: "Legal database",
-          partner: "Law & Practice Press",
-          news: "Legal database ends on {{date}}",
-        },
-      },
     },
     security: {
       name: "IT security",
@@ -218,20 +193,6 @@ export const translations = {
       sentence:
         "For every weakness I want to know [which system], [how bad] and [what exactly].",
       question: "Should I add a deadline to each one?",
-      tasks: {
-        first: {
-          title: "Close the open port on the mail server",
-          project: "Audit report",
-        },
-        second: {
-          title: "Lock old administrator accounts",
-          project: "Audit report",
-        },
-        third: {
-          title: "Test restoring the database",
-          project: "Emergency plan",
-        },
-      },
     },
   },
 };

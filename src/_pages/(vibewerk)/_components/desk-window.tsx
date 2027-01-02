@@ -14,7 +14,7 @@ import { MotionDiv } from "next-vibe/ui/components/motion";
 import { Span } from "next-vibe/ui/components/span";
 import { useLogger } from "next-vibe/ui/hooks/use-logger";
 import { useReducedMotion } from "next-vibe/ui/hooks/use-reduced-motion";
-import { getElementById } from "next-vibe/ui/lib/dom";
+import { getDocumentBody, getElementById } from "next-vibe/ui/lib/dom";
 import { getScreenHeight, getScreenWidth } from "next-vibe/ui/lib/screen";
 import { cn } from "next-vibe/unified-ui/_shared/cn";
 import { Icon } from "next-vibe/unified-ui/widgets/form-fields/icon-field/icon-component";
@@ -23,6 +23,7 @@ import { useCallback, useEffect, useState } from "react";
 
 import { scopedTranslation } from "../i18n";
 import { Window } from "./app-window";
+import type { Field } from "./fields";
 import { THEME } from "./frame";
 import { SampleStage, type SampleStart } from "./sample-company/stage";
 import type { SiteApp } from "./site-app";
@@ -75,6 +76,7 @@ const SWAP_S = 0.14;
 export function DeskWindow({
   locale,
   app,
+  company,
   start,
   from,
   face,
@@ -84,6 +86,8 @@ export function DeskWindow({
 }: {
   locale: CountryLanguage;
   app: SiteApp;
+  /** Whose records it opens with. */
+  company?: Field;
   start: SampleStart;
   from: Place;
   /** What stands on the note. */
@@ -132,6 +136,14 @@ export function DeskWindow({
       clearTimeout(timer);
     };
   }, [leaving, finished, still, landingId, onClose]);
+
+  // What the app opens by itself lies beside this window, not inside it.
+  useEffect(() => {
+    const classes = THEME.split(" ");
+    const page = getDocumentBody();
+    page?.classList.add(...classes);
+    return (): void => page?.classList.remove(...classes);
+  }, []);
 
   const size =
     "job" in start && start.job === "reminder" ? SIZES.letter : SIZES.table;
@@ -195,6 +207,7 @@ export function DeskWindow({
             <DialogTitle className="sr-only">{face}</DialogTitle>
             <SampleStage
               locale={locale}
+              company={company}
               start={start}
               // A job that came from a note takes the note with it.
               onDone={onDone && ((): void => setFinished(true))}
