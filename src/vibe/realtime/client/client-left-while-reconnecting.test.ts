@@ -346,12 +346,12 @@ it.each([
 
 // Prod iT-2azRJU5o_pPou 12-31: Firefox, both connections cut by a navigation.
 it.each([
-  [5, 563, OperationalOutcome.WS_CLOSED_ON_UNLOAD],
-  [300, 563, STILL_DOWN],
-  [5, 1_500, STILL_DOWN],
+  [5, true, 563, OperationalOutcome.WS_CLOSED_ON_UNLOAD],
+  [300, true, 563, OperationalOutcome.WS_CLOSED_ON_UNLOAD],
+  [5, false, 563, STILL_DOWN],
 ])(
-  "upgrade lost %i ms after its racing stream, page left %i ms later",
-  async (apartMs, leftMs, row) => {
+  "upgrade ended %i ms after its racing stream, clean: %p, left %i ms later",
+  async (apartMs, clean, leftMs, row) => {
     const { socket, streams } = await openedPage();
     jest.advanceTimersByTime(1_000);
     edgeAnswers();
@@ -359,7 +359,27 @@ it.each([
     jest.advanceTimersByTime(316);
     streams[0]?.fail("event-stream-network:TypeError");
     jest.advanceTimersByTime(apartMs);
-    socket.drop(1006, true);
+    socket.drop(1006, clean);
+    jest.advanceTimersByTime(leftMs);
+    leave();
+    expect(rows).toContain(row);
+    expect(rows.includes(STILL_DOWN)).toBe(row === STILL_DOWN);
+  },
+);
+
+// Prod iT-2azRJU5o_pPou 01-02: Firefox, a tab back from its park, the person
+// navigates at once. Only the socket was connecting; the next document took
+// 764 ms. A slower one is still the same navigation.
+it.each([
+  [true, 764, OperationalOutcome.WS_CLOSED_ON_UNLOAD],
+  [true, 4_000, OperationalOutcome.WS_CLOSED_ON_UNLOAD],
+  [false, 764, STILL_DOWN],
+])(
+  "connecting socket ended, clean: %p, page left %i ms later",
+  async (clean, leftMs, row) => {
+    const { socket } = await openedPage();
+    jest.advanceTimersByTime(571);
+    socket.drop(1006, clean);
     jest.advanceTimersByTime(leftMs);
     leave();
     expect(rows).toContain(row);

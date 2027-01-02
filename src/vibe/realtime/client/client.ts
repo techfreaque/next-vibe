@@ -350,8 +350,6 @@ const HIDDEN_TIMER_THROTTLE_OVERRUN_MS = 500;
  * outage: the first foreground wake upgrade had not even reached its deadline.
  */
 const UNSEEN_OUTAGE_MAX_VISIBLE_MS = 1_000;
-/** Connections that end this close to each other were ended by one cause. */
-const CUT_TOGETHER_MS = 20;
 /** A close this soon after the return happened while the tab was hidden. */
 const FOUND_DEAD_ON_RETURN_MS = 500;
 
@@ -1985,19 +1983,19 @@ const BROWSER_CUT_STREAM =
   /^(?:event-stream-(?:network|read-failed):(?:TypeError|AbortError)|long-poll-network:(?:before-headers|response-body)|(?:event-stream|long-poll)-post-network)$/;
 
 /**
- * The upgrade and the event stream racing it ended together: two connections
- * do not fail in the same instant, the browser cancelled the page's traffic
- * (prod iT-2azRJU5o_pPou 12-31, Firefox: 5 ms apart, page gone after 563 ms).
- * The caller checks that the page then unloaded.
+ * The browser itself cancelled an upgrade that was still connecting, as Firefox
+ * does when a navigation starts (prod iT-2azRJU5o_pPou): a clean close without
+ * an error of a socket that never opened. Every failure on the way (reset,
+ * refusal, bad answer, TLS) fires an error and is unclean there (measured in
+ * Firefox 2027-01-02). The caller checks that the page then unloaded.
  */
-function endedWithItsRacingStream(drop: DropInfo): boolean {
-  return raceFailures.some(
-    (stream) =>
-      stream.upgradeRequestId === drop.requestId &&
-      stream.onlineAtClose &&
-      BROWSER_CUT_STREAM.test(stream.closeReason) &&
-      Math.abs(drop.closedAtMs - stream.startedAtMs - stream.durationMs) <=
-        CUT_TOGETHER_MS,
+function cancelledWhileConnecting(drop: DropInfo): boolean {
+  return (
+    drop.transport === "websocket" &&
+    drop.connectedForMs === null &&
+    drop.wasClean &&
+    drop.socketErrorPhase === null &&
+    drop.code === WS_ABNORMAL_CLOSE_CODE
   );
 }
 
@@ -2090,7 +2088,8 @@ function dropLifecycleWindow(drop: DropInfo): LifecycleWindow {
   return {
     startedAt: drop.closedAtMs,
     failedAt: drop.closedAtMs,
-    cancelledByBrowser: browserRefusesPage(drop),
+    cancelledByBrowser:
+      browserRefusesPage(drop) || cancelledWhileConnecting(drop),
     ...(BROWSER_CUT_STREAM.test(drop.reason ?? "") && {
       navigationInterruptibleSince:
         drop.closedAtMs - (drop.connectedForMs ?? 0) - drop.handshakeMs,
@@ -2235,7 +2234,7 @@ function reportDrop(
     retriesCutByBrowser() &&
     (BROWSER_CUT_STREAM.test(pendingDrop.reason ?? "") ||
       streamEndedWithPageRequests(pendingDrop) ||
-      endedWithItsRacingStream(pendingDrop) ||
+      cancelledWhileConnecting(pendingDrop) ||
       endedBeforeFirstRetry(pendingDrop)) &&
     pageLifecycle().lifecycleCause(dropLifecycleWindow(pendingDrop))?.reason ===
       "teardown"

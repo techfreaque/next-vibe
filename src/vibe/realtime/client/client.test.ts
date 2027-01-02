@@ -6,6 +6,7 @@ import {
   nearbyBrowserTransportFailure,
   recordBrowserTransportFailure,
 } from "../../logger/browser-transport-evidence";
+import { OperationalOutcome } from "../../logger/operational-outcomes";
 import type { EndpointLogger, LoggerMetadata } from "../../logger/types";
 import { collectPageSocket } from "./page-socket.test-helpers";
 
@@ -927,8 +928,8 @@ it("reports quick reconnects and holds hidden drops until the tab is back", asyn
       },
     });
 
-    // Firefox can surface 1006 with wasClean and no error event. Those
-    // fields do not say who initiated the close.
+    // Firefox closes a connecting socket cleanly and without an error only when
+    // it cancels it itself, here for the navigation that unloads the page.
     fakeWindow.dispatchEvent(new Event("pagehide"));
     fakeWindow.dispatchEvent(new Event("pageshow"));
     const errorsBeforeFirefoxUnload = errors.length;
@@ -936,17 +937,10 @@ it("reports quick reconnects and holds hidden drops until the tab is back", asyn
     firefoxConnecting?.drop(1006, "", true);
     jest.advanceTimersByTime(650);
     fakeWindow.dispatchEvent(new Event("pagehide"));
-    expect(errors).toHaveLength(errorsBeforeFirefoxUnload + 1);
-    expect(errors.at(-1)).toMatchObject({
-      message: "[WS Client] Connection was still down when the page left",
-      context: {
-        code: 1006,
-        wasClean: true,
-        connectedForMs: null,
-        socketErrorPhase: null,
-        failedHandshakesDuringDrop: 0,
-        dropReportTrigger: "pagehide",
-      },
+    expect(errors).toHaveLength(errorsBeforeFirefoxUnload);
+    expect(info.at(-1)).toMatchObject({
+      message: OperationalOutcome.WS_CLOSED_ON_UNLOAD,
+      context: { code: 1006, wasClean: true, connectedForMs: null },
     });
 
     fakeWindow.dispatchEvent(new Event("pageshow"));
@@ -958,7 +952,7 @@ it("reports quick reconnects and holds hidden drops until the tab is back", asyn
     uncleanConnecting?.drop(1006, "", true);
     jest.advanceTimersByTime(1_500);
     fakeWindow.dispatchEvent(new Event("pagehide"));
-    expect(errors).toHaveLength(errorsBeforeFirefoxUnload + 2);
+    expect(errors).toHaveLength(errorsBeforeFirefoxUnload + 1);
     expect(errors.at(-1)).toMatchObject({
       message: "[WS Client] Connection was still down when the page left",
       context: {
