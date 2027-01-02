@@ -59,6 +59,7 @@ export function OneJob({
         locale={locale}
         apps={apps}
         label={t("job.label")}
+        sale
         steps={STEPS.map(([key, screen]) => ({
           title: t(`job.steps.${key}`),
           screen,

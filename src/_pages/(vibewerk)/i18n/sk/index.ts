@@ -535,11 +535,8 @@ export const translations: typeof enTranslations = {
     /** Where the sale stands, above each of the four screens. */
     state: {
       accepted: "Prijatá",
-      toInvoice: "Dodané, bez faktúry",
       invoiced: "Dodané a vyfakturované",
-      noInvoice: "Ešte ju nikto nevystavil",
       sent: "{{number}} je odoslaná",
-      noMoney: "Najprv faktúra",
       arrived: "Peniaze prišli. Priradiť?",
       matched: "Uhradené a priradené",
     },

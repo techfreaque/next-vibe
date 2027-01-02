@@ -18,8 +18,9 @@ import {
   ScheduleChatSample,
 } from "./sample-chat";
 import { useSampleRecords } from "./sample-company/open-companies";
-import { companySamples, shortened } from "./samples/app-samples";
+import { companySamples, firstRows, shortened } from "./samples/app-samples";
 import { companyTexts } from "./samples/company-texts";
+import { withSale } from "./samples/sale";
 
 /** What the page talks about, in each list that is longer than its place. */
 const SUBJECTS: Record<
@@ -105,19 +106,26 @@ export default function AppScreenContent({
   screen,
   field,
   rows,
+  sale,
 }: {
   locale: CountryLanguage;
   screen: Screen;
   field?: Field;
   rows?: number;
+  sale?: boolean;
 }): JSX.Element {
   const company = field ?? "trade";
   // What the visitor did in the program shows on the page too.
   const live = useSampleRecords(company, locale);
   const samples = useMemo((): AppSamples => {
     const all = live ?? companySamples(company, locale);
-    return rows === undefined ? all : shortLists(all, rows, company, locale);
-  }, [live, locale, company, rows]);
+    if (rows === undefined) {
+      return all;
+    }
+    return sale
+      ? firstRows(withSale(all, company, locale), rows)
+      : shortLists(all, rows, company, locale);
+  }, [live, locale, company, rows, sale]);
   switch (screen) {
     case "chat":
       return field === "office" ? (

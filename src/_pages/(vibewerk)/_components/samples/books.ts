@@ -349,7 +349,7 @@ export const BOOKS: Record<Field, CompanyBooks> = {
           ["visit", 1],
         ],
       ],
-      parts: [[["drill", 1]], [["visit", 3]]],
+      parts: [[["drill", 1]], [["visit", 3]], [["visit", 5]]],
     },
     supplies: {
       kabel: [

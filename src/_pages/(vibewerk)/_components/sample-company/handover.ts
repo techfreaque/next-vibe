@@ -14,8 +14,9 @@ import {
 import { skr03Nodes } from "@/chart-of-accounts/templates/datev";
 import { PartnerKind } from "@/contacts/enum";
 
-import { billId, lastWages } from "../samples/app-samples";
+import { batchNumber, billId, lastWages } from "../samples/app-samples";
 import type { Bought, Sold } from "../samples/ledger";
+import { numbered } from "../samples/numbers";
 import { samplePlace } from "../samples/place";
 import { cents } from "../samples/pricing";
 import type { SampleCompany } from "./company";
@@ -124,7 +125,11 @@ export function sampleHandover(
     lines: LedgerLine[],
     record?: CollectedEntry["record"],
   ): void => {
-    const number = `B-${String(entries.length + 1).padStart(4, "0")}`;
+    const number = numbered(
+      t,
+      "entry",
+      String(entries.length + 1).padStart(4, "0"),
+    );
     const {
       rows,
       separateTax,
@@ -158,7 +163,7 @@ export function sampleHandover(
         : [material, t("costs.material")];
 
   for (const sale of ledger.sold.filter(inside)) {
-    const number = `RE-${String(sale.number)}`;
+    const number = numbered(t, "invoice", sale.number);
     const name = t(`names.${sale.customer}`);
     const { subtotal, taxAmount, total } = sale.sums;
     const [code, title] = revenueOf(sale.part);
@@ -211,7 +216,7 @@ export function sampleHandover(
   }
 
   const { costs: wageCosts, net } = lastWages();
-  book(month.to, t("costs.wages"), `LA-${month.to.slice(0, 7)}`, [
+  book(month.to, t("costs.wages"), batchNumber(t, month.to), [
     line(wages, wageCosts, t("costs.wages")),
     line(NET_WAGES, -net),
     line(WAGE_TAXES, -cents(wageCosts - net)),

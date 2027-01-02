@@ -13,8 +13,13 @@ import type { SampleJob } from "./jobs";
 
 export { resetSampleCompany, useSampleRecords } from "./open-companies";
 
-/** A job, or an app to use freely: its first screen, unless another is named. */
-export type SampleStart = { job: SampleJob } | { app: AppKey; screen?: Screen };
+/**
+ * A job, or an app to use freely: its first screen, unless another is named, or
+ * a record of that screen.
+ */
+export type SampleStart =
+  | { job: SampleJob }
+  | { app: AppKey; screen?: Screen; record?: string };
 
 export interface SampleStageProps {
   locale: CountryLanguage;

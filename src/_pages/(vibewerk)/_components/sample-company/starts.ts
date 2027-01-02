@@ -47,6 +47,7 @@ import purchaseOrders from "@/purchasing/order/list/definition";
 import salesOrder from "@/sales/order/[orderId]/get/definition";
 import salesOrders from "@/sales/order/list/definition";
 
+import type { Screen } from "../app-facts";
 import {
   billId,
   CABLE_BILL_NUMBER,
@@ -72,13 +73,22 @@ import type { SampleJob } from "./jobs";
 import { plannedCallId } from "./routes/requests";
 import type { ScreenEndpoint } from "./screens";
 
+type Push = Pick<UseNavigationStackReturn, "push">;
+
+/** What opens where a page names one record of a screen. */
+export const RECORD_STARTS: Partial<
+  Record<Screen, (navigation: Push, id: string, companyId: string) => void>
+> = {
+  invoices: ({ push }, invoiceId) =>
+    push(invoice.GET, { urlPathParams: { invoiceId } }),
+  bank: ({ push }, lineId, companyId) =>
+    push(candidates.GET, { data: { companyId, lineId } }),
+};
+
 /** A list of an app, and the record in it that waits for the visitor. */
 interface SampleStartScreen {
   list: ScreenEndpoint;
-  open?: (
-    navigation: Pick<UseNavigationStackReturn, "push">,
-    company: SampleCompany,
-  ) => void;
+  open?: (navigation: Push, company: SampleCompany) => void;
   /** The field the note is about, by its name. Otherwise the first one. */
   field?: string;
 }

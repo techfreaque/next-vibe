@@ -219,6 +219,8 @@ test.each(FIELDS)("%s: a delivered order becomes an invoice with its lines, and 
   const ready = await ask(company, invoice.GET, {}, { invoiceId });
   expect(ready).toMatchObject({
     status: InvoiceStatus.DRAFT,
+    invoiceNumber: null,
+    invoiceSequenceNumber: null,
     canManage: true,
     amount: accepted.total.toFixed(2),
   });

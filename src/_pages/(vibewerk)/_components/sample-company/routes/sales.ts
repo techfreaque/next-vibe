@@ -22,12 +22,14 @@ import list, {
 import trail from "@/sales/trail/definition";
 
 import {
+  EXTRA_FOR_ORDER,
   EXTRA_QUOTE_ID,
   ORDER_INVOICES,
   orderPositions,
   productOf,
 } from "../../samples/app-samples";
 import type { Good } from "../../samples/books";
+import { numbered, numberIn } from "../../samples/numbers";
 import {
   fromCatalogue,
   measured,
@@ -47,16 +49,16 @@ type Invoice = SampleCompany["records"]["invoices"]["invoices"][number];
 type Step = (typeof trail.GET.types.ResponseOutput)["steps"][number];
 
 /** Which order came from which quote. */
-const ORDER_QUOTES: Readonly<Record<string, string>> = {
-  "AB-218": "AN-331",
-  "AB-217": "AN-328",
-  "AB-216": "AN-327",
-  "AB-215": "AN-326",
-  "AB-214": "AN-325",
+const ORDER_QUOTES: Readonly<Record<number, number>> = {
+  218: 331,
+  217: 328,
+  216: 327,
+  215: 326,
+  214: 325,
 };
 
 function numberOf({ orderNumber }: Order): number {
-  return Number(orderNumber.slice(3));
+  return numberIn(orderNumber);
 }
 
 /** The invoices the visitor made, by order. */
@@ -75,9 +77,9 @@ function quoteOf(
   { records }: SampleCompany,
   { orderNumber }: Order,
 ): Quote | undefined {
-  const number = ORDER_QUOTES[orderNumber];
+  const number = ORDER_QUOTES[numberIn(orderNumber)];
   return records.quotes?.estimates.find(
-    ({ estimateNumber }) => estimateNumber === number,
+    ({ estimateNumber }) => numberIn(estimateNumber) === number,
   );
 }
 
@@ -86,7 +88,8 @@ function orderOf(
   { estimateNumber }: Quote,
 ): Order | undefined {
   return records.salesOrders.orders.find(
-    ({ orderNumber }) => ORDER_QUOTES[orderNumber] === estimateNumber,
+    ({ orderNumber }) =>
+      ORDER_QUOTES[numberIn(orderNumber)] === numberIn(estimateNumber),
   );
 }
 
@@ -158,7 +161,7 @@ function stepsOf(
             id: deliveryId(order),
             recordId: order.id,
             kind: SaleStepKind.DELIVERY,
-            name: deliveryNumber(order),
+            name: deliveryNumber(company, order),
             status: null,
             amount: null,
             currency: null,
@@ -194,8 +197,8 @@ function deliveryId({ id }: Order): string {
   return `${id.slice(0, -5)}6${id.slice(-4)}`;
 }
 
-function deliveryNumber({ orderNumber }: Order): string {
-  return orderNumber.replace("AB", "LS");
+function deliveryNumber({ t }: SampleCompany, order: Order): string {
+  return numbered(t, "delivery", numberOf(order));
 }
 
 export const salesAnswers = [
@@ -245,7 +248,12 @@ export const salesAnswers = [
         orderId: order?.id ?? null,
         currency: row.currency,
         validUntil: row.validUntil,
-        title: row.id === EXTRA_QUOTE_ID ? company.t("extra") : null,
+        title:
+          row.id === EXTRA_QUOTE_ID
+            ? company.t("extra", {
+                order: numbered(company.t, "order", EXTRA_FOR_ORDER),
+              })
+            : null,
         notes: null,
         terms: null,
         projectId: null,
@@ -380,7 +388,7 @@ export const salesAnswers = [
               {
                 id: deliveryId(order),
                 kind: SalesDeliveryKind.DELIVERY,
-                deliveryNumber: deliveryNumber(order),
+                deliveryNumber: deliveryNumber(company, order),
                 deliveredAt: order.commitmentDate ?? order.orderDate,
                 warehouseName: from,
                 journalEntryId: null,

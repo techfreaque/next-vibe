@@ -33,6 +33,7 @@ import { daysAfter, type SampleCalendar, sampleCalendar } from "./calendar";
 import { companyTexts } from "./company-texts";
 import type { SamplesT } from "./i18n";
 import { type Ledger, monthOf, PAYMENT_TERM, sampleLedger } from "./ledger";
+import { numbered } from "./numbers";
 import { type SamplePlace, samplePlace } from "./place";
 import {
   agreed,
@@ -114,6 +115,9 @@ export const PROJECTS = {
 
 /** The transfer without a number, for the rest of the invoice of the guest house. */
 export const REST_LINE_ID = id(3999);
+/** How the sale of that customer ends, before the visitor writes the invoice. */
+export const SALE_INVOICE_ID = id(3997);
+export const SALE_LINE_ID = id(3998);
 /** The order that is delivered and not billed yet. */
 export const DELIVERED_ORDER_ID = id(218);
 /** The holiday somebody has to decide on. */
@@ -265,7 +269,7 @@ function invoices({
       return {
         ...company,
         id: id(sale.number),
-        invoiceNumber: `RE-${sale.number}`,
+        invoiceNumber: numbered(t, "invoice", sale.number),
         invoiceSequenceNumber: sale.number,
         customerId: null,
         customerName: t(`names.${sale.customer}`),
@@ -361,7 +365,7 @@ function bank(own: Business): AppSamples["bank"] {
         day,
         amount,
         name,
-        `RE-${number}`,
+        numbered(t, "invoice", number),
       ]);
       const rest = cents(
         sums.total - sumOf(payments.map(({ amount }) => amount)),
@@ -386,7 +390,7 @@ function bank(own: Business): AppSamples["bank"] {
         paidOn,
         -net,
         t("costs.wages"),
-        batchNumber(calendar.monthEnd(month)),
+        batchNumber(t, calendar.monthEnd(month)),
       ];
     }),
     ...(taxes ? taxDays(calendar) : []).map((day): Row => [
@@ -543,7 +547,7 @@ function crm({
   t,
   books,
   shop,
-  calendar: { day },
+  calendar: { day, today },
   company,
   currency,
 }: Business): AppSamples["crm"] {
@@ -561,13 +565,14 @@ function crm({
     isFolded: false,
   }));
   const rows = [
-    ["first", "maier", 0, 32, 2, null],
-    ["third", "sommer", 1, 25, 1, null],
-    ["second", "vogel", 2, 18, 3, 330],
-    ["fourth", "huber", 2, 15, 4, 329],
+    // Somebody waits for a call today. Who has a quote decides before it ends.
+    ["first", "maier", 0, 32, 0, null, "lang"],
+    ["third", "sommer", 1, 25, 1, null, "weidner"],
+    ["second", "vogel", 2, 12, 3, 330, "lang"],
+    ["fourth", "huber", 2, 9, 4, 329, "aydin"],
   ] as const;
   const opportunities = rows.flatMap(
-    ([key, customer, stageIndex, close, next, quoted], index) => {
+    ([key, customer, stageIndex, close, next, quoted, owner], index) => {
       const expectedRevenue = agreed(shop, books.requests[key]);
       const stage = stages[stageIndex];
       return stage
@@ -585,9 +590,9 @@ function crm({
               currency,
               probability: stage.probability,
               expectedCloseDate: day(close),
-              ownerUserId: PEOPLE.lang,
-              ownerName: t("names.lang"),
-              nextActivityDate: day(next),
+              ownerUserId: PEOPLE[owner],
+              ownerName: t(`names.${owner}`),
+              nextActivityDate: next === 0 ? today : day(next),
               nextActivityOverdue: false,
               estimateId: quoted ? id(2000 + quoted) : null,
             },
@@ -651,6 +656,8 @@ export const KEY_TASK_ID = id(7298);
 export const WALLBOX_TASK_ID = id(7201);
 /** The quote that is written and not sent yet. */
 export const EXTRA_QUOTE_ID = id(2332);
+/** The order that work came on top of. */
+export const EXTRA_FOR_ORDER = 217;
 
 function projects({
   t,
@@ -787,11 +794,12 @@ function employees({
   };
 }
 
-function batchNumber(lastDay: string): string {
-  return `LA-${lastDay.slice(0, 7)}`;
+export function batchNumber(t: Business["t"], lastDay: string): string {
+  return numbered(t, "wages", lastDay.slice(0, 7));
 }
 
 function payroll({
+  t,
   calendar,
   selected,
   currency,
@@ -811,7 +819,7 @@ function payroll({
       const lastDay = calendar.monthEnd(month);
       return {
         id: id(1030 + index),
-        batchNumber: batchNumber(lastDay),
+        batchNumber: batchNumber(t, lastDay),
         payrollPeriod: lastDay.slice(0, 7),
         payDate: payDay(calendar, month),
         sourceFileName: null,
@@ -875,7 +883,7 @@ function quotes({
         return {
           ...company,
           id: id(2000 + number),
-          estimateNumber: `AN-${number}`,
+          estimateNumber: numbered(t, "quote", number),
           status,
           customerId: null,
           customerName: t(`names.${customer}`),
@@ -943,7 +951,7 @@ function salesOrders(own: Business): AppSamples["salesOrders"] {
     orders: rows.map(
       ([number, partner, status, invoiceStatus, from, until]) => ({
         id: id(number),
-        orderNumber: `AB-${number}`,
+        orderNumber: numbered(t, "order", number),
         partnerId: PARTNERS[partner],
         partnerName: t(`names.${partner}`),
         customerReference: null,
@@ -986,21 +994,21 @@ function contacts({
   place,
 }: Business): AppSamples["contacts"] {
   const rows = [
-    ["lindner", "K-1012", true, "lindner"],
-    ["sommer", "K-1009", true, "sommer"],
-    ["huber", "K-1003", true, "huber"],
-    ["vogel", "K-1006", true, "vogel"],
-    ["maier", "K-1016", true, "maier"],
-    ["krone", "K-1004", true, "krone"],
-    ["stein", "K-1007", true, "stein"],
-    ["bauer", "K-1011", true, "bauer"],
-    ["school", "K-1014", true, "school"],
-    ["berger", "K-1015", true, null],
-    ["kabel", "L-2001", false, null],
-    ["licht", "L-2004", false, null],
-    ["kraemer", "L-2002", false, null],
-    ["leasing", "L-2005", false, null],
-    ["netz", "L-2006", false, null],
+    ["lindner", 1012, true, "lindner"],
+    ["sommer", 1009, true, "sommer"],
+    ["huber", 1003, true, "huber"],
+    ["vogel", 1006, true, "vogel"],
+    ["maier", 1016, true, "maier"],
+    ["krone", 1004, true, "krone"],
+    ["stein", 1007, true, "stein"],
+    ["bauer", 1011, true, "bauer"],
+    ["school", 1014, true, "school"],
+    ["berger", 1015, true, null],
+    ["kabel", 2001, false, null],
+    ["licht", 2004, false, null],
+    ["kraemer", 2002, false, null],
+    ["leasing", 2005, false, null],
+    ["netz", 2006, false, null],
   ] as const;
   const partners = rows.flatMap(
     ([partner, code, isCustomer, person], index) => {
@@ -1033,7 +1041,7 @@ function contacts({
             ? PartnerKind.PERSON
             : PartnerKind.COMPANY,
         name: t(`names.${partner}`),
-        code,
+        code: numbered(t, isCustomer ? "customer" : "supplier", code),
         email: t(`mails.${partner}`),
         phone: samplePhone(place.country, index),
         customerPaymentTermsDays: isCustomer ? PAYMENT_TERM : null,
@@ -1109,7 +1117,7 @@ function purchasing({
     statusCounts: countBy(rows.map((row) => row[3])),
     result: rows.map(([number, vendor, total, status, from, expected]) => ({
       id: id(1200 + number),
-      poNumber: `B-${String(number).padStart(4, "0")}`,
+      poNumber: numbered(t, "purchase", String(number).padStart(4, "0")),
       vendorId: PARTNERS[vendor],
       vendorName: t(`names.${vendor}`),
       status,
@@ -1164,7 +1172,7 @@ function contracts({
     contracts: rows.map(
       ([contractId, key, kind, partner, end, notice], index) => ({
         id: contractId,
-        contractNumber: `V-${String(31 - index)}`,
+        contractNumber: numbered(t, "contract", 31 - index),
         title: t(`contracts.${key}`),
         kind,
         status: ContractStatus.ACTIVE,
@@ -1219,7 +1227,7 @@ function expenseReports({
       canPost: false,
       canReimburse: false,
       id: id(1300 + index),
-      reportNumber: `A-${String(44 - index)}`,
+      reportNumber: numbered(t, "expense", 44 - index),
       employeeId: PEOPLE[person],
       employeeName: t(`names.${person}`),
       title: t(`expenses.${key}`),
@@ -1367,13 +1375,15 @@ function documents({
   ledger,
 }: Business): AppSamples["documents"] {
   const { SALES_ORDER, BILL, EXPENSE_REPORT } = AttachmentRecordType;
+  const order = (number: number): string => numbered(t, "order", number);
+  const expense = (number: number): string => numbered(t, "expense", number);
   const rows = [
-    ["AB-218.pdf", SALES_ORDER, "AB-218", "signed", "lang", 182_400, -1, 218],
-    ["A-44.jpg", EXPENSE_REPORT, "A-44", "receipt", "weber", 41_300, -3, 1300],
-    ["KN-5521.pdf", BILL, "KN-5521", "delivery", "aydin", 96_800, -4, null],
-    ["A-43.jpg", EXPENSE_REPORT, "A-43", "receipt", "aydin", 38_700, -5, 1301],
-    ["LL-0318.pdf", BILL, "LL-0318", "delivery", "vogt", 88_100, -6, null],
-    ["AB-217.pdf", SALES_ORDER, "AB-217", "signed", "lang", 174_200, -16, 217],
+    [order(218), "pdf", SALES_ORDER, "signed", "lang", 182_400, -1, 218],
+    [expense(44), "jpg", EXPENSE_REPORT, "receipt", "weber", 41_300, -3, 1300],
+    ["KN-5521", "pdf", BILL, "delivery", "aydin", 96_800, -4, null],
+    [expense(43), "jpg", EXPENSE_REPORT, "receipt", "aydin", 38_700, -5, 1301],
+    ["LL-0318", "pdf", BILL, "delivery", "vogt", 88_100, -6, null],
+    [order(217), "pdf", SALES_ORDER, "signed", "lang", 174_200, -16, 217],
   ] as const;
   return {
     selectedCompanyId: company.companyId,
@@ -1382,13 +1392,13 @@ function documents({
     total: rows.length,
     currentPage: 1,
     pageSizeApplied: 25,
-    countsByType: countBy(rows.map((row) => row[1])),
+    countsByType: countBy(rows.map((row) => row[2])),
     attachments: rows.map(
       (
-        [filename, recordType, recordLabel, note, person, length, date, record],
+        [recordLabel, kind, recordType, note, person, length, date, record],
         index,
       ) => ({
-        mimeType: filename.endsWith(".jpg") ? "image/jpeg" : "application/pdf",
+        mimeType: kind === "jpg" ? "image/jpeg" : "application/pdf",
         folder: null,
         tags: [],
         uploadedByUserId: null,
@@ -1396,7 +1406,7 @@ function documents({
         deletedAt: null,
         canDelete: false,
         id: id(1610 + index),
-        filename,
+        filename: `${recordLabel}.${kind}`,
         length,
         recordType,
         recordId: record ? id(record) : billId(ledger, recordLabel),
@@ -1522,7 +1532,7 @@ function timesheets({
         invoiceId: null,
         invoiceNumber:
           billingState === INVOICED && repaired
-            ? `RE-${repaired.number}`
+            ? numbered(t, "invoice", repaired.number)
             : null,
         canChange: false,
       }),
@@ -1674,18 +1684,34 @@ function lateFirst<T>(rows: readonly T[], isLate: (row: T) => boolean): T[] {
   return [...rows.filter(isLate), ...rows.filter((row) => !isLate(row))];
 }
 
-/**
- * Lists so short that a window shows them whole. What is late comes first, and
- * the line below counts the pages of a list that is this short.
- */
+/** What is late comes first, as somebody would look at it. */
 export function shortened(samples: AppSamples, size: number): AppSamples {
-  const { timesheets: hours, timeOff: absences, quotes: offers } = samples;
-  const invoicePage = firstPage(
-    lateFirst(samples.invoices.invoices, ({ isOverdue }) => isOverdue),
+  const { invoices: sold, bills: bought } = samples;
+  return firstRows(
+    {
+      ...samples,
+      invoices: {
+        ...sold,
+        invoices: lateFirst(sold.invoices, ({ isOverdue }) => isOverdue),
+      },
+      bills: {
+        ...bought,
+        bills: lateFirst(bought.bills, ({ isOverdue }) => isOverdue),
+      },
+    },
     size,
   );
+}
+
+/**
+ * Lists so short that a window shows them whole. The line below counts the
+ * pages of a list that is this short.
+ */
+export function firstRows(samples: AppSamples, size: number): AppSamples {
+  const { timesheets: hours, timeOff: absences, quotes: offers } = samples;
+  const invoicePage = firstPage(samples.invoices.invoices, size);
   const billPage = firstPage(
-    lateFirst(samples.bills.bills, ({ isOverdue }) => isOverdue),
+    samples.bills.bills,
     size,
     samples.bills.totalCount,
   );

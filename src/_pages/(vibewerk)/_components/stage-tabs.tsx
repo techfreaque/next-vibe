@@ -47,6 +47,7 @@ export function StageTabs({
   steps,
   field,
   tryLabel,
+  sale,
   open,
   onOpen,
   children,
@@ -59,6 +60,8 @@ export function StageTabs({
   field?: Field;
   /** Says on a button that the screen opens for the visitor to use. */
   tryLabel?: string;
+  /** All steps show one sale, each at its own screen. */
+  sale?: boolean;
   /** The step that shows, where the page decides it. */
   open?: number;
   onOpen?: (step: number) => void;
@@ -146,6 +149,7 @@ export function StageTabs({
                 screen={screen}
                 apps={apps}
                 field={field}
+                sale={sale}
                 rows={width < PHONE_BELOW ? ROWS_ON_PHONE : ROWS}
               />
             </Div>

@@ -10,7 +10,8 @@ import list, {
 import { OVERDUE_INVOICE_FILTER } from "@/payment/invoice/list/filters";
 
 import { OVEN_INVOICE_ID, productOf } from "../../samples/app-samples";
-import { PAYMENT_TERM } from "../../samples/ledger";
+import { LAST_INVOICE, PAYMENT_TERM } from "../../samples/ledger";
+import { numbered } from "../../samples/numbers";
 import { samplePlace } from "../../samples/place";
 import {
   cents,
@@ -35,6 +36,12 @@ type InvoiceDetail = typeof get.GET.types.ResponseOutput;
 /** What stands on the invoices the visitor made. */
 const own = new WeakMap<SampleCompany, Map<string, Position[]>>();
 
+/** Every paper of the visitor has its own record, after the ones of the sample. */
+function draftId({ ledger, records }: SampleCompany): string {
+  const before = records.invoices.invoices.length - ledger.sold.length;
+  return `00000000-0000-4000-8000-${String(LAST_INVOICE + 1 + before).padStart(12, "0")}`;
+}
+
 /** A draft for a customer, as the program writes it out of an order. */
 export function draftInvoice(
   company: SampleCompany,
@@ -43,13 +50,8 @@ export function draftInvoice(
   dueDate: Date | undefined,
 ): { id: string; sums: Priced } {
   const { invoices } = company.records;
-  const number =
-    Math.max(
-      ...invoices.invoices.map(
-        ({ invoiceSequenceNumber }) => invoiceSequenceNumber ?? 0,
-      ),
-    ) + 1;
-  const id = `00000000-0000-4000-8000-${String(number).padStart(12, "0")}`;
+  // A draft has no number yet: it gets one when it goes out.
+  const id = draftId(company);
   const sums = priced(company.shop, positions);
   const drafts = own.get(company) ?? new Map<string, Position[]>();
   own.set(company, drafts.set(id, positions));
@@ -64,7 +66,7 @@ export function draftInvoice(
           companyName: company.records.settings.name,
           id,
           invoiceNumber: null,
-          invoiceSequenceNumber: number,
+          invoiceSequenceNumber: null,
           customerId: null,
           customerName,
           currency: samplePlace(company.locale).currency,
@@ -234,7 +236,11 @@ function receiptsOf(
     ...earlier.map(({ amount, day }) => ({ amount, date: day })),
   ].map(({ amount, date }, index) => ({
     entryId: `${invoice.id.slice(0, -2)}7${String(index)}`,
-    entryNumber: `B-${String(invoice.invoiceSequenceNumber)}-${String(index + 1)}`,
+    entryNumber: numbered(
+      company.t,
+      "entry",
+      `${String(invoice.invoiceSequenceNumber)}-${String(index + 1)}`,
+    ),
     reference: invoice.invoiceNumber ?? null,
     date: new Date(`${date}T12:00:00Z`),
     amount,
@@ -248,7 +254,8 @@ function receiptsOf(
 /** The hours on this invoice now carry its number. False where it has none. */
 function billedHours(
   { records: { timesheets }, change }: SampleCompany,
-  { id, invoiceSequenceNumber }: Invoice,
+  { id }: Invoice,
+  invoiceNumber: string,
 ): boolean {
   if (!timesheets?.entries.some(({ invoiceId }) => invoiceId === id)) {
     return false;
@@ -261,7 +268,7 @@ function billedHours(
           ? {
               ...entry,
               inDraft: false,
-              invoiceNumber: `RE-${String(invoiceSequenceNumber)}`,
+              invoiceNumber,
             }
           : entry,
       ),
@@ -442,6 +449,11 @@ export const invoiceAnswers = [
     if (!draft) {
       return undefined;
     }
+    const invoiceSequenceNumber =
+      Math.max(
+        ...invoices.invoices.map((row) => row.invoiceSequenceNumber ?? 0),
+      ) + 1;
+    const invoiceNumber = numbered(company.t, "invoice", invoiceSequenceNumber);
     company.change({
       invoices: {
         ...invoices,
@@ -450,7 +462,8 @@ export const invoiceAnswers = [
             ? {
                 ...draft,
                 status: InvoiceStatus.OPEN,
-                invoiceNumber: `RE-${String(draft.invoiceSequenceNumber)}`,
+                invoiceSequenceNumber,
+                invoiceNumber,
               }
             : invoice,
         ),
@@ -470,7 +483,7 @@ export const invoiceAnswers = [
       );
     }
     payLater(company, draft);
-    if (!billedHours(company, draft)) {
+    if (!billedHours(company, draft, invoiceNumber)) {
       company.finish("quoteToInvoice");
     }
     return {

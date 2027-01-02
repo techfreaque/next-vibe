@@ -9,6 +9,7 @@ import { companySamples } from "./app-samples";
 import { sampleCalendar } from "./calendar";
 import { translations as de } from "./i18n/de";
 import { translations as en } from "./i18n/en";
+import { saleOf, withSale } from "./sale";
 
 /** Every day of three years, so that weekends, month ends and a leap day are in. */
 const DAYS = Array.from(
@@ -45,9 +46,6 @@ describe("the sample data", () => {
         ...samples.bills.bills.flatMap(({ openAmount, dueDate }) =>
           (openAmount ?? 0) > 0 ? [dueDate] : [],
         ),
-        ...samples.crm.opportunities.map(
-          ({ nextActivityDate }) => nextActivityDate,
-        ),
         ...samples.projects.tasks.flatMap(({ overdue, dueDate }) =>
           overdue ? [] : [dueDate],
         ),
@@ -62,11 +60,17 @@ describe("the sample data", () => {
         ({ status, dueDate }) =>
           status === InvoiceStatus.OPEN && until(dueDate) < 0,
       );
+      const calls = samples.crm.opportunities.map(({ nextActivityDate }) =>
+        until(nextActivityDate),
+      );
       const forgotten = samples.projects.tasks.filter(({ overdue }) => overdue);
       return past.every((date) => until(date) < 0) &&
         forgotten.length === 1 &&
         until(forgotten[0]?.dueDate) < 0 &&
         ahead.every((date) => until(date) > 0) &&
+        // "Who should you call today?" has an answer, and only one.
+        calls.every((days) => days >= 0) &&
+        calls.filter((days) => days === 0).length === 1 &&
         late.length === 1 &&
         late[0]?.isOverdue === true
         ? []
@@ -74,6 +78,41 @@ describe("the sample data", () => {
     });
     expect(wrong).toEqual([]);
   });
+
+  it.each(["de-DE", "en-US"] as const)(
+    "has one sale on top of all four lists in %s, before anybody writes its invoice",
+    (locale) => {
+      const before = companySamples("trade", locale);
+      expect(saleOf(before)?.invoice).toBeUndefined();
+      const { quotes, salesOrders, invoices, bank } = withSale(
+        before,
+        "trade",
+        locale,
+      );
+      const [quote] = quotes?.estimates ?? [];
+      const [order] = salesOrders.orders;
+      const [invoice] = invoices.invoices;
+      const [line] = bank.lines;
+      expect(
+        new Set([
+          quote?.customerName,
+          order?.partnerName,
+          invoice?.customerName,
+          line?.counterparty,
+        ]).size,
+      ).toBe(1);
+      expect(
+        new Set([
+          quote?.total,
+          order?.total,
+          Number(invoice?.amount),
+          Number(line?.amount),
+        ]).size,
+      ).toBe(1);
+      expect(line?.isMatched).toBe(true);
+      expect(line?.description).toBe(invoice?.invoiceNumber ?? "");
+    },
+  );
 
   it("has nothing on a weekend or on New Year that an office does on a working day", () => {
     const weekend = DAYS.flatMap((today) => {

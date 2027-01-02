@@ -45,7 +45,7 @@ import { openCompany } from "./open-companies";
 import { answeredEndpoints, isAnswered, isToLookAt } from "./routes";
 import { SCREEN_ENDPOINTS, type ScreenEndpoint } from "./screens";
 import type { SampleStageProps } from "./stage";
-import { JOB_STARTS } from "./starts";
+import { JOB_STARTS, RECORD_STARTS } from "./starts";
 
 /** How long a finished screen is seen before the page hears of it. */
 const SEEN_MS = 300;
@@ -84,6 +84,22 @@ function listOf(start: SampleStageProps["start"]): ScreenEndpoint | undefined {
   return "job" in start
     ? JOB_STARTS[start.job]?.list
     : SCREEN_ENDPOINTS[start.screen ?? APP_FACTS[start.app].screens[0]];
+}
+
+/** What opens on top of that list, where the start names a record. */
+function openerOf(
+  start: SampleStageProps["start"],
+  company: SampleCompany,
+): ((navigation: UseNavigationStackReturn) => void) | undefined {
+  if ("job" in start) {
+    const open = JOB_STARTS[start.job]?.open;
+    return open && ((navigation): void => open(navigation, company));
+  }
+  const { screen, record } = start;
+  const open = screen && RECORD_STARTS[screen];
+  return open && record
+    ? (navigation): void => open(navigation, record, company.companyId)
+    : undefined;
 }
 
 /** What the stage shows. Loaded with the first stage a visitor opens. */
@@ -304,12 +320,8 @@ function StartScreen({
     navigation,
     "job" in start ? JOB_STARTS[start.job]?.field : undefined,
   );
-  const openRecord = "job" in start ? JOB_STARTS[start.job]?.open : undefined;
-  const open = useCallback(
-    (stack: UseNavigationStackReturn): void => openRecord?.(stack, company),
-    [company, openRecord],
-  );
-  const [opened, setOpened] = useState(!openRecord);
+  const open = useMemo(() => openerOf(start, company), [start, company]);
+  const [opened, setOpened] = useState(!open);
   const onOpened = useCallback((): void => setOpened(true), []);
   if (!list) {
     return "job" in start && start.job === "finding" ? (
@@ -338,7 +350,11 @@ function StartScreen({
         endpoint={list}
         responseOnly={isToLookAt(list.GET, company)}
         endpointOptions={{ read: { initialState: { companyId } } }}
-        widget={opened ? undefined : <Opener open={open} onOpened={onOpened} />}
+        widget={
+          opened || !open ? undefined : (
+            <Opener open={open} onOpened={onOpened} />
+          )
+        }
       />
     </ToolTrailContext.Provider>
   );

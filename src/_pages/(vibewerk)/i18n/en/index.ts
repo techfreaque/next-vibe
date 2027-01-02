@@ -538,11 +538,8 @@ export const translations = {
     /** Where the sale stands, above each of the four screens. */
     state: {
       accepted: "Accepted",
-      toInvoice: "Delivered, not billed yet",
       invoiced: "Delivered and billed",
-      noInvoice: "Nobody has written it yet",
       sent: "{{number}} is out",
-      noMoney: "The invoice comes first",
       arrived: "The money is in. Match it?",
       matched: "Paid and matched",
     },

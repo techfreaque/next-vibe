@@ -540,11 +540,8 @@ export const translations: typeof enTranslations = {
     /** Where the sale stands, above each of the four screens. */
     state: {
       accepted: "Disetujui",
-      toInvoice: "Sudah dikirim, belum ditagih",
       invoiced: "Sudah dikirim dan ditagih",
-      noInvoice: "Belum ada yang membuat",
       sent: "{{number}} sudah terkirim",
-      noMoney: "Fakturnya dulu",
       arrived: "Uang sudah masuk. Cocokkan?",
       matched: "Lunas dan cocok",
     },

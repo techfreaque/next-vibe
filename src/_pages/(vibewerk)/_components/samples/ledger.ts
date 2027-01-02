@@ -1,4 +1,4 @@
-import type { Amount, Supplies } from "./books";
+import type { Amount } from "./books";
 import { daysAfter, type SampleCalendar } from "./calendar";
 import {
   agreed,
@@ -28,7 +28,7 @@ export type Supplier = "kabel" | "licht" | "kraemer";
 /** Days a customer has to pay. */
 export const PAYMENT_TERM = 14;
 /** The newest invoice. The next number is for the one the visitor writes. */
-const LAST_INVOICE = 1048;
+export const LAST_INVOICE = 1048;
 /** More than the longest two months, so that the last one is always whole. */
 const DAYS_BACK = 66;
 
@@ -83,11 +83,11 @@ const SALES: readonly Sale[] = [
   [-12, "krone", "service", 5],
   [-15, "stein", "jobs", 6],
   [-18, "lindner", "service", 5, "care"],
-  [-21, "maier", "jobs", 8],
+  [-21, "school", "jobs", 8],
   [-24, "vogel", "service", null, "intercom"],
   [-27, "krone", "jobs", 9],
   [-30, "berger", "service", 8],
-  [-33, "school", "jobs", 12],
+  [-33, "bauer", "jobs", 12],
   [-36, "stein", "parts", 10],
   [-39, "krone", "jobs", 7],
   [-42, "school", "service", 11],
@@ -95,7 +95,7 @@ const SALES: readonly Sale[] = [
   [-48, "lindner", "service", 6, "care"],
   [-51, "stein", "jobs", 13],
   [-54, "maier", "parts", 8],
-  [-57, "sommer", "jobs", 10],
+  [-57, "school", "jobs", 10],
   [-60, "berger", "service", 9],
   [-63, "krone", "jobs", 12],
   [-DAYS_BACK, "bauer", "parts", 8],
@@ -127,6 +127,8 @@ const DELIVERIES: Record<
 };
 /** The newest bill of each is open, the older ones were paid after so many days. */
 const PAID_AFTER = 10;
+/** How much smaller a job is when its kind comes round again. */
+const AGAIN = 0.95;
 /** No two deliveries are the same. */
 const SIZES = [1, 0.8, 1.2, 0.6, 1.1, 0.9] as const;
 
@@ -135,6 +137,13 @@ const CARD_PAYMENTS = [96.4, 88.15, 102.7, 91.3] as const;
 
 function turn<T>(list: readonly T[], index: number, fallback: T): T {
   return list[index % list.length] ?? fallback;
+}
+
+function resized(amounts: readonly Amount[], size: number): Amount[] {
+  return amounts.map(([good, quantity]) => [
+    good,
+    Math.max(1, Math.floor(quantity * size)),
+  ]);
 }
 
 function soldLines(
@@ -154,9 +163,17 @@ function soldLines(
       },
     ];
   }
-  return own
-    ? work(shop, t(`tasks.${own}`), agreed(shop, books.works[own]))
-    : fromCatalogue(shop, turn(books.usual[part], turnOf, []), "price");
+  if (own) {
+    return work(shop, t(`tasks.${own}`), agreed(shop, books.works[own]));
+  }
+  // The same kind of work comes again, but never in the same size.
+  const kinds = books.usual[part];
+  const round = Math.floor(turnOf / kinds.length);
+  return fromCatalogue(
+    shop,
+    resized(turn(kinds, turnOf, []), AGAIN ** round),
+    "price",
+  );
 }
 
 function sold(shop: Shop, { day }: SampleCalendar): Sold[] {
@@ -186,13 +203,6 @@ function sold(shop: Shop, { day }: SampleCalendar): Sold[] {
   });
 }
 
-function delivered(amounts: Supplies[Supplier], index: number): Amount[] {
-  return amounts.map(([good, quantity]) => [
-    good,
-    Math.max(1, Math.round(quantity * turn(SIZES, index, 1))),
-  ]);
-}
-
 function bought(shop: Shop, calendar: SampleCalendar): Bought[] {
   const { books, t } = shop;
   const { day, monthEnd, daysUntil } = calendar;
@@ -203,7 +213,8 @@ function bought(shop: Shop, calendar: SampleCalendar): Bought[] {
       const from = day(offset);
       const positions = fromCatalogue(
         shop,
-        books.billLines[number] ?? delivered(books.supplies[supplier], index),
+        books.billLines[number] ??
+          resized(books.supplies[supplier], turn(SIZES, index, 1)),
         "cost",
       );
       const waits = number === "LL-0318" ? books.lampBillWaits : undefined;

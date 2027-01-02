@@ -24,6 +24,8 @@ function iso(time: number): string {
 }
 
 export interface SampleCalendar {
+  /** Whatever day it is, a day off too. */
+  today: string;
   /** A working day so many days from today. Weekends and holidays move away from today. */
   day: (offset: number) => string;
   /** The last day of a month: 0 is the running one. */
@@ -38,6 +40,7 @@ export function sampleCalendar(today: Date = new Date()): SampleCalendar {
   const month = today.getUTCMonth();
   const start = Date.UTC(year, month, today.getUTCDate());
   return {
+    today: iso(start),
     day: (offset) => {
       let time = start + offset * DAY_MS;
       while (isDayOff(time)) {

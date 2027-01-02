@@ -139,6 +139,29 @@ it.each(
       expect(rises(rows), `${at} ${rows[0]?.number ?? ""}`).toBe(true);
     }
 
+    // No two invoices say the same, except for the same contract each month. A
+    // town has fixed fees: one day in the hall costs everybody the same.
+    const care = own.t("names.lindner");
+    const amounts = invoices
+      .filter(({ customerName }) => customerName !== care)
+      .map(({ amount }) => amount);
+    if (!own.books.taxes) {
+      expect(amounts.length, at).toBe(new Set(amounts).size);
+    }
+
+    // A customer decides while the quote still stands, and not one person alone
+    // looks after all of them.
+    const { opportunities } = samples.crm;
+    for (const { estimateId, expectedCloseDate } of opportunities) {
+      const quote = samples.quotes?.estimates.find(({ id }) => id === estimateId);
+      if (quote?.validUntil) {
+        expect(dayOf(expectedCloseDate ?? "") <= dayOf(quote.validUntil), at).toBe(
+          true,
+        );
+      }
+    }
+    expect(new Set(opportunities.map(({ ownerName }) => ownerName)).size).toBe(3);
+
     expect(samples.employees.total).toBe(12);
     expect(samples.payroll.batches[0]?.employeeCount).toBe(11);
   }
@@ -170,7 +193,7 @@ it.each(
   }
   // An agreed price follows the tax of the country.
   const second = samplesOf(own).quotes?.estimates.find(
-    ({ estimateNumber }) => estimateNumber === "AN-330",
+    ({ estimateNumber }) => estimateNumber.endsWith("-330"),
   );
   const net = (second?.total ?? 0) / (1 + place.rate);
   expect(net).toBeCloseTo(own.books.requests.second / 1.19, -1.1);

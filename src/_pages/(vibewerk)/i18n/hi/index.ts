@@ -536,11 +536,8 @@ export const translations: typeof enTranslations = {
     /** Where the sale stands, above each of the four screens. */
     state: {
       accepted: "मंज़ूर",
-      toInvoice: "सामान पहुँचा, बिल बाकी",
       invoiced: "सामान पहुँचा, बिल बन गया",
-      noInvoice: "अभी किसी ने नहीं बनाया",
       sent: "{{number}} चला गया",
-      noMoney: "पहले बिल बनेगा",
       arrived: "पैसा आ गया। बिल से मिलाएँ?",
       matched: "भुगतान हुआ और मिल गया",
     },

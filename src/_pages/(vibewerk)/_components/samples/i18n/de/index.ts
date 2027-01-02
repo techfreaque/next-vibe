@@ -10,6 +10,20 @@ export const translations: typeof enTranslations = {
     open: "Öffnen",
     loading: "Lädt",
   },
+  /** The company's own papers, as their program numbers them. */
+  numbers: {
+    invoice: "RE-{{number}}",
+    quote: "AN-{{number}}",
+    order: "AB-{{number}}",
+    delivery: "LS-{{number}}",
+    purchase: "B-{{number}}",
+    contract: "V-{{number}}",
+    expense: "A-{{number}}",
+    wages: "LA-{{number}}",
+    customer: "K-{{number}}",
+    supplier: "L-{{number}}",
+    entry: "BU-{{number}}",
+  },
   names: {
     company: "Elektro Weidner",
     huber: "Pension Huber",
@@ -103,7 +117,7 @@ export const translations: typeof enTranslations = {
   fuelNote: "Diesel",
   rest: "Restzahlung",
   thanks: "Echtzeitüberweisung. Vielen Dank",
-  extra: "Nachtrag zu AB-217",
+  extra: "Nachtrag zu {{order}}",
   revenue: {
     jobs: "Aufträge und Montage",
     service: "Wartung",

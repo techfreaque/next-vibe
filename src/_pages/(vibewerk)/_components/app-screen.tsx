@@ -28,7 +28,13 @@ interface AppScreenProps {
   field?: Field;
   /** Shows shorter lists, where the place is short. */
   rows?: number;
+  /** Puts the sale the page follows on top, all the way to its money. */
+  sale?: boolean;
 }
+
+/** The sale among the other rows, where the list is a table. */
+const SALE_ROW =
+  "[&_tbody>tr:first-child]:bg-primary/15 [&_tbody>tr:first-child]:font-semibold";
 
 /** A real screen of the product with sample data, in the window of its app. */
 export function AppScreen({
@@ -37,6 +43,7 @@ export function AppScreen({
   apps,
   field,
   rows,
+  sale,
 }: AppScreenProps): JSX.Element {
   const { t } = scopedTranslation.scopedT(locale);
   const app = apps.find(({ key }) => key === SCREENS[screen]);
@@ -49,6 +56,7 @@ export function AppScreen({
             screen={screen}
             field={field}
             rows={rows}
+            sale={sale}
           />
         </AppWindow>
       )}
@@ -62,9 +70,15 @@ export function AppScreenBody({
   screen,
   field,
   rows,
+  sale,
 }: Omit<AppScreenProps, "apps">): JSX.Element {
   return (
-    <Div className={cn(SCREENS[screen] === "aiChat" && SAMPLE_COLOURS)}>
+    <Div
+      className={cn(
+        SCREENS[screen] === "aiChat" && SAMPLE_COLOURS,
+        sale && SALE_ROW,
+      )}
+    >
       <DeferredVisual placeholderClassName={PLACEHOLDER}>
         <Suspense fallback={<Div aria-hidden={true} className={PLACEHOLDER} />}>
           <AppScreenContent
@@ -72,6 +86,7 @@ export function AppScreenBody({
             screen={screen}
             field={field}
             rows={rows}
+            sale={sale}
           />
         </Suspense>
       </DeferredVisual>

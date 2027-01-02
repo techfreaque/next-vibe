@@ -8,6 +8,20 @@ export const translations = {
     open: "Open",
     loading: "Loading",
   },
+  /** The company's own papers, as their program numbers them. */
+  numbers: {
+    invoice: "INV-{{number}}",
+    quote: "QU-{{number}}",
+    order: "SO-{{number}}",
+    delivery: "DN-{{number}}",
+    purchase: "PO-{{number}}",
+    contract: "CT-{{number}}",
+    expense: "EX-{{number}}",
+    wages: "PAY-{{number}}",
+    customer: "C-{{number}}",
+    supplier: "S-{{number}}",
+    entry: "JE-{{number}}",
+  },
   names: {
     company: "Whitfield Electric",
     huber: "Harbour Guest House",
@@ -101,7 +115,7 @@ export const translations = {
   fuelNote: "Diesel",
   rest: "Balance",
   thanks: "Instant payment, thank you",
-  extra: "Extra work for AB-217",
+  extra: "Extra work for {{order}}",
   revenue: {
     jobs: "Jobs and fitting",
     service: "Maintenance",

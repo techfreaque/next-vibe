@@ -542,11 +542,8 @@ export const translations: typeof enTranslations = {
     /** Where the sale stands, above each of the four screens. */
     state: {
       accepted: "Accepté",
-      toInvoice: "Livré, pas encore facturé",
       invoiced: "Livré et facturé",
-      noInvoice: "Personne ne l’a encore rédigée",
       sent: "{{number}} est partie",
-      noMoney: "D’abord la facture",
       arrived: "L’argent est là. On rapproche ?",
       matched: "Payé et rapproché",
     },
