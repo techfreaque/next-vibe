@@ -392,7 +392,6 @@ describe("Vibewerk Cloud", () => {
         action: CloudOrderAction.READY,
       });
       expect(unfinished.message).toBe(t("errors.checklist"));
-      expect(await CloudMineRepository.readSignInTarget(admin.id)).toBeNull();
 
       const ready = await change(orderId, {
         checklist: [...CloudSetupTaskDB],
@@ -411,15 +410,8 @@ describe("Vibewerk Cloud", () => {
             .where(eq(recurringInvoiceSchedules.id, scheduleId ?? ""))
         )[0];
       expect(await schedule()).toBeTruthy();
-      expect(await CloudMineRepository.readSignInTarget(admin.id)).toBe(
-        `https://${domain}/`,
-      );
-      expect(
-        await CloudMineRepository.readSignInTarget(outsider.id),
-      ).toBeNull();
 
       await step(orderId, CloudOrderAction.PAUSE);
-      expect(await CloudMineRepository.readSignInTarget(admin.id)).toBeNull();
       await step(orderId, CloudOrderAction.RESUME);
       await step(orderId, CloudOrderAction.END);
       expect((await row(orderId)).status).toBe(CloudOrderStatus.ENDED);

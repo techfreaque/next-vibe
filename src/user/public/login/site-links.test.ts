@@ -71,7 +71,6 @@ describe.each(siteIds())("%s", (site) => {
 test("a signed-in person never lands on a page only another site has", () => {
   const site = (...pages: string[]) => (path: string) => hasPage(path, pages);
   expect(signedInPath(site("/", "/threads", "/user/settings"))).toBe("");
-  expect(signedInPath(site("/", "/start", "/user/settings"))).toBe("/start");
   expect(signedInPath(site("/", "/user/settings"))).toBe("/user/settings");
   expect(signedInPath(site("/"))).toBe("");
 });

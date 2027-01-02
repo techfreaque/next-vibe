@@ -7,10 +7,9 @@ type OnSite = (path: string) => boolean;
  * The start page of a site with chat opens the chat by itself.
  */
 export function signedInPath(onSite: OnSite = hasPage): string {
-  if (onSite("/threads")) {
-    return "";
-  }
-  return ["/start", "/user/settings"].find((path) => onSite(path)) ?? "";
+  return !onSite("/threads") && onSite("/user/settings")
+    ? "/user/settings"
+    : "";
 }
 
 /**

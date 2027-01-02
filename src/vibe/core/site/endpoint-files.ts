@@ -47,8 +47,11 @@ function moduleOfFile(file: string): EndpointModuleId | undefined {
   return getEndpointModule(addressOf(file).split("/"));
 }
 
-/** Builds and ships the site itself. Development only: no image has its door. */
-const SITE_RELEASE_TOOL = "vibe/tooling/image-push";
+/** Run and ship the site itself. Development only: no image has their doors. */
+const SITE_COMMANDS: readonly string[] = [
+  "vibe/platforms/web/dev",
+  "vibe/tooling/image-push",
+];
 
 /** Files without a module stay in: `filesWithoutModule` stops on them. */
 export function isOnSite(file: string): boolean {
@@ -57,7 +60,7 @@ export function isOnSite(file: string): boolean {
   return (
     id === undefined ||
     activeSiteConfig() === undefined ||
-    address === SITE_RELEASE_TOOL ||
+    SITE_COMMANDS.includes(address) ||
     ((id === "core" || siteHasModule(id)) && isAllowedOnSite(address))
   );
 }

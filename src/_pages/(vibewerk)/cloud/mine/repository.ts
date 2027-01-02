@@ -169,17 +169,6 @@ async function issuedInvoices(
 }
 
 export class CloudMineRepository {
-  /** Where signing in leads: the one ready instance of the person, or null. */
-  static async readSignInTarget(userId: string): Promise<string | null> {
-    const ready = (await ownOrders(userId)).flatMap((order) =>
-      order.status === CloudOrderStatus.READY && order.instanceDomain
-        ? [order.instanceDomain]
-        : [],
-    );
-    // With several companies the person picks one in the profile.
-    return ready.length === 1 ? instanceUrl(ready[0]) : null;
-  }
-
   static async readInstances(
     user: JwtPayloadType,
     logger: EndpointLogger,

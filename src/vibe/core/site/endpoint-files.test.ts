@@ -35,11 +35,13 @@ test("a site builds the endpoints of the core and of the modules it lists", () =
   expect([assets, login, browser].map(isOnSite)).toEqual([false, true, false]);
 });
 
-test("a site with an allow list can still be shipped", () => {
+test("a site with an allow list can still be run and shipped", () => {
   process.env[SITE_ENV_KEY] = "vibewerk";
-  expect(
-    isOnSite(join(root, "src/vibe/tooling/image-push/definition.ts")),
-  ).toBe(true);
+  for (const command of ["platforms/web/dev", "tooling/image-push"]) {
+    expect(isOnSite(join(root, `src/vibe/${command}/definition.ts`))).toBe(
+      true,
+    );
+  }
   expect(
     isOnSite(join(root, "src/vibe/tooling/ops/deploy/definition.ts")),
   ).toBe(false);
@@ -65,6 +67,7 @@ test("a public site runs no job, seed or page that its list does not name", () =
     "contact/tickets/staff-notifications/task-runner.ts",
     "leads/retention-cleanup/task.ts",
     "messenger/providers/email/smtp-client/waiting/task-runner.ts",
+    "seo/indexnow/task.ts",
     "user/session-cleanup/task.ts",
     "vibe/core/route/idempotency/cleanup/task.ts",
     "vibe/database/health/task.ts",
@@ -83,7 +86,7 @@ test("a public site runs no job, seed or page that its list does not name", () =
     routeAddress(dir),
   );
   expect(pages).toContain("/user/login");
-  for (const closed of ["/setup", "/order", "/start", "/user/signup"]) {
+  for (const closed of ["/setup", "/order", "/user/signup"]) {
     expect(pages).not.toContain(closed);
   }
   // The layout of a closed page would open as an empty one.

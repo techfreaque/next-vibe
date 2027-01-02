@@ -20,10 +20,13 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   return accountMetadata((await params).locale, "login");
 }
 
-export async function tanstackLoader(props: Props): Promise<LoginPageData> {
+export async function tanstackLoader({
+  params,
+  searchParams,
+}: Props): Promise<LoginPageData> {
   // Loaded here: the browser build of a page has no loaders to import.
   const shared = await import("@/_pages/(account)/user/(auth)/login/page");
-  return shared.tanstackLoader(props);
+  return shared.tanstackLoader({ params, searchParams });
 }
 
 export function TanstackPage(data: LoginPageData): JSX.Element {
