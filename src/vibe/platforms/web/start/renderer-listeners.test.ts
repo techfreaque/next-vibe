@@ -125,6 +125,23 @@ describe("renderer listener registry", () => {
     }
   });
 
+  it("names a page by its route folder, never by what follows", async () => {
+    globalThis.__vibeRendererRequests = undefined;
+    const started = Date.now();
+    const server = createServer((_request, response) => response.end("ok"));
+    try {
+      const port = await listen(server);
+      // oxlint-disable-next-line restricted/no-raw-fetch -- plain node:http server under test
+      await fetch(`http://127.0.0.1:${port}/en-GLOBAL/docs/api?key=discard`);
+      expect(rendererRequestsDuring(started, Date.now())).toBe(
+        "docs",
+      );
+    } finally {
+      server.close();
+      globalThis.__vibeRendererRequests = undefined;
+    }
+  });
+
   it("keeps declared body sizes from overlapping HTTP work", async () => {
     globalThis.__vibeRendererRequests = undefined;
     const requestId = crypto.randomUUID();

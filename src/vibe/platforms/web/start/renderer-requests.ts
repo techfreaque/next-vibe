@@ -48,12 +48,11 @@ function requestSurface(url: string | undefined): string {
       ? "models/compare"
       : "models/detail";
   }
-  const section = /^\/(media-studio|models|story|threads|help)(?:\/|$)/.exec(
-    localized,
-  );
-  return (
-    section?.[1] ?? (localized === "" || localized === "/" ? "index" : "other")
-  );
+  // The first segment is a route folder, never a user's id or token.
+  if (!page) {
+    return "index";
+  }
+  return /^[a-z-]{1,24}$/.test(page) ? page : "other";
 }
 
 function declaredBytes(
