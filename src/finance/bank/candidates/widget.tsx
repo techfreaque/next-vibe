@@ -784,7 +784,7 @@ function ReconcileLine({
                   {data.splits.map((split) => (
                     <Div
                       key={split.id}
-                      className="flex justify-between gap-3 text-sm"
+                      className="flex items-baseline justify-between gap-3 text-sm"
                     >
                       {interactive &&
                       (split.targetType === "bill" ||

@@ -19,7 +19,7 @@ import {
 } from "next-vibe/unified-ui/_shared/use-widget-context";
 import { useEndpoint } from "next-vibe/unified-ui/hooks/use-endpoint";
 import { AdminForm } from "next-vibe/unified-ui/widgets/containers/admin-form/widget";
-import { type JSX, type ReactNode, useMemo } from "react";
+import { type JSX, type ReactNode, useMemo, useState } from "react";
 
 import { scopedTranslation } from "../../i18n";
 import getDefinition, {
@@ -97,7 +97,13 @@ export function SalesOrderActionPage({
     }
   };
   const status = order ? salesOrderStatus(order.status, t) : null;
-  const isAllowed = order ? allowed(order) : true;
+  // The action ends its own condition before its answer is here. What was
+  // possible when the page opened is no reason for a warning then.
+  const [openedFor, setOpenedFor] = useState("");
+  const isAllowed = !order || openedFor === order.id || allowed(order);
+  if (order && isAllowed && openedFor !== order.id) {
+    setOpenedFor(order.id);
+  }
 
   return (
     <AdminForm
