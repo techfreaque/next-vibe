@@ -43,7 +43,10 @@
  */
 
 import { mediaUrlSchema } from "next-vibe/agent/chat/storage/storage-url";
-import { THREAD_MESSAGE_SEARCH_TOOL } from "next-vibe/agent/chat/threads/[threadId]/messages/constants";
+import {
+  THREAD_MESSAGE_SEARCH_TOOL,
+  THREAD_MESSAGES_ALIAS,
+} from "next-vibe/agent/chat/threads/[threadId]/messages/constants";
 import { CHAT_THREADS_ALIAS } from "next-vibe/agent/chat/threads/constants";
 import { THREAD_MEDIA_LIST_ALIAS } from "next-vibe/agent/chat/threads/media/constants";
 import {
@@ -2040,6 +2043,9 @@ const REDUNDANT_FIELDS: readonly {
   // The folder's listing holds every name, whatever prefix or count is
   // asked for (prod hJAGGkdq).
   { tools: [CORTEX_LIST_ALIAS], fields: ["prefix", "maxResults"] },
+  // The chat is read page by page, newest first, and the answer says how to
+  // get the rest (prod OMpngO7p).
+  { tools: [THREAD_MESSAGES_ALIAS], fields: ["all"] },
 ];
 
 export function renameToolFieldAliases(

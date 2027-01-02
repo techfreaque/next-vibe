@@ -952,6 +952,7 @@ describe("normalizeExecuteToolArgs", () => {
       ["cortex-search", { query: "tax", maxLines: 1 }, { query: "tax" }],
       ["cortex-list", { path: "/documents", prefix: "a", maxResults: 5 }, { path: "/documents" }],
       ["support-tickets", { number: 1, threadId: "t1" }, {}],
+      ["thread-messages", { all: true }, {}],
       ["rename-thread", { title: "T", description: "D", input: "x" }, { title: "T", description: "D" }],
     ] as const) {
       expect(normalizeExecuteToolArgs({ toolName, input })).toEqual({
