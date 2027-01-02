@@ -99,6 +99,8 @@ const MEDIA_TIMING_P99 = new Map<string, number>([
   ["venice-ai:qwen-image-3-5", 64_000],
   // One song, prod and dev 2027-01-02, n=6: 32-44 s.
   ["venice-ai:lyria-3-pro", 50_000],
+  // One song, prod and dev 2027-01-01/02, n=4: 30-38 s.
+  ["modelslab:sonauto_song", 45_000],
   ["openrouter:x-ai/grok-imagine-image-2.0", 115_000],
   ["openrouter:x-ai/grok-imagine-video-1.5-lite", 78_700],
 ]);

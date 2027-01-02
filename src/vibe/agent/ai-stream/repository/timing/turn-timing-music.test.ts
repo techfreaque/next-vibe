@@ -156,3 +156,12 @@ it("counts a short failed request into a long bridge description (prod AvCdlmip)
   // A failed request that was a slow phase by itself is still a wait.
   expect(judge(30_000)).toBeUndefined();
 });
+
+it("takes a Sonauto song of 33.6 s as its normal render time", () => {
+  expect(
+    expectedMediaAttemptMs(
+      { provider: "modelslab", model: "sonauto_song", elapsedMs: 33_558 },
+      "generate_music",
+    ),
+  ).toBeGreaterThan(33_558);
+});
